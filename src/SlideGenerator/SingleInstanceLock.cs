@@ -12,7 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-namespace SlideGenerator.Host.Desktop.Bootstrap;
+namespace SlideGenerator;
 
 /// <summary>
 ///     Cross-platform single-instance guard. A named <see cref="Mutex" /> is the authoritative lock;

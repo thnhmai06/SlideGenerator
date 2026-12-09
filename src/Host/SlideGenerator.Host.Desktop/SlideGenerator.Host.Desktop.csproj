@@ -1,33 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
-        <Version>2.0.0</Version>
-        <OutputType>WinExe</OutputType>
         <TargetFramework>net11.0</TargetFramework>
-        <RuntimeIdentifiers>win-x64;win-arm64;osx-x64;osx-arm64;linux-x64;linux-arm64</RuntimeIdentifiers>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <IsPackable>false</IsPackable>
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
         <WarningsAsErrors>CS1591</WarningsAsErrors>
-        <ApplicationIcon>Assets\appicon.ico</ApplicationIcon>
-        <PackageId>SlideGenerator.Desktop</PackageId>
         <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
-        <!--
-            Self-contained deployment is enabled only when publishing.
-            Keeping this disabled by default allows test projects to reference this project
-            without requiring them to be self-contained as well.
-        -->
-    </PropertyGroup>
-    
-    <PropertyGroup Condition="'$(Portable)'=='true'">
-        <DefineConstants>$(DefineConstants);PORTABLE</DefineConstants>
     </PropertyGroup>
 
     <ItemGroup>
         <EmbeddedResource Include="Assets\appicon.ico">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </EmbeddedResource>
-        <EmbeddedResource Include="appsettings.json">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </EmbeddedResource>
     </ItemGroup>
@@ -81,5 +64,6 @@
     </ItemGroup>
     <ItemGroup>
         <InternalsVisibleTo Include="SlideGenerator.Host.Desktop.Tests"/>
+        <InternalsVisibleTo Include="SlideGenerator.Desktop"/>
     </ItemGroup>
 </Project>

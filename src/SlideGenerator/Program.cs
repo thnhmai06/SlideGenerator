@@ -23,6 +23,8 @@ using Microsoft.Extensions.Configuration;
 using Serilog;
 using Serilog.Events;
 using Serilog.Exceptions;
+using Microsoft.Extensions.DependencyInjection;
+using SlideGenerator.Host.Desktop;
 using SlideGenerator.Host.Desktop.Bootstrap;
 
 using Velopack;
@@ -30,10 +32,10 @@ using Velopack;
 using SlideGenerator.Infrastructure.Shared.Logging.Formats;
 using SlideGenerator.Infrastructure.Shared.Paths;
 
-namespace SlideGenerator.Host.Desktop;
+namespace SlideGenerator;
 
 /// <summary>
-///     Application entry point for the Avalonia desktop client.
+///     Application entry point: the composition root of the Avalonia desktop client.
 ///     Bootstraps single-instance guard, system logging, DB migration, and Velopack before
 ///     handing control to the Avalonia classic desktop lifetime.
 /// </summary>
@@ -97,7 +99,7 @@ internal static class Program
     /// <summary>Configures the Avalonia application builder.</summary>
     private static AppBuilder BuildAvaloniaApp()
     {
-        var builder = AppBuilder.Configure<App>()
+        var builder = AppBuilder.Configure(() => new App(Composition.Compose))
             .UsePlatformDetect()
             .WithInterFont()
             .LogToTrace();

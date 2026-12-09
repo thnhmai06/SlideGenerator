@@ -3,7 +3,7 @@ version: "3"
 vars:
   BACKEND_SOLUTION: SlideGenerator.slnx
   BACKEND_RESULTS_DIR: '{{.BACKEND_RESULTS_DIR | default "TestResults"}}'
-  BACKEND_RUN_PROJECT: src/Host/SlideGenerator.Host.Desktop/SlideGenerator.Host.Desktop.csproj
+  BACKEND_RUN_PROJECT: src/SlideGenerator/SlideGenerator.csproj
 
 env:
   DOTNET_NOLOGO: "true"

@@ -404,3 +404,17 @@ DbUp, `dbup-sqlite` and Dapper are gone. Deviations from the "EF Core" section a
 - Migrations were generated with `dotnet-ef` 11.0.1 (installed outside the repo). Regenerate with
   `dotnet ef migrations add <Name> --project src/Infrastructure/SlideGenerator.Infrastructure.<Module> --context <Module>DbContext --output-dir Persistence/Migrations`
   (check that the snapshot lands in `Persistence/Migrations`, not under a `SlideGenerator/` folder).
+
+## Wave D result (root exe)
+
+`src/SlideGenerator/SlideGenerator.csproj` is the exe (`AssemblyName` `SlideGenerator.Desktop`, `PackageId`
+`SlideGenerator.Desktop`, `ApplicationIcon`, `appsettings.json`, `PORTABLE` define, Velopack run hook): `Program`,
+`SingleInstanceLock` (tests: `tests/SlideGenerator.Tests`) and `Composition` (the DI wiring that used to be
+`App.ConfigureServices`). `Host.Desktop` is a library; `App` takes the wiring as a delegate
+(`new App(Composition.Compose)`; the parameterless ctor only registers the desktop services, for the designer).
+Taskfile run project updated; CI enumerates `tests/**` so needed no change; no workflow referenced the old exe path.
+
+Deviation: `Host.Desktop` still references Infrastructure projects (`NameAndPaths`, recipe persistence/format types,
+settings and progress types are used by ViewModels). Cutting that needs those types moved behind Application
+contracts; not done. `Metadata`, `UpdateChecker` stay in the Host (About page and `App` use them).
+Smoke run on this Linux box: the exe starts (migrates `Data.db`, adopting the legacy database) and then dies in the SkiaSharp native version check (`libSkiaSharp 119.0` incompatible). The pre-split build (`c85a1592`) dies identically, so it predates Wave D and is a property of this machine.

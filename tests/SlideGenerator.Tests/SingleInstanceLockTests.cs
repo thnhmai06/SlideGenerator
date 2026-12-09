@@ -16,9 +16,9 @@ using FluentAssertions;
 using Xunit;
 
 
-using SlideGenerator.Host.Desktop.Bootstrap;
 
-namespace SlideGenerator.Host.Desktop.Tests;
+
+namespace SlideGenerator.Tests;
 
 /// <summary>
 ///     Behavioral tests for the desktop host's <see cref="SingleInstanceLock" /> guard: a second

@@ -64,7 +64,7 @@ internal static class Metadata
         {
             get
             {
-                var assembly = typeof(Metadata).Assembly;
+                var assembly = Assembly.GetEntryAssembly() ?? typeof(Metadata).Assembly;
                 return assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
                        ?? assembly.GetName().Version?.ToString()
                        ?? "unknown";

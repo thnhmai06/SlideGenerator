@@ -60,7 +60,21 @@ public sealed class App : Avalonia.Application
     /// </summary>
     private static readonly TimeSpan SplashSkipThreshold = TimeSpan.FromMilliseconds(400);
 
+    private readonly Action<IServiceCollection> _compose;
     private IHost? _host;
+
+    /// <inheritdoc />
+    /// <summary>Creates the application with the host's service wiring.</summary>
+    /// <param name="compose">Registers every service the application needs, including the infrastructure.</param>
+    public App(Action<IServiceCollection> compose)
+    {
+        _compose = compose;
+    }
+
+    /// <summary>Creates the application for the designer, which has no infrastructure wiring.</summary>
+    public App() : this(services => services.AddDesktopServices())
+    {
+    }
 
     /// <inheritdoc />
     public override void Initialize()
@@ -78,7 +92,7 @@ public sealed class App : Avalonia.Application
             {
                 ContentRootPath = NameAndPaths.BasePath
             });
-            ConfigureServices(builder.Services);
+            _compose(builder.Services);
             _host = builder.Build();
 
             var mainWindowViewModel = _host.Services.GetRequiredService<MainWindowViewModel>();
@@ -135,35 +149,6 @@ public sealed class App : Avalonia.Application
         }
 
         mainWindowViewModel.CurrentContent = host.Services.GetRequiredService<ShellViewModel>();
-    }
-
-    private static void ConfigureServices(IServiceCollection services)
-    {
-        Log.Information("Registering Foundation services...");
-        services.AddTransient(sp =>
-        {
-            var cfg = sp.GetRequiredService<IConfiguration>();
-            var level = cfg.GetValue("Logging:Workflow:MinimumLevel", LogEventLevel.Information);
-            return new LoggerConfiguration()
-                .MinimumLevel.Is(level)
-                .Enrich.FromLogContext()
-                .Enrich.WithExceptionDetails();
-        });
-        services.AddLoggingServices();
-        services.AddStorageServices();
-        services.AddSettingsServices();
-        services.AddCloudServices();
-
-        Log.Information("Registering Domain services...");
-        services.AddDocumentServices();
-        services.AddImageServices();
-        services.AddRecipeServices();
-        services.AddSummarizationServices();
-
-        Log.Information("Registering Application services...");
-        services.AddGenerationApplication();
-        services.AddGenerationInfrastructure();
-        services.AddDesktopServices();
     }
 
     private static async Task InitializeAsync(IServiceProvider services)

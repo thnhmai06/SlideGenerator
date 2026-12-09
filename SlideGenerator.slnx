@@ -33,10 +33,12 @@
     </Folder>
     <Folder Name="/Sources/Host/">
         <Project Path="src/Host/SlideGenerator.Host.Desktop/SlideGenerator.Host.Desktop.csproj"/>
+        <Project Path="src/SlideGenerator/SlideGenerator.csproj"/>
     </Folder>
     <Folder Name="/Tests/Shared/">
         <Project Path="tests/SlideGenerator.Shared.Tests/SlideGenerator.Shared.Tests.csproj"/>
         <Project Path="tests/SlideGenerator.Architecture.Tests/SlideGenerator.Architecture.Tests.csproj"/>
+        <Project Path="tests/SlideGenerator.Tests/SlideGenerator.Tests.csproj"/>
     </Folder>
     <Folder Name="/Tests/Domain/">
         <Project Path="tests/Domain/SlideGenerator.Domain.Generation.Tests/SlideGenerator.Domain.Generation.Tests.csproj"/>
