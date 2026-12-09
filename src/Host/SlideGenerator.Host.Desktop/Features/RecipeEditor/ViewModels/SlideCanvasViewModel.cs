@@ -76,7 +76,7 @@ public sealed partial class SlideCanvasViewModel : ObservableObject
         foreach (var shape in slide.ImageShapes)
         {
             var instruction = imageInstructions.FirstOrDefault(i => i.Shapes.Contains(shape.Shape));
-            var existingColumn = instruction?.Columns.FirstOrDefault()?.ColumnName;
+            var existingColumn = instruction?.Columns.Select(c => c.ColumnName).FirstOrDefault();
             var touched = _touched.Contains(shape.Shape.ShapeName);
             var binding = BindingDisplayResolver.Resolve(shape.Shape.ShapeName, existingColumn, availableColumns, touched);
             var editInstruction = instruction?.ImageEditInstruction ?? new ImageEditInstruction([]);

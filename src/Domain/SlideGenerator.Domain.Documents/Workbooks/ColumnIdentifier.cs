@@ -20,4 +20,4 @@ namespace SlideGenerator.Domain.Documents.Workbooks;
 ///     when parent context is supplied separately.
 /// </summary>
 /// <param name="ColumnName">The header name of the column.</param>
-public record ColumnIdentifier(string ColumnName);
+public readonly record struct ColumnIdentifier(string ColumnName);

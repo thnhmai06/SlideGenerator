@@ -74,7 +74,7 @@ public static class PresentationTypeExtensions
 /// </summary>
 /// <param name="PresentationPath">The absolute or relative path to the presentation.</param>
 /// <param name="PresentationPassword">Optional password if the presentation is encrypted.</param>
-public record PresentationIdentifier(string PresentationPath, string? PresentationPassword = null)
+public readonly record struct PresentationIdentifier(string PresentationPath, string? PresentationPassword = null)
 {
     /// <summary>
     ///     Gets the normalized absolute path to the presentation.

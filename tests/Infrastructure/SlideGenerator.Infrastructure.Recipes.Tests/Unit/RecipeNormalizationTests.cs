@@ -76,7 +76,7 @@ public sealed class RecipeNormalizationTests
                 [source],
                 template,
                 [new TextInstruction(null!, null!)],
-                [new ImageInstruction(null!, null!, null!)])
+                [new ImageInstruction(null!, null!, default)])
         ]);
 
         var normalized = recipe.Normalized();

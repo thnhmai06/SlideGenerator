@@ -19,7 +19,7 @@ namespace SlideGenerator.Domain.Documents.Presentations;
 ///     Use alongside <see cref="PresentationIdentifier" /> when presentation context is supplied separately.
 /// </summary>
 /// <param name="SlideIndex">The 1-based index of the slide. Guaranteed to be at least 1.</param>
-public record SlideIdentifier(int SlideIndex)
+public readonly record struct SlideIdentifier(int SlideIndex)
 {
     /// <summary>
     ///     Gets the 1-based index of the slide. Guaranteed to be at least 1.

@@ -179,9 +179,9 @@ internal static class Utilities
     {
         public static readonly ColumnIdentifierComparer Instance = new();
 
-        public bool Equals(ColumnIdentifier? x, ColumnIdentifier? y)
+        public bool Equals(ColumnIdentifier x, ColumnIdentifier y)
         {
-            return string.Equals(x?.ColumnName, y?.ColumnName, StringComparison.OrdinalIgnoreCase);
+            return string.Equals(x.ColumnName, y.ColumnName, StringComparison.OrdinalIgnoreCase);
         }
 
         public int GetHashCode(ColumnIdentifier obj)

@@ -76,7 +76,7 @@ public sealed partial class TemplatePickerViewModel : ObservableObject
         IsLoading = true;
         try
         {
-            var summary = await _summaryCache.GetPresentationAsync(_presentationId).ConfigureAwait(true);
+            var summary = await _summaryCache.GetPresentationAsync(_presentationId!.Value).ConfigureAwait(true);
             foreach (var slide in summary.Slides)
             {
                 var preview = slide.Preview is { Length: > 0 } bytes ? new Bitmap(new MemoryStream(bytes)) : null;
@@ -106,7 +106,7 @@ public sealed partial class TemplatePickerViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanConfirm))]
     private void Confirm()
     {
-        Result = new PresentationSource(_presentationId!, SelectedSlide!.Slide.Slide);
+        Result = new PresentationSource(_presentationId!.Value, SelectedSlide!.Slide.Slide);
         RequestClose?.Invoke(true);
     }
 

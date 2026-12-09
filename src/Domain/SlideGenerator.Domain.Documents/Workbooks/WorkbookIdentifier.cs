@@ -90,7 +90,7 @@ public static class BookTypeExtensions
 /// <param name="BookPath">The absolute or relative path to the workbook.</param>
 /// <param name="BookPassword">Optional password if the workbook is encrypted.</param>
 /// <param name="Separator">Optional separator for text-based formats like CSV or TSV.</param>
-public record WorkbookIdentifier(string BookPath, string? BookPassword = null, string? Separator = null)
+public readonly record struct WorkbookIdentifier(string BookPath, string? BookPassword = null, string? Separator = null)
 {
     /// <summary>
     ///     Gets the normalized absolute path to the workbook.

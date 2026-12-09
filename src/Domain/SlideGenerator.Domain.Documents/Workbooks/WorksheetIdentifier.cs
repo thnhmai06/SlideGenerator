@@ -19,4 +19,4 @@ namespace SlideGenerator.Domain.Documents.Workbooks;
 ///     Use alongside <see cref="WorkbookIdentifier" /> when workbook context is supplied separately.
 /// </summary>
 /// <param name="SheetName">The name of the worksheet.</param>
-public record WorksheetIdentifier(string SheetName);
+public readonly record struct WorksheetIdentifier(string SheetName);

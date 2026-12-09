@@ -55,7 +55,7 @@ public sealed partial class TextBindingsViewModel : ObservableObject
         foreach (var placeholder in placeholders)
         {
             var instruction = textInstructions.FirstOrDefault(i => i.Placeholders.Contains(placeholder));
-            var existingColumn = instruction?.Columns.FirstOrDefault()?.ColumnName;
+            var existingColumn = instruction?.Columns.Select(c => c.ColumnName).FirstOrDefault();
             var binding = BindingDisplayResolver.Resolve(placeholder, existingColumn, allColumns, _touched.Contains(placeholder));
             Rows.Add(new TextBindingRowViewModel(placeholder, binding, allColumns));
         }

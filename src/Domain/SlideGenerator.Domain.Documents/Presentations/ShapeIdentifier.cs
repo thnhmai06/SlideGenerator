@@ -20,4 +20,4 @@ namespace SlideGenerator.Domain.Documents.Presentations;
 ///     when parent context is supplied separately.
 /// </summary>
 /// <param name="ShapeName">The unique name of the shape (e.g., "Rectangle 1").</param>
-public record ShapeIdentifier(string ShapeName);
+public readonly record struct ShapeIdentifier(string ShapeName);
