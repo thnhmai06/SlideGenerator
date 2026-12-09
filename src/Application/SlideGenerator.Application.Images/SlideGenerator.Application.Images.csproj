@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.1"/>
+        <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1"/>
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Images\SlideGenerator.Domain.Images.csproj"/>
+        <ProjectReference Include="..\..\SlideGenerator.Shared\SlideGenerator.Shared.csproj"/>
+    </ItemGroup>
+    <ItemGroup>
+        <InternalsVisibleTo Include="SlideGenerator.Application.Images.Tests"/>
+        <InternalsVisibleTo Include="SlideGenerator.Domain.Images"/>
+        <InternalsVisibleTo Include="SlideGenerator.Domain.Images.Tests"/>
+        <InternalsVisibleTo Include="SlideGenerator.Host.Desktop"/>
+        <InternalsVisibleTo Include="SlideGenerator.Host.Desktop.Tests"/>
+        <InternalsVisibleTo Include="SlideGenerator.Infrastructure.Images"/>
+        <InternalsVisibleTo Include="SlideGenerator.Infrastructure.Images.Tests"/>
+        <InternalsVisibleTo Include="SlideGenerator.Infrastructure.Persistence"/>
+    </ItemGroup>
+</Project>

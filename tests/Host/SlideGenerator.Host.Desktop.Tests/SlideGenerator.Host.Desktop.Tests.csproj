@@ -1,0 +1,60 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <IsPackable>false</IsPackable>
+        <IsTestProject>true</IsTestProject>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Remove="StyleCop.Analyzers"/>
+        <!-- Avalonia.Headless.XUnit dropped: its [AvaloniaFact] discoverer reflects into a
+             Xunit.v3.TestIntrospectionHelper overload that changed shape in xunit.v3 4.0.0 (this repo's pinned
+             version), throwing MissingMethodException at test-discovery time (12.1.1 confirmed latest on
+             NuGet — no newer release fixes it). ViewConstructionTests.cs drives HeadlessUnitTestSession
+             directly instead (no xunit coupling in that type), so only the plain runtime package is needed. -->
+        <PackageReference Include="Avalonia.Headless" Version="12.2.1" />
+        <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+        <PackageReference Include="xunit.v3" Version="4.0.0" />
+        <PackageReference Include="xunit.runner.visualstudio" Version="4.0.0">
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        </PackageReference>
+        <PackageReference Include="Microsoft.Testing.Extensions.TrxReport" Version="2.5.3" PrivateAssets="all"/>
+        <PackageReference Include="NSubstitute" Version="6.2.0"/>
+        <PackageReference Include="FluentAssertions" Version="8.11.0"/>
+        <PackageReference Remove="coverlet.collector"/>
+    </ItemGroup>
+    <ItemGroup>
+        <!-- Not transitive via Desktop (Directory.Build.props sets PrivateAssets=all on ProjectReference) —
+             needed directly for JobSnapshot/RowProgress/LogEntry in ProgressHubTests.cs. Document is needed
+             transitively for JobSpecification's ColumnIdentifier parameter type, even though tests pass null. -->
+        <!-- Not transitive via Desktop (see note above) — needed directly for Setting/ISettingManager/ThemeMode
+             in SettingsViewModelTests.cs. -->
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\src\Application\SlideGenerator.Application.Cloud\SlideGenerator.Application.Cloud.csproj"/>
+        <ProjectReference Include="..\..\..\src\Application\SlideGenerator.Application.Documents\SlideGenerator.Application.Documents.csproj"/>
+        <ProjectReference Include="..\..\..\src\Application\SlideGenerator.Application.Generation\SlideGenerator.Application.Generation.csproj"/>
+        <ProjectReference Include="..\..\..\src\Application\SlideGenerator.Application.Images\SlideGenerator.Application.Images.csproj"/>
+        <ProjectReference Include="..\..\..\src\Application\SlideGenerator.Application.Recipes\SlideGenerator.Application.Recipes.csproj"/>
+        <ProjectReference Include="..\..\..\src\Application\SlideGenerator.Application.Settings\SlideGenerator.Application.Settings.csproj"/>
+        <ProjectReference Include="..\..\..\src\Application\SlideGenerator.Application.Summaries\SlideGenerator.Application.Summaries.csproj"/>
+        <ProjectReference Include="..\..\..\src\Application\SlideGenerator.Application.Workflows\SlideGenerator.Application.Workflows.csproj"/>
+        <ProjectReference Include="..\..\..\src\Domain\SlideGenerator.Domain.Documents\SlideGenerator.Domain.Documents.csproj"/>
+        <ProjectReference Include="..\..\..\src\Domain\SlideGenerator.Domain.Generation\SlideGenerator.Domain.Generation.csproj"/>
+        <ProjectReference Include="..\..\..\src\Domain\SlideGenerator.Domain.Images\SlideGenerator.Domain.Images.csproj"/>
+        <ProjectReference Include="..\..\..\src\Domain\SlideGenerator.Domain.Recipes\SlideGenerator.Domain.Recipes.csproj"/>
+        <ProjectReference Include="..\..\..\src\Domain\SlideGenerator.Domain.Settings\SlideGenerator.Domain.Settings.csproj"/>
+        <ProjectReference Include="..\..\..\src\Host\SlideGenerator.Host.Desktop\SlideGenerator.Host.Desktop.csproj"/>
+        <ProjectReference Include="..\..\..\src\Infrastructure\SlideGenerator.Infrastructure.Cloud\SlideGenerator.Infrastructure.Cloud.csproj"/>
+        <ProjectReference Include="..\..\..\src\Infrastructure\SlideGenerator.Infrastructure.Documents\SlideGenerator.Infrastructure.Documents.csproj"/>
+        <ProjectReference Include="..\..\..\src\Infrastructure\SlideGenerator.Infrastructure.Generation\SlideGenerator.Infrastructure.Generation.csproj"/>
+        <ProjectReference Include="..\..\..\src\Infrastructure\SlideGenerator.Infrastructure.Images\SlideGenerator.Infrastructure.Images.csproj"/>
+        <ProjectReference Include="..\..\..\src\Infrastructure\SlideGenerator.Infrastructure.Persistence\SlideGenerator.Infrastructure.Persistence.csproj"/>
+        <ProjectReference Include="..\..\..\src\Infrastructure\SlideGenerator.Infrastructure.Recipes\SlideGenerator.Infrastructure.Recipes.csproj"/>
+        <ProjectReference Include="..\..\..\src\Infrastructure\SlideGenerator.Infrastructure.Settings\SlideGenerator.Infrastructure.Settings.csproj"/>
+        <ProjectReference Include="..\..\..\src\Infrastructure\SlideGenerator.Infrastructure.Shared\SlideGenerator.Infrastructure.Shared.csproj"/>
+        <ProjectReference Include="..\..\..\src\SlideGenerator.Shared\SlideGenerator.Shared.csproj"/>
+    </ItemGroup>
+</Project>

@@ -283,3 +283,47 @@ Failures that exist before the migration (not caused by it, not fixed by it unle
 - `Cloud.Tests` `CloudResolverIntegrationTests.Inspect_MatchesShouldDownload` (2 `bit.ly` cases): network,
   20 s timeouts.
 - The 10 skips in `Generator.Tests` are the integration tests that need the Syncfusion license.
+
+## Progress and handoff (2026-12-09)
+
+Wave A (mechanical move) is done in the working tree but **not committed**. HEAD is `635d4584` (golden tests).
+`dotnet build SlideGenerator.slnx` has 0 errors. `dotnet test`: 735 total, 702 passed, 23 failed, 10 skipped.
+
+- 7 failures are the known baseline ones (Documents: SkiaSharp + `WorksheetUsedRange` ×4; Cloud: `bit.ly` ×2).
+- 16 new failures are all in `Host.Desktop.Tests` (`DesignSystemTests`, `JobProblemLocalizationTests`,
+  `RequestStatusLocalizationTests`, `ThemeServiceTests`). They locate source files through the hard-coded path
+  `Path.Combine(..., "src", "SlideGenerator.Desktop")`; it must become `"src", "Host", "SlideGenerator.Host.Desktop"`.
+  `ThemeServiceTests` has not been inspected yet and may fail for another reason.
+
+Next steps, in order:
+
+1. Fix the Desktop test paths; the test run must show only the 7 baseline failures. Then remove unused usings
+   (`dotnet format SlideGenerator.slnx style --diagnostics IDE0005` or Rider cleanup), rebuild, and commit Wave A on
+   `develop` ("refactor: move modules into Clean Architecture layer projects").
+2. Wave B, per module (subagents allowed, review their output). First item, decided by the user after the plan:
+   the document object models `IPresentation`, `ISlide`, `IShape`, `IParagraph`, `ITextPart`, `IWorkbook`,
+   `IWorksheet` move from `Application.Documents` to `Domain.Documents` as **abstract classes** (the business says
+   what they have, not what they are). `Application` holds only method contracts (openers, `ITemplateEngine`, …)
+   and the models those contracts need. The Syncfusion `Sf*` types in `Infrastructure.Documents` derive from them.
+   Then: remove the temporary violations (Application.Generation → Infrastructure.Shared reference, Serilog in
+   Application, file I/O in JobExecutor/ImageCache/Service/Summaries behind storage ports), outcome enums, category
+   views, no cancellation token on writes, rename `Utilities.cs` files, add `tests/SlideGenerator.Architecture.Tests`.
+3. Wave C: DbUp/Dapper → EF Core (section "EF Core"); golden files must stay unchanged.
+4. Wave D: root `SlideGenerator` exe vs `Host.Desktop` library; update Taskfile.yml, CI/CodeQL/Qodana paths and the
+   CI fixture-copy step.
+5. Rewrite AGENTS.md, run `scripts/ApplyCopyright` (the `Project:` header lines still name old projects), record
+   the deviations below. Commit per wave; push after milestones (allowed by the user).
+
+Deviations from the plan so far: logging lives in `Infrastructure.Shared/Logging` (an Infrastructure module may not
+reference another module's Infrastructure); no `Application.Shared` (it would be empty); the recipe package folder is
+`Packaging/` because `.gitignore` ignores `**/[Pp]ackages/*`.
+
+Pitfalls met during Wave A:
+
+- Inside any `SlideGenerator.*` namespace the bare name `Application` resolves to the namespace
+  `SlideGenerator.Application`, so Avalonia's class must be written `Avalonia.Application` (and
+  `Microsoft.Extensions.Hosting.Host` likewise).
+- Application interfaces clash with Syncfusion's same-named interfaces in `Sf*` files; solved with aliases such as
+  `using IShape = SlideGenerator.Application.Documents.Presentations.IShape;`.
+- A plugin hook blocks recursive force-delete and force-clean commands in the project: move stale folders to the
+  scratchpad instead.

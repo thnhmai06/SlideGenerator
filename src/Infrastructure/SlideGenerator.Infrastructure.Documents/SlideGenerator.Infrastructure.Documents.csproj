@@ -1,0 +1,208 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <IsPackable>false</IsPackable>
+        <AssemblyName>SlideGenerator.Infrastructure.Documents</AssemblyName>
+        <RootNamespace>SlideGenerator.Infrastructure.Documents</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Obfuscar" Version="3.0.2">
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+            <GeneratePathProperty>true</GeneratePathProperty>
+        </PackageReference>
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.1"/>
+        <PackageReference Include="Microsoft.Extensions.Logging" Version="11.0.1"/>
+        <PackageReference Include="Syncfusion.XlsIO.NET" Version="35.2.17" />
+        <PackageReference Include="Syncfusion.Presentation.NET" Version="35.2.17" />
+        <PackageReference Include="Syncfusion.PresentationRenderer.NET" Version="35.2.17" />
+        <PackageReference Include="Stubble.Core" Version="1.10.8"/>
+        <PackageReference Remove="StyleCop.Analyzers"/>
+    </ItemGroup>
+
+    <UsingTask TaskName="ReadDotEnvKey" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+        <ParameterGroup>
+            <EnvFile ParameterType="System.String" Required="true"/>
+            <Key ParameterType="System.String" Required="true"/>
+            <Value ParameterType="System.String" Output="true"/>
+        </ParameterGroup>
+        <Task>
+            <Using Namespace="System.IO"/>
+            <Code Type="Fragment" Language="cs"><![CDATA[
+                Value = string.Empty;
+                if (!File.Exists(EnvFile)) return true;
+                foreach (var line in File.ReadAllLines(EnvFile))
+                {
+                    var t = line.Trim();
+                    if (t.StartsWith("#") || !t.Contains('=')) continue;
+                    var idx = t.IndexOf('=');
+                    var k = t.Substring(0, idx).Trim();
+                    if (k != Key) continue;
+                    var v = t.Substring(idx + 1).Trim();
+                    // strip quotes
+                    if (v.Length >= 2 && ((v[0] == '"' && v[v.Length-1] == '"') || (v[0] == '\'' && v[v.Length-1] == '\'')))
+                        v = v.Substring(1, v.Length - 2);
+                    // strip inline comment
+                    var ci = v.IndexOf(" #");
+                    if (ci >= 0) v = v.Substring(0, ci).Trim();
+                    Value = v;
+                    break;
+                }
+                return true;
+            ]]></Code>
+        </Task>
+    </UsingTask>
+
+    <UsingTask TaskName="GenerateXorLicense" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+        <ParameterGroup>
+            <LicenseKey ParameterType="System.String" Required="true"/>
+            <OutputFile ParameterType="System.String" Required="true"/>
+        </ParameterGroup>
+        <Task>
+            <Using Namespace="System.IO"/>
+            <Using Namespace="System.Text"/>
+            <Using Namespace="System.Linq"/>
+            <Using Namespace="System.Security.Cryptography"/>
+            <Code Type="Fragment" Language="cs"><![CDATA[
+                byte[] seedBytes =
+                [
+                    0x59, 0x6F, 0x75, 0x20, 0x73, 0x65, 0x65, 0x6D, 0x20, 0x74, 0x6F, 0x20, 0x62, 0x65, 0x20, 0x70,
+                    0x72, 0x65, 0x70, 0x61, 0x72, 0x69, 0x6E, 0x67, 0x20, 0x74, 0x6F, 0x20, 0x69, 0x6E, 0x73, 0x70,
+                    0x65, 0x63, 0x74, 0x20, 0x61, 0x6E, 0x20, 0x69, 0x6E, 0x74, 0x65, 0x72, 0x6E, 0x61, 0x6C, 0x20,
+                    0x6C, 0x69, 0x63, 0x65, 0x6E, 0x73, 0x65, 0x20, 0x6B, 0x65, 0x79, 0x2E, 0x0A, 0x0A, 0x50, 0x6C,
+                    0x65, 0x61, 0x73, 0x65, 0x20, 0x6E, 0x6F, 0x74, 0x65, 0x20, 0x74, 0x68, 0x61, 0x74, 0x20, 0x74,
+                    0x68, 0x69, 0x73, 0x20, 0x73, 0x6F, 0x66, 0x74, 0x77, 0x61, 0x72, 0x65, 0x20, 0x69, 0x73, 0x20,
+                    0x66, 0x72, 0x65, 0x65, 0x20, 0x61, 0x6E, 0x64, 0x20, 0x6F, 0x70, 0x65, 0x6E, 0x2D, 0x73, 0x6F,
+                    0x75, 0x72, 0x63, 0x65, 0x20, 0x66, 0x6F, 0x72, 0x20, 0x65, 0x76, 0x65, 0x72, 0x79, 0x6F, 0x6E,
+                    0x65, 0x2E, 0x0A, 0x0A, 0x49, 0x66, 0x20, 0x79, 0x6F, 0x75, 0x20, 0x65, 0x6E, 0x6A, 0x6F, 0x79,
+                    0x20, 0x74, 0x68, 0x65, 0x20, 0x70, 0x72, 0x6F, 0x6A, 0x65, 0x63, 0x74, 0x2C, 0x20, 0x63, 0x6F,
+                    0x6E, 0x73, 0x69, 0x64, 0x65, 0x72, 0x20, 0x63, 0x6F, 0x6E, 0x74, 0x72, 0x69, 0x62, 0x75, 0x74,
+                    0x69, 0x6E, 0x67, 0x2C, 0x20, 0x72, 0x65, 0x70, 0x6F, 0x72, 0x74, 0x69, 0x6E, 0x67, 0x20, 0x69,
+                    0x73, 0x73, 0x75, 0x65, 0x73, 0x2C, 0x20, 0x6F, 0x72, 0x20, 0x73, 0x68, 0x61, 0x72, 0x69, 0x6E,
+                    0x67, 0x20, 0x66, 0x65, 0x65, 0x64, 0x62, 0x61, 0x63, 0x6B, 0x20, 0x69, 0x6E, 0x73, 0x74, 0x65,
+                    0x61, 0x64, 0x20, 0x6F, 0x66, 0x20, 0x62, 0x79, 0x70, 0x61, 0x73, 0x73, 0x69, 0x6E, 0x67, 0x20,
+                    0x69, 0x74, 0x73, 0x20, 0x70, 0x72, 0x6F, 0x74, 0x65, 0x63, 0x74, 0x69, 0x6F, 0x6E, 0x73, 0x2E,
+                    0x0A, 0x0A, 0x54, 0x68, 0x61, 0x6E, 0x6B, 0x20, 0x79, 0x6F, 0x75, 0x20, 0x66, 0x6F, 0x72, 0x20,
+                    0x73, 0x75, 0x70, 0x70, 0x6F, 0x72, 0x74, 0x69, 0x6E, 0x67, 0x20, 0x6F, 0x70, 0x65, 0x6E, 0x2D,
+                    0x73, 0x6F, 0x75, 0x72, 0x63, 0x65, 0x20, 0x73, 0x6F, 0x66, 0x74, 0x77, 0x61, 0x72, 0x65, 0x2E,
+                    0x0A, 0x0A, 0x2D, 0x20, 0x40, 0x74, 0x68, 0x6E, 0x68, 0x6D, 0x61, 0x69, 0x30, 0x36
+                ];
+                byte[] raw = Encoding.UTF8.GetBytes(LicenseKey);
+                byte[] hash;
+                using (var sha = SHA256.Create()) hash = sha.ComputeHash(raw);
+                string byteList = string.Join(", ",
+                    raw.Select((b, i) => $"0x{(byte)(b ^ seedBytes[i % seedBytes.Length]):X2}"));
+                string seedByteList = string.Join(", ", seedBytes.Select(b => $"0x{b:X2}"));
+                string hashByteList = string.Join(", ", hash.Select(b => $"0x{b:X2}"));
+                string code = $@"namespace SlideGenerator.Infrastructure.Documents;
+internal static class SyncfusionLicense
+{{
+    private static readonly byte[] _k = {{ {byteList} }};
+    private static readonly byte[] _s = {{ {seedByteList} }};
+    private static readonly byte[] _h = {{ {hashByteList} }};
+    internal static string Key
+    {{
+        get
+        {{
+            var r = new byte[_k.Length];
+            for (var i = 0; i < _k.Length; i++)
+                r[i] = (byte)(_k[i] ^ _s[i % _s.Length]);
+            var v = System.Security.Cryptography.SHA256.HashData(r);
+            for (var i = 0; i < v.Length; i++)
+                if (v[i] != _h[i]) return string.Empty;
+            return System.Text.Encoding.UTF8.GetString(r);
+        }}
+    }}
+}}";
+                File.WriteAllText(OutputFile, code, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+                return true;
+            ]]></Code>
+        </Task>
+    </UsingTask>
+
+    <UsingTask TaskName="WriteObfuscarConfig" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+        <ParameterGroup>
+            <InPath ParameterType="System.String" Required="true"/>
+            <OutPath ParameterType="System.String" Required="true"/>
+            <AssemblyFileName ParameterType="System.String" Required="true"/>
+            <OutputFile ParameterType="System.String" Required="true"/>
+        </ParameterGroup>
+        <Task>
+            <Using Namespace="System.IO"/>
+            <Using Namespace="System.Text"/>
+            <Code Type="Fragment" Language="cs"><![CDATA[
+                string assemblyPath = Path.Combine(InPath, AssemblyFileName);
+                string xml = string.Format(
+                    "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n" +
+                    "<Obfuscator>\n" +
+                    "    <Var name=\"InPath\" value=\"{0}\" />\n" +
+                    "    <Var name=\"OutPath\" value=\"{1}\" />\n" +
+                    "    <Var name=\"HideStrings\" value=\"true\" />\n" +
+                    "    <Var name=\"KeepPublicApi\" value=\"true\" />\n" +
+                    "    <Var name=\"HidePrivateApi\" value=\"true\" />\n" +
+                    "    <Var name=\"UseUnicodeNames\" value=\"true\" />\n" +
+                    "    <Module file=\"{2}\" />\n" +
+                    "</Obfuscator>",
+                    InPath, OutPath, assemblyPath);
+                File.WriteAllText(OutputFile, xml, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+                return true;
+            ]]></Code>
+        </Task>
+    </UsingTask>
+
+    <Target Name="GenerateLicenseKey" BeforeTargets="BeforeBuild;CoreCompile">
+        <!-- Try loading from .env file first (overrides system env var) -->
+        <ReadDotEnvKey EnvFile="$(MSBuildProjectDirectory)\..\..\..\.env" Key="SYNCFUSION_LICENSE_KEY">
+            <Output TaskParameter="Value" PropertyName="DotEnvSyncfusionKey"/>
+        </ReadDotEnvKey>
+        <PropertyGroup>
+            <SyncfusionKey Condition="'$(DotEnvSyncfusionKey)' != ''">$(DotEnvSyncfusionKey)</SyncfusionKey>
+            <SyncfusionKey Condition="'$(SyncfusionKey)' == ''">$(SYNCFUSION_LICENSE_KEY)</SyncfusionKey>
+            <SyncfusionKey Condition="'$(SyncfusionKey)' == ''">empty</SyncfusionKey>
+            <LicenseGenOutput>$(IntermediateOutputPath)SyncfusionLicense.g.cs</LicenseGenOutput>
+        </PropertyGroup>
+        <MakeDir Directories="$(IntermediateOutputPath)"/>
+        <GenerateXorLicense LicenseKey="$(SyncfusionKey)" OutputFile="$(LicenseGenOutput)"/>
+        <ItemGroup>
+            <Compile Include="$(LicenseGenOutput)"/>
+        </ItemGroup>
+        <Message Importance="high" Text="SyncfusionLicense.g.cs (XOR-encoded) generated."/>
+    </Target>
+
+    <Target Name="ObfuscateAssembly" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
+        <PropertyGroup>
+            <_ObfuscarExe>$(PkgObfuscar)\tools\Obfuscar.Console.exe</_ObfuscarExe>
+            <_ObfuscarIn>$(MSBuildProjectDirectory)\bin\$(Configuration)\$(TargetFramework)\</_ObfuscarIn>
+            <_ObfuscarOut>$(MSBuildProjectDirectory)\bin\$(Configuration)\$(TargetFramework)\obfuscated\</_ObfuscarOut>
+            <_ObfuscarConfig>$(IntermediateOutputPath)obfuscar.xml</_ObfuscarConfig>
+        </PropertyGroup>
+        <WriteObfuscarConfig
+                InPath="$(_ObfuscarIn)"
+                OutPath="$(_ObfuscarOut)"
+                AssemblyFileName="$(AssemblyName).dll"
+                OutputFile="$(_ObfuscarConfig)"/>
+        <MakeDir Directories="$(_ObfuscarOut)"/>
+        <Exec Command="&quot;$(_ObfuscarExe)&quot; &quot;$(_ObfuscarConfig)&quot;"/>
+        <Copy SourceFiles="$(_ObfuscarOut)$(AssemblyName).dll"
+              DestinationFiles="$(_ObfuscarIn)$(AssemblyName).dll"/>
+        <Message Importance="high" Text="Obfuscation complete: $(AssemblyName).dll replaced."/>
+    </Target>
+    <ItemGroup>
+        <ProjectReference Include="..\..\Application\SlideGenerator.Application.Documents\SlideGenerator.Application.Documents.csproj"/>
+        <ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Documents\SlideGenerator.Domain.Documents.csproj"/>
+        <ProjectReference Include="..\..\SlideGenerator.Shared\SlideGenerator.Shared.csproj"/>
+    </ItemGroup>
+    <ItemGroup>
+        <InternalsVisibleTo Include="SlideGenerator.Application.Documents"/>
+        <InternalsVisibleTo Include="SlideGenerator.Application.Documents.Tests"/>
+        <InternalsVisibleTo Include="SlideGenerator.Domain.Documents"/>
+        <InternalsVisibleTo Include="SlideGenerator.Domain.Documents.Tests"/>
+        <InternalsVisibleTo Include="SlideGenerator.Host.Desktop"/>
+        <InternalsVisibleTo Include="SlideGenerator.Host.Desktop.Tests"/>
+        <InternalsVisibleTo Include="SlideGenerator.Infrastructure.Documents.Tests"/>
+        <InternalsVisibleTo Include="SlideGenerator.Infrastructure.Persistence"/>
+    </ItemGroup>
+</Project>

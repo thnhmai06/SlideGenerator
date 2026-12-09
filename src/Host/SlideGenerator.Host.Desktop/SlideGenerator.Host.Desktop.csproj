@@ -1,0 +1,87 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <Version>2.0.0</Version>
+        <OutputType>WinExe</OutputType>
+        <TargetFramework>net11.0</TargetFramework>
+        <RuntimeIdentifiers>win-x64;win-arm64;osx-x64;osx-arm64;linux-x64;linux-arm64</RuntimeIdentifiers>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <IsPackable>false</IsPackable>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <WarningsAsErrors>CS1591</WarningsAsErrors>
+        <ApplicationIcon>Assets\appicon.ico</ApplicationIcon>
+        <PackageId>SlideGenerator.Desktop</PackageId>
+        <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+        <!--
+            Self-contained deployment is enabled only when publishing.
+            Keeping this disabled by default allows test projects to reference this project
+            without requiring them to be self-contained as well.
+        -->
+    </PropertyGroup>
+    
+    <PropertyGroup Condition="'$(Portable)'=='true'">
+        <DefineConstants>$(DefineConstants);PORTABLE</DefineConstants>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <EmbeddedResource Include="Assets\appicon.ico">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </EmbeddedResource>
+        <EmbeddedResource Include="appsettings.json">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </EmbeddedResource>
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- Loadable via avares:// (brand imagery, JetBrains Mono NL for data/path text — see Resources/Tokens.axaml;
+             appicon.ico is EmbeddedResource above for the exe/taskbar icon, and also needed here for Window.Icon) -->
+        <AvaloniaResource Include="Assets\Brand\**"/>
+        <AvaloniaResource Include="Assets\Fonts\JetBrainsMono-Variable.ttf"/>
+        <AvaloniaResource Include="Assets\appicon.ico"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Avalonia" Version="12.2.1"/>
+        <PackageReference Include="Avalonia.Desktop" Version="12.2.1"/>
+        <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.1"/>
+        <PackageReference Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3" Condition="'$(Configuration)'=='Debug'"/>
+        <PackageReference Include="Semi.Avalonia" Version="12.1.0.2"/>
+        <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2"/>
+        <PackageReference Include="Velopack" Version="1.2.0"/>
+        <PackageReference Include="Microsoft.Extensions.Hosting" Version="11.0.1"/>
+        <PackageReference Include="Serilog" Version="4.4.2"/>
+        <PackageReference Include="Serilog.Exceptions" Version="8.4.0"/>
+        <PackageReference Include="Serilog.Extensions.Logging" Version="11.0.1"/>
+        <PackageReference Include="Serilog.Sinks.Console" Version="6.1.2"/>
+        <PackageReference Include="Serilog.Sinks.File" Version="8.0.0"/>
+        <PackageReference Update="StyleCop.Analyzers" Version="1.1.118"/>
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\..\Application\SlideGenerator.Application.Cloud\SlideGenerator.Application.Cloud.csproj"/>
+        <ProjectReference Include="..\..\Application\SlideGenerator.Application.Documents\SlideGenerator.Application.Documents.csproj"/>
+        <ProjectReference Include="..\..\Application\SlideGenerator.Application.Generation\SlideGenerator.Application.Generation.csproj"/>
+        <ProjectReference Include="..\..\Application\SlideGenerator.Application.Images\SlideGenerator.Application.Images.csproj"/>
+        <ProjectReference Include="..\..\Application\SlideGenerator.Application.Recipes\SlideGenerator.Application.Recipes.csproj"/>
+        <ProjectReference Include="..\..\Application\SlideGenerator.Application.Settings\SlideGenerator.Application.Settings.csproj"/>
+        <ProjectReference Include="..\..\Application\SlideGenerator.Application.Summaries\SlideGenerator.Application.Summaries.csproj"/>
+        <ProjectReference Include="..\..\Application\SlideGenerator.Application.Workflows\SlideGenerator.Application.Workflows.csproj"/>
+        <ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Documents\SlideGenerator.Domain.Documents.csproj"/>
+        <ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Generation\SlideGenerator.Domain.Generation.csproj"/>
+        <ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Images\SlideGenerator.Domain.Images.csproj"/>
+        <ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Recipes\SlideGenerator.Domain.Recipes.csproj"/>
+        <ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Settings\SlideGenerator.Domain.Settings.csproj"/>
+        <ProjectReference Include="..\..\Infrastructure\SlideGenerator.Infrastructure.Cloud\SlideGenerator.Infrastructure.Cloud.csproj"/>
+        <ProjectReference Include="..\..\Infrastructure\SlideGenerator.Infrastructure.Documents\SlideGenerator.Infrastructure.Documents.csproj"/>
+        <ProjectReference Include="..\..\Infrastructure\SlideGenerator.Infrastructure.Generation\SlideGenerator.Infrastructure.Generation.csproj"/>
+        <ProjectReference Include="..\..\Infrastructure\SlideGenerator.Infrastructure.Images\SlideGenerator.Infrastructure.Images.csproj"/>
+        <ProjectReference Include="..\..\Infrastructure\SlideGenerator.Infrastructure.Persistence\SlideGenerator.Infrastructure.Persistence.csproj"/>
+        <ProjectReference Include="..\..\Infrastructure\SlideGenerator.Infrastructure.Recipes\SlideGenerator.Infrastructure.Recipes.csproj"/>
+        <ProjectReference Include="..\..\Infrastructure\SlideGenerator.Infrastructure.Settings\SlideGenerator.Infrastructure.Settings.csproj"/>
+        <ProjectReference Include="..\..\Infrastructure\SlideGenerator.Infrastructure.Shared\SlideGenerator.Infrastructure.Shared.csproj"/>
+        <ProjectReference Include="..\..\SlideGenerator.Shared\SlideGenerator.Shared.csproj"/>
+    </ItemGroup>
+    <ItemGroup>
+        <InternalsVisibleTo Include="SlideGenerator.Host.Desktop.Tests"/>
+        <InternalsVisibleTo Include="SlideGenerator.Infrastructure.Persistence"/>
+    </ItemGroup>
+</Project>
