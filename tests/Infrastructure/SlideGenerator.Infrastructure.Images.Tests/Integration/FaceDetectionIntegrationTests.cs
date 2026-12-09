@@ -22,7 +22,7 @@ using Xunit;
 namespace SlideGenerator.Infrastructure.Images.Tests.Integration;
 
 /// <summary>
-///     Integration tests for <see cref="SlideGenerator.Infrastructure.Images.FaceDetection.YuNet" /> face
+///     Integration tests for <see cref="SlideGenerator.Infrastructure.Images.Faces.YuNet" /> face
 ///     detection using real images downloaded from HuggingFace.
 ///     Tests are skipped when the local image cache is empty (no network available).
 /// </summary>

@@ -20,7 +20,7 @@ using SlideGenerator.Application.Images.Loading;
 using Point = System.Drawing.Point;
 using Size = OpenCvSharp.Size;
 
-namespace SlideGenerator.Infrastructure.Images.FaceDetection;
+namespace SlideGenerator.Infrastructure.Images.Faces;
 
 /// <summary>
 ///     Provides domain rules and constants for the SlideGenerator Image processing.

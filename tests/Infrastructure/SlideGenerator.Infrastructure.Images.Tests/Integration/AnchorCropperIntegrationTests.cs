@@ -23,7 +23,7 @@ namespace SlideGenerator.Infrastructure.Images.Tests.Integration;
 
 /// <summary>
 ///     Integration tests for <see cref="SlideGenerator.Application.Images.Cropping.AnchorCropper" />
-///     using real images and a real <see cref="SlideGenerator.Infrastructure.Images.FaceDetection.YuNet" />
+///     using real images and a real <see cref="SlideGenerator.Infrastructure.Images.Faces.YuNet" />
 ///     face detector. Tests are skipped when the local image cache is empty.
 /// </summary>
 [Collection("FaceIntegration")]

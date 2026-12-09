@@ -18,7 +18,7 @@ using SlideGenerator.Application.Images.Faces;
 using SlideGenerator.Domain.Images.Faces;
 using SlideGenerator.Application.Images.Loading;
 using SlideGenerator.Infrastructure.Images.Cropping;
-using SlideGenerator.Infrastructure.Images.FaceDetection;
+using SlideGenerator.Infrastructure.Images.Faces;
 using SlideGenerator.Infrastructure.Images.Loading;
 
 namespace SlideGenerator.Infrastructure.Images.Tests.Integration.Fixtures;

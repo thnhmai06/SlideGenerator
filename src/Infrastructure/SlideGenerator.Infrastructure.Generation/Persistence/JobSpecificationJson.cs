@@ -25,8 +25,8 @@ namespace SlideGenerator.Infrastructure.Generation.Persistence;
 ///     JSON (de)serialization support for the free-form columns of the <c>Jobs</c> table
 ///     (<c>UsedColumnsJson</c>/<c>TextInstructionsJson</c>/<c>ImageInstructionsJson</c> — see
 ///     <see cref="JobsRepository" />). Module-local duplicate of the equivalent options used by
-///     <c>SlideGenerator.Recipe</c> for its own JSON boundary — kept separate rather than shared, since those are
-///     <c>internal</c> to Recipe and this is a small, cheap duplication for a DB-storage concern.
+///     <c>SlideGenerator.Infrastructure.Recipes</c> for its own JSON boundary — kept separate rather than shared, since
+///     those are <c>internal</c> to Recipes and this is a small, cheap duplication for a DB-storage concern.
 /// </summary>
 internal static class JobSpecificationJson
 {

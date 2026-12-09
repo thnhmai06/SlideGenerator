@@ -16,7 +16,7 @@ using SlideGenerator.Application.Images.Faces;
 using SlideGenerator.Domain.Images.Faces;
 using SlideGenerator.Application.Images.Loading;
 
-namespace SlideGenerator.Infrastructure.Images.FaceDetection;
+namespace SlideGenerator.Infrastructure.Images.Faces;
 
 /// <summary>
 ///     An <see cref="IFaceDetector" /> backed by a pool of <see cref="IFaceDetector" /> instances.

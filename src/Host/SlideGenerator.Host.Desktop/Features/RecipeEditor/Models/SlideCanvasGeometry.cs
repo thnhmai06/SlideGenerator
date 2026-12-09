@@ -21,7 +21,7 @@ namespace SlideGenerator.Host.Desktop.Features.RecipeEditor.Models;
 
 /// <summary>
 ///     Pure scaling math for the slide canvas overlay (P4.2) — maps a shape's bounds (in the original slide's
-///     pixel space, from <c>SlideSummary.SlideSize</c>/<c>ShapeSummary.Bounds</c>) onto the on-screen rectangle
+///     pixel space, from <c>SlideSummary.Size</c>/<c>ShapeSummary.Bounds</c>) onto the on-screen rectangle
 ///     it must occupy over the preview image. Must exactly match the image control's uniform-contain
 ///     (letterboxed) scaling — the view pins <c>Stretch="Uniform"</c> explicitly so this math and the actual
 ///     rendering never drift apart.

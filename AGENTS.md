@@ -112,19 +112,19 @@ named `SlideGenerator.{Layer}.{Module}`.
 │   ├── SlideGenerator/                  — the exe (composition root): Program, Composition, SingleInstanceLock, appsettings.json
 │   ├── SlideGenerator.Shared/           — shared kernel: Sha256, Naming, TextNormalization, Math (no business rules)
 │   ├── Domain/                          — business rules, synchronous, no I/O
-│   │   ├── Cloud          ContentInfo
-│   │   ├── Documents      Presentation/Slide/Shape/Paragraph/TextPart + Workbook/Worksheet abstract classes
+│   │   ├── Cloud          ContentInformation
+│   │   ├── Documents      Presentation/Slide/Shape/Paragraph/TextPart + Workbook/Worksheet abstract classes, their
+│   │   │                  identifiers/types, and the WorkbookSummary / PresentationSummary models
 │   │   ├── Generation     JobSpecification, JobSnapshot, JobStatus, JobPhase, WorkflowSnapshot, Request
-│   │   ├── Images         cropping options (RoiOption …), Face
-│   │   ├── Summaries      WorkbookSummary / PresentationSummary models
+│   │   ├── Images         cropping options (RoiOption …), Face / DetectedFace
 │   │   ├── Recipes        Recipe, Mapping, Instructions, RowFilter, RecipeEntry/RecipeInput
 │   │   └── Settings       Setting (+ Network/Performance)
 │   ├── Application/                     — contracts that need third-party implementations, plus what is buildable from them
-│   │   ├── Cloud, Documents, Images, Logging, Storage     technical ports (IFileStore is the file-system port)
+│   │   ├── Cloud, Documents, Images, Logging, Storage     technical ports (IFileStore is the file-system port);
+│   │   │                  Documents also holds SummarizationService
 │   │   ├── Generation     IService, Service, JobExecutor, ImageCache, workflow controller, persistence/progress contracts
 │   │   ├── Recipes        IRecipeRepository, IRecipePackageService
 │   │   ├── Settings       ISettingManager
-│   │   ├── Summaries      SummarizationService
 │   │   └── Workflows      generic Workflow Engine (WorkflowEngine, PauseGate, IWorkflowRunner …)
 │   ├── Infrastructure/                  — implementations with a technology
 │   │   ├── Cloud, Documents (Syncfusion + Stubble), Images (NetVips + OpenCV), Settings
@@ -162,6 +162,12 @@ Avalonia UI through the `IService` facade.
 - Domain and Application carry no framework or I/O package: no Serilog, Syncfusion, NetVips, OpenCV, SQLite, EF, Dapper,
   DbUp, Avalonia or `System.Text.Json`. File access goes through `IFileStore`; the paths of the user's folders through
   `IWorkspace`; logging through `Microsoft.Extensions.Logging` and `IFileLoggerFactory`.
+- Domain knows nothing of serialization or transport (no JSON attributes, no HTTP wording): converters, discriminators
+  and the repair of a deserialized model (`RecipeNormalization`, `RowFilterJsonConverter`) live in Infrastructure.
+- Model conventions (set by the Domain, follow them in the other rings): a child model does not repeat its parent's
+  identity (`ShapeSummary` carries no slide); members are short and do not repeat the type name (`Path`, `Name`,
+  `SlideCount`, `Created`); a value derived from state is a property, not a `GetXxx()` method; a small value is a
+  `readonly record struct`, and its helper types (identifier, enum, summary) live in the main type's file.
 - A module's Infrastructure project implements its own Application contracts and does not reference another module's
   Infrastructure (the shared helper project `Infrastructure.Persistence` and `Infrastructure.Shared` are the exception).
 - Every `ProjectReference` carries `PrivateAssets="all"` (`Directory.Build.props`), so packages never flow to
@@ -186,7 +192,7 @@ to the Host as `new App(Composition.Compose)`:
 | Infrastructure.Documents  | `AddDocumentServices()` (also registers the Syncfusion license)                            |
 | Infrastructure.Images     | `AddImageServices()`                                                                       |
 | Infrastructure.Recipes    | `AddRecipeServices()`                                                                      |
-| Application.Summaries     | `AddSummarizationServices()`                                                               |
+| Application.Documents     | `AddSummarizationServices()`                                                               |
 | Application.Workflows     | `AddWorkflowEngine<TKey,TState>()` — generic, called from `AddGenerationApplication()`     |
 | Application.Generation    | `AddGenerationApplication()`                                                               |
 | Infrastructure.Generation | `AddGenerationInfrastructure()`                                                            |
@@ -465,8 +471,8 @@ public sealed record Recipe(IReadOnlyList<Mapping> Mappings);
 public sealed record Mapping(
     IReadOnlyList<WorksheetSource> Sources,
     PresentationSource Template,                 // Presentation + Slide identifiers
-    IReadOnlyList<TextInstruction> TextInstructions,
-    IReadOnlyList<ImageInstruction> ImageInstructions);
+    IReadOnlyList<TextInstruction> Texts,
+    IReadOnlyList<ImageInstruction> Images);
 
 public sealed record WorksheetSource(
     WorkbookIdentifier Workbook,
@@ -477,16 +483,16 @@ public sealed record WorksheetSource(
 
 One `Mapping` = one template slide + its instructions, fed by one or more worksheets that share them. `RowFilter` has a
 small closed set of shapes (`AllRowFilter` / `IndexRangeFilter` / `PartitionBlockFilter`). `ImageInstruction` carries
-target shapes, source columns, `ImageEditInstruction` (ordered `RoiOption`s) and an optional `FallbackImagePath`.
+target shapes, source columns, `ImageEditInstruction` (`Edit`, ordered `RoiOption`s) and an optional `FallbackImagePath`.
 `RecipeRepository` stores the recipe as JSON; export/import (`RecipePackageService`, partial class split into
 `.Export.cs` / `.Import.cs`) works on `*.recipe` zip packages holding `Workbooks/`, `Presentations/` and `Images/` (the
 fallback images; extracted to `ImportedFolder.ImagesPath`, extension allow-list, Zip Slip guard, name collisions get a
 `_1` suffix). Import only keeps a `FallbackImagePath` whose file the package actually ships — any other fallback path
 is cleared, so an imported recipe can never point at an arbitrary local file. Both the import path and the
-repository's read path normalize a deserialized `Recipe` with `null` collections (`Recipe.Normalized()`, e.g.
+repository's read path normalize a deserialized `Recipe` with `null` collections (`Infrastructure.Recipes`' `RecipeNormalization.Normalized()`, e.g.
 `recipe.json` of `"{}"`, or a crafted archive) to empty lists.
 
-`SummarizationService` (`SlideGenerator.Application.Summaries`, synchronous) produces `WorkbookSummary` /
+`SummarizationService` (`SlideGenerator.Application.Documents.Summaries`, synchronous) produces `WorkbookSummary` /
 `PresentationSummary`
 metadata for the Desktop recipe editor (via `ISummaryCache`); it is unrelated to `Service.BuildJobs`.
 
@@ -494,13 +500,13 @@ metadata for the Desktop recipe editor (via `ISummaryCache`); it is unrelated to
 
 `SlideGenerator.Infrastructure.Images` uses **NetVips** (`IImage`, implemented by `VipsImage`), loaded via
 `IImageLoader.Open(path | byte[])`. The crop pipeline is fully in-memory and the result goes straight into
-`IShape.ImageData` — never to a disk file.
+`IShape.Image` — never to a disk file.
 
 - `ISmartCropper.CropAsync(IImage, Size targetSize, params RoiOption[] options)` → `IImage?` — tries each `RoiOption` in
   order (`AnchorOption` via `IAnchorCropper`, `InterestOption` via `IInterestCropper`) and returns the first that
   succeeds; `null` if none do or `targetSize` is invalid.
 - `IImage.ToPng()` → `byte[]` is the only place a `byte[]` re-appears, right before `IShape.ImageData = ...`.
-- Face detection: `IFaceDetector.DetectAsync` (OpenCV YuNet), pooled via `YuNetPool` (generic `Pool<T>`, bounded by
+- Face detection: `IFaceDetector.DetectAsync` (OpenCV YuNet; returns `DetectedFace` = `Face` + score), pooled via `YuNetPool` (generic `Pool<T>`, bounded by
   `Environment.ProcessorCount` — CPU-bound native work; unrelated to `MaxConcurrentJobs`).
 - Always `using` / `await using` for `IImage`.
 

@@ -20,7 +20,7 @@ using NSubstitute;
 using SlideGenerator.Application.Images.Faces;
 using SlideGenerator.Domain.Images.Faces;
 using SlideGenerator.Application.Images.Loading;
-using SlideGenerator.Infrastructure.Images.FaceDetection;
+using SlideGenerator.Infrastructure.Images.Faces;
 using Xunit;
 
 namespace SlideGenerator.Infrastructure.Images.Tests.Unit;

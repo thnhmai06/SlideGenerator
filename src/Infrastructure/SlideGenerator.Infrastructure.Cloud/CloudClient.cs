@@ -70,7 +70,7 @@ internal sealed class CloudClient(ILogger<CloudClient>? logger = null) : ICloudC
 			logger?.LogDebug("HTTP inspect start | Uri: {Uri}", uri);
 
 			// First Collect
-			var inspected = await CollectContentInfo(uri, httpClient, cancellationToken).ConfigureAwait(false);
+			var inspected = await CollectContentInformation(uri, httpClient, cancellationToken).ConfigureAwait(false);
 			if (inspected is not { } info)
 			{
 				logger?.LogWarning("HTTP inspect failed, skipped | Uri: {Uri}", uri);
@@ -108,7 +108,7 @@ internal sealed class CloudClient(ILogger<CloudClient>? logger = null) : ICloudC
 
 			// Second Collect
 			logger?.LogDebug("Cloud resolve completed, re-inspecting | ResolvedUri: {ResolvedUri}", resolvedUri);
-			return await CollectContentInfo(resolvedUri, httpClient, cancellationToken).ConfigureAwait(false);
+			return await CollectContentInformation(resolvedUri, httpClient, cancellationToken).ConfigureAwait(false);
 		}
 		finally
 		{
@@ -184,7 +184,7 @@ internal sealed class CloudClient(ILogger<CloudClient>? logger = null) : ICloudC
 	///     HEAD fails for any reason, and returns a <see cref="ContentInformation" /> with the final URI,
 	///     content-type, and content-length. Returns <see langword="null" /> when no request succeeds.
 	/// </summary>
-	private static async Task<ContentInformation?> CollectContentInfo(
+	private static async Task<ContentInformation?> CollectContentInformation(
 		Uri uri,
 		HttpClient httpClient,
 		CancellationToken cancellationToken)

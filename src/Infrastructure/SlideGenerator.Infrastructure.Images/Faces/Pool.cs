@@ -12,7 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-namespace SlideGenerator.Infrastructure.Images.FaceDetection;
+namespace SlideGenerator.Infrastructure.Images.Faces;
 
 /// <summary>
 ///     Thread-safe object pool that creates instances on demand up to a runtime-resolved limit
