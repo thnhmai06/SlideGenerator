@@ -1,92 +1,70 @@
 <Solution>
 	<Folder Name="/Sources/Shared/">
-		<Project Path="src/SlideGenerator.Shared/SlideGenerator.Shared.csproj"/>
+		<Project Path="src/SlideGenerator.Shared/SlideGenerator.Shared.csproj" />
 	</Folder>
 	<Folder Name="/Sources/Domain/">
-		<Project Path="src/Domain/SlideGenerator.Domain.Documents/SlideGenerator.Domain.Documents.csproj"/>
-		<Project Path="src/Domain/SlideGenerator.Domain.Generation/SlideGenerator.Domain.Generation.csproj"/>
-		<Project Path="src/Domain/SlideGenerator.Domain.Images/SlideGenerator.Domain.Images.csproj"/>
-		<Project Path="src/Domain/SlideGenerator.Domain.Recipes/SlideGenerator.Domain.Recipes.csproj"/>
-		<Project Path="src/Domain/SlideGenerator.Domain.Settings/SlideGenerator.Domain.Settings.csproj"/>
+		<Project Path="src/Domain/SlideGenerator.Domain.Documents/SlideGenerator.Domain.Documents.csproj" />
+		<Project Path="src/Domain/SlideGenerator.Domain.Generation/SlideGenerator.Domain.Generation.csproj" />
+		<Project Path="src/Domain/SlideGenerator.Domain.Images/SlideGenerator.Domain.Images.csproj" />
+		<Project Path="src/Domain/SlideGenerator.Domain.Recipes/SlideGenerator.Domain.Recipes.csproj" />
+		<Project Path="src/Domain/SlideGenerator.Domain.Settings/SlideGenerator.Domain.Settings.csproj" />
 	</Folder>
+	<Folder Name="/Sources/" />
 	<Folder Name="/Sources/Application/">
-		<Project Path="src/Application/SlideGenerator.Application.Cloud/SlideGenerator.Application.Cloud.csproj"/>
-		<Project Path="src/Application/SlideGenerator.Application.Logging/SlideGenerator.Application.Logging.csproj"/>
-		<Project Path="src/Application/SlideGenerator.Application.Storage/SlideGenerator.Application.Storage.csproj"/>
-		<Project
-			Path="src/Application/SlideGenerator.Application.Documents/SlideGenerator.Application.Documents.csproj"/>
-		<Project
-			Path="src/Application/SlideGenerator.Application.Generation/SlideGenerator.Application.Generation.csproj"/>
-		<Project Path="src/Application/SlideGenerator.Application.Images/SlideGenerator.Application.Images.csproj"/>
-		<Project Path="src/Application/SlideGenerator.Application.Recipes/SlideGenerator.Application.Recipes.csproj"/>
-		<Project Path="src/Application/SlideGenerator.Application.Settings/SlideGenerator.Application.Settings.csproj"/>
-		<Project
-			Path="src/Application/SlideGenerator.Application.Summaries/SlideGenerator.Application.Summaries.csproj"/>
-		<Project
-			Path="src/Application/SlideGenerator.Application.Workflows/SlideGenerator.Application.Workflows.csproj"/>
+		<Project Path="src/Application/SlideGenerator.Application.Cloud/SlideGenerator.Application.Cloud.csproj" />
+		<Project Path="src/Application/SlideGenerator.Application.Logging/SlideGenerator.Application.Logging.csproj" />
+		<Project Path="src/Application/SlideGenerator.Application.Storage/SlideGenerator.Application.Storage.csproj" />
+		<Project Path="src/Application/SlideGenerator.Application.Documents/SlideGenerator.Application.Documents.csproj" />
+		<Project Path="src/Application/SlideGenerator.Application.Generation/SlideGenerator.Application.Generation.csproj" />
+		<Project Path="src/Application/SlideGenerator.Application.Images/SlideGenerator.Application.Images.csproj" />
+		<Project Path="src/Application/SlideGenerator.Application.Recipes/SlideGenerator.Application.Recipes.csproj" />
+		<Project Path="src/Application/SlideGenerator.Application.Settings/SlideGenerator.Application.Settings.csproj" />
+		<Project Path="src/Application/SlideGenerator.Application.Summaries/SlideGenerator.Application.Summaries.csproj" />
+		<Project Path="src/Application/SlideGenerator.Application.Workflows/SlideGenerator.Application.Workflows.csproj" />
 	</Folder>
 	<Folder Name="/Sources/Infrastructure/">
-		<Project
-			Path="src/Infrastructure/SlideGenerator.Infrastructure.Cloud/SlideGenerator.Infrastructure.Cloud.csproj"/>
-		<Project
-			Path="src/Infrastructure/SlideGenerator.Infrastructure.Documents/SlideGenerator.Infrastructure.Documents.csproj"/>
-		<Project
-			Path="src/Infrastructure/SlideGenerator.Infrastructure.Generation/SlideGenerator.Infrastructure.Generation.csproj"/>
-		<Project
-			Path="src/Infrastructure/SlideGenerator.Infrastructure.Images/SlideGenerator.Infrastructure.Images.csproj"/>
-		<Project
-			Path="src/Infrastructure/SlideGenerator.Infrastructure.Persistence/SlideGenerator.Infrastructure.Persistence.csproj"/>
-		<Project
-			Path="src/Infrastructure/SlideGenerator.Infrastructure.Recipes/SlideGenerator.Infrastructure.Recipes.csproj"/>
-		<Project
-			Path="src/Infrastructure/SlideGenerator.Infrastructure.Settings/SlideGenerator.Infrastructure.Settings.csproj"/>
-		<Project
-			Path="src/Infrastructure/SlideGenerator.Infrastructure.Shared/SlideGenerator.Infrastructure.Shared.csproj"/>
+		<Project Path="src/Infrastructure/SlideGenerator.Infrastructure.Cloud/SlideGenerator.Infrastructure.Cloud.csproj" />
+		<Project Path="src/Infrastructure/SlideGenerator.Infrastructure.Documents/SlideGenerator.Infrastructure.Documents.csproj" />
+		<Project Path="src/Infrastructure/SlideGenerator.Infrastructure.Generation/SlideGenerator.Infrastructure.Generation.csproj" />
+		<Project Path="src/Infrastructure/SlideGenerator.Infrastructure.Images/SlideGenerator.Infrastructure.Images.csproj" />
+		<Project Path="src/Infrastructure/SlideGenerator.Infrastructure.Persistence/SlideGenerator.Infrastructure.Persistence.csproj" />
+		<Project Path="src/Infrastructure/SlideGenerator.Infrastructure.Recipes/SlideGenerator.Infrastructure.Recipes.csproj" />
+		<Project Path="src/Infrastructure/SlideGenerator.Infrastructure.Settings/SlideGenerator.Infrastructure.Settings.csproj" />
+		<Project Path="src/Infrastructure/SlideGenerator.Infrastructure.Shared/SlideGenerator.Infrastructure.Shared.csproj" />
 	</Folder>
 	<Folder Name="/Sources/Host/">
-		<Project Path="src/Host/SlideGenerator.Host.Desktop/SlideGenerator.Host.Desktop.csproj"/>
-		<Project Path="src/SlideGenerator/SlideGenerator.csproj"/>
+		<Project Path="src/Host/SlideGenerator.Host.Desktop/SlideGenerator.Host.Desktop.csproj" />
+		<Project Path="src/SlideGenerator/SlideGenerator.csproj" />
 	</Folder>
 	<Folder Name="/Tests/Shared/">
-		<Project Path="tests/SlideGenerator.Shared.Tests/SlideGenerator.Shared.Tests.csproj"/>
-		<Project Path="tests/SlideGenerator.Architecture.Tests/SlideGenerator.Architecture.Tests.csproj"/>
-		<Project Path="tests/SlideGenerator.Tests/SlideGenerator.Tests.csproj"/>
+		<Project Path="tests/SlideGenerator.Shared.Tests/SlideGenerator.Shared.Tests.csproj" />
+		<Project Path="tests/SlideGenerator.Architecture.Tests/SlideGenerator.Architecture.Tests.csproj" />
+		<Project Path="tests/SlideGenerator.Tests/SlideGenerator.Tests.csproj" />
 	</Folder>
 	<Folder Name="/Tests/Domain/">
-		<Project
-			Path="tests/Domain/SlideGenerator.Domain.Generation.Tests/SlideGenerator.Domain.Generation.Tests.csproj"/>
-		<Project Path="tests/Domain/SlideGenerator.Domain.Recipes.Tests/SlideGenerator.Domain.Recipes.Tests.csproj"/>
+		<Project Path="tests/Domain/SlideGenerator.Domain.Generation.Tests/SlideGenerator.Domain.Generation.Tests.csproj" />
+		<Project Path="tests/Domain/SlideGenerator.Domain.Recipes.Tests/SlideGenerator.Domain.Recipes.Tests.csproj" />
 	</Folder>
+	<Folder Name="/Tests/" />
 	<Folder Name="/Tests/Application/">
-		<Project
-			Path="tests/Application/SlideGenerator.Application.Generation.Tests/SlideGenerator.Application.Generation.Tests.csproj"/>
-		<Project
-			Path="tests/Application/SlideGenerator.Application.Images.Tests/SlideGenerator.Application.Images.Tests.csproj"/>
-		<Project
-			Path="tests/Application/SlideGenerator.Application.Workflows.Tests/SlideGenerator.Application.Workflows.Tests.csproj"/>
+		<Project Path="tests/Application/SlideGenerator.Application.Generation.Tests/SlideGenerator.Application.Generation.Tests.csproj" />
+		<Project Path="tests/Application/SlideGenerator.Application.Images.Tests/SlideGenerator.Application.Images.Tests.csproj" />
+		<Project Path="tests/Application/SlideGenerator.Application.Workflows.Tests/SlideGenerator.Application.Workflows.Tests.csproj" />
 	</Folder>
 	<Folder Name="/Tests/Infrastructure/">
-		<Project
-			Path="tests/Infrastructure/SlideGenerator.Infrastructure.Cloud.Tests/SlideGenerator.Infrastructure.Cloud.Tests.csproj"/>
-		<Project
-			Path="tests/Infrastructure/SlideGenerator.Infrastructure.Documents.Tests/SlideGenerator.Infrastructure.Documents.Tests.csproj"/>
-		<Project
-			Path="tests/Infrastructure/SlideGenerator.Infrastructure.Generation.Tests/SlideGenerator.Infrastructure.Generation.Tests.csproj"/>
-		<Project
-			Path="tests/Infrastructure/SlideGenerator.Infrastructure.Images.Tests/SlideGenerator.Infrastructure.Images.Tests.csproj"/>
-		<Project
-			Path="tests/Infrastructure/SlideGenerator.Infrastructure.Persistence.Tests/SlideGenerator.Infrastructure.Persistence.Tests.csproj"/>
-		<Project
-			Path="tests/Infrastructure/SlideGenerator.Infrastructure.Recipes.Tests/SlideGenerator.Infrastructure.Recipes.Tests.csproj"/>
-		<Project
-			Path="tests/Infrastructure/SlideGenerator.Infrastructure.Settings.Tests/SlideGenerator.Infrastructure.Settings.Tests.csproj"/>
-		<Project
-			Path="tests/Infrastructure/SlideGenerator.Infrastructure.Shared.Tests/SlideGenerator.Infrastructure.Shared.Tests.csproj"/>
+		<Project Path="tests/Infrastructure/SlideGenerator.Infrastructure.Cloud.Tests/SlideGenerator.Infrastructure.Cloud.Tests.csproj" />
+		<Project Path="tests/Infrastructure/SlideGenerator.Infrastructure.Documents.Tests/SlideGenerator.Infrastructure.Documents.Tests.csproj" />
+		<Project Path="tests/Infrastructure/SlideGenerator.Infrastructure.Generation.Tests/SlideGenerator.Infrastructure.Generation.Tests.csproj" />
+		<Project Path="tests/Infrastructure/SlideGenerator.Infrastructure.Images.Tests/SlideGenerator.Infrastructure.Images.Tests.csproj" />
+		<Project Path="tests/Infrastructure/SlideGenerator.Infrastructure.Persistence.Tests/SlideGenerator.Infrastructure.Persistence.Tests.csproj" />
+		<Project Path="tests/Infrastructure/SlideGenerator.Infrastructure.Recipes.Tests/SlideGenerator.Infrastructure.Recipes.Tests.csproj" />
+		<Project Path="tests/Infrastructure/SlideGenerator.Infrastructure.Settings.Tests/SlideGenerator.Infrastructure.Settings.Tests.csproj" />
+		<Project Path="tests/Infrastructure/SlideGenerator.Infrastructure.Shared.Tests/SlideGenerator.Infrastructure.Shared.Tests.csproj" />
 	</Folder>
 	<Folder Name="/Tests/Host/">
-		<Project Path="tests/Host/SlideGenerator.Host.Desktop.Tests/SlideGenerator.Host.Desktop.Tests.csproj"/>
+		<Project Path="tests/Host/SlideGenerator.Host.Desktop.Tests/SlideGenerator.Host.Desktop.Tests.csproj" />
 	</Folder>
-	<Folder Name="/Scripts/">
-		<Project Path="scripts/ApplyCopyright/ApplyCopyright.csproj"/>
+	<Folder Name="/Tools/">
+		<Project Path="tools/ApplyCopyright/ApplyCopyright.csproj" />
 	</Folder>
 </Solution>
