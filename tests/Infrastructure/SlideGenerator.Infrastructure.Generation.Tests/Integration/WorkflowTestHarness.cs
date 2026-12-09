@@ -539,6 +539,8 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
     /// </summary>
     internal sealed class RecordingEventBus : IEventBus
     {
+        private static readonly TimeSpan RowPace = TimeSpan.FromMilliseconds(150);
+
         private readonly ConcurrentQueue<JobSnapshot> _jobs = [];
         private readonly ConcurrentQueue<WorkflowSnapshot> _workflows = [];
         private readonly ConcurrentQueue<RowProgress> _rows = [];
@@ -574,7 +576,18 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
         public void Publish(WorkflowSnapshot workflow) => _workflows.Enqueue(workflow);
 
         /// <inheritdoc />
-        public void Publish(JobSnapshot job) => _jobs.Enqueue(job);
+        public void Publish(JobSnapshot job)
+        {
+            _jobs.Enqueue(job);
+
+            // Pace the row loop: the fixture has only 18 rows and a CI runner finishes them faster than a test can
+            // pause after row 10. The executor publishes once per finished row, so this makes every row last
+            // at least RowPace regardless of machine speed.
+            if (job is { JobStatus: JobStatus.Running, Phase: JobPhase.Generating })
+            {
+                Thread.Sleep(RowPace);
+            }
+        }
 
         /// <inheritdoc />
         public void Publish(RowProgress progress) => _rows.Enqueue(progress);
