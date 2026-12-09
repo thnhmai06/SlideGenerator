@@ -327,3 +327,18 @@ Pitfalls met during Wave A:
   `using IShape = SlideGenerator.Application.Documents.Presentations.IShape;`.
 - A plugin hook blocks recursive force-delete and force-clean commands in the project: move stale folders to the
   scratchpad instead.
+
+### Wave A result (commit 1df47597)
+
+Committed and pushed. 735 tests, 7 failures = baseline. `ThemeServiceTests.ApplyFromSettings_ReducedMotionToggled_...`
+failed in two full-suite runs ("calling thread cannot access this object", headless Avalonia) and passes alone
+(138/138): treat as a flake of the shared headless session until proven otherwise. IDE0005 cleanup via
+`dotnet format` is a no-op here; unused usings are cleaned in Wave B (Rider inspection).
+Old `Settings.csproj.DotSettings` was not carried over (Rider-only file, intentionally dropped).
+
+### Extra Wave B decisions from the user (2026-12-09)
+
+- Document object models (`IPresentation`, `ISlide`, `IShape`, `IParagraph`, `ITextPart`, `IWorkbook`,
+  `IWorksheet`) → `Domain.Documents`, as abstract classes (structs where they are plain values).
+- `*Identifier` types (`ColumnIdentifier`, `WorkbookIdentifier`, `WorksheetIdentifier`, `PresentationIdentifier`, …)
+  and similar small value models → `readonly record struct`. Keep the JSON shapes pinned by the golden files unchanged.
