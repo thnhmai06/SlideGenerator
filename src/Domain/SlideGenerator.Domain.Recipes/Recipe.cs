@@ -105,6 +105,6 @@ public sealed record WorksheetSource(
 /// </summary>
 /// <param name="Presentation">Identifies the presentation file that hosts the template slide.</param>
 /// <param name="Slide">Identifies the template slide within <see cref="Presentation" />.</param>
-public sealed record PresentationSource(
+public readonly record struct PresentationSource(
     PresentationIdentifier Presentation,
     SlideIdentifier Slide);

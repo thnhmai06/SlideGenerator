@@ -15,6 +15,7 @@
 using System.Numerics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 
 using SlideGenerator.Application.Generation;
 using SlideGenerator.Application.Generation.Persistence;
@@ -47,6 +48,9 @@ internal static class JobSpecificationJson
         options.Converters.Add(new ReadOnlySetJsonConverterFactory());
         options.Converters.Add(new Vector2JsonConverter());
         options.Converters.Add(new RoiOptionJsonAdapter());
+        options.Converters.Add(new ImageEditInstructionJsonConverter());
+        options.TypeInfoResolver = new DefaultJsonTypeInfoResolver
+            { Modifiers = { ImageEditInstructionJsonConverter.OrderInstruction } };
         return options;
     }
 }

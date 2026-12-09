@@ -334,7 +334,7 @@ public sealed partial class RecipeEditorViewModel : ObservableObject
         var template = await _dialogService.ShowTemplatePickerAsync().ConfigureAwait(true);
         if (template is null) return;
 
-        var session = new MappingEditSession(new Mapping([], template, [], []));
+        var session = new MappingEditSession(new Mapping([], template.Value, [], []));
         Sessions.Add(session);
         MarkDirty();
         await SelectSessionAsync(session).ConfigureAwait(true);

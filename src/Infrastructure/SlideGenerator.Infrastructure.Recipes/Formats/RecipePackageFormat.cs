@@ -14,6 +14,7 @@
 
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
@@ -49,6 +50,9 @@ public static class RecipePackageFormat
                 options.Converters.Add(new JsonStringEnumConverter());
                 options.Converters.Add(new ReadOnlySetJsonConverterFactory());
                 options.Converters.Add(new RoiOptionJsonConverter());
+                options.Converters.Add(new ImageEditInstructionJsonConverter());
+                options.TypeInfoResolver = new DefaultJsonTypeInfoResolver
+                    { Modifiers = { ImageEditInstructionJsonConverter.OrderInstruction } };
                 return options;
             }
         }

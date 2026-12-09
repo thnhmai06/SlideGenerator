@@ -1,0 +1,62 @@
+/*
+ * Copyright (C) 2026 Thành Mai (thnhmai06)
+ *
+ * Solution: SlideGenerator
+ * Project: SlideGenerator.Generator
+ * File: ImageEditInstructionJsonConverter.cs
+ *
+ * This file is part of this solution.
+ * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
+ *
+ * Licensed under the Apache License 2.0.
+ * See the LICENSE file in the project root for full license information.
+ */
+
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
+using SlideGenerator.Domain.Images.Cropping;
+using SlideGenerator.Domain.Recipes;
+
+namespace SlideGenerator.Infrastructure.Generation.Persistence;
+
+/// <summary>
+///     Reads and writes <see cref="ImageEditInstruction" /> as <c>{"roiOptions":[...]}</c> and reads a JSON
+///     <c>null</c> as the default value, because a struct cannot be null.
+/// </summary>
+internal sealed class ImageEditInstructionJsonConverter : JsonConverter<ImageEditInstruction>
+{
+    private static readonly string[] InstructionOrder =
+        ["placeholders", "shapes", "columns", "imageEditInstruction", "fallbackImagePath"];
+
+    /// <inheritdoc />
+    public override bool HandleNull => true;
+
+    /// <inheritdoc />
+    public override ImageEditInstruction Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        if (reader.TokenType == JsonTokenType.Null) return default;
+        var raw = JsonSerializer.Deserialize<Raw>(ref reader, options);
+        return new ImageEditInstruction(raw?.RoiOptions ?? []);
+    }
+
+    /// <inheritdoc />
+    public override void Write(Utf8JsonWriter writer, ImageEditInstruction value, JsonSerializerOptions options)
+    {
+        JsonSerializer.Serialize(writer, new Raw(value.RoiOptions), options);
+    }
+
+    /// <summary>
+    ///     Type-info modifier that writes an <see cref="Instruction" />'s properties in the order of its
+    ///     constructor, as the stored shape has always been, instead of the base class first.
+    /// </summary>
+    internal static void OrderInstruction(JsonTypeInfo info)
+    {
+        if (!typeof(Instruction).IsAssignableFrom(info.Type)) return;
+        foreach (var property in info.Properties)
+            property.Order = Array.FindIndex(InstructionOrder,
+                name => string.Equals(name, property.Name, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private sealed record Raw(IReadOnlyList<RoiOption>? RoiOptions);
+}
