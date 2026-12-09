@@ -149,13 +149,13 @@ public sealed class SqliteRecipeRepositoryTests : IDisposable
         entry.Recipe.Mappings.Should().BeEmpty();
     }
 
-    /// <summary>Reading an id that was never inserted throws InvalidOperationException.</summary>
+    /// <summary>Reading an id that was never inserted returns null.</summary>
     [Fact]
-    public async Task GetAsync_NonExistentId_ThrowsInvalidOperationException()
+    public async Task GetAsync_NonExistentId_ReturnsNull()
     {
-        var act = async () => await _repo.GetAsync(9999, TestContext.Current.CancellationToken);
+        var entry = await _repo.GetAsync(9999, TestContext.Current.CancellationToken);
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        entry.Should().BeNull();
     }
 
     /// <summary>Reading back an inserted entry returns the same id and name it was saved with.</summary>
@@ -279,10 +279,10 @@ public sealed class SqliteRecipeRepositoryTests : IDisposable
         var metadata = await _repo.AddAsync(Input("ToDelete"), TestContext.Current.CancellationToken);
 
         var deleted = await _repo.DeleteAsync(metadata.Id, TestContext.Current.CancellationToken);
-        var getAfterDelete = async () => await _repo.GetAsync(metadata.Id, TestContext.Current.CancellationToken);
+        var afterDelete = await _repo.GetAsync(metadata.Id, TestContext.Current.CancellationToken);
 
         deleted.Should().BeTrue();
-        await getAfterDelete.Should().ThrowAsync<InvalidOperationException>();
+        afterDelete.Should().BeNull();
     }
 
     #endregion

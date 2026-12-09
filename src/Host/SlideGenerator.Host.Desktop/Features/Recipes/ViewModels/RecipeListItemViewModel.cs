@@ -85,6 +85,7 @@ public sealed partial class RecipeListItemViewModel : ObservableObject
     private async Task DuplicateAsync()
     {
         var entry = await _repository.GetAsync(Id).ConfigureAwait(true);
+        if (entry is null) return;
         var copy = await _repository.AddAsync(new RecipeInput($"{Name}{LocalizationService.Instance["recipes.duplicateSuffix"]}", entry.Recipe)).ConfigureAwait(true);
         Duplicated?.Invoke(copy);
     }

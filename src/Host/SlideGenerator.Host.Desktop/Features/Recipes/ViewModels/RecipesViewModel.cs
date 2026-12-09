@@ -169,6 +169,7 @@ public sealed partial class RecipesViewModel : ObservableObject
         try
         {
             var entry = await _repository.GetAsync(recipeId).ConfigureAwait(true);
+            if (entry is null) return;
             var mappings = entry.Recipe.Mappings;
             MappingCount = mappings.Count;
             SourceCount = mappings.Sum(m => m.Sources.Count);
@@ -245,6 +246,7 @@ public sealed partial class RecipesViewModel : ObservableObject
     private async Task OpenEditorAsync(int recipeId)
     {
         var entry = await _repository.GetAsync(recipeId).ConfigureAwait(true);
+        if (entry is null) return;
         var editor = _serviceProvider.GetRequiredService<RecipeEditorViewModel>();
         editor.Saved += OnEditorSaved;
         editor.RunStarted += OnRunStarted;

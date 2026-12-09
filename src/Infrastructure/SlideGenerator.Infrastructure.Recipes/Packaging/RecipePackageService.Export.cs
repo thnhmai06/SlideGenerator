@@ -29,7 +29,8 @@ internal sealed partial class RecipePackageService
     public async Task ExportAsync(int id, string outputPath, CancellationToken ct = default)
     {
         outputPath = Path.GetFullPath(outputPath);
-        var entry = await recipeRepository.GetAsync(id, ct).ConfigureAwait(false);
+        var entry = await recipeRepository.GetAsync(id, ct).ConfigureAwait(false)
+                    ?? throw new InvalidOperationException($"Recipe {id} not found.");
 
         var workbookPaths = entry.Recipe.Mappings
             .SelectMany(m => m.Sources.Select(s => s.Workbook.BookPath))

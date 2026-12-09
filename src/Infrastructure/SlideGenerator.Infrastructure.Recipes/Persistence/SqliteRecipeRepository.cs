@@ -51,11 +51,11 @@ internal sealed class SqliteRecipeRepository(IDbContextFactory<RecipesDbContext>
     }
 
     /// <inheritdoc />
-    public async Task<RecipeEntry> GetAsync(int id, CancellationToken ct = default)
+    public async Task<RecipeEntry?> GetAsync(int id, CancellationToken ct = default)
     {
         await using var db = await factory.CreateDbContextAsync(ct).ConfigureAwait(false);
         var row = await db.Recipes.AsNoTracking().SingleOrDefaultAsync(r => r.Id == id, ct).ConfigureAwait(false);
-        return row is not null ? DbReadEntry(row) : throw new InvalidOperationException($"Recipe {id} not found.");
+        return row is null ? null : DbReadEntry(row);
     }
 
     /// <inheritdoc />
@@ -79,7 +79,8 @@ internal sealed class SqliteRecipeRepository(IDbContextFactory<RecipesDbContext>
             .SetProperty(r => r.Recipe, json)
             .SetProperty(r => r.UpdatedTimestamp, now), ct).ConfigureAwait(false);
         if (affected == 0) throw new InvalidOperationException($"Recipe {id} not found.");
-        return await GetAsync(id, ct).ConfigureAwait(false);
+        return await GetAsync(id, ct).ConfigureAwait(false)
+               ?? throw new InvalidOperationException($"Recipe {id} not found.");
     }
 
     /// <inheritdoc />

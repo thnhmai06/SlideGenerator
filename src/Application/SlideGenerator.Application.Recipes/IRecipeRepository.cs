@@ -34,9 +34,8 @@ public interface IRecipeRepository
     /// </summary>
     /// <param name="id">The database-generated id.</param>
     /// <param name="ct">Cancellation token.</param>
-    /// <returns>The <see cref="RecipeEntry" />.</returns>
-    /// <exception cref="InvalidOperationException">Thrown if no recipe with the given id exists.</exception>
-    Task<RecipeEntry> GetAsync(int id, CancellationToken ct = default);
+    /// <returns>The <see cref="RecipeEntry" />, or <see langword="null" /> when no recipe has the id.</returns>
+    Task<RecipeEntry?> GetAsync(int id, CancellationToken ct = default);
 
     /// <summary>
     ///     Returns metadata for all stored recipe entries ordered by the most recently updated.
