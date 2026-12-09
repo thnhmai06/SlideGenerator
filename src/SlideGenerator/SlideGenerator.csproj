@@ -36,7 +36,6 @@
 		<PackageReference Include="Serilog.Exceptions" Version="8.4.0"/>
 		<PackageReference Include="Serilog.Sinks.Console" Version="6.1.2"/>
 		<PackageReference Include="Serilog.Sinks.File" Version="8.0.0"/>
-		<PackageReference Update="StyleCop.Analyzers" Version="1.1.118"/>
 	</ItemGroup>
 
 	<ItemGroup>

@@ -36,7 +36,7 @@ public interface IThemeService
 	///     Applies <see cref="IAppearanceStore.Current" />'s <see cref="AppearanceSetting.Theme" /> to
 	///     <see cref="Avalonia.Application.RequestedThemeVariant" />, and its
 	///     <see cref="AppearanceSetting.ReducedMotion" /> to the app's <c>MotionUi</c>/<c>MotionBrand</c>
-	///     duration resources (see <see cref="ApplyReducedMotion" />), immediately. Call once after settings are
+	///     duration resources (see <c>ApplyReducedMotion</c>), immediately. Call once after settings are
 	///     loaded at startup, and again any time either setting changes outside <see cref="SetThemeAsync" />.
 	/// </summary>
 	void ApplyFromSettings();

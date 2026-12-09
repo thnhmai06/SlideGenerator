@@ -105,7 +105,7 @@ public sealed class RecipeRepositoryRoundTripTests : IDisposable
 		imported.Id.Should().NotBe(original.Id, "import must insert a new recipe row");
 
 		var importedEntry = await _repository.GetAsync(imported.Id, ct);
-		importedEntry.Recipe.Mappings.Should().ContainSingle();
+		importedEntry!.Recipe.Mappings.Should().ContainSingle();
 		var mapping = importedEntry.Recipe.Mappings[0];
 
 		var restoredWorkbookPath = mapping.Sources.Single().Workbook.BookPath;

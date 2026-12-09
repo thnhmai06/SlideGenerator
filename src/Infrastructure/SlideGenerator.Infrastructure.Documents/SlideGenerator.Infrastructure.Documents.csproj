@@ -14,13 +14,11 @@
 			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 			<GeneratePathProperty>true</GeneratePathProperty>
 		</PackageReference>
-		<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.1"/>
 		<PackageReference Include="Microsoft.Extensions.Logging" Version="11.0.1"/>
 		<PackageReference Include="Syncfusion.XlsIO.NET" Version="35.2.17"/>
 		<PackageReference Include="Syncfusion.Presentation.NET" Version="35.2.17"/>
 		<PackageReference Include="Syncfusion.PresentationRenderer.NET" Version="35.2.17"/>
 		<PackageReference Include="Stubble.Core" Version="1.10.8"/>
-		<PackageReference Remove="StyleCop.Analyzers"/>
 	</ItemGroup>
 
 	<UsingTask TaskName="ReadDotEnvKey" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
@@ -51,7 +49,6 @@
                     Value = v;
                     break;
                 }
-                return true;
             ]]></Code>
 		</Task>
 	</UsingTask>
@@ -118,7 +115,6 @@ internal static class SyncfusionLicense
     }}
 }}";
                 File.WriteAllText(OutputFile, code, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-                return true;
             ]]></Code>
 		</Task>
 	</UsingTask>

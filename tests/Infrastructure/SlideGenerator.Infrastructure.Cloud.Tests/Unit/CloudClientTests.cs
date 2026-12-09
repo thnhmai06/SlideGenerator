@@ -34,14 +34,9 @@ public sealed class CloudClientTests : IDisposable
 	private readonly string _tempDirectory = Directory.CreateDirectory(
 		Path.Combine(Path.GetTempPath(), "SlideGenerator.Cloud.Tests", Guid.NewGuid().ToString("N"))).FullName;
 
-	private string? _tempFile;
-
 	/// <inheritdoc />
 	public void Dispose()
 	{
-		if (_tempFile is not null && File.Exists(_tempFile))
-			File.Delete(_tempFile);
-
 		if (Directory.Exists(_tempDirectory))
 			Directory.Delete(_tempDirectory, true);
 	}

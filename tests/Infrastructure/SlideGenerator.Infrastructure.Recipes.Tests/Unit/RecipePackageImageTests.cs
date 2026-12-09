@@ -213,7 +213,7 @@ public sealed class RecipePackageImageTests : IDisposable
 		var imported = await _packageService.ImportAsync(
 			archivePath, (workbooksDir, presentationsDir, imagesDir), ct);
 		var entry = await _repository.GetAsync(imported.Id, ct);
-		var mapping = entry.Recipe.Mappings.Single();
+		var mapping = entry!.Recipe.Mappings.Single();
 
 		var importedFallback = mapping.ImageInstructions.Single().FallbackImagePath;
 		importedFallback.Should().Be(Path.GetFullPath(Path.Combine(imagesDir, "fallback.png")));
@@ -269,7 +269,7 @@ public sealed class RecipePackageImageTests : IDisposable
 			archivePath, (workbooksDir, presentationsDir, imagesDir), ct);
 		var entry = await _repository.GetAsync(imported.Id, ct);
 
-		var importedImages = entry.Recipe.Mappings
+		var importedImages = entry!.Recipe.Mappings
 			.SelectMany(m => m.ImageInstructions)
 			.Select(i => i.FallbackImagePath)
 			.ToList();
@@ -322,7 +322,7 @@ public sealed class RecipePackageImageTests : IDisposable
 			archivePath, (PathIn("workbooks"), PathIn("presentations"), imagesDir), ct);
 		var entry = await _repository.GetAsync(imported.Id, ct);
 
-		entry.Recipe.Mappings.Single().ImageInstructions.Single().FallbackImagePath.Should().BeNull();
+		entry!.Recipe.Mappings.Single().ImageInstructions.Single().FallbackImagePath.Should().BeNull();
 		File.Exists(Path.Combine(imagesDir, "missing.png")).Should().BeFalse();
 	}
 

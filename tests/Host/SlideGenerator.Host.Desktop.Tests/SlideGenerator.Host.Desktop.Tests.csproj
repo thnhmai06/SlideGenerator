@@ -7,7 +7,6 @@
 		<IsTestProject>true</IsTestProject>
 	</PropertyGroup>
 	<ItemGroup>
-		<PackageReference Remove="StyleCop.Analyzers"/>
 		<!-- Avalonia.Headless.XUnit dropped: its [AvaloniaFact] discoverer reflects into a
 			 Xunit.v3.TestIntrospectionHelper overload that changed shape in xunit.v3 4.0.0 (this repo's pinned
 			 version), throwing MissingMethodException at test-discovery time (12.1.1 confirmed latest on

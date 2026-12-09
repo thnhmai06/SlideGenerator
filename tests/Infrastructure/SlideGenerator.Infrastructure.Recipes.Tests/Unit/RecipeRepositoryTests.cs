@@ -130,7 +130,7 @@ public sealed class SqliteRecipeRepositoryTests : IDisposable
 
 		var entry = await _repo.GetAsync(metadata.Id, TestContext.Current.CancellationToken);
 
-		entry.Recipe.Mappings.Should().HaveCount(1);
+		entry!.Recipe.Mappings.Should().HaveCount(1);
 		entry.Recipe.Mappings[0].Sources.Should().HaveCount(1);
 		entry.Recipe.Mappings[0].Template.Presentation.PresentationPath.Should().Be(pptPath);
 	}
@@ -143,7 +143,7 @@ public sealed class SqliteRecipeRepositoryTests : IDisposable
 
 		var entry = await _repo.GetAsync(metadata.Id, TestContext.Current.CancellationToken);
 
-		entry.Recipe.Mappings.Should().BeEmpty();
+		entry!.Recipe.Mappings.Should().BeEmpty();
 	}
 
 	/// <summary>Reading an id that was never inserted returns null.</summary>
@@ -163,7 +163,7 @@ public sealed class SqliteRecipeRepositoryTests : IDisposable
 
 		var entry = await _repo.GetAsync(metadata.Id, TestContext.Current.CancellationToken);
 
-		entry.Id.Should().Be(metadata.Id);
+		entry!.Id.Should().Be(metadata.Id);
 		entry.Name.Should().Be("TestName");
 	}
 
@@ -200,7 +200,7 @@ public sealed class SqliteRecipeRepositoryTests : IDisposable
 		var entry = await _repo.GetAsync((int)id, TestContext.Current.CancellationToken);
 		var list = await _repo.ListAsync(TestContext.Current.CancellationToken);
 
-		var mapping = entry.Recipe.Mappings.Single();
+		var mapping = entry!.Recipe.Mappings.Single();
 		mapping.Sources.Should().NotBeNull().And.BeEmpty();
 		mapping.TextInstructions.Should().NotBeNull().And.BeEmpty();
 		mapping.ImageInstructions.Should().NotBeNull().And.BeEmpty();
@@ -257,7 +257,7 @@ public sealed class SqliteRecipeRepositoryTests : IDisposable
 		var entry = await _repo.GetAsync(metadata.Id, TestContext.Current.CancellationToken);
 
 		updated.Name.Should().Be("New");
-		entry.Recipe.Mappings.Should().HaveCount(1);
+		entry!.Recipe.Mappings.Should().HaveCount(1);
 	}
 
 	/// <summary>Deleting an id that was never inserted returns false and leaves the store untouched.</summary>
@@ -337,7 +337,7 @@ public sealed class SqliteRecipeRepositoryTests : IDisposable
 
 			imported.Id.Should().BeGreaterThan(0);
 			imported.Id.Should().NotBe(exported.Id);
-			entry.Name.Should().Be("Original");
+			entry!.Name.Should().Be("Original");
 			entry.Recipe.Mappings.Should().BeEmpty();
 		}
 		finally
@@ -403,7 +403,7 @@ public sealed class SqliteRecipeRepositoryTests : IDisposable
 				TestContext.Current.CancellationToken);
 			var entry = await _repo.GetAsync(imported.Id, TestContext.Current.CancellationToken);
 
-			var mapping = entry.Recipe.Mappings.Single();
+			var mapping = entry!.Recipe.Mappings.Single();
 			var importedWb = mapping.Sources.Single().Workbook.BookPath;
 			var importedPpt = mapping.Template.Presentation.PresentationPath;
 
@@ -523,7 +523,7 @@ public sealed class SqliteRecipeRepositoryTests : IDisposable
 				TestContext.Current.CancellationToken);
 			var entry = await _repo.GetAsync(imported.Id, TestContext.Current.CancellationToken);
 
-			var importedWb = entry.Recipe.Mappings.Single().Sources.Single().Workbook.BookPath;
+			var importedWb = entry!.Recipe.Mappings.Single().Sources.Single().Workbook.BookPath;
 
 			(await File.ReadAllBytesAsync(conflictingPath, TestContext.Current.CancellationToken))[0]
 				.Should().Be(0xFF);
@@ -570,7 +570,7 @@ public sealed class SqliteRecipeRepositoryTests : IDisposable
 				TestContext.Current.CancellationToken);
 			var entry = await _repo.GetAsync(imported.Id, TestContext.Current.CancellationToken);
 
-			var importedWbs = entry.Recipe.Mappings.Single().Sources.Select(s => s.Workbook.BookPath).ToList();
+			var importedWbs = entry!.Recipe.Mappings.Single().Sources.Select(s => s.Workbook.BookPath).ToList();
 			importedWbs.Should().HaveCount(2);
 			importedWbs.Should().AllSatisfy(p => File.Exists(p).Should().BeTrue());
 			importedWbs.Distinct().Should().HaveCount(2);

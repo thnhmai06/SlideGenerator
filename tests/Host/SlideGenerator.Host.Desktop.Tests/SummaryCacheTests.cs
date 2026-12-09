@@ -41,8 +41,8 @@ public sealed class SummaryCacheTests
 			var cache = new SummaryCache(inner);
 			var identifier = new WorkbookIdentifier(path);
 
-			await cache.GetWorkbookAsync(identifier);
-			await cache.GetWorkbookAsync(identifier);
+			await cache.GetWorkbookAsync(identifier, ct: TestContext.Current.CancellationToken);
+			await cache.GetWorkbookAsync(identifier, ct: TestContext.Current.CancellationToken);
 
 			await inner.Received(1).SummarizeWorkbookAsync(Arg.Any<WorkbookIdentifier>(), Arg.Any<bool>(),
 				Arg.Any<CancellationToken>());
@@ -66,9 +66,9 @@ public sealed class SummaryCacheTests
 			var cache = new SummaryCache(inner);
 			var identifier = new WorkbookIdentifier(path);
 
-			await cache.GetWorkbookAsync(identifier);
+			await cache.GetWorkbookAsync(identifier, ct: TestContext.Current.CancellationToken);
 			File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddMinutes(1));
-			await cache.GetWorkbookAsync(identifier);
+			await cache.GetWorkbookAsync(identifier, ct: TestContext.Current.CancellationToken);
 
 			await inner.Received(2).SummarizeWorkbookAsync(Arg.Any<WorkbookIdentifier>(), Arg.Any<bool>(),
 				Arg.Any<CancellationToken>());
@@ -100,7 +100,7 @@ public sealed class SummaryCacheTests
 			var act = () => cache.GetWorkbookAsync(identifier);
 			await act.Should().ThrowAsync<IOException>();
 
-			var result = await cache.GetWorkbookAsync(identifier);
+			var result = await cache.GetWorkbookAsync(identifier, ct: TestContext.Current.CancellationToken);
 
 			result.Name.Should().Be("wb");
 			await inner.Received(2).SummarizeWorkbookAsync(Arg.Any<WorkbookIdentifier>(), Arg.Any<bool>(),

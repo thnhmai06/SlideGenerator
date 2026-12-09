@@ -349,7 +349,7 @@ public sealed class ServicePreviewAndLoggingTests : IDisposable
 			.Returns(Task.FromResult<IReadOnlyList<JobSnapshot>>([]));
 		var request = new Request(1, "Test", PresentationType.Pptx, Path.GetTempPath());
 
-		var planned = await CreateService().PreviewAsync(request);
+		var planned = await CreateService().PreviewAsync(request, TestContext.Current.CancellationToken);
 
 		planned.Should().HaveCount(2);
 		planned.Should().OnlyContain(p => p.ConflictKind == ConflictKind.DuplicateWithinRequest);
@@ -364,7 +364,7 @@ public sealed class ServicePreviewAndLoggingTests : IDisposable
 			.Returns(Task.FromResult<IReadOnlyList<JobSnapshot>>([]));
 		var request = new Request(1, "Test", PresentationType.Pptx, Path.GetTempPath());
 
-		var planned = await CreateService().PreviewAsync(request);
+		var planned = await CreateService().PreviewAsync(request, TestContext.Current.CancellationToken);
 
 		planned.Should().ContainSingle().Which.ConflictKind.Should().Be(ConflictKind.None);
 	}
@@ -378,7 +378,7 @@ public sealed class ServicePreviewAndLoggingTests : IDisposable
 			.Returns(Task.FromResult<IReadOnlyList<JobSnapshot>>([]));
 		var request = new Request(1, "Test", PresentationType.Pptx, Path.GetTempPath());
 
-		var planned = await CreateService().PreviewAsync(request);
+		var planned = await CreateService().PreviewAsync(request, TestContext.Current.CancellationToken);
 
 		planned.Should().BeEmpty();
 	}
@@ -396,7 +396,7 @@ public sealed class ServicePreviewAndLoggingTests : IDisposable
 		_jobsRepository.GetNonTerminalAsync(Arg.Any<CancellationToken>())
 			.Returns(Task.FromResult<IReadOnlyList<JobSnapshot>>([activeJob]));
 
-		var planned = await CreateService().PreviewAsync(request);
+		var planned = await CreateService().PreviewAsync(request, TestContext.Current.CancellationToken);
 
 		planned.Should().ContainSingle().Which.ConflictKind.Should().Be(ConflictKind.ConflictsWithActiveRequest);
 	}
@@ -584,7 +584,7 @@ public sealed class ServicePreviewAndLoggingTests : IDisposable
 		_workflowsRepository.GetNonTerminalAsync(Arg.Any<CancellationToken>())
 			.Returns(Task.FromResult<IReadOnlyList<WorkflowRecord>>([]));
 
-		var summaries = await CreateService().ListActiveAsync(false);
+		var summaries = await CreateService().ListActiveAsync(false, TestContext.Current.CancellationToken);
 
 		_logFileReader.DidNotReceive().ReadAll(Arg.Any<string>());
 		summaries.Should().ContainKey(workflowId);
@@ -654,7 +654,7 @@ public sealed class ServicePreviewAndLoggingTests : IDisposable
 		SetupWorkflow("wf", JobStatus.Running, JobStatus.Running, JobStatus.Running, JobStatus.Pending);
 		_workflowController.PauseWorkflowAsync("wf").Returns(true);
 
-		var result = await CreateService().PauseAsync("wf");
+		var result = await CreateService().PauseAsync("wf", TestContext.Current.CancellationToken);
 
 		result.Should().Be(new PartialResult(1, 0));
 		await _workflowController.Received(1).PauseWorkflowAsync("wf");
@@ -666,7 +666,7 @@ public sealed class ServicePreviewAndLoggingTests : IDisposable
 	{
 		SetupWorkflow("wf", JobStatus.Complete, JobStatus.Complete, JobStatus.Complete);
 
-		var result = await CreateService().StopAsync("wf");
+		var result = await CreateService().StopAsync("wf", TestContext.Current.CancellationToken);
 
 		result.Should().Be(new PartialResult(0, 1));
 		await _workflowController.DidNotReceive().StopWorkflowAsync(Arg.Any<string>());
@@ -679,7 +679,7 @@ public sealed class ServicePreviewAndLoggingTests : IDisposable
 		SetupWorkflow("wf", JobStatus.Paused, JobStatus.Running, JobStatus.Pending);
 		_workflowController.ResumeWorkflowAsync("wf").Returns(true);
 
-		var result = await CreateService().ResumeAsync("wf");
+		var result = await CreateService().ResumeAsync("wf", TestContext.Current.CancellationToken);
 
 		result.Should().Be(new PartialResult(1, 0));
 	}
@@ -707,7 +707,7 @@ public sealed class ServicePreviewAndLoggingTests : IDisposable
 			.Returns(Task.FromResult<IReadOnlyList<JobSnapshot>>([]));
 
 		var workflowId = await CreateService()
-			.CreateAsync(new Request(1, "Test", PresentationType.Pptx, Path.GetTempPath()));
+			.CreateAsync(new Request(1, "Test", PresentationType.Pptx, Path.GetTempPath()), TestContext.Current.CancellationToken);
 
 		await _workflowsRepository.Received(1).CreateAsync(
 			Arg.Is<WorkflowRecord>(r => r.WorkflowId == workflowId && r.Status == JobStatus.Pending),

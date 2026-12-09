@@ -37,7 +37,7 @@ namespace SlideGenerator.Host.Desktop.Services.Localization;
 ///         property (<see cref="ILocalizationService.Revision" />, an <see langword="int" /> counter incremented
 ///         once per <see cref="ILocalizationService.SetLanguage" /> call) instead of an indexer path - this app's
 ///         pipeline already refreshes plain named-property bindings correctly everywhere else, the indexer path
-///         specifically was the untested case. A <see cref="Binding.Converter" /> then ignores the bound
+///         specifically was the untested case. A <c>Binding.Converter</c> then ignores the bound
 ///         <see cref="ILocalizationService.Revision" /> value and re-looks-up <see cref="Key" /> against
 ///         <see cref="LocalizationService.Instance" /> on every change notification.
 ///     </para>

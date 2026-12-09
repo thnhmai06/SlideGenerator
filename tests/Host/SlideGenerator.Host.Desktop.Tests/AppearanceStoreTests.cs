@@ -55,7 +55,7 @@ public sealed class AppearanceStoreTests : IDisposable
 	[Fact]
 	public async Task Load_CorruptFile_KeepsDefaults()
 	{
-		await File.WriteAllTextAsync(_path, "{ not json");
+		await File.WriteAllTextAsync(_path, "{ not json", TestContext.Current.CancellationToken);
 
 		var store = Create();
 		await store.Load();

@@ -9,7 +9,6 @@
 		<PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1"/>
 		<PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.1"/>
 		<PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1" PrivateAssets="all"/>
-		<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.1"/>
 	</ItemGroup>
 	<ItemGroup>
 		<ProjectReference Include="..\..\Application\SlideGenerator.Application.Recipes\SlideGenerator.Application.Recipes.csproj"/>

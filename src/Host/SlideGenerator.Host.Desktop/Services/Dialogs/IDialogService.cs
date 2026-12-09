@@ -55,7 +55,7 @@ public interface IDialogService
 public sealed class DialogService(IServiceProvider serviceProvider) : IDialogService
 {
 	private static Window? Owner =>
-		((IClassicDesktopStyleApplicationLifetime)Avalonia.Application.Current!.ApplicationLifetime!).MainWindow;
+		(Avalonia.Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
 
 	/// <inheritdoc />
 	public async Task<bool> ConfirmAsync(string title, string message, string confirmLabel, string cancelLabel,

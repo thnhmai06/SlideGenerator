@@ -296,7 +296,7 @@ public sealed class RecipeEditorViewModelTests
 		var repository = Substitute.For<IRecipeRepository>();
 		var savedMetadata = new RecipeEntry(9, "Recipe A", new RecipeModel([]), DateTimeOffset.UtcNow,
 			DateTimeOffset.UtcNow);
-		repository.AddAsync(Arg.Any<RecipeInput>()).Returns(savedMetadata);
+		repository.AddAsync(Arg.Any<RecipeInput>(), Arg.Any<CancellationToken>()).Returns(savedMetadata);
 		var dialogService = Substitute.For<IDialogService>();
 		dialogService.ShowRunDialogAsync(9, "Recipe A").Returns("req-1");
 
@@ -310,7 +310,7 @@ public sealed class RecipeEditorViewModelTests
 		vm.RunStarted += id => startedWorkflowId = id;
 		await vm.SaveAndRunCommand.ExecuteAsync(null);
 
-		await repository.Received(1).AddAsync(Arg.Any<RecipeInput>());
+		await repository.Received(1).AddAsync(Arg.Any<RecipeInput>(), Arg.Any<CancellationToken>());
 		await dialogService.Received(1).ShowRunDialogAsync(9, "Recipe A");
 		startedWorkflowId.Should().Be("req-1");
 	}
@@ -321,7 +321,7 @@ public sealed class RecipeEditorViewModelTests
 		var repository = Substitute.For<IRecipeRepository>();
 		var savedMetadata = new RecipeEntry(42, "Recipe A", new RecipeModel([]), DateTimeOffset.UtcNow,
 			DateTimeOffset.UtcNow);
-		repository.AddAsync(Arg.Any<RecipeInput>()).Returns(savedMetadata);
+		repository.AddAsync(Arg.Any<RecipeInput>(), Arg.Any<CancellationToken>()).Returns(savedMetadata);
 
 		var vm = new RecipeEditorViewModel(CreateSummaryCache([], []), Substitute.For<IFilePicker>(),
 			Substitute.For<IDialogService>(), repository);
@@ -335,7 +335,7 @@ public sealed class RecipeEditorViewModelTests
 		vm.Id.Should().Be(42);
 		vm.IsDirty.Should().BeFalse();
 		saved.Should().BeTrue();
-		await repository.Received(1).AddAsync(Arg.Any<RecipeInput>());
+		await repository.Received(1).AddAsync(Arg.Any<RecipeInput>(), Arg.Any<CancellationToken>());
 	}
 
 	[Fact]
@@ -344,7 +344,7 @@ public sealed class RecipeEditorViewModelTests
 		var repository = Substitute.For<IRecipeRepository>();
 		var savedMetadata = new RecipeEntry(7, "Recipe A v2", new RecipeModel([]), DateTimeOffset.UtcNow,
 			DateTimeOffset.UtcNow);
-		repository.UpdateAsync(7, Arg.Any<RecipeInput>()).Returns(savedMetadata);
+		repository.UpdateAsync(7, Arg.Any<RecipeInput>(), Arg.Any<CancellationToken>()).Returns(savedMetadata);
 
 		var vm = new RecipeEditorViewModel(CreateSummaryCache([], []), Substitute.For<IFilePicker>(),
 			Substitute.For<IDialogService>(), repository);
@@ -353,8 +353,8 @@ public sealed class RecipeEditorViewModelTests
 
 		await vm.SaveCommand.ExecuteAsync(null);
 
-		await repository.Received(1).UpdateAsync(7, Arg.Any<RecipeInput>());
-		await repository.DidNotReceive().AddAsync(Arg.Any<RecipeInput>());
+		await repository.Received(1).UpdateAsync(7, Arg.Any<RecipeInput>(), Arg.Any<CancellationToken>());
+		await repository.DidNotReceive().AddAsync(Arg.Any<RecipeInput>(), Arg.Any<CancellationToken>());
 	}
 
 	[Fact]

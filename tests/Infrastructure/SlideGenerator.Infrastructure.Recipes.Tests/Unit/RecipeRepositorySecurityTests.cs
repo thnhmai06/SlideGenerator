@@ -170,7 +170,7 @@ public sealed class RecipeRepositorySecurityTests : IDisposable
 			TestContext.Current.CancellationToken);
 		var entry = await _repo.GetAsync(imported.Id, TestContext.Current.CancellationToken);
 
-		var mapping = entry.Recipe.Mappings.Single();
+		var mapping = entry!.Recipe.Mappings.Single();
 		mapping.Sources.Should().NotBeNull().And.BeEmpty();
 		mapping.TextInstructions.Should().NotBeNull().And.BeEmpty();
 		mapping.ImageInstructions.Should().NotBeNull().And.BeEmpty();

@@ -532,8 +532,7 @@ singletons.
 
 `Microsoft.NET.Test.Sdk`, `xunit.v3` (**not** `xunit` v2), `xunit.runner.visualstudio`,
 `Microsoft.Testing.Extensions.TrxReport`, `FluentAssertions` 8.x, `NSubstitute` where mocking is needed. Match the
-versions already used in the sibling test projects. `Directory.Build.props` adds `coverlet.collector` and
-`StyleCop.Analyzers` globally — test `.csproj`s `Remove` them as needed (copy an existing test project's `.csproj`).
+versions already used in the sibling test projects. `Directory.Build.props` adds `coverlet.collector` to test projects (copy an existing test project's `.csproj`).
 
 ### Conventions
 

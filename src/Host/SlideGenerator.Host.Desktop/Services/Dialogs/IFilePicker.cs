@@ -39,8 +39,8 @@ public interface IFilePicker
 public sealed class FilePicker : IFilePicker
 {
 	private static IStorageProvider StorageProvider =>
-		((IClassicDesktopStyleApplicationLifetime)Avalonia.Application.Current!.ApplicationLifetime!)
-		.MainWindow!.StorageProvider;
+		(Avalonia.Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)
+		?.MainWindow?.StorageProvider!;
 
 	/// <inheritdoc />
 	public async Task<string?> PickFileAsync(string title, IReadOnlyList<FilePickerFileType>? fileTypes = null)

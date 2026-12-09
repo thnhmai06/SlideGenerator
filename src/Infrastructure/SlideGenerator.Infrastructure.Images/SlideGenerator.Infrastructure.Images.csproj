@@ -9,7 +9,6 @@
 		<PackageReference Include="Microsoft.Extensions.Logging" Version="11.0.1"/>
 		<PackageReference Include="OpenCvSharp4" Version="4.13.0.20260602"/>
 		<PackageReference Include="NetVips" Version="3.2.0"/>
-		<PackageReference Remove="StyleCop.Analyzers"/>
 	</ItemGroup>
 
 	<!-- OpenCvSharp4 platform natives -->
