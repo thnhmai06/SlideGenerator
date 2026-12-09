@@ -33,10 +33,10 @@ public interface IRecipeMetadata
 	string Name { get; }
 
 	/// <summary>UTC timestamp when the entry was first created.</summary>
-	DateTimeOffset CreatedTimestamp { get; }
+	DateTimeOffset Created { get; }
 
 	/// <summary>UTC timestamp when the entry was last updated.</summary>
-	DateTimeOffset UpdatedTimestamp { get; }
+	DateTimeOffset Updated { get; }
 }
 
 /// <summary>
@@ -46,12 +46,12 @@ public interface IRecipeMetadata
 /// <param name="Id">The database-generated identifier.</param>
 /// <param name="Name">Human-readable display name of the recipe.</param>
 /// <param name="Recipe">The deserialized recipe.</param>
-/// <param name="CreatedTimestamp">UTC timestamp when the entry was first created.</param>
-/// <param name="UpdatedTimestamp">UTC timestamp when the entry was last updated.</param>
+/// <param name="Created">UTC timestamp when the entry was first created.</param>
+/// <param name="Updated">UTC timestamp when the entry was last updated.</param>
 public record RecipeEntry(
 	int Id,
 	string Name,
 	Recipe Recipe,
-	DateTimeOffset CreatedTimestamp,
-	DateTimeOffset UpdatedTimestamp)
+	DateTimeOffset Created,
+	DateTimeOffset Updated)
 	: RecipeInput(Name, Recipe), IRecipeMetadata;

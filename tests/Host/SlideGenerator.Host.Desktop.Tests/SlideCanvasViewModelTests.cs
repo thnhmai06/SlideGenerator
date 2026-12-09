@@ -14,7 +14,6 @@
 
 using System.Drawing;
 using FluentAssertions;
-using SlideGenerator.Domain.Summaries.Presentations;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Images.Cropping;
@@ -39,8 +38,8 @@ public sealed class SlideCanvasViewModelTests
 	public void Load_ShapeReferencedByImageInstruction_IsAssignedWithColumnLabel()
 	{
 		var boundShape = new ShapeIdentifier("Avatar");
-		var slide = new SlideSummary(Presentation, Slide, [],
-			[new ShapeSummary(Slide, boundShape, new RectangleF(0, 0, 10, 10))], null, new SizeF(100, 100));
+		var slide = new SlideSummary(Slide, [],
+			[new ShapeSummary(boundShape, new RectangleF(0, 0, 10, 10))], null, new SizeF(100, 100));
 		var instructions = new List<ImageInstruction>
 		{
 			new(new HashSet<ShapeIdentifier> { boundShape }, [new ColumnIdentifier("PhotoUrl")],
@@ -59,8 +58,8 @@ public sealed class SlideCanvasViewModelTests
 	public void Load_ShapeNameExactlyMatchesColumn_IsAssignedByAutoBind()
 	{
 		var shape = new ShapeIdentifier("Avatar");
-		var slide = new SlideSummary(Presentation, Slide, [],
-			[new ShapeSummary(Slide, shape, new RectangleF(0, 0, 10, 10))], null, new SizeF(100, 100));
+		var slide = new SlideSummary(Slide, [],
+			[new ShapeSummary(shape, new RectangleF(0, 0, 10, 10))], null, new SizeF(100, 100));
 
 		var vm = new SlideCanvasViewModel();
 		vm.Load(slide, [], ["Avatar"]);
@@ -73,8 +72,8 @@ public sealed class SlideCanvasViewModelTests
 	[Fact]
 	public void Load_ShapeNameNoCandidateColumn_IsUnassignedWithNoLabel()
 	{
-		var slide = new SlideSummary(Presentation, Slide, [],
-			[new ShapeSummary(Slide, new ShapeIdentifier("Logo"), new RectangleF(0, 0, 10, 10))], null,
+		var slide = new SlideSummary(Slide, [],
+			[new ShapeSummary(new ShapeIdentifier("Logo"), new RectangleF(0, 0, 10, 10))], null,
 			new SizeF(100, 100));
 
 		var vm = new SlideCanvasViewModel();
@@ -91,8 +90,8 @@ public sealed class SlideCanvasViewModelTests
 		// No inspector edits the ROI chain in this test — projecting the canvas back to instructions must not
 		// silently drop the existing RoiOptions/fallback just because the column was reconfirmed.
 		var shapeId = new ShapeIdentifier("Avatar");
-		var shape = new ShapeSummary(Slide, shapeId, new RectangleF(0, 0, 10, 10));
-		var slide = new SlideSummary(Presentation, Slide, [], [shape], null, new SizeF(100, 100));
+		var shape = new ShapeSummary(shapeId, new RectangleF(0, 0, 10, 10));
+		var slide = new SlideSummary(Slide, [], [shape], null, new SizeF(100, 100));
 		var editInstruction = new ImageEditInstruction([new InterestOption { Type = InterestType.Attention }]);
 		var instructions = new List<ImageInstruction>
 		{
@@ -107,16 +106,16 @@ public sealed class SlideCanvasViewModelTests
 
 		var projected = result.Should().ContainSingle().Subject;
 		projected.Shapes.Should().ContainSingle().Which.Should().Be(shapeId);
-		projected.Columns.Should().ContainSingle().Which.ColumnName.Should().Be("PhotoUrl");
-		projected.ImageEditInstruction.RoiOptions.Should().BeEquivalentTo(editInstruction.RoiOptions);
+		projected.Columns.Should().ContainSingle().Which.Name.Should().Be("PhotoUrl");
+		projected.Edit.RoiOptions.Should().BeEquivalentTo(editInstruction.RoiOptions);
 		projected.FallbackImagePath.Should().Be("fallback.png");
 	}
 
 	[Fact]
 	public void ToImageInstructions_OverlayWithNoColumn_IsExcluded()
 	{
-		var slide = new SlideSummary(Presentation, Slide, [],
-			[new ShapeSummary(Slide, new ShapeIdentifier("Logo"), new RectangleF(0, 0, 10, 10))], null,
+		var slide = new SlideSummary(Slide, [],
+			[new ShapeSummary(new ShapeIdentifier("Logo"), new RectangleF(0, 0, 10, 10))], null,
 			new SizeF(100, 100));
 
 		var vm = new SlideCanvasViewModel();
@@ -129,8 +128,8 @@ public sealed class SlideCanvasViewModelTests
 	public void SetOverlayColumn_MarksTouchedAndAssigns()
 	{
 		var shapeId = new ShapeIdentifier("Logo");
-		var slide = new SlideSummary(Presentation, Slide, [],
-			[new ShapeSummary(Slide, shapeId, new RectangleF(0, 0, 10, 10))], null, new SizeF(100, 100));
+		var slide = new SlideSummary(Slide, [],
+			[new ShapeSummary(shapeId, new RectangleF(0, 0, 10, 10))], null, new SizeF(100, 100));
 		var touched = new HashSet<string>();
 
 		var vm = new SlideCanvasViewModel();
@@ -147,10 +146,10 @@ public sealed class SlideCanvasViewModelTests
 	[Fact]
 	public void Load_ReplacesPreviousOverlays()
 	{
-		var slide1 = new SlideSummary(Presentation, Slide, [],
-			[new ShapeSummary(Slide, new ShapeIdentifier("A"), new RectangleF(0, 0, 10, 10))], null,
+		var slide1 = new SlideSummary(Slide, [],
+			[new ShapeSummary(new ShapeIdentifier("A"), new RectangleF(0, 0, 10, 10))], null,
 			new SizeF(100, 100));
-		var slide2 = new SlideSummary(Presentation, new SlideIdentifier(2), [], [], null, new SizeF(100, 100));
+		var slide2 = new SlideSummary(new SlideIdentifier(2), [], [], null, new SizeF(100, 100));
 
 		var vm = new SlideCanvasViewModel();
 		vm.Load(slide1, [], []);

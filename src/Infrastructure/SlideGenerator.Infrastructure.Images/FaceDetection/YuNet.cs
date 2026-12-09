@@ -14,7 +14,8 @@
 
 using System.Drawing;
 using OpenCvSharp;
-using SlideGenerator.Domain.Images.FaceDetection;
+using SlideGenerator.Application.Images.Faces;
+using SlideGenerator.Domain.Images.Faces;
 using SlideGenerator.Application.Images.Loading;
 using Point = System.Drawing.Point;
 using Size = OpenCvSharp.Size;
@@ -58,13 +59,13 @@ internal sealed class YuNet : IFaceDetector
 		_core = FaceDetectorYN.Create(ModelPath, string.Empty, _inputSize, Rules.FaceConfidence);
 	}
 
-	public Task<IReadOnlyList<Face>> DetectAsync(IImage image)
+	public Task<IReadOnlyList<DetectedFace>> DetectAsync(IImage image)
 	{
-		var faces = new List<Face>();
+		var faces = new List<DetectedFace>();
 		var bytes = image.ToPng();
-		if (bytes.Length == 0) return Task.FromResult<IReadOnlyList<Face>>(faces);
+		if (bytes.Length == 0) return Task.FromResult<IReadOnlyList<DetectedFace>>(faces);
 		using var mat = Mat.FromImageData(bytes);
-		if (mat.Empty()) return Task.FromResult<IReadOnlyList<Face>>(faces);
+		if (mat.Empty()) return Task.FromResult<IReadOnlyList<DetectedFace>>(faces);
 
 		var padInfo = ResizeAndPadMat(mat);
 		using var processedMat = padInfo.ProcessedMat;
@@ -76,7 +77,7 @@ internal sealed class YuNet : IFaceDetector
 		}
 
 		if (result.Empty() || result.Rows == 0 || result.Cols < 15)
-			return Task.FromResult<IReadOnlyList<Face>>(faces);
+			return Task.FromResult<IReadOnlyList<DetectedFace>>(faces);
 
 		var matBorder = new Rectangle(0, 0, mat.Width, mat.Height);
 
@@ -91,15 +92,14 @@ internal sealed class YuNet : IFaceDetector
 
 			if (rect.Width <= 0 || rect.Height <= 0) continue;
 
-			faces.Add(new Face(
+			faces.Add(new DetectedFace(new Face(
 				rect,
-				score,
 				UnmapLandmark(GetPoint(4, 5), padInfo), // Right Eye
 				UnmapLandmark(GetPoint(6, 7), padInfo), // Left Eye
 				UnmapLandmark(GetPoint(8, 9), padInfo), // Nose
 				UnmapLandmark(GetPoint(10, 11), padInfo), // Right Mouth
 				UnmapLandmark(GetPoint(12, 13), padInfo) // Left Mouth
-			));
+			), score));
 			continue;
 
 			float GetFloat(int col)
@@ -118,7 +118,7 @@ internal sealed class YuNet : IFaceDetector
 			}
 		}
 
-		return Task.FromResult<IReadOnlyList<Face>>(faces);
+		return Task.FromResult<IReadOnlyList<DetectedFace>>(faces);
 	}
 
 	public void Dispose()

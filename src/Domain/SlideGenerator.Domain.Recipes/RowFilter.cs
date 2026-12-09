@@ -12,8 +12,6 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using System.Text.Json.Serialization;
-
 namespace SlideGenerator.Domain.Recipes;
 
 /// <summary>
@@ -34,17 +32,11 @@ public enum RowFilterMode : byte
 /// <summary>
 ///     Base type for row-filter configurations on a <see cref="WorksheetSource" />.
 /// </summary>
-[JsonPolymorphic(TypeDiscriminatorPropertyName = "mode")]
-[JsonDerivedType(typeof(AllRowFilter), nameof(RowFilterMode.All))]
-[JsonDerivedType(typeof(IndexRangeFilter), nameof(RowFilterMode.IndexRange))]
-[JsonDerivedType(typeof(PartitionBlockFilter), nameof(RowFilterMode.PartitionBlock))]
 public abstract record RowFilter
 {
 	/// <summary>
-	///     Gets the strategy discriminator — ignored by STJ since the <c>mode</c> discriminator already encodes this
-	///     value.
+	///     Gets the strategy discriminator.
 	/// </summary>
-	[JsonIgnore]
 	public abstract RowFilterMode Mode { get; }
 
 	/// <summary>
@@ -64,7 +56,6 @@ public abstract record RowFilter
 public sealed record AllRowFilter : RowFilter
 {
 	/// <inheritdoc />
-	[JsonIgnore]
 	public override RowFilterMode Mode => RowFilterMode.All;
 
 	/// <inheritdoc />
@@ -82,7 +73,6 @@ public sealed record AllRowFilter : RowFilter
 public sealed record IndexRangeFilter(int Start, int End) : RowFilter
 {
 	/// <inheritdoc />
-	[JsonIgnore]
 	public override RowFilterMode Mode => RowFilterMode.IndexRange;
 
 	/// <inheritdoc />
@@ -114,14 +104,12 @@ public sealed record IndexRangeFilter(int Start, int End) : RowFilter
 public sealed record PartitionBlockFilter(int PartitionIndex, int PartitionCount) : RowFilter
 {
 	/// <inheritdoc />
-	[JsonIgnore]
 	public override RowFilterMode Mode => RowFilterMode.PartitionBlock;
 
 	/// <summary>
 	///     Whether the block lies inside the partition: <c>PartitionCount &gt; 0</c> and
 	///     <c>0 &lt;= PartitionIndex &lt; PartitionCount</c>.
 	/// </summary>
-	[JsonIgnore]
 	public bool IsValid => PartitionCount > 0 && PartitionIndex >= 0 && PartitionIndex < PartitionCount;
 
 	/// <summary>Resolves the inclusive start row (0-based) for the given total row count.</summary>
@@ -141,7 +129,6 @@ public sealed record PartitionBlockFilter(int PartitionIndex, int PartitionCount
 	public override IEnumerable<int> GetIndices(int dataCount)
 	{
 		if (!IsValid || dataCount <= 0) return [];
-
 		return Enumerable.Range(GetStart(dataCount) + 1, GetEnd(dataCount) - GetStart(dataCount));
 	}
 }

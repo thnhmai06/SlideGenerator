@@ -149,7 +149,7 @@ public sealed class RecipePackageImageTests : IDisposable
 		using var document = await JsonDocument.ParseAsync(jsonStream, cancellationToken: ct);
 		var fallback = document.RootElement
 			.GetProperty("mappings")[0]
-			.GetProperty("imageInstructions")[0]
+			.GetProperty("images")[0]
 			.GetProperty("fallbackImagePath")
 			.GetString();
 		fallback.Should().NotBeNull();
@@ -215,13 +215,13 @@ public sealed class RecipePackageImageTests : IDisposable
 		var entry = await _repository.GetAsync(imported.Id, ct);
 		var mapping = entry!.Recipe.Mappings.Single();
 
-		var importedFallback = mapping.ImageInstructions.Single().FallbackImagePath;
+		var importedFallback = mapping.Images.Single().FallbackImagePath;
 		importedFallback.Should().Be(Path.GetFullPath(Path.Combine(imagesDir, "fallback.png")));
 		File.Exists(importedFallback).Should().BeTrue();
 		(await File.ReadAllBytesAsync(importedFallback!, ct)).Should().Equal(imageBytes);
 
-		var importedWorkbook = mapping.Sources.Single().Workbook.BookPath;
-		var importedPresentation = mapping.Template.Presentation.PresentationPath;
+		var importedWorkbook = mapping.Sources.Single().Workbook.Path;
+		var importedPresentation = mapping.Template.Presentation.Path;
 		importedWorkbook.Should().StartWith(workbooksDir);
 		importedPresentation.Should().StartWith(presentationsDir);
 		File.Exists(importedWorkbook).Should().BeTrue();
@@ -270,7 +270,7 @@ public sealed class RecipePackageImageTests : IDisposable
 		var entry = await _repository.GetAsync(imported.Id, ct);
 
 		var importedImages = entry!.Recipe.Mappings
-			.SelectMany(m => m.ImageInstructions)
+			.SelectMany(m => m.Images)
 			.Select(i => i.FallbackImagePath)
 			.ToList();
 
@@ -298,15 +298,15 @@ public sealed class RecipePackageImageTests : IDisposable
 		                              {
 		                                "sources": [],
 		                                "template": {
-		                                  "presentation": { "presentationPath": "template.pptx" },
-		                                  "slide": { "slideIndex": 1 }
+		                                  "presentation": { "path": "template.pptx" },
+		                                  "slide": { "index": 1 }
 		                                },
-		                                "textInstructions": [],
-		                                "imageInstructions": [
+		                                "texts": [],
+		                                "images": [
 		                                  {
 		                                    "shapes": [],
 		                                    "columns": [],
-		                                    "imageEditInstruction": { "roiOptions": [] },
+		                                    "edit": { "roiOptions": [] },
 		                                    "fallbackImagePath": "missing.png"
 		                                  }
 		                                ]
@@ -322,7 +322,7 @@ public sealed class RecipePackageImageTests : IDisposable
 			archivePath, (PathIn("workbooks"), PathIn("presentations"), imagesDir), ct);
 		var entry = await _repository.GetAsync(imported.Id, ct);
 
-		entry!.Recipe.Mappings.Single().ImageInstructions.Single().FallbackImagePath.Should().BeNull();
+		entry!.Recipe.Mappings.Single().Images.Single().FallbackImagePath.Should().BeNull();
 		File.Exists(Path.Combine(imagesDir, "missing.png")).Should().BeFalse();
 	}
 

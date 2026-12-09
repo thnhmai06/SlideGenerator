@@ -195,9 +195,9 @@ public sealed class UtilitiesTests
 	public void ReadRows_SelectedRows_ReadsEachWorksheetRowOnceAndMapsValues()
 	{
 		var worksheet = Substitute.For<ReadOnlyWorksheet>();
-		worksheet.GetRow(2).Returns(new[] { "Alice", "Hanoi" });
-		worksheet.GetRow(4).Returns(new[] { "Bob", "Saigon" });
-		worksheet.GetRow(6).Returns(new[] { "Cara", "Danang" });
+		worksheet.GetRowValues(2).Returns(new[] { "Alice", "Hanoi" });
+		worksheet.GetRowValues(4).Returns(new[] { "Bob", "Saigon" });
+		worksheet.GetRowValues(6).Returns(new[] { "Cara", "Danang" });
 		var headerToIndex = new Dictionary<ColumnIdentifier, int>
 		{
 			[new ColumnIdentifier("Name")] = 0,
@@ -214,11 +214,11 @@ public sealed class UtilitiesTests
 		result[2][new ColumnIdentifier("Name")].Should().Be("Cara");
 		result[2][new ColumnIdentifier("City")].Should().Be("Danang");
 		result.Should().OnlyContain(row => row.Count == headerToIndex.Count);
-		worksheet.Received(1).GetRow(2);
-		worksheet.Received(1).GetRow(4);
-		worksheet.Received(1).GetRow(6);
-		worksheet.DidNotReceive().GetRow(3);
-		worksheet.DidNotReceive().GetRow(5);
+		worksheet.Received(1).GetRowValues(2);
+		worksheet.Received(1).GetRowValues(4);
+		worksheet.Received(1).GetRowValues(6);
+		worksheet.DidNotReceive().GetRowValues(3);
+		worksheet.DidNotReceive().GetRowValues(5);
 	}
 
 	/// <summary>Verifies a row shorter than the header map reads missing cells as empty strings.</summary>
@@ -226,7 +226,7 @@ public sealed class UtilitiesTests
 	public void ReadRows_ShortRow_FillsMissingCellsWithEmptyString()
 	{
 		var worksheet = Substitute.For<ReadOnlyWorksheet>();
-		worksheet.GetRow(2).Returns(new[] { "Alice" });
+		worksheet.GetRowValues(2).Returns(new[] { "Alice" });
 		var headerToIndex = new Dictionary<ColumnIdentifier, int>
 		{
 			[new ColumnIdentifier("Name")] = 0,
@@ -250,7 +250,7 @@ public sealed class UtilitiesTests
 		var result = Utilities.ReadRows(worksheet, headerToIndex, []);
 
 		result.Should().BeEmpty();
-		worksheet.DidNotReceive().GetRow(Arg.Any<int>());
+		worksheet.DidNotReceive().GetRowValues(Arg.Any<int>());
 	}
 
 	#endregion

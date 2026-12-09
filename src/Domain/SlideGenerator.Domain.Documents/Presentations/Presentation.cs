@@ -24,7 +24,7 @@ public abstract class ReadOnlyPresentation : IDisposable
 	public abstract PresentationIdentifier Identifier { get; }
 
 	/// <summary>Gets the number of slides.</summary>
-	public abstract int SlidesCount { get; }
+	public abstract int SlideCount { get; }
 
 	/// <summary>Gets whether the document is protected against writing.</summary>
 	public abstract bool IsWriteProtected { get; }
@@ -57,3 +57,85 @@ public abstract class Presentation : ReadOnlyPresentation
 	/// <summary>Removes the write protection of the document.</summary>
 	public abstract void RemoveWriteProtection();
 }
+
+/// <summary>
+///     Uniquely identifies a PowerPoint presentation file.
+/// </summary>
+/// <param name="Path">The absolute or relative path to the presentation.</param>
+/// <param name="Password">Optional password if the presentation is encrypted.</param>
+public readonly record struct PresentationIdentifier(string Path, string? Password = null)
+{
+	/// <summary>
+	///     Gets the normalized absolute path to the presentation.
+	/// </summary>
+	public string Path
+	{
+		get;
+		init => field = System.IO.Path.IsPathRooted(value) ? System.IO.Path.GetFullPath(value) : value;
+	} = Path;
+
+	/// <summary>
+	///     Gets the type of the presentation based on its file extension.
+	/// </summary>
+	public PresentationType Type => PresentationTypeExtensions.FromExtension(System.IO.Path.GetExtension(Path));
+}
+
+/// <summary>
+///     Specifies the supported file extensions for presentations.
+/// </summary>
+public enum PresentationType : byte
+{
+	/// <summary>PowerPoint Template (.potx)</summary>
+	Potx,
+
+	/// <summary>Standard PowerPoint Presentation (.pptx)</summary>
+	Pptx,
+
+	/// <summary>PowerPoint Slideshow (.ppsx)</summary>
+	Ppsx
+}
+
+/// <summary>
+///     Provides extension methods and utilities for <see cref="PresentationType" />.
+/// </summary>
+public static class PresentationTypeExtensions
+{
+	/// <summary>
+	///     Resolves the <see cref="PresentationType" /> from a file extension.
+	/// </summary>
+	/// <param name="fileExtension">The file extension (case-insensitive).</param>
+	/// <returns>The corresponding <see cref="PresentationType" />.</returns>
+	/// <exception cref="ArgumentException">Thrown if the extension is not supported.</exception>
+	public static PresentationType FromExtension(string fileExtension)
+	{
+		return fileExtension.ToLowerInvariant() switch
+		{
+			".potx" => PresentationType.Potx,
+			".pptx" => PresentationType.Pptx,
+			".ppsx" => PresentationType.Ppsx,
+			_ => throw new ArgumentException($"Unsupported file extension: {fileExtension}", nameof(fileExtension))
+		};
+	}
+
+	/// <summary>
+	///     Gets the standard file extension associated with the specified presentation type.
+	/// </summary>
+	/// <param name="type">The presentation type.</param>
+	/// <returns>The file extension (e.g., ".pptx").</returns>
+	/// <exception cref="ArgumentOutOfRangeException">Thrown if the type is not recognized.</exception>
+	public static string ToExtension(this PresentationType type)
+	{
+		return type switch
+		{
+			PresentationType.Potx => ".potx",
+			PresentationType.Pptx => ".pptx",
+			PresentationType.Ppsx => ".ppsx",
+			_ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
+		};
+	}
+}
+
+/// <summary>Describes a presentation and its slides.</summary>
+/// <param name="Presentation">Identifies the summarized presentation.</param>
+/// <param name="Slides">The summaries of the slides.</param>
+public record PresentationSummary(PresentationIdentifier Presentation, IReadOnlyList<SlideSummary> Slides);

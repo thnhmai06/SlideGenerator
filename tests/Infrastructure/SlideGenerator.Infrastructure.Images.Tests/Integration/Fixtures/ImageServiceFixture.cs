@@ -14,7 +14,8 @@
 
 using Microsoft.Extensions.Logging.Abstractions;
 using SlideGenerator.Application.Images.Cropping;
-using SlideGenerator.Domain.Images.FaceDetection;
+using SlideGenerator.Application.Images.Faces;
+using SlideGenerator.Domain.Images.Faces;
 using SlideGenerator.Application.Images.Loading;
 using SlideGenerator.Infrastructure.Images.Cropping;
 using SlideGenerator.Infrastructure.Images.FaceDetection;

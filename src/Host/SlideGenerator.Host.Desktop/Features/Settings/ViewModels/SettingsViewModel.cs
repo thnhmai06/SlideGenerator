@@ -177,7 +177,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 		var current = _settingManager.Current;
 		var updated = current with
 		{
-			Performance = current.Performance with { MaxConcurrentJobs = MaxConcurrentJobs },
+			Performance = new Setting.PerformanceSetting { MaxConcurrentJobs = MaxConcurrentJobs },
 			Network = current.Network with
 			{
 				Proxy = current.Network.Proxy with
@@ -185,10 +185,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 					UseProxy = UseProxy, ProxyAddress = ProxyAddress, Username = ProxyUsername,
 					Password = ProxyPassword, Domain = ProxyDomain
 				},
-				Retry = current.Network.Retry with
-				{
-					MaxRetries = MaxRetries, Timeout = RetryTimeoutSeconds, MaxRetryDelay = MaxRetryDelaySeconds
-				},
+				Retry = new Setting.RetrySetting { MaxRetries = MaxRetries, Timeout = RetryTimeoutSeconds, MaxRetryDelay = MaxRetryDelaySeconds },
 				MaxDownloadBytes = MaxDownloadMegabytes * 1024 * 1024
 			}
 		};

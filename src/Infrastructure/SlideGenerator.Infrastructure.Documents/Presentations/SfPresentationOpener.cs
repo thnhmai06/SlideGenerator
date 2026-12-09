@@ -41,7 +41,7 @@ internal sealed class SfPresentationOpener : IPresentationOpener
 				_ = ex;
 			}
 
-			await FileAccessHelper.WaitForFileChangeAsync(identifier.PresentationPath, ct).ConfigureAwait(false);
+			await FileAccessHelper.WaitForFileChangeAsync(identifier.Path, ct).ConfigureAwait(false);
 		}
 	}
 
@@ -61,14 +61,14 @@ internal sealed class SfPresentationOpener : IPresentationOpener
 				_ = ex;
 			}
 
-			await FileAccessHelper.WaitForFileChangeAsync(identifier.PresentationPath, ct).ConfigureAwait(false);
+			await FileAccessHelper.WaitForFileChangeAsync(identifier.Path, ct).ConfigureAwait(false);
 		}
 	}
 
 	private static SfPresentation CreatePresentationInstance(PresentationIdentifier identifier)
 	{
 		var presentation =
-			Syncfusion.Presentation.Presentation.Open(identifier.PresentationPath, identifier.PresentationPassword);
+			Syncfusion.Presentation.Presentation.Open(identifier.Path, identifier.Password);
 		ConfigureFontFallback(presentation);
 		return new SfPresentation(presentation, identifier);
 	}
@@ -76,8 +76,8 @@ internal sealed class SfPresentationOpener : IPresentationOpener
 	private static SfPresentation CreatePresentationReadOnlyInstance(PresentationIdentifier identifier)
 	{
 		var fileStream =
-			new FileStream(identifier.PresentationPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-		var presentation = Syncfusion.Presentation.Presentation.Open(fileStream, identifier.PresentationPassword);
+			new FileStream(identifier.Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+		var presentation = Syncfusion.Presentation.Presentation.Open(fileStream, identifier.Password);
 		ConfigureFontFallback(presentation);
 
 		return new SfPresentation(presentation, identifier, fileStream);

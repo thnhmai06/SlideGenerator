@@ -44,12 +44,12 @@ internal sealed class SfWorksheet(SyncfusionWorksheet worksheet) : Worksheet
 		}
 	}
 
-	public override string GetCell(int row, int col)
+	public override string GetCellValue(int row, int col)
 	{
 		return worksheet.Range[row, col].DisplayText ?? string.Empty;
 	}
 
-	public override IReadOnlyList<string> GetRow(int rowIndex)
+	public override IReadOnlyList<string> GetRowValues(int rowIndex)
 	{
 		var used = worksheet.UsedRange;
 		if (!HasData(used) || rowIndex < 1) return [];
@@ -67,7 +67,7 @@ internal sealed class SfWorksheet(SyncfusionWorksheet worksheet) : Worksheet
 		return result;
 	}
 
-	public override void SetCell(int row, int col, string value)
+	public override void SetCellValue(int row, int col, string value)
 	{
 		worksheet.Range[row, col].Text = value;
 	}

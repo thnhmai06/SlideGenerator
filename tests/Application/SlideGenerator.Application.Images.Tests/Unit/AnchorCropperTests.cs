@@ -17,7 +17,8 @@ using System.Numerics;
 using FluentAssertions;
 using NSubstitute;
 using SlideGenerator.Application.Images.Cropping;
-using SlideGenerator.Domain.Images.FaceDetection;
+using SlideGenerator.Domain.Images.Faces;
+using SlideGenerator.Application.Images.Faces;
 using SlideGenerator.Application.Images.Loading;
 using SlideGenerator.Domain.Images.Cropping;
 using Xunit;
@@ -79,7 +80,7 @@ public sealed class AnchorCropperTests
 	{
 		// RightEye=(110,115), LeftEye=(135,115) → EyesCenter=(122,115)
 		SetFaces(new Face(
-			new Rectangle(100, 100, 60, 60), 0.9f,
+			new Rectangle(100, 100, 60, 60),
 			new Point(110, 115),
 			new Point(135, 115)));
 		var cropResult = Substitute.For<IImage>();
@@ -106,7 +107,7 @@ public sealed class AnchorCropperTests
 	public async Task CropAsync_NoseAnchor_FaceWithNose_CropCalledAtNose()
 	{
 		// Face rect (100,100,50,50), Nose=(120,130)
-		SetFaces(new Face(new Rectangle(100, 100, 50, 50), 0.9f, Nose: new Point(120, 130)));
+		SetFaces(new Face(new Rectangle(100, 100, 50, 50), Nose: new Point(120, 130)));
 		var cropResult = Substitute.For<IImage>();
 		var resizeResult = Substitute.For<IImage>();
 		var source = FakeSource(cropResult, resizeResult);
@@ -131,7 +132,7 @@ public sealed class AnchorCropperTests
 	{
 		// RightMouth=(110,140), LeftMouth=(130,140) → MouthCenter=(120,140)
 		SetFaces(new Face(
-			new Rectangle(100, 100, 50, 50), 0.9f,
+			new Rectangle(100, 100, 50, 50),
 			RightMouth: new Point(110, 140),
 			LeftMouth: new Point(130, 140)));
 		var cropResult = Substitute.For<IImage>();
@@ -160,8 +161,8 @@ public sealed class AnchorCropperTests
 		// Face2: rect(200,100,50,50) → center=(225,125)
 		// centroid = ((125+225)/2, (125+125)/2) = (175,125)
 		SetFaces(
-			new Face(new Rectangle(100, 100, 50, 50), 0.9f),
-			new Face(new Rectangle(200, 100, 50, 50), 0.9f));
+			new Face(new Rectangle(100, 100, 50, 50)),
+			new Face(new Rectangle(200, 100, 50, 50)));
 		var cropResult = Substitute.For<IImage>();
 		var resizeResult = Substitute.For<IImage>();
 		var source = FakeSource(cropResult, resizeResult);
@@ -186,7 +187,7 @@ public sealed class AnchorCropperTests
 	{
 		// Face: rect(100,100,60,60) → center=(130,130), avgW=avgH=60
 		// Ratio=(1,0): anchor = (round(130 + 1*60), round(130 + 0*60)) = (190, 130)
-		SetFaces(new Face(new Rectangle(100, 100, 60, 60), 0.9f));
+		SetFaces(new Face(new Rectangle(100, 100, 60, 60)));
 		var cropResult = Substitute.For<IImage>();
 		var resizeResult = Substitute.For<IImage>();
 		var source = FakeSource(cropResult, resizeResult);
@@ -260,7 +261,7 @@ public sealed class AnchorCropperTests
 	private void SetFaces(params Face[] faces)
 	{
 		_faceDetector.DetectAsync(Arg.Any<IImage>())
-			.Returns(Task.FromResult<IReadOnlyList<Face>>(faces));
+			.Returns(Task.FromResult<IReadOnlyList<DetectedFace>>([.. faces.Select(face => new DetectedFace(face, 1f))]));
 	}
 
 	#endregion
@@ -353,7 +354,7 @@ public sealed class AnchorCropperTests
 	public async Task CropAsync_FaceAnchor_FaceDetected_CropCalledAtFaceCenter()
 	{
 		// Face at (100,100) with size 50x50 → FaceCenter=(125,125)
-		SetFaces(new Face(new Rectangle(100, 100, 50, 50), 0.9f));
+		SetFaces(new Face(new Rectangle(100, 100, 50, 50)));
 		var cropResult = Substitute.For<IImage>();
 		var resizeResult = Substitute.For<IImage>();
 		var source = FakeSource(cropResult, resizeResult);
@@ -395,7 +396,7 @@ public sealed class AnchorCropperTests
 	[Fact]
 	public async Task CropAsync_EyesAnchor_FaceWithNoEyes_ReturnsNull()
 	{
-		SetFaces(new Face(new Rectangle(100, 100, 50, 50), 0.9f)); // no eye landmarks
+		SetFaces(new Face(new Rectangle(100, 100, 50, 50))); // no eye landmarks
 		var source = Substitute.For<IImage>();
 		source.Info.Width.Returns(300u);
 		source.Info.Height.Returns(200u);
@@ -413,7 +414,7 @@ public sealed class AnchorCropperTests
 	[Fact]
 	public async Task CropAsync_NoseAnchor_FaceWithNoNose_ReturnsNull()
 	{
-		SetFaces(new Face(new Rectangle(100, 100, 50, 50), 0.9f)); // no nose
+		SetFaces(new Face(new Rectangle(100, 100, 50, 50))); // no nose
 		var source = Substitute.For<IImage>();
 		source.Info.Width.Returns(300u);
 		source.Info.Height.Returns(200u);
@@ -431,7 +432,7 @@ public sealed class AnchorCropperTests
 	[Fact]
 	public async Task CropAsync_MouthAnchor_FaceWithNoMouth_ReturnsNull()
 	{
-		SetFaces(new Face(new Rectangle(100, 100, 50, 50), 0.9f)); // no mouth
+		SetFaces(new Face(new Rectangle(100, 100, 50, 50))); // no mouth
 		var source = Substitute.For<IImage>();
 		source.Info.Width.Returns(300u);
 		source.Info.Height.Returns(200u);
@@ -452,10 +453,10 @@ public sealed class AnchorCropperTests
 		// Face1: RightMouth=(110,140), LeftMouth=(130,140) → MouthCenter=(120,140)
 		// Face2: no mouth landmarks → excluded from Centroid
 		SetFaces(
-			new Face(new Rectangle(100, 100, 50, 50), 0.9f,
+			new Face(new Rectangle(100, 100, 50, 50),
 				RightMouth: new Point(110, 140),
 				LeftMouth: new Point(130, 140)),
-			new Face(new Rectangle(200, 100, 50, 50), 0.9f)); // no mouth
+			new Face(new Rectangle(200, 100, 50, 50))); // no mouth
 		var cropResult = Substitute.For<IImage>();
 		var resizeResult = Substitute.For<IImage>();
 		var source = FakeSource(cropResult, resizeResult);

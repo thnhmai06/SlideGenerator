@@ -45,7 +45,7 @@ public sealed partial class RecipeListItemViewModel : ObservableObject
 	{
 		Id = metadata.Id;
 		_name = metadata.Name;
-		_updatedTimestamp = metadata.UpdatedTimestamp;
+		_updatedTimestamp = metadata.Updated;
 		_repository = repository;
 		_packageService = packageService;
 		_dialogService = dialogService;

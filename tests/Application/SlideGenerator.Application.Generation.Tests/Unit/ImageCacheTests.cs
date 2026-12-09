@@ -68,7 +68,7 @@ public sealed class ImageCacheTests : IDisposable
 		var bytes = MakePngBytes(8);
 		var cloud = Substitute.For<ICloudClient>();
 		cloud.InspectAsync(uri, Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>())
-			.Returns(new ContentInfo(uri, "image/png", (uint)bytes.Length));
+			.Returns(new ContentInformation(uri, "image/png", (uint)bytes.Length));
 		cloud.DownloadToFileAsync(uri, Arg.Any<string>(), Arg.Any<long>(), Arg.Any<HttpClient?>(),
 				Arg.Any<CancellationToken>())
 			.Returns(ci =>
@@ -105,9 +105,9 @@ public sealed class ImageCacheTests : IDisposable
 
 		var cloud = Substitute.For<ICloudClient>();
 		cloud.InspectAsync(source1, Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>())
-			.Returns(new ContentInfo(final, "image/png", (uint)bytes.Length));
+			.Returns(new ContentInformation(final, "image/png", (uint)bytes.Length));
 		cloud.InspectAsync(source2, Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>())
-			.Returns(new ContentInfo(final, "image/png", (uint)bytes.Length));
+			.Returns(new ContentInformation(final, "image/png", (uint)bytes.Length));
 		cloud.DownloadToFileAsync(final, Arg.Any<string>(), Arg.Any<long>(), Arg.Any<HttpClient?>(),
 				Arg.Any<CancellationToken>())
 			.Returns(ci =>
@@ -145,7 +145,7 @@ public sealed class ImageCacheTests : IDisposable
 
 		var cloud = Substitute.For<ICloudClient>();
 		cloud.InspectAsync(uri, Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>())
-			.Returns(new ContentInfo(uri, "image/png", (uint)bytes.Length));
+			.Returns(new ContentInformation(uri, "image/png", (uint)bytes.Length));
 		cloud.DownloadToFileAsync(uri, Arg.Any<string>(), Arg.Any<long>(), Arg.Any<HttpClient?>(),
 				Arg.Any<CancellationToken>())
 			.Returns(async ci =>
@@ -190,7 +190,7 @@ public sealed class ImageCacheTests : IDisposable
 
 		var cloud = Substitute.For<ICloudClient>();
 		cloud.InspectAsync(uri, Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>())
-			.Returns(new ContentInfo(uri, "image/png", (uint)bytes.Length));
+			.Returns(new ContentInformation(uri, "image/png", (uint)bytes.Length));
 		var downloadedTo = string.Empty;
 		cloud.DownloadToFileAsync(uri, Arg.Any<string>(), Arg.Any<long>(), Arg.Any<HttpClient?>(),
 				Arg.Any<CancellationToken>())
@@ -229,7 +229,7 @@ public sealed class ImageCacheTests : IDisposable
 
 		var cloud = Substitute.For<ICloudClient>();
 		cloud.InspectAsync(uri, Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>())
-			.Returns(new ContentInfo(uri, "image/png", (uint)bytes.Length));
+			.Returns(new ContentInformation(uri, "image/png", (uint)bytes.Length));
 		cloud.DownloadToFileAsync(uri, Arg.Any<string>(), Arg.Any<long>(), Arg.Any<HttpClient?>(),
 				Arg.Any<CancellationToken>())
 			.Returns(ci =>
@@ -265,7 +265,7 @@ public sealed class ImageCacheTests : IDisposable
 	{
 		var uri = new Uri("https://example.com/missing");
 		var cloud = Substitute.For<ICloudClient>();
-		cloud.InspectAsync(uri, Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>()).Returns((ContentInfo?)null);
+		cloud.InspectAsync(uri, Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>()).Returns((ContentInformation?)null);
 
 		using var cache = new ImageCache(new LocalFileStore(),
 			CreateCacheFolder(),
@@ -293,7 +293,7 @@ public sealed class ImageCacheTests : IDisposable
 
 		var cloud = Substitute.For<ICloudClient>();
 		cloud.InspectAsync(uri, Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>())
-			.Returns(new ContentInfo(uri, "application/octet-stream", (uint)bytes.Length));
+			.Returns(new ContentInformation(uri, "application/octet-stream", (uint)bytes.Length));
 		cloud.DownloadToFileAsync(uri, Arg.Any<string>(), Arg.Any<long>(), Arg.Any<HttpClient?>(),
 				Arg.Any<CancellationToken>())
 			.Returns(ci =>
@@ -324,7 +324,7 @@ public sealed class ImageCacheTests : IDisposable
 		var uri = new Uri("https://example.com/page");
 		var cloud = Substitute.For<ICloudClient>();
 		cloud.InspectAsync(uri, Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>())
-			.Returns(new ContentInfo(uri, "text/html", 4096));
+			.Returns(new ContentInformation(uri, "text/html", 4096));
 
 		using var cache = new ImageCache(new LocalFileStore(),
 			CreateCacheFolder(),
@@ -348,7 +348,7 @@ public sealed class ImageCacheTests : IDisposable
 		var uri = new Uri("https://example.com/huge");
 		var cloud = Substitute.For<ICloudClient>();
 		cloud.InspectAsync(uri, Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>())
-			.Returns(new ContentInfo(uri, "image/png", 999_999));
+			.Returns(new ContentInformation(uri, "image/png", 999_999));
 		cloud.DownloadToFileAsync(uri, Arg.Any<string>(), Arg.Any<long>(), Arg.Any<HttpClient?>(),
 				Arg.Any<CancellationToken>())
 			.Returns<Task>(_ => throw new InvalidDataException("too big"));
@@ -387,7 +387,7 @@ public sealed class ImageCacheTests : IDisposable
 
 		var cloud = Substitute.For<ICloudClient>();
 		cloud.InspectAsync(uri, Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>())
-			.Returns(new ContentInfo(uri, "image/png", 8));
+			.Returns(new ContentInformation(uri, "image/png", 8));
 
 		using var cache = new ImageCache(new LocalFileStore(),
 			folder,
@@ -415,7 +415,7 @@ public sealed class ImageCacheTests : IDisposable
 
 		var cloud = Substitute.For<ICloudClient>();
 		cloud.InspectAsync(uri, Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>())
-			.Returns(new ContentInfo(uri, "image/png", (uint)bytes.Length));
+			.Returns(new ContentInformation(uri, "image/png", (uint)bytes.Length));
 		cloud.DownloadToFileAsync(uri, Arg.Any<string>(), Arg.Any<long>(), Arg.Any<HttpClient?>(),
 				Arg.Any<CancellationToken>())
 			.Returns(async ci =>
@@ -457,7 +457,7 @@ public sealed class ImageCacheTests : IDisposable
 	{
 		var uri = new Uri("https://example.com/missing");
 		var cloud = Substitute.For<ICloudClient>();
-		cloud.InspectAsync(uri, Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>()).Returns((ContentInfo?)null);
+		cloud.InspectAsync(uri, Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>()).Returns((ContentInformation?)null);
 
 		using var cache = new ImageCache(new LocalFileStore(),
 			CreateCacheFolder(),

@@ -47,7 +47,7 @@ internal static class Utilities
 		TimeSpan maxRetryDelay,
 		Func<Task<T>> action,
 		CancellationToken ct,
-		Func<int, CancellationToken, Task>? delay = null) where T : class?
+		Func<int, CancellationToken, Task>? delay = null)
 	{
 		delay ??= (attempt, innerCt) =>
 			Task.Delay(Math.ComputeBackoffDelay(attempt, maxRetryDelay), innerCt);
@@ -65,15 +65,15 @@ internal static class Utilities
 			}
 			catch (Exception) when (attempt < maxRetries)
 			{
-				result = null; // treated as a failed attempt below
+				result = default; // treated as a failed attempt below
 			}
 
-			if (result != null || attempt == maxRetries) return result;
+			if (result is not null || attempt == maxRetries) return result;
 
 			await delay(attempt, ct).ConfigureAwait(false);
 		}
 
-		return null;
+		return default;
 	}
 
 	/// <summary>
@@ -95,14 +95,14 @@ internal static class Utilities
 
 	/// <summary>
 	///     Reads the header row (row 1) and returns a case-insensitive map of the column identifier → 0-based
-	///     list index. The index matches the position returned by <see cref="ReadOnlyWorksheet.GetRow" />, so
+	///     list index. The index matches the position returned by <see cref="ReadOnlyWorksheet.GetRowValues" />, so
 	///     callers can do <c>row[headerMap[colId]]</c> directly.
 	/// </summary>
 	/// <param name="worksheet">Worksheet to read the header from.</param>
 	/// <returns>Dictionary keyed by <see cref="ColumnIdentifier" /> (ordinal-ignore-case), value is a 0-based list index.</returns>
 	internal static IReadOnlyDictionary<ColumnIdentifier, int> BuildHeaderToIndexMap(ReadOnlyWorksheet worksheet)
 	{
-		var headerRow = worksheet.GetRow(1);
+		var headerRow = worksheet.GetRowValues(1);
 		var result = new Dictionary<ColumnIdentifier, int>(ColumnIdentifierComparer.Instance);
 		for (var i = 0; i < headerRow.Count; i++)
 		{
@@ -130,17 +130,17 @@ internal static class Utilities
 	{
 		if (usedColumns is null) return headerToIndex;
 
-		var usedNames = new HashSet<string>(usedColumns.Select(c => c.ColumnName), StringComparer.OrdinalIgnoreCase);
+		var usedNames = new HashSet<string>(usedColumns.Select(c => c.Name), StringComparer.OrdinalIgnoreCase);
 		var result = new Dictionary<ColumnIdentifier, int>(ColumnIdentifierComparer.Instance);
 		foreach (var (column, index) in headerToIndex)
-			if (usedNames.Contains(column.ColumnName))
+			if (usedNames.Contains(column.Name))
 				result[column] = index;
 
 		return result;
 	}
 
 	/// <summary>
-	///     Reads the requested data rows, calling <see cref="ReadOnlyWorksheet.GetRow" /> exactly once per row.
+	///     Reads the requested data rows, calling <see cref="ReadOnlyWorksheet.GetRowValues" /> exactly once per row.
 	///     Element <c>i</c> of the result is the value map for <c>dataRows[i]</c>; each map is keyed by the columns
 	///     of <paramref name="headerToIndex" /> (ordinal-ignore-case) and missing cells read as
 	///     <see cref="string.Empty" />.
@@ -158,7 +158,7 @@ internal static class Utilities
 		var result = new List<IReadOnlyDictionary<ColumnIdentifier, string>>(dataRows.Count);
 		foreach (var dataRow in dataRows)
 		{
-			var row = worksheet.GetRow(dataRow + 1); // row 1 = header => data row N = absolute row N+1
+			var row = worksheet.GetRowValues(dataRow + 1); // row 1 = header => data row N = absolute row N+1
 			var values = new Dictionary<ColumnIdentifier, string>(
 				headerToIndex.Count, ColumnIdentifierComparer.Instance);
 			foreach (var (column, index) in headerToIndex)
@@ -169,19 +169,19 @@ internal static class Utilities
 		return result;
 	}
 
-	/// <summary>Case-insensitive equality on <see cref="ColumnIdentifier.ColumnName" />.</summary>
+	/// <summary>Case-insensitive equality on <see cref="ColumnIdentifier.Name" />.</summary>
 	private sealed class ColumnIdentifierComparer : IEqualityComparer<ColumnIdentifier>
 	{
 		public static readonly ColumnIdentifierComparer Instance = new();
 
 		public bool Equals(ColumnIdentifier x, ColumnIdentifier y)
 		{
-			return string.Equals(x.ColumnName, y.ColumnName, StringComparison.OrdinalIgnoreCase);
+			return string.Equals(x.Name, y.Name, StringComparison.OrdinalIgnoreCase);
 		}
 
 		public int GetHashCode(ColumnIdentifier obj)
 		{
-			return StringComparer.OrdinalIgnoreCase.GetHashCode(obj.ColumnName);
+			return StringComparer.OrdinalIgnoreCase.GetHashCode(obj.Name);
 		}
 	}
 }

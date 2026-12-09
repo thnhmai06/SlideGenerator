@@ -1,12 +1,1 @@
-[
-	{
-		"placeholders": [
-			"{{Name}}"
-		],
-		"columns": [
-			{
-				"columnName": "Name"
-			}
-		]
-	}
-]
+[{"placeholders":["{{Name}}"],"columns":[{"name":"Name"}]}]

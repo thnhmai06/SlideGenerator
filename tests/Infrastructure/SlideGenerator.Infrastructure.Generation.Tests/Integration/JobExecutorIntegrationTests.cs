@@ -24,7 +24,8 @@ using SlideGenerator.Application.Documents.Workbooks;
 using SlideGenerator.Application.Generation.Jobs;
 using SlideGenerator.Application.Generation.Progress;
 using SlideGenerator.Application.Images.Cropping;
-using SlideGenerator.Domain.Images.FaceDetection;
+using SlideGenerator.Application.Images.Faces;
+using SlideGenerator.Domain.Images.Faces;
 using SlideGenerator.Application.Images.Loading;
 using SlideGenerator.Application.Settings;
 using SlideGenerator.Domain.Documents.Presentations;
@@ -173,7 +174,7 @@ public sealed class JobExecutorIntegrationTests : IDisposable
 		using var output = await provider.GetRequiredService<IPresentationOpener>()
 			.OpenPresentationReadOnlyAsync(new PresentationIdentifier(outputPath),
 				TestContext.Current.CancellationToken);
-		output.SlidesCount.Should().Be(3);
+		output.SlideCount.Should().Be(3);
 
 		var firstSlide = output.Slides.First();
 		var shapes = firstSlide.Shapes.ToList();
@@ -183,7 +184,7 @@ public sealed class JobExecutorIntegrationTests : IDisposable
 
 		var pictureShape = shapes.FirstOrDefault(s => s.Identifier == new ShapeIdentifier("Picture 7"));
 		pictureShape.Should().NotBeNull("the grouped image shape must be reachable by identifier");
-		pictureShape.ImageData.Should().NotBeNullOrEmpty("the fallback image must have been cropped and assigned");
+		pictureShape.Image.Should().NotBeNullOrEmpty("the fallback image must have been cropped and assigned");
 		pictureShape.Bounds.Width.Should().BeGreaterThan(50,
 			"Bounds must report real pixel dimensions, not the near-zero value from the old EMU/points unit bug");
 	}

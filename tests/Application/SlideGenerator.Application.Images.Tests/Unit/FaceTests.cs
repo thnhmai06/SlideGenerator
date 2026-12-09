@@ -14,7 +14,7 @@
 
 using System.Drawing;
 using FluentAssertions;
-using SlideGenerator.Domain.Images.FaceDetection;
+using SlideGenerator.Domain.Images.Faces;
 using Xunit;
 
 namespace SlideGenerator.Application.Images.Tests.Unit;
@@ -35,7 +35,7 @@ public sealed class FaceTests
 	[Fact]
 	public void FaceCenter_StandardRect_ComputedFromRectCenter()
 	{
-		var face = new Face(new Rectangle(100, 80, 60, 40), 0.95f);
+		var face = new Face(new Rectangle(100, 80, 60, 40));
 
 		face.FaceCenter.Should().Be(new Point(130, 100));
 	}
@@ -47,7 +47,7 @@ public sealed class FaceTests
 	[Fact]
 	public void FaceCenter_ZeroRect_ReturnsOrigin()
 	{
-		var face = new Face(new Rectangle(0, 0, 0, 0), 1f);
+		var face = new Face(new Rectangle(0, 0, 0, 0));
 
 		face.FaceCenter.Should().Be(new Point(0, 0));
 	}
@@ -64,7 +64,7 @@ public sealed class FaceTests
 	public void EyesCenter_BothEyesPresent_ReturnsMidpoint()
 	{
 		var face = new Face(
-			new Rectangle(0, 0, 100, 100), 0.9f,
+			new Rectangle(0, 0, 100, 100),
 			new Point(30, 40),
 			new Point(70, 40));
 
@@ -79,7 +79,7 @@ public sealed class FaceTests
 	public void EyesCenter_RightEyeMissing_ReturnsNull()
 	{
 		var face = new Face(
-			new Rectangle(0, 0, 100, 100), 0.9f,
+			new Rectangle(0, 0, 100, 100),
 			null,
 			new Point(70, 40));
 
@@ -94,7 +94,7 @@ public sealed class FaceTests
 	public void EyesCenter_LeftEyeMissing_ReturnsNull()
 	{
 		var face = new Face(
-			new Rectangle(0, 0, 100, 100), 0.9f,
+			new Rectangle(0, 0, 100, 100),
 			new Point(30, 40));
 
 		face.EyesCenter.Should().BeNull();
@@ -107,7 +107,7 @@ public sealed class FaceTests
 	[Fact]
 	public void EyesCenter_NeitherEyePresent_ReturnsNull()
 	{
-		var face = new Face(new Rectangle(0, 0, 100, 100), 0.9f);
+		var face = new Face(new Rectangle(0, 0, 100, 100));
 
 		face.EyesCenter.Should().BeNull();
 	}
@@ -124,7 +124,7 @@ public sealed class FaceTests
 	public void MouthCenter_BothCornersPresent_ReturnsMidpoint()
 	{
 		var face = new Face(
-			new Rectangle(0, 0, 100, 100), 0.9f,
+			new Rectangle(0, 0, 100, 100),
 			RightMouth: new Point(40, 80),
 			LeftMouth: new Point(60, 80));
 
@@ -139,7 +139,7 @@ public sealed class FaceTests
 	public void MouthCenter_RightMouthMissing_ReturnsNull()
 	{
 		var face = new Face(
-			new Rectangle(0, 0, 100, 100), 0.9f,
+			new Rectangle(0, 0, 100, 100),
 			RightMouth: null,
 			LeftMouth: new Point(60, 80));
 
@@ -153,7 +153,7 @@ public sealed class FaceTests
 	[Fact]
 	public void MouthCenter_NeitherCornerPresent_ReturnsNull()
 	{
-		var face = new Face(new Rectangle(0, 0, 100, 100), 0.9f);
+		var face = new Face(new Rectangle(0, 0, 100, 100));
 
 		face.MouthCenter.Should().BeNull();
 	}

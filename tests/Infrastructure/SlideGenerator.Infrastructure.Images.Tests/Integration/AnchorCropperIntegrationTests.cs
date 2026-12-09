@@ -46,7 +46,7 @@ public sealed class AnchorCropperIntegrationTests(FaceDatasetFixture dataset, Im
 		using var image = services.ImageLoader.Open(path);
 
 		var faces = await services.FaceDetector.DetectAsync(image);
-		var hasEyes = faces.Any(f => f is { RightEye: not null, LeftEye: not null });
+		var hasEyes = faces.Any(f => f.Face is { RightEye: not null, LeftEye: not null });
 		if (!hasEyes) Assert.Skip("No eye landmarks detected in this image — skip.");
 
 		using var cropped = await services.AnchorCropper.CropAsync(image, new Size(512, 384),

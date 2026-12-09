@@ -178,8 +178,8 @@ public sealed partial class RecipesViewModel : ObservableObject
 			var mappings = entry.Recipe.Mappings;
 			MappingCount = mappings.Count;
 			SourceCount = mappings.Sum(m => m.Sources.Count);
-			TextInstructionCount = mappings.Sum(m => m.TextInstructions.Count);
-			ImageInstructionCount = mappings.Sum(m => m.ImageInstructions.Count);
+			TextInstructionCount = mappings.Sum(m => m.Texts.Count);
+			ImageInstructionCount = mappings.Sum(m => m.Images.Count);
 
 			var total = 0;
 			foreach (var source in mappings.SelectMany(m => m.Sources))

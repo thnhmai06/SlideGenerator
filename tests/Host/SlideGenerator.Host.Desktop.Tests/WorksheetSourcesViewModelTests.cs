@@ -14,7 +14,6 @@
 
 using FluentAssertions;
 using NSubstitute;
-using SlideGenerator.Domain.Summaries.Workbooks;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Recipes;
 using SlideGenerator.Host.Desktop.Features.RecipeEditor.Services;
@@ -41,7 +40,7 @@ public sealed class WorksheetSourcesViewModelTests
 	[Fact]
 	public void Load_OnePair_AddsOneRow()
 	{
-		var summary = new WorksheetSummary(Workbook, Worksheet, 5, new WorksheetPreview(["A"], []));
+		var summary = new WorksheetSummary(Worksheet, 5, new WorksheetPreview(["A"], []));
 		var source = new WorksheetSource(Workbook, Worksheet);
 		var vm = CreateViewModel();
 
@@ -53,7 +52,7 @@ public sealed class WorksheetSourcesViewModelTests
 	[Fact]
 	public void Load_ReplacesPreviousRows()
 	{
-		var summary = new WorksheetSummary(Workbook, Worksheet, 5, new WorksheetPreview(["A"], []));
+		var summary = new WorksheetSummary(Worksheet, 5, new WorksheetPreview(["A"], []));
 		var source = new WorksheetSource(Workbook, Worksheet);
 		var vm = CreateViewModel();
 		vm.Load([(source, summary)]);
@@ -66,7 +65,7 @@ public sealed class WorksheetSourcesViewModelTests
 	[Fact]
 	public void Remove_RemovesTheGivenRow()
 	{
-		var summary = new WorksheetSummary(Workbook, Worksheet, 5, new WorksheetPreview(["A"], []));
+		var summary = new WorksheetSummary(Worksheet, 5, new WorksheetPreview(["A"], []));
 		var source = new WorksheetSource(Workbook, Worksheet);
 		var vm = CreateViewModel();
 		vm.Load([(source, summary)]);
@@ -79,7 +78,7 @@ public sealed class WorksheetSourcesViewModelTests
 	[Fact]
 	public void ToWorksheetSources_ProjectsEachRow()
 	{
-		var summary = new WorksheetSummary(Workbook, Worksheet, 5, new WorksheetPreview(["A"], []));
+		var summary = new WorksheetSummary(Worksheet, 5, new WorksheetPreview(["A"], []));
 		var source = new WorksheetSource(Workbook, Worksheet);
 		var vm = CreateViewModel();
 		vm.Load([(source, summary)]);

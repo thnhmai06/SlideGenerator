@@ -13,8 +13,9 @@
  */
 
 using SlideGenerator.Application.Images.Loading;
+using SlideGenerator.Domain.Images.Faces;
 
-namespace SlideGenerator.Domain.Images.FaceDetection;
+namespace SlideGenerator.Application.Images.Faces;
 
 /// <summary>
 ///     Defines a mechanism for detecting faces within image data.
@@ -24,5 +25,5 @@ public interface IFaceDetector : IDisposable
 	/// <summary>
 	///     Detects faces in the specified image.
 	/// </summary>
-	public Task<IReadOnlyList<Face>> DetectAsync(IImage image);
+	public Task<IReadOnlyList<DetectedFace>> DetectAsync(IImage image);
 }

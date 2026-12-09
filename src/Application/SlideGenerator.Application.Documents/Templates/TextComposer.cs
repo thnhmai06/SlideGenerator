@@ -57,7 +57,7 @@ public sealed partial class TextComposer(ITemplateEngine templateEngine)
 	/// <param name="resolvedValue">A dictionary mapping placeholder names to their resolved string values.</param>
 	public void Compose(Shape shape, IReadOnlyDictionary<string, string> resolvedValue)
 	{
-		if (shape.ParagraphsCount == 0 || resolvedValue.Count == 0) return;
+		if (shape.ParagraphCount == 0 || resolvedValue.Count == 0) return;
 
 		var (flat, partSpans, paraEnds) = FlattenShape(shape);
 		if (string.IsNullOrWhiteSpace(flat)) return;
@@ -93,7 +93,7 @@ public sealed partial class TextComposer(ITemplateEngine templateEngine)
 		var ends = new List<ParagraphEnd>();
 		var paraIndex = 0;
 
-		foreach (var para in shape.Paragraph)
+		foreach (var para in shape.Paragraphs)
 		{
 			foreach (var part in para.TextParts)
 			{

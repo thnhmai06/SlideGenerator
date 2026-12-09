@@ -14,7 +14,6 @@
 
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
-using SlideGenerator.Domain.Summaries.Workbooks;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Recipes;
 
@@ -41,7 +40,7 @@ public sealed class WorksheetSourceRowViewModel : ObservableObject
 		var headers = summary.Preview?.Headers ?? [];
 		foreach (var header in headers)
 		{
-			var used = source.UsedColumns is null || source.UsedColumns.Any(c => c.ColumnName == header);
+			var used = source.UsedColumns is null || source.UsedColumns.Any(c => c.Name == header);
 			Columns.Add(new ColumnCheckboxViewModel(header, used));
 		}
 

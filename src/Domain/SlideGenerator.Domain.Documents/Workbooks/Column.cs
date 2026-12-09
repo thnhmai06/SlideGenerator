@@ -19,5 +19,5 @@ namespace SlideGenerator.Domain.Documents.Workbooks;
 ///     Use alongside <see cref="WorksheetIdentifier" /> and <see cref="WorkbookIdentifier" />
 ///     when parent context is supplied separately.
 /// </summary>
-/// <param name="ColumnName">The header name of the column.</param>
-public readonly record struct ColumnIdentifier(string ColumnName);
+/// <param name="Name">The header name of the column.</param>
+public readonly record struct ColumnIdentifier(string Name);

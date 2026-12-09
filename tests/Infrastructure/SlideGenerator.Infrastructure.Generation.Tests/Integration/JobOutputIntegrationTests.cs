@@ -153,7 +153,7 @@ public sealed class JobOutputIntegrationTests
 		int slideCountInFile;
 		using (var presentation = await harness.OpenPresentationReadOnlyAsync(copyPath, ct))
 		{
-			slideCountInFile = presentation.SlidesCount;
+			slideCountInFile = presentation.SlideCount;
 		}
 
 		slideCountInFile.Should().BeGreaterThanOrEqualTo(persistedIndex,

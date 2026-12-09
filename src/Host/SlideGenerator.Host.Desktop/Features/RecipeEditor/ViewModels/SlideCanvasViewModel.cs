@@ -17,7 +17,6 @@ using System.Drawing;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using SlideGenerator.Domain.Summaries.Presentations;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Recipes;
@@ -74,17 +73,17 @@ public sealed partial class SlideCanvasViewModel : ObservableObject
 		_touched = touchedShapeNames ?? [];
 		Preview?.Dispose();
 		Preview = slide.Preview is { Length: > 0 } bytes ? new Bitmap(new MemoryStream(bytes)) : null;
-		SlideSize = slide.SlideSize;
+		SlideSize = slide.Size;
 
 		Overlays.Clear();
 		foreach (var shape in slide.ImageShapes)
 		{
 			var instruction = imageInstructions.FirstOrDefault(i => i.Shapes.Contains(shape.Shape));
-			var existingColumn = instruction?.Columns.Select(c => c.ColumnName).FirstOrDefault();
-			var touched = _touched.Contains(shape.Shape.ShapeName);
+			var existingColumn = instruction?.Columns.Select(c => c.Name).FirstOrDefault();
+			var touched = _touched.Contains(shape.Shape.Name);
 			var binding =
-				BindingDisplayResolver.Resolve(shape.Shape.ShapeName, existingColumn, availableColumns, touched);
-			var editInstruction = instruction?.ImageEditInstruction ?? new ImageEditInstruction([]);
+				BindingDisplayResolver.Resolve(shape.Shape.Name, existingColumn, availableColumns, touched);
+			var editInstruction = instruction?.Edit ?? new ImageEditInstruction([]);
 
 			var overlay = new ShapeOverlayViewModel(shape, binding, editInstruction, instruction?.FallbackImagePath,
 				availableColumns)
@@ -103,8 +102,8 @@ public sealed partial class SlideCanvasViewModel : ObservableObject
 	/// </summary>
 	public void SetOverlayColumn(ShapeOverlayViewModel overlay, string column)
 	{
-		_touched.Add(overlay.Shape.Shape.ShapeName);
-		overlay.Binding = new BindingDisplay(overlay.Shape.Shape.ShapeName, BindingDisplayState.Assigned, column, []);
+		_touched.Add(overlay.Shape.Shape.Name);
+		overlay.Binding = new BindingDisplay(overlay.Shape.Shape.Name, BindingDisplayState.Assigned, column, []);
 		OnPropertyChanged(nameof(Summary));
 		Changed?.Invoke();
 	}

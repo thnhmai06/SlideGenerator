@@ -37,12 +37,12 @@ internal sealed class SfShape(IShape core) : Shape
 		(float)core.Width * PixelsPerPoint,
 		(float)core.Height * PixelsPerPoint);
 
-	public override IEnumerable<Paragraph> Paragraph =>
+	public override IEnumerable<Paragraph> Paragraphs =>
 		core.TextBody.Paragraphs.Select(paragraph => new SfParagraph(paragraph));
 
-	public override int ParagraphsCount => core.TextBody.Paragraphs.Count;
+	public override int ParagraphCount => core.TextBody.Paragraphs.Count;
 
-	public override byte[]? ImageData
+	public override byte[]? Image
 	{
 		get => GetOrSetImageData();
 		set => GetOrSetImageData(value);

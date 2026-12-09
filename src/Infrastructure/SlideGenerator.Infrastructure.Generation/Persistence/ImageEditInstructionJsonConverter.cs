@@ -15,6 +15,8 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
+using SlideGenerator.Domain.Documents.Presentations;
+using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Images.Cropping;
 using SlideGenerator.Domain.Recipes;
 
@@ -27,7 +29,7 @@ namespace SlideGenerator.Infrastructure.Generation.Persistence;
 internal sealed class ImageEditInstructionJsonConverter : JsonConverter<ImageEditInstruction>
 {
 	private static readonly string[] InstructionOrder =
-		["placeholders", "shapes", "columns", "imageEditInstruction", "fallbackImagePath"];
+		["placeholders", "shapes", "columns", "edit", "fallbackImagePath"];
 
 	/// <inheritdoc />
 	public override bool HandleNull => true;
@@ -49,10 +51,17 @@ internal sealed class ImageEditInstructionJsonConverter : JsonConverter<ImageEdi
 
 	/// <summary>
 	///     Type-info modifier that writes an <see cref="Instruction" />'s properties in the order of its
-	///     constructor, as the stored shape has always been, instead of the base class first.
+	///     constructor instead of the base class first, and skips the properties of a document identifier that are
+	///     derived from its path (they are not stored, and reading them can throw).
 	/// </summary>
-	internal static void OrderInstruction(JsonTypeInfo info)
+	internal static void ConfigureModel(JsonTypeInfo info)
 	{
+		if (info.Type == typeof(WorkbookIdentifier) || info.Type == typeof(PresentationIdentifier))
+		{
+			info.Properties.Remove(info.Properties.Single(p => p.Name == "type"));
+			return;
+		}
+
 		if (!typeof(Instruction).IsAssignableFrom(info.Type)) return;
 		foreach (var property in info.Properties)
 			property.Order = Array.FindIndex(InstructionOrder,

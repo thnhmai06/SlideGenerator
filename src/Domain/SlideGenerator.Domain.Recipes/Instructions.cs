@@ -38,22 +38,10 @@ public abstract record Instruction
 /// </summary>
 /// <param name="Placeholders">The set of placeholder tags (e.g., "{{Name}}") to be replaced.</param>
 /// <param name="Columns">The list of columns whose values will provide the replacement text.</param>
-public record TextInstruction(
-	IReadOnlySet<string> Placeholders,
-	IReadOnlyList<ColumnIdentifier> Columns) : Instruction
+public record TextInstruction(IReadOnlySet<string> Placeholders, IReadOnlyList<ColumnIdentifier> Columns) : Instruction
 {
 	/// <inheritdoc />
 	public override IReadOnlyList<ColumnIdentifier> Columns { get; init; } = Columns;
-
-	/// <summary>
-	///     Returns this instruction with null placeholders/columns replaced by empty collections.
-	/// </summary>
-	internal TextInstruction Normalized()
-	{
-		// Runtime values can be null: System.Text.Json does not enforce nullable annotations.
-		// ReSharper disable once NullCoalescingConditionIsAlwaysNotNullAccordingToAPIContract
-		return this with { Placeholders = Placeholders ?? new HashSet<string>(), Columns = Columns ?? [] };
-	}
 }
 
 #endregion
@@ -75,12 +63,12 @@ public readonly record struct ImageEditInstruction(IReadOnlyList<RoiOption> RoiO
 /// </summary>
 /// <param name="Shapes">The set of target PowerPoint shapes to be filled with images.</param>
 /// <param name="Columns">The list of Excel columns providing image URIs or paths.</param>
-/// <param name="ImageEditInstruction">The processing rules (ROI, crop, resize) for the images.</param>
+/// <param name="Edit">The processing rules (ROI, crop, resize) for the images.</param>
 /// <param name="FallbackImagePath">Optional path to a default image if the source is missing or invalid.</param>
 public record ImageInstruction(
 	IReadOnlySet<ShapeIdentifier> Shapes,
 	IReadOnlyList<ColumnIdentifier> Columns,
-	ImageEditInstruction ImageEditInstruction,
+	ImageEditInstruction Edit,
 	string? FallbackImagePath = null) : Instruction
 {
 	/// <inheritdoc />
@@ -94,23 +82,6 @@ public record ImageInstruction(
 		get;
 		init => field = string.IsNullOrWhiteSpace(value) ? null : Path.GetFullPath(value);
 	} = FallbackImagePath;
-
-	/// <summary>
-	///     Returns this instruction with null shapes/columns replaced by empty collections, a default image
-	///     edit instruction given no ROI options, and its ROI options normalized as well.
-	/// </summary>
-	internal ImageInstruction Normalized()
-	{
-		// Runtime values can be null: System.Text.Json does not enforce nullable annotations.
-		// ReSharper disable NullCoalescingConditionIsAlwaysNotNullAccordingToAPIContract
-		return this with
-		{
-			Shapes = Shapes ?? new HashSet<ShapeIdentifier>(),
-			Columns = Columns ?? [],
-			ImageEditInstruction = ImageEditInstruction with { RoiOptions = ImageEditInstruction.RoiOptions ?? [] }
-		};
-		// ReSharper restore NullCoalescingConditionIsAlwaysNotNullAccordingToAPIContract
-	}
 }
 
 #endregion

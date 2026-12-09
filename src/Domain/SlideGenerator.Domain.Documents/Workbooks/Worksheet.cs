@@ -30,15 +30,36 @@ public abstract class ReadOnlyWorksheet
 	public abstract int ColumnCount { get; }
 
 	/// <summary>Returns the text of the cell at <paramref name="row" />, <paramref name="col" />.</summary>
-	public abstract string GetCell(int row, int col);
+	public abstract string GetCellValue(int row, int col);
 
 	/// <summary>Returns the cell texts of the row at <paramref name="rowIndex" />.</summary>
-	public abstract IReadOnlyList<string> GetRow(int rowIndex);
+	public abstract IReadOnlyList<string> GetRowValues(int rowIndex);
 }
 
 /// <summary>A worksheet whose cells can be changed.</summary>
 public abstract class Worksheet : ReadOnlyWorksheet
 {
 	/// <summary>Sets the text of the cell at <paramref name="row" />, <paramref name="col" />.</summary>
-	public abstract void SetCell(int row, int col, string value);
+	public abstract void SetCellValue(int row, int col, string value);
 }
+
+/// <summary>
+///     Identifies a worksheet by name within an already-known workbook context.
+///     Use alongside <see cref="WorkbookIdentifier" /> when workbook context is supplied separately.
+/// </summary>
+/// <param name="Name">The name of the worksheet.</param>
+public readonly record struct WorksheetIdentifier(string Name);
+
+/// <summary>Holds the header and the first data rows of a worksheet.</summary>
+/// <param name="Headers">The cell texts of the header row.</param>
+/// <param name="Rows">The cell texts of the previewed data rows.</param>
+public readonly record struct WorksheetPreview(IReadOnlyList<string> Headers, IReadOnlyList<IReadOnlyList<string>> Rows);
+
+/// <summary>Describes a worksheet of a workbook.</summary>
+/// <param name="Worksheet">Identifies the summarized worksheet.</param>
+/// <param name="Count">The number of data rows, header excluded.</param>
+/// <param name="Preview">The preview of the rows, or <see langword="null" /> when not requested.</param>
+public sealed record WorksheetSummary(
+	WorksheetIdentifier Worksheet,
+	int Count,
+	WorksheetPreview? Preview = null);

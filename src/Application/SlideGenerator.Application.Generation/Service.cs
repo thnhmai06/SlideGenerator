@@ -490,15 +490,15 @@ internal sealed class Service(
 		return
 		[
 			.. recipe.Mappings.SelectMany(m => m.Sources.Select(s => new JobSpecification(
-				s.Workbook.BookPath,
-				s.Worksheet.SheetName,
+				s.Workbook.Path,
+				s.Worksheet.Name,
 				s.UsedColumns,
 				s.RowFilter,
-				m.Template.Presentation.PresentationPath,
-				m.Template.Slide.SlideIndex,
-				m.TextInstructions,
-				m.ImageInstructions,
-				BuildOutputPath(request, s.Workbook.BookPath, s.Worksheet.SheetName),
+				m.Template.Presentation.Path,
+				m.Template.Slide.Index,
+				m.Texts,
+				m.Images,
+				BuildOutputPath(request, s.Workbook.Path, s.Worksheet.Name),
 				request.AllowLocalPaths)))
 		];
 	}

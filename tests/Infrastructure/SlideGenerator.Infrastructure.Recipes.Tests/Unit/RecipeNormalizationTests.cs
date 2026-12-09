@@ -80,19 +80,19 @@ public sealed class RecipeNormalizationTests
 
 		var nullLists = normalized.Mappings[0];
 		nullLists.Sources.Should().NotBeNull().And.BeEmpty();
-		nullLists.TextInstructions.Should().NotBeNull().And.BeEmpty();
-		nullLists.ImageInstructions.Should().NotBeNull().And.BeEmpty();
+		nullLists.Texts.Should().NotBeNull().And.BeEmpty();
+		nullLists.Images.Should().NotBeNull().And.BeEmpty();
 		nullLists.Template.Should().Be(template);
 
 		var nullMembers = normalized.Mappings[1];
 		nullMembers.Sources.Should().ContainSingle().Which.UsedColumns.Should().BeNull();
 		nullMembers.Sources.Single().RowFilter.Should().BeNull();
-		nullMembers.TextInstructions.Single().Placeholders.Should().NotBeNull().And.BeEmpty();
-		nullMembers.TextInstructions.Single().Columns.Should().NotBeNull().And.BeEmpty();
-		nullMembers.ImageInstructions.Single().Shapes.Should().NotBeNull().And.BeEmpty();
-		nullMembers.ImageInstructions.Single().Columns.Should().NotBeNull().And.BeEmpty();
-		nullMembers.ImageInstructions.Single().ImageEditInstruction.Should().NotBeNull();
-		nullMembers.ImageInstructions.Single().ImageEditInstruction.RoiOptions.Should().NotBeNull().And.BeEmpty();
+		nullMembers.Texts.Single().Placeholders.Should().NotBeNull().And.BeEmpty();
+		nullMembers.Texts.Single().Columns.Should().NotBeNull().And.BeEmpty();
+		nullMembers.Images.Single().Shapes.Should().NotBeNull().And.BeEmpty();
+		nullMembers.Images.Single().Columns.Should().NotBeNull().And.BeEmpty();
+		nullMembers.Images.Single().Edit.Should().NotBeNull();
+		nullMembers.Images.Single().Edit.RoiOptions.Should().NotBeNull().And.BeEmpty();
 		nullMembers.Template.Should().Be(template);
 	}
 
@@ -119,8 +119,8 @@ public sealed class RecipeNormalizationTests
 
 		normalized.Template.Should().Be(original.Template);
 		normalized.Sources.Should().Equal(original.Sources);
-		normalized.TextInstructions.Should().Equal(original.TextInstructions);
-		normalized.ImageInstructions.Should().Equal(original.ImageInstructions);
+		normalized.Texts.Should().Equal(original.Texts);
+		normalized.Images.Should().Equal(original.Images);
 	}
 
 	/// <summary>An image instruction's fallback path survives normalization unchanged.</summary>
@@ -132,7 +132,7 @@ public sealed class RecipeNormalizationTests
 
 		var normalized = recipe.Normalized();
 
-		normalized.Mappings.Single().ImageInstructions.Single().FallbackImagePath.Should().Be(fallbackPath);
+		normalized.Mappings.Single().Images.Single().FallbackImagePath.Should().Be(fallbackPath);
 	}
 
 	/// <summary>
@@ -147,23 +147,23 @@ public sealed class RecipeNormalizationTests
 		var node = JsonSerializer.SerializeToNode(new Recipe([PopulatedMapping()]), options)!;
 		var mappingNode = (JsonObject)node["mappings"]![0]!;
 		mappingNode["sources"] = null;
-		mappingNode.Remove("textInstructions");
-		var imageNode = (JsonObject)mappingNode["imageInstructions"]![0]!;
+		mappingNode.Remove("texts");
+		var imageNode = (JsonObject)mappingNode["images"]![0]!;
 		imageNode["shapes"] = null;
 		imageNode["columns"] = null;
-		imageNode["imageEditInstruction"] = null;
+		imageNode["edit"] = null;
 
 		var deserialized = JsonSerializer.Deserialize<Recipe>(node.ToJsonString(), options)!;
 		var normalized = deserialized.Normalized();
 		var mapping = normalized.Mappings.Single();
 
 		mapping.Sources.Should().NotBeNull().And.BeEmpty();
-		mapping.TextInstructions.Should().NotBeNull().And.BeEmpty();
-		mapping.ImageInstructions.Should().NotBeNull().And.HaveCount(1);
-		mapping.ImageInstructions.Single().Shapes.Should().NotBeNull().And.BeEmpty();
-		mapping.ImageInstructions.Single().Columns.Should().NotBeNull().And.BeEmpty();
-		mapping.ImageInstructions.Single().ImageEditInstruction.Should().NotBeNull();
-		mapping.ImageInstructions.Single().ImageEditInstruction.RoiOptions.Should().NotBeNull().And.BeEmpty();
+		mapping.Texts.Should().NotBeNull().And.BeEmpty();
+		mapping.Images.Should().NotBeNull().And.HaveCount(1);
+		mapping.Images.Single().Shapes.Should().NotBeNull().And.BeEmpty();
+		mapping.Images.Single().Columns.Should().NotBeNull().And.BeEmpty();
+		mapping.Images.Single().Edit.Should().NotBeNull();
+		mapping.Images.Single().Edit.RoiOptions.Should().NotBeNull().And.BeEmpty();
 
 		var act = () => normalized.GetReferencedFiles();
 

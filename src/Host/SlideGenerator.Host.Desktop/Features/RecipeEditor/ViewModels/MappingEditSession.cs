@@ -37,5 +37,5 @@ public sealed partial class MappingEditSession(Mapping mapping) : ObservableObje
 	///     Gets a short label for the mapping navigator — the template slide's index, since a
 	///     <see cref="Mapping" /> has no name of its own.
 	/// </summary>
-	public string Label => $"Slide {Mapping.Template.Slide.SlideIndex}";
+	public string Label => $"Slide {Mapping.Template.Slide.Index}";
 }

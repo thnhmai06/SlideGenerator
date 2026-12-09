@@ -62,7 +62,7 @@ public sealed class TextComposerTests
 
 		_composer.Compose(shape, Values(("name", "World")));
 
-		shape.ParagraphsCount.Should().Be(0);
+		shape.ParagraphCount.Should().Be(0);
 	}
 
 	/// <summary>
@@ -76,7 +76,7 @@ public sealed class TextComposerTests
 
 		_composer.Compose(shape, new Dictionary<string, string>());
 
-		shape.ParagraphsCount.Should().Be(1);
+		shape.ParagraphCount.Should().Be(1);
 		shape.AllText.Should().Be("Hello {{name}}");
 	}
 
@@ -130,7 +130,7 @@ public sealed class TextComposerTests
 
 		_composer.Compose(shape, Values(("name", "Alice")));
 
-		var parts = shape.Paragraph.Cast<FakeParagraph>().Single().TextParts.Cast<FakeTextPart>().ToList();
+		var parts = shape.Paragraphs.Cast<FakeParagraph>().Single().TextParts.Cast<FakeTextPart>().ToList();
 		parts.Should().HaveCount(2);
 		parts[0].Text.Should().Be("A");
 		parts[1].Text.Should().Be("lice");
@@ -167,7 +167,7 @@ public sealed class TextComposerTests
 
 		_composer.Compose(shape, Values(("a", "1"), ("b", "2")));
 
-		shape.ParagraphsCount.Should().Be(2);
+		shape.ParagraphCount.Should().Be(2);
 	}
 
 	/// <summary>
@@ -183,7 +183,7 @@ public sealed class TextComposerTests
 
 		_composer.Compose(shape, Values(("name", "Bob"), ("score", "100")));
 
-		var paragraphs = shape.Paragraph.Cast<FakeParagraph>().ToList();
+		var paragraphs = shape.Paragraphs.Cast<FakeParagraph>().ToList();
 		paragraphs[0].AllText().Should().Be("Hello Bob");
 		paragraphs[1].AllText().Should().Be("Score: 100");
 	}
@@ -209,8 +209,8 @@ public sealed class TextComposerTests
 
 		_composer.Compose(shape, Values(("items", "a,b")));
 
-		var paragraphs = shape.Paragraph.Cast<FakeParagraph>().ToList();
-		shape.ParagraphsCount.Should().Be(2);
+		var paragraphs = shape.Paragraphs.Cast<FakeParagraph>().ToList();
+		shape.ParagraphCount.Should().Be(2);
 		paragraphs[0].AllText().Should().Be("- a");
 		paragraphs[1].AllText().Should().Be("- b");
 	}
@@ -234,8 +234,8 @@ public sealed class TextComposerTests
 
 		_composer.Compose(shape, Values(("items", "x,y")));
 
-		var paragraphs = shape.Paragraph.Cast<FakeParagraph>().ToList();
-		shape.ParagraphsCount.Should().Be(2);
+		var paragraphs = shape.Paragraphs.Cast<FakeParagraph>().ToList();
+		shape.ParagraphCount.Should().Be(2);
 		paragraphs[0].AllText().Should().Be("item: x ");
 		paragraphs[1].AllText().Should().Be("item: y ");
 	}
@@ -261,8 +261,8 @@ public sealed class TextComposerTests
 
 		_composer.Compose(shape, Values(("items", "Alice,Bob")));
 
-		var paragraphs = shape.Paragraph.Cast<FakeParagraph>().ToList();
-		shape.ParagraphsCount.Should().Be(2);
+		var paragraphs = shape.Paragraphs.Cast<FakeParagraph>().ToList();
+		shape.ParagraphCount.Should().Be(2);
 
 		var parts0 = paragraphs[0].TextParts.Cast<FakeTextPart>().ToList();
 		parts0.Should().HaveCount(3);
@@ -295,8 +295,8 @@ public sealed class TextComposerTests
 
 		_composer.Compose(shape, Values(("items", "x,y")));
 
-		var paragraphs = shape.Paragraph.Cast<FakeParagraph>().ToList();
-		shape.ParagraphsCount.Should().Be(2);
+		var paragraphs = shape.Paragraphs.Cast<FakeParagraph>().ToList();
+		shape.ParagraphCount.Should().Be(2);
 
 		var parts0 = paragraphs[0].TextParts.Cast<FakeTextPart>().ToList();
 		parts0.Should().HaveCount(1);
@@ -329,8 +329,8 @@ public sealed class TextComposerTests
 
 		_composer.Compose(shape, Values(("name", "World")));
 
-		var paragraphs = shape.Paragraph.Cast<FakeParagraph>().ToList();
-		shape.ParagraphsCount.Should().Be(2);
+		var paragraphs = shape.Paragraphs.Cast<FakeParagraph>().ToList();
+		shape.ParagraphCount.Should().Be(2);
 
 		var parts0 = paragraphs[0].TextParts.Cast<FakeTextPart>().ToList();
 		parts0.Should().HaveCount(3);
@@ -362,7 +362,7 @@ public sealed class TextComposerTests
 
 		_composer.Compose(shape, Values(("items", "")));
 
-		shape.ParagraphsCount.Should().Be(0);
+		shape.ParagraphCount.Should().Be(0);
 	}
 
 	/// <summary>
@@ -380,7 +380,7 @@ public sealed class TextComposerTests
 		// JSON array with one element — SmartParse parses to List<object>{"Alice"}
 		_composer.Compose(shape, Values(("items", "[\"Alice\"]")));
 
-		shape.ParagraphsCount.Should().Be(1);
+		shape.ParagraphCount.Should().Be(1);
 		shape.AllText.Should().Be("Alice");
 	}
 
@@ -396,7 +396,7 @@ public sealed class TextComposerTests
 
 		_composer.Compose(shape, Values(("items", "a,b,c")));
 
-		shape.ParagraphsCount.Should().Be(1);
+		shape.ParagraphCount.Should().Be(1);
 		shape.AllText.Should().Be("abc");
 	}
 
@@ -418,15 +418,15 @@ public sealed class TextComposerTests
 
 		_composer.Compose(shape, Values(("outer", "x,y"), ("inner", "a,b")));
 
-		var paragraphs = shape.Paragraph.Cast<FakeParagraph>().ToList();
-		shape.ParagraphsCount.Should().Be(2);
+		var paragraphs = shape.Paragraphs.Cast<FakeParagraph>().ToList();
+		shape.ParagraphCount.Should().Be(2);
 		paragraphs[0].AllText().Should().Be("ab");
 		paragraphs[1].AllText().Should().Be("ab");
 	}
 
 	/// <summary>
 	///     Verifies that <see cref="TextComposer.Compose" /> does not affect non-paragraph properties
-	///     of the shape. The <see cref="FakeShape.ImageData" /> byte array set before composition must
+	///     of the shape. The <see cref="FakeShape.Image" /> byte array set before composition must
 	///     be identical after composition, confirming that <c>ClearParagraph</c> only clears text
 	///     content and leaves other shape state intact.
 	/// </summary>
@@ -434,11 +434,11 @@ public sealed class TextComposerTests
 	public void Compose_ShapeWithImageData_ImageDataPreservedAfterCompose()
 	{
 		var shape = ShapeWithParagraphs(["{{name}}"]);
-		shape.ImageData = [1, 2, 3];
+		shape.Image = [1, 2, 3];
 
 		_composer.Compose(shape, Values(("name", "World")));
 
-		shape.ImageData.Should().Equal(1, 2, 3);
+		shape.Image.Should().Equal(1, 2, 3);
 	}
 
 	#endregion
@@ -465,7 +465,7 @@ internal sealed class FakeParagraph : Paragraph
 	public override IEnumerable<TextPart> TextParts => _parts;
 
 	/// <inheritdoc />
-	public override int TextPartsCount => _parts.Count;
+	public override int TextPartCount => _parts.Count;
 
 	/// <inheritdoc />
 	public override TextPart AddTextPart(TextPart textPart)
@@ -517,13 +517,13 @@ internal sealed class FakeShape : Shape
 	public override RectangleF Bounds => RectangleF.Empty;
 
 	/// <inheritdoc />
-	public override byte[]? ImageData { get; set; }
+	public override byte[]? Image { get; set; }
 
 	/// <inheritdoc />
-	public override IEnumerable<Paragraph> Paragraph => _paragraphs;
+	public override IEnumerable<Paragraph> Paragraphs => _paragraphs;
 
 	/// <inheritdoc />
-	public override int ParagraphsCount => _paragraphs.Count;
+	public override int ParagraphCount => _paragraphs.Count;
 
 	/// <inheritdoc />
 	public override Paragraph AddParagraph()

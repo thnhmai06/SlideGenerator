@@ -130,18 +130,18 @@ internal sealed partial class RecipePackageService
 		{
 			foreach (var source in mapping.Sources)
 			{
-				var filename = Path.GetFileName(source.Workbook.BookPath);
+				var filename = Path.GetFileName(source.Workbook.Path);
 				if (!string.IsNullOrEmpty(filename) && !workbookMapping.ContainsKey(filename))
 					workbookMapping[filename] =
 						ResolveImportTargetPath(filename, workbooksDirectory, usedWorkbookPaths);
 			}
 
-			var presentationFilename = Path.GetFileName(mapping.Template.Presentation.PresentationPath);
+			var presentationFilename = Path.GetFileName(mapping.Template.Presentation.Path);
 			if (!string.IsNullOrEmpty(presentationFilename) && !presentationMapping.ContainsKey(presentationFilename))
 				presentationMapping[presentationFilename] = ResolveImportTargetPath(
 					presentationFilename, presentationsDirectory, usedPresentationPaths);
 
-			foreach (var instruction in mapping.ImageInstructions)
+			foreach (var instruction in mapping.Images)
 			{
 				var imageFilename = Path.GetFileName(instruction.FallbackImagePath);
 				if (!string.IsNullOrEmpty(imageFilename) &&
@@ -197,14 +197,14 @@ internal sealed partial class RecipePackageService
 		var rewritten = recipe.Mappings.Select(m =>
 		{
 			var sources = m.Sources.Select(s =>
-				workbookMapping.TryGetValue(Path.GetFileName(s.Workbook.BookPath), out var destination)
-					? s with { Workbook = s.Workbook with { BookPath = destination } }
+				workbookMapping.TryGetValue(Path.GetFileName(s.Workbook.Path), out var destination)
+					? s with { Workbook = s.Workbook with { Path = destination } }
 					: s).ToList();
 			var template = presentationMapping.TryGetValue(
-				Path.GetFileName(m.Template.Presentation.PresentationPath), out var pptDestination)
-				? m.Template with { Presentation = m.Template.Presentation with { PresentationPath = pptDestination } }
+				Path.GetFileName(m.Template.Presentation.Path), out var pptDestination)
+				? m.Template with { Presentation = m.Template.Presentation with { Path = pptDestination } }
 				: m.Template;
-			var images = m.ImageInstructions.Select(i =>
+			var images = m.Images.Select(i =>
 			{
 				var filename = Path.GetFileName(i.FallbackImagePath);
 				// An imported recipe may only point at images shipped inside the package: anything else is
@@ -213,7 +213,7 @@ internal sealed partial class RecipePackageService
 					? i with { FallbackImagePath = imageDestination }
 					: i with { FallbackImagePath = null };
 			}).ToList();
-			return m with { Sources = sources, Template = template, ImageInstructions = images };
+			return m with { Sources = sources, Template = template, Images = images };
 		}).ToList();
 		return new Recipe(rewritten);
 	}

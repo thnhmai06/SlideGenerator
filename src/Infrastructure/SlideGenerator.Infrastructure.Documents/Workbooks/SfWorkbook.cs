@@ -48,12 +48,12 @@ internal sealed class SfWorkbook(
 	/// </summary>
 	internal void Save()
 	{
-		switch (Identifier.GetBookType())
+		switch (Identifier.Type)
 		{
 			case WorkbookType.Csv:
 			case WorkbookType.Tsv:
 				if (fileStream == null)
-					value.SaveAs(Identifier.BookPath, Identifier.Separator);
+					value.SaveAs(Identifier.Path, Identifier.Separator);
 				else
 					value.SaveAs(fileStream, Identifier.Separator);
 				break;
@@ -64,7 +64,7 @@ internal sealed class SfWorkbook(
 			case WorkbookType.Ods:
 			default:
 				if (fileStream == null)
-					value.SaveAs(Identifier.BookPath);
+					value.SaveAs(Identifier.Path);
 				else
 					value.SaveAs(fileStream);
 				break;

@@ -24,7 +24,7 @@ namespace SlideGenerator.Infrastructure.Documents.Tests.Integration;
 
 /// <summary>
 ///     Integration tests for <see cref="ReadOnlyWorksheet.RowCount" />, <see cref="ReadOnlyWorksheet.ColumnCount" />
-///     and <see cref="ReadOnlyWorksheet.GetRow" /> against real workbooks whose used range does not start at A1.
+///     and <see cref="ReadOnlyWorksheet.GetRowValues" /> against real workbooks whose used range does not start at A1.
 ///     Requires a valid Syncfusion license.
 /// </summary>
 [Trait("Category", "Integration")]
@@ -65,9 +65,9 @@ public sealed class WorksheetUsedRangeIntegrationTests : IDisposable
 		var worksheet = workbook.Worksheets.Single();
 
 		worksheet.RowCount.Should().Be(3);
-		worksheet.GetRow(1).Should().Equal("Name", "Value");
-		worksheet.GetRow(2).Should().Equal("alpha", "1");
-		worksheet.GetRow(3).Should().Equal("beta", "2");
+		worksheet.GetRowValues(1).Should().Equal("Name", "Value");
+		worksheet.GetRowValues(2).Should().Equal("alpha", "1");
+		worksheet.GetRowValues(3).Should().Equal("beta", "2");
 	}
 
 	/// <summary>
@@ -87,12 +87,12 @@ public sealed class WorksheetUsedRangeIntegrationTests : IDisposable
 		var worksheet = workbook.Worksheets.Single();
 
 		worksheet.RowCount.Should().Be(5);
-		worksheet.GetRow(1).Should().Equal("Name");
+		worksheet.GetRowValues(1).Should().Equal("Name");
 	}
 
 	/// <summary>
 	///     Verifies that a used range starting at column C reports only its three used columns and that
-	///     <see cref="ReadOnlyWorksheet.GetRow" /> returns exactly that many cells.
+	///     <see cref="ReadOnlyWorksheet.GetRowValues" /> returns exactly that many cells.
 	/// </summary>
 	[Fact]
 	public async Task ColumnCount_UsedRangeStartingAtColumnC_CountsOnlyUsedColumns()
@@ -109,8 +109,8 @@ public sealed class WorksheetUsedRangeIntegrationTests : IDisposable
 		var worksheet = workbook.Worksheets.Single();
 
 		worksheet.ColumnCount.Should().Be(3);
-		worksheet.GetRow(1).Should().Equal("First", "Second", "Third");
-		worksheet.GetRow(2).Should().Equal("a", "b", "c");
+		worksheet.GetRowValues(1).Should().Equal("First", "Second", "Third");
+		worksheet.GetRowValues(2).Should().Equal("a", "b", "c");
 	}
 
 	/// <summary>
@@ -125,7 +125,7 @@ public sealed class WorksheetUsedRangeIntegrationTests : IDisposable
 
 		worksheet.RowCount.Should().Be(0);
 		worksheet.ColumnCount.Should().Be(0);
-		worksheet.GetRow(1).Should().BeEmpty();
+		worksheet.GetRowValues(1).Should().BeEmpty();
 	}
 
 	/// <summary>

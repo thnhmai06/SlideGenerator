@@ -36,7 +36,7 @@ public sealed class JobExecutorHelpersTests
 	public void BuildHeaderMap_MapsColumnNameTo0BasedIndex()
 	{
 		var worksheet = Substitute.For<ReadOnlyWorksheet>();
-		worksheet.GetRow(1).Returns(new List<string> { "A", "B", "C" });
+		worksheet.GetRowValues(1).Returns(new List<string> { "A", "B", "C" });
 
 		var result = Utilities.BuildHeaderToIndexMap(worksheet);
 

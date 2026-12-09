@@ -132,7 +132,7 @@ public sealed class SqliteRecipeRepositoryTests : IDisposable
 
 		entry!.Recipe.Mappings.Should().HaveCount(1);
 		entry.Recipe.Mappings[0].Sources.Should().HaveCount(1);
-		entry.Recipe.Mappings[0].Template.Presentation.PresentationPath.Should().Be(pptPath);
+		entry.Recipe.Mappings[0].Template.Presentation.Path.Should().Be(pptPath);
 	}
 
 	/// <summary>A recipe with no mappings persists an empty mapping list, not null.</summary>
@@ -179,8 +179,8 @@ public sealed class SqliteRecipeRepositoryTests : IDisposable
 		                      "mappings": [
 		                        {
 		                          "template": {
-		                            "presentation": { "presentationPath": "template.pptx" },
-		                            "slide": { "slideIndex": 1 }
+		                            "presentation": { "path": "template.pptx" },
+		                            "slide": { "index": 1 }
 		                          }
 		                        }
 		                      ]
@@ -202,14 +202,14 @@ public sealed class SqliteRecipeRepositoryTests : IDisposable
 
 		var mapping = entry!.Recipe.Mappings.Single();
 		mapping.Sources.Should().NotBeNull().And.BeEmpty();
-		mapping.TextInstructions.Should().NotBeNull().And.BeEmpty();
-		mapping.ImageInstructions.Should().NotBeNull().And.BeEmpty();
+		mapping.Texts.Should().NotBeNull().And.BeEmpty();
+		mapping.Images.Should().NotBeNull().And.BeEmpty();
 		mapping.Sources.Count.Should().Be(0);
 
 		var listed = (RecipeEntry)list.Single(e => e.Id == id);
 		listed.Recipe.Mappings.Single().Sources.Should().NotBeNull().And.BeEmpty();
-		listed.Recipe.Mappings.Single().TextInstructions.Should().NotBeNull().And.BeEmpty();
-		listed.Recipe.Mappings.Single().ImageInstructions.Should().NotBeNull().And.BeEmpty();
+		listed.Recipe.Mappings.Single().Texts.Should().NotBeNull().And.BeEmpty();
+		listed.Recipe.Mappings.Single().Images.Should().NotBeNull().And.BeEmpty();
 	}
 
 	/// <summary>Listing against an empty database returns an empty result.</summary>
@@ -404,8 +404,8 @@ public sealed class SqliteRecipeRepositoryTests : IDisposable
 			var entry = await _repo.GetAsync(imported.Id, TestContext.Current.CancellationToken);
 
 			var mapping = entry!.Recipe.Mappings.Single();
-			var importedWb = mapping.Sources.Single().Workbook.BookPath;
-			var importedPpt = mapping.Template.Presentation.PresentationPath;
+			var importedWb = mapping.Sources.Single().Workbook.Path;
+			var importedPpt = mapping.Template.Presentation.Path;
 
 			importedWb.Should().StartWith(workbooksDir);
 			File.Exists(importedWb).Should().BeTrue();
@@ -523,7 +523,7 @@ public sealed class SqliteRecipeRepositoryTests : IDisposable
 				TestContext.Current.CancellationToken);
 			var entry = await _repo.GetAsync(imported.Id, TestContext.Current.CancellationToken);
 
-			var importedWb = entry!.Recipe.Mappings.Single().Sources.Single().Workbook.BookPath;
+			var importedWb = entry!.Recipe.Mappings.Single().Sources.Single().Workbook.Path;
 
 			(await File.ReadAllBytesAsync(conflictingPath, TestContext.Current.CancellationToken))[0]
 				.Should().Be(0xFF);
@@ -570,7 +570,7 @@ public sealed class SqliteRecipeRepositoryTests : IDisposable
 				TestContext.Current.CancellationToken);
 			var entry = await _repo.GetAsync(imported.Id, TestContext.Current.CancellationToken);
 
-			var importedWbs = entry!.Recipe.Mappings.Single().Sources.Select(s => s.Workbook.BookPath).ToList();
+			var importedWbs = entry!.Recipe.Mappings.Single().Sources.Select(s => s.Workbook.Path).ToList();
 			importedWbs.Should().HaveCount(2);
 			importedWbs.Should().AllSatisfy(p => File.Exists(p).Should().BeTrue());
 			importedWbs.Distinct().Should().HaveCount(2);

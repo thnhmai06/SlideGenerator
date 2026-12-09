@@ -14,7 +14,6 @@
 
 using System.Drawing;
 using FluentAssertions;
-using SlideGenerator.Domain.Summaries.Presentations;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Images.Cropping;
 using SlideGenerator.Domain.Recipes;
@@ -33,7 +32,7 @@ public sealed class ShapeOverlayViewModelTests
 {
 	private static ShapeOverlayViewModel CreateOverlay(params RoiOption[] roiOptions)
 	{
-		var shape = new ShapeSummary(new SlideIdentifier(1), new ShapeIdentifier("Avatar"),
+		var shape = new ShapeSummary(new ShapeIdentifier("Avatar"),
 			new RectangleF(0, 0, 10, 10));
 		var binding = new BindingDisplay("Avatar", BindingDisplayState.Unassigned, null, []);
 		return new ShapeOverlayViewModel(shape, binding, new ImageEditInstruction(roiOptions), null, []);

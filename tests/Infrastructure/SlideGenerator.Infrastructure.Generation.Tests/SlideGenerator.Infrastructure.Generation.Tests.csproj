@@ -59,7 +59,6 @@
 		<ProjectReference Include="..\..\..\src\Application\SlideGenerator.Application.Recipes\SlideGenerator.Application.Recipes.csproj"/>
 		<ProjectReference Include="..\..\..\src\Application\SlideGenerator.Application.Settings\SlideGenerator.Application.Settings.csproj"/>
 		<ProjectReference Include="..\..\..\src\Application\SlideGenerator.Application.Storage\SlideGenerator.Application.Storage.csproj"/>
-		<ProjectReference Include="..\..\..\src\Application\SlideGenerator.Application.Summaries\SlideGenerator.Application.Summaries.csproj"/>
 		<ProjectReference Include="..\..\..\src\Application\SlideGenerator.Application.Workflows\SlideGenerator.Application.Workflows.csproj"/>
 		<ProjectReference Include="..\..\..\src\Domain\SlideGenerator.Domain.Documents\SlideGenerator.Domain.Documents.csproj"/>
 		<ProjectReference Include="..\..\..\src\Domain\SlideGenerator.Domain.Generation\SlideGenerator.Domain.Generation.csproj"/>

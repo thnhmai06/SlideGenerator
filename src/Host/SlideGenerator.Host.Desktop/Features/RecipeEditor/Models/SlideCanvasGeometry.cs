@@ -12,7 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Domain.Summaries.Presentations;
+using SlideGenerator.Domain.Documents.Presentations;
 using System.Drawing;
 using Avalonia;
 using Size = Avalonia.Size;

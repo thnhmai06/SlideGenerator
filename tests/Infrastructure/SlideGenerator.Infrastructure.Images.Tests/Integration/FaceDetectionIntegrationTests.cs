@@ -14,7 +14,7 @@
 
 using FluentAssertions;
 using NSubstitute;
-using SlideGenerator.Domain.Images.FaceDetection;
+using SlideGenerator.Domain.Images.Faces;
 using SlideGenerator.Application.Images.Loading;
 using SlideGenerator.Infrastructure.Images.Tests.Integration.Fixtures;
 using Xunit;
@@ -213,10 +213,10 @@ public sealed class FaceDetectionIntegrationTests(FaceDatasetFixture dataset, Im
 
 		foreach (var face in faces)
 		{
-			face.Rect.X.Should().BeGreaterThanOrEqualTo(0);
-			face.Rect.Y.Should().BeGreaterThanOrEqualTo(0);
-			face.Rect.Right.Should().BeLessThanOrEqualTo((int)image.Info.Width);
-			face.Rect.Bottom.Should().BeLessThanOrEqualTo((int)image.Info.Height);
+			face.Face.Rect.X.Should().BeGreaterThanOrEqualTo(0);
+			face.Face.Rect.Y.Should().BeGreaterThanOrEqualTo(0);
+			face.Face.Rect.Right.Should().BeLessThanOrEqualTo((int)image.Info.Width);
+			face.Face.Rect.Bottom.Should().BeLessThanOrEqualTo((int)image.Info.Height);
 		}
 	}
 

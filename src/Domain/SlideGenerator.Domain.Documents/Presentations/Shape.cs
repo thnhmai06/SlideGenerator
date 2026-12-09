@@ -31,36 +31,36 @@ public abstract class ReadOnlyShape
 	/// <summary>Gets the position and size of the shape.</summary>
 	public abstract RectangleF Bounds { get; }
 
-	/// <summary>Gets the picture bytes of the shape, or <see langword="null" /> when it holds none.</summary>
-	public byte[]? ImageData => ReadOnlyImageData;
-
 	/// <summary>Gets the paragraphs of the shape.</summary>
-	public IEnumerable<ReadOnlyParagraph> Paragraph => ReadOnlyParagraphs;
+	public IEnumerable<ReadOnlyParagraph> Paragraphs => ReadOnlyParagraphs;
 
 	/// <summary>Gets the number of paragraphs.</summary>
-	public abstract int ParagraphsCount { get; }
+	public abstract int ParagraphCount { get; }
 
-	/// <summary>Gets the picture bytes to expose through <see cref="ImageData" />.</summary>
-	protected abstract byte[]? ReadOnlyImageData { get; }
-
-	/// <summary>Gets the paragraphs to expose through <see cref="Paragraph" />.</summary>
+	/// <summary>Gets the paragraphs to expose through <see cref="Paragraphs" />.</summary>
 	protected abstract IEnumerable<ReadOnlyParagraph> ReadOnlyParagraphs { get; }
+
+	/// <summary>Gets the picture bytes of the shape, or <see langword="null" /> when it holds none.</summary>
+	public byte[]? Image => ReadOnlyImage; // TODO: Lazy-load
+
+	/// <summary>Gets the picture bytes to expose through <see cref="Image" />.</summary>
+	protected abstract byte[]? ReadOnlyImage { get; } // TODO: Lazy-load
 }
 
 /// <summary>A shape of a slide whose picture and paragraphs can be changed.</summary>
 public abstract class Shape : ReadOnlyShape
 {
 	/// <summary>Gets or sets the picture bytes of the shape.</summary>
-	public new abstract byte[]? ImageData { get; set; }
+	public new abstract byte[]? Image { get; set; }
 
 	/// <summary>Gets the paragraphs of the shape.</summary>
-	public new abstract IEnumerable<Paragraph> Paragraph { get; }
+	public new abstract IEnumerable<Paragraph> Paragraphs { get; }
 
 	/// <inheritdoc />
-	protected sealed override byte[]? ReadOnlyImageData => ImageData;
+	protected sealed override byte[]? ReadOnlyImage => Image;
 
 	/// <inheritdoc />
-	protected sealed override IEnumerable<ReadOnlyParagraph> ReadOnlyParagraphs => Paragraph;
+	protected sealed override IEnumerable<ReadOnlyParagraph> ReadOnlyParagraphs => Paragraphs;
 
 	/// <summary>Appends an empty paragraph and returns it.</summary>
 	public abstract Paragraph AddParagraph();
@@ -68,3 +68,16 @@ public abstract class Shape : ReadOnlyShape
 	/// <summary>Removes every paragraph.</summary>
 	public abstract void ClearParagraph();
 }
+
+/// <summary>
+///     Identifies a shape by its name within an already-known slide context.
+///     Use alongside <see cref="SlideIdentifier" /> and <see cref="PresentationIdentifier" />
+///     when parent context is supplied separately.
+/// </summary>
+/// <param name="Name">The unique name of the shape (e.g., "Rectangle 1").</param>
+public readonly record struct ShapeIdentifier(string Name);
+
+/// <summary>Describes a shape of a slide.</summary>
+/// <param name="Shape">Identifies the summarized shape.</param>
+/// <param name="Bounds">The position and size of the shape.</param>
+public record ShapeSummary(ShapeIdentifier Shape, RectangleF Bounds);

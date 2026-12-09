@@ -41,7 +41,7 @@ internal sealed class SfWorkbookOpener : IWorkbookOpener
 				_ = ex;
 			}
 
-			await FileAccessHelper.WaitForFileChangeAsync(identifier.BookPath, ct).ConfigureAwait(false);
+			await FileAccessHelper.WaitForFileChangeAsync(identifier.Path, ct).ConfigureAwait(false);
 		}
 	}
 
@@ -61,7 +61,7 @@ internal sealed class SfWorkbookOpener : IWorkbookOpener
 				_ = ex;
 			}
 
-			await FileAccessHelper.WaitForFileChangeAsync(identifier.BookPath, ct).ConfigureAwait(false);
+			await FileAccessHelper.WaitForFileChangeAsync(identifier.Path, ct).ConfigureAwait(false);
 		}
 	}
 
@@ -73,11 +73,11 @@ internal sealed class SfWorkbookOpener : IWorkbookOpener
 		{
 			IWorkbook workbook;
 
-			switch (identifier.GetBookType())
+			switch (identifier.Type)
 			{
 				case WorkbookType.Csv:
 				case WorkbookType.Tsv:
-					workbook = engine.Excel.Workbooks.Open(identifier.BookPath, identifier.Separator);
+					workbook = engine.Excel.Workbooks.Open(identifier.Path, identifier.Separator);
 					break;
 
 				case WorkbookType.Xls:
@@ -86,8 +86,8 @@ internal sealed class SfWorkbookOpener : IWorkbookOpener
 				case WorkbookType.Ods:
 				default:
 					workbook = engine.Excel.Workbooks.Open(
-						identifier.BookPath, ExcelParseOptions.Default,
-						false, identifier.BookPassword);
+						identifier.Path, ExcelParseOptions.Default,
+						false, identifier.Password);
 					break;
 			}
 
@@ -110,12 +110,12 @@ internal sealed class SfWorkbookOpener : IWorkbookOpener
 		{
 			IWorkbook workbook;
 
-			switch (identifier.GetBookType())
+			switch (identifier.Type)
 			{
 				case WorkbookType.Csv:
 				case WorkbookType.Tsv:
 					fileStream = new FileStream(
-						identifier.BookPath, FileMode.Open,
+						identifier.Path, FileMode.Open,
 						FileAccess.Read, FileShare.ReadWrite);
 					workbook = engine.Excel.Workbooks.Open(fileStream, identifier.Separator);
 					break;
@@ -126,8 +126,8 @@ internal sealed class SfWorkbookOpener : IWorkbookOpener
 				case WorkbookType.Ods:
 				default:
 					workbook = engine.Excel.Workbooks.Open(
-						identifier.BookPath, ExcelParseOptions.Default,
-						true, identifier.BookPassword);
+						identifier.Path, ExcelParseOptions.Default,
+						true, identifier.Password);
 					break;
 			}
 

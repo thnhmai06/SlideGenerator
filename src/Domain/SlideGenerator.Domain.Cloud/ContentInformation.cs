@@ -15,15 +15,15 @@
 namespace SlideGenerator.Domain.Cloud;
 
 /// <summary>
-///     Holds metadata about a remote resource obtained by inspecting its HTTP response headers.
+///     Holds metadata about a remote resource obtained by inspecting it.
 /// </summary>
-/// <param name="Uri">Final URI of the resource after following all HTTP redirects.</param>
+/// <param name="Uri">Final URI of the resource after following all redirects.</param>
 /// <param name="MimeType">
 ///     MIME content-type (e.g. <c>image/jpeg</c>), or <see langword="null" /> when the server did not
 ///     supply one. Only used to determine <see cref="IsImage" />.
 /// </param>
 /// <param name="Length">Content length in bytes, or <see langword="null" /> when unknown.</param>
-public record ContentInfo(Uri Uri, string? MimeType, uint? Length)
+public readonly record struct ContentInformation(Uri Uri, string? MimeType, uint? Length)
 {
 	/// <summary>
 	///     Returns <see langword="true" /> when <see cref="MimeType" /> starts with <c>image/</c>

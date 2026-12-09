@@ -32,13 +32,13 @@ internal sealed partial class RecipePackageService
 		            ?? throw new InvalidOperationException($"Recipe {id} not found.");
 
 		var workbookPaths = entry.Recipe.Mappings
-			.SelectMany(m => m.Sources.Select(s => s.Workbook.BookPath))
+			.SelectMany(m => m.Sources.Select(s => s.Workbook.Path))
 			.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 		var presentationPaths = entry.Recipe.Mappings
-			.Select(m => m.Template.Presentation.PresentationPath)
+			.Select(m => m.Template.Presentation.Path)
 			.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 		var imagePaths = entry.Recipe.Mappings
-			.SelectMany(m => m.ImageInstructions)
+			.SelectMany(m => m.Images)
 			.Select(i => i.FallbackImagePath)
 			.Where(p => !string.IsNullOrEmpty(p))
 			.OfType<string>()
@@ -154,23 +154,23 @@ internal sealed partial class RecipePackageService
 		var rewritten = recipe.Mappings.Select(m =>
 		{
 			var sources = m.Sources.Select(s =>
-				workbookMapping.TryGetValue(s.Workbook.BookPath, out var entryName)
-					? s with { Workbook = s.Workbook with { BookPath = Path.GetFileName(entryName) } }
+				workbookMapping.TryGetValue(s.Workbook.Path, out var entryName)
+					? s with { Workbook = s.Workbook with { Path = Path.GetFileName(entryName) } }
 					: s).ToList();
 			var template = presentationMapping.TryGetValue(
-				m.Template.Presentation.PresentationPath, out var pptEntryName)
+				m.Template.Presentation.Path, out var pptEntryName)
 				? m.Template with
 				{
-					Presentation = m.Template.Presentation with { PresentationPath = Path.GetFileName(pptEntryName) }
+					Presentation = m.Template.Presentation with { Path = Path.GetFileName(pptEntryName) }
 				}
 				: m.Template;
 			// The init accessor resolves a bare filename against the current directory; that is acceptable
 			// because import only ever uses Path.GetFileName of this value.
-			var images = m.ImageInstructions.Select(i =>
+			var images = m.Images.Select(i =>
 				i.FallbackImagePath is { } imagePath && imageMapping.TryGetValue(imagePath, out var imageEntryName)
 					? i with { FallbackImagePath = Path.GetFileName(imageEntryName) }
 					: i).ToList();
-			return m with { Sources = sources, Template = template, ImageInstructions = images };
+			return m with { Sources = sources, Template = template, Images = images };
 		}).ToList();
 		return new Recipe(rewritten);
 	}

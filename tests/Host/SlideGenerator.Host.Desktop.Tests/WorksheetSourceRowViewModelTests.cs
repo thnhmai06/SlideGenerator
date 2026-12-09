@@ -13,7 +13,6 @@
  */
 
 using FluentAssertions;
-using SlideGenerator.Domain.Summaries.Workbooks;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Recipes;
 using SlideGenerator.Host.Desktop.Features.RecipeEditor.ViewModels;
@@ -35,7 +34,7 @@ public sealed class WorksheetSourceRowViewModelTests
 	[Fact]
 	public void Constructor_NullUsedColumns_AllCheckboxesStartChecked()
 	{
-		var summary = new WorksheetSummary(Workbook, Worksheet, 10, new WorksheetPreview(["A", "B"], []));
+		var summary = new WorksheetSummary(Worksheet, 10, new WorksheetPreview(["A", "B"], []));
 		var source = new WorksheetSource(Workbook, Worksheet);
 
 		var row = new WorksheetSourceRowViewModel(summary, source);
@@ -46,7 +45,7 @@ public sealed class WorksheetSourceRowViewModelTests
 	[Fact]
 	public void ToWorksheetSource_AllCheckboxesChecked_CollapsesToNullUsedColumns()
 	{
-		var summary = new WorksheetSummary(Workbook, Worksheet, 10, new WorksheetPreview(["A", "B"], []));
+		var summary = new WorksheetSummary(Worksheet, 10, new WorksheetPreview(["A", "B"], []));
 		var source = new WorksheetSource(Workbook, Worksheet, new HashSet<ColumnIdentifier> { new("A") });
 		var row = new WorksheetSourceRowViewModel(summary, source);
 
@@ -58,7 +57,7 @@ public sealed class WorksheetSourceRowViewModelTests
 	[Fact]
 	public void ToWorksheetSource_SomeCheckboxesUnchecked_ProjectsOnlyCheckedColumns()
 	{
-		var summary = new WorksheetSummary(Workbook, Worksheet, 10, new WorksheetPreview(["A", "B"], []));
+		var summary = new WorksheetSummary(Worksheet, 10, new WorksheetPreview(["A", "B"], []));
 		var source = new WorksheetSource(Workbook, Worksheet);
 		var row = new WorksheetSourceRowViewModel(summary, source);
 
@@ -70,7 +69,7 @@ public sealed class WorksheetSourceRowViewModelTests
 	[Fact]
 	public void RoundTrip_RowFilter_DelegatesToRowFilterEditorViewModel()
 	{
-		var summary = new WorksheetSummary(Workbook, Worksheet, 10, new WorksheetPreview(["A"], []));
+		var summary = new WorksheetSummary(Worksheet, 10, new WorksheetPreview(["A"], []));
 		var original = new IndexRangeFilter(2, 8);
 		var source = new WorksheetSource(Workbook, Worksheet, RowFilter: original);
 

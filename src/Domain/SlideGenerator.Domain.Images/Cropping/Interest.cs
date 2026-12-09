@@ -14,6 +14,23 @@
 
 namespace SlideGenerator.Domain.Images.Cropping;
 
+
+/// <summary>
+///     Configures an interest content-aware crop.
+/// </summary>
+/// <remarks>
+///     The resolver uses the specified <see cref="Type" /> to identify the most
+///     important regions (e.g., faces, saliency) and calculates the optimal crop area.
+/// </remarks>
+public sealed record InterestOption : RoiOption
+{
+	/// <inheritdoc />
+	public override RoiMode Mode => RoiMode.Interest;
+
+	/// <summary>Gets the interest crop strategy.</summary>
+	public InterestType Type { get; init; } = InterestType.Attention;
+}
+
 /// <summary>
 ///     Specifies the content-aware crop strategy to use.
 ///     Maps to <c>NetVips.Enums.Interesting</c> (excluding <c>Centre</c>).

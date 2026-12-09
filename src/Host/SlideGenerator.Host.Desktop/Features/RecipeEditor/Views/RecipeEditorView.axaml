@@ -58,7 +58,7 @@
 								<StackPanel x:Name="InspectorPanel" Spacing="{StaticResource Space2}"
 								            DataContext="{Binding Canvas.SelectedOverlay}" x:DataType="vm:ShapeOverlayViewModel">
 									<TextBlock Classes="label" Text="{loc:Tr recipeEditor.inspector.title}" />
-									<TextBlock Classes="muted" Text="{Binding Shape.Shape.ShapeName}" />
+									<TextBlock Classes="muted" Text="{Binding Shape.Shape.Name}" />
 
 									<TextBlock Classes="body" Text="{loc:Tr recipeEditor.inspector.roiOrder}" />
 									<ItemsControl ItemsSource="{Binding RoiOptions}">

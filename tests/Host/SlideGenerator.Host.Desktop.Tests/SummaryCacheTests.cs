@@ -14,8 +14,7 @@
 
 using FluentAssertions;
 using NSubstitute;
-using SlideGenerator.Application.Summaries;
-using SlideGenerator.Domain.Summaries.Workbooks;
+using SlideGenerator.Application.Documents.Summaries;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Host.Desktop.Features.RecipeEditor.Services;
 using Xunit;
@@ -37,7 +36,7 @@ public sealed class SummaryCacheTests
 		{
 			var inner = Substitute.For<ISummarizationService>();
 			inner.SummarizeWorkbookAsync(Arg.Any<WorkbookIdentifier>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
-				.Returns(new WorkbookSummary(path, "wb", []));
+				.Returns(new WorkbookSummary(new WorkbookIdentifier(path), []));
 			var cache = new SummaryCache(inner);
 			var identifier = new WorkbookIdentifier(path);
 
@@ -62,7 +61,7 @@ public sealed class SummaryCacheTests
 		{
 			var inner = Substitute.For<ISummarizationService>();
 			inner.SummarizeWorkbookAsync(Arg.Any<WorkbookIdentifier>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
-				.Returns(new WorkbookSummary(path, "wb", []));
+				.Returns(new WorkbookSummary(new WorkbookIdentifier(path), []));
 			var cache = new SummaryCache(inner);
 			var identifier = new WorkbookIdentifier(path);
 
@@ -93,7 +92,7 @@ public sealed class SummaryCacheTests
 			inner.SummarizeWorkbookAsync(Arg.Any<WorkbookIdentifier>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
 				.Returns(
 					Task.FromException<WorkbookSummary>(new IOException("locked")),
-					Task.FromResult(new WorkbookSummary(path, "wb", [])));
+					Task.FromResult(new WorkbookSummary(new WorkbookIdentifier(path), [])));
 			var cache = new SummaryCache(inner);
 			var identifier = new WorkbookIdentifier(path);
 
@@ -102,7 +101,7 @@ public sealed class SummaryCacheTests
 
 			var result = await cache.GetWorkbookAsync(identifier, ct: TestContext.Current.CancellationToken);
 
-			result.Name.Should().Be("wb");
+			result.Name.Should().Be(Path.GetFileNameWithoutExtension(path));
 			await inner.Received(2).SummarizeWorkbookAsync(Arg.Any<WorkbookIdentifier>(), Arg.Any<bool>(),
 				Arg.Any<CancellationToken>());
 		}

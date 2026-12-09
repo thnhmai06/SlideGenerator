@@ -225,7 +225,7 @@ internal sealed class JobExecutor(
 	private async Task<Presentation> OpenOutputAsync(PresentationIdentifier id, ILogger jobLogger,
 		CancellationToken ct)
 	{
-		jobLogger.LogInformation("Opening output: {OutputPath}", id.PresentationPath);
+		jobLogger.LogInformation("Opening output: {OutputPath}", id.Path);
 		var presentation = await presentationOpener.OpenPresentationAsync(id, ct).ConfigureAwait(false);
 		if (presentation.IsWriteProtected) presentation.RemoveWriteProtection();
 		return presentation;
@@ -237,11 +237,11 @@ internal sealed class JobExecutor(
 		jobLogger.LogInformation("Creating output: {OutputPath}", partialPath);
 		var dir = Path.GetDirectoryName(partialPath);
 		if (dir != null) files.CreateDirectory(dir);
-		files.CopyFile(templateId.PresentationPath, partialPath, true);
+		files.CopyFile(templateId.Path, partialPath, true);
 
 		var presentation = await OpenOutputAsync(new PresentationIdentifier(partialPath), jobLogger, ct)
 			.ConfigureAwait(false);
-		for (var i = presentation.SlidesCount - 1; i >= 0; i--) presentation.RemoveSlideAt(i);
+		for (var i = presentation.SlideCount - 1; i >= 0; i--) presentation.RemoveSlideAt(i);
 		return presentation;
 	}
 
@@ -254,11 +254,11 @@ internal sealed class JobExecutor(
 	private async Task<(ReadOnlyPresentation Template, Slide? Slide)> LoadTemplateSlideAsync(
 		PresentationIdentifier templateId, int slideIndex, ILogger jobLogger, CancellationToken ct)
 	{
-		jobLogger.LogInformation("Loading template slide: {Ppt} #{Index}", templateId.PresentationPath, slideIndex);
+		jobLogger.LogInformation("Loading template slide: {Ppt} #{Index}", templateId.Path, slideIndex);
 		var template = await presentationOpener.OpenPresentationReadOnlyAsync(templateId, ct)
 			.ConfigureAwait(false);
 		var index = slideIndex - 1;
-		var slide = index < 0 || index >= template.SlidesCount ? null : template.Slides.ElementAt(index).Clone();
+		var slide = index < 0 || index >= template.SlideCount ? null : template.Slides.ElementAt(index).Clone();
 		return (template, slide);
 	}
 
@@ -289,10 +289,10 @@ internal sealed class JobExecutor(
 
 			// 1. Slide — one per row, in order. On a resume the working file may already hold it: the persisted
 			// index only advances on a save, so the file can be ahead of it.
-			if (output.SlidesCount < i)
+			if (output.SlideCount < i)
 				throw new InvalidOperationException(
-					$"Working file has {output.SlidesCount} slides but row {i} needs slide {i}.");
-			if (output.SlidesCount == i) output.AddSlide(templateSlide.Clone());
+					$"Working file has {output.SlideCount} slides but row {i} needs slide {i}.");
+			if (output.SlideCount == i) output.AddSlide(templateSlide.Clone());
 			var slide = output.Slides.ElementAt(i);
 
 			// 2. Text.
@@ -318,7 +318,7 @@ internal sealed class JobExecutor(
 
 					var imageData = await ResolveShapeImageAsync(source, spec.AllowLocalPaths, instruction, targetSize,
 						context.Images, dataRow + 1, workflowId, jobId, jobLogger, ct).ConfigureAwait(false);
-					if (imageData != null) targetShape.ImageData = imageData;
+					if (imageData != null) targetShape.Image = imageData;
 				}
 			}
 
@@ -372,7 +372,7 @@ internal sealed class JobExecutor(
 		switch (ImageSourcePolicy.Classify(files, source, allowLocalPaths, out var url))
 		{
 			case ImageSourceKind.LocalFile:
-				return await EditImageFromPathAsync(source, targetSize, instruction.ImageEditInstruction, jobLogger)
+				return await EditImageFromPathAsync(source, targetSize, instruction.Edit, jobLogger)
 					.ConfigureAwait(false);
 
 			case ImageSourceKind.Url:
@@ -381,7 +381,7 @@ internal sealed class JobExecutor(
 					RowStatus.Processing, RowStage.Downloading, u.ToString()), ct).ConfigureAwait(false);
 				if (path != null)
 				{
-					var edited = await EditImageFromPathAsync(path, targetSize, instruction.ImageEditInstruction,
+					var edited = await EditImageFromPathAsync(path, targetSize, instruction.Edit,
 						jobLogger).ConfigureAwait(false);
 					if (edited != null) return edited;
 				}
@@ -391,7 +391,7 @@ internal sealed class JobExecutor(
 		}
 
 		if (instruction.FallbackImagePath is { } fallback && files.FileExists(fallback))
-			return await EditImageFromPathAsync(fallback, targetSize, instruction.ImageEditInstruction, jobLogger)
+			return await EditImageFromPathAsync(fallback, targetSize, instruction.Edit, jobLogger)
 				.ConfigureAwait(false);
 
 		return null;

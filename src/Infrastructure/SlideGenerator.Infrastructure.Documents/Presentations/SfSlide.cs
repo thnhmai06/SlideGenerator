@@ -37,7 +37,7 @@ internal sealed class SfSlide(ISlide core) : Slide
 
 	public override IEnumerable<Shape> Shapes => FlattenShapes(Core.Shapes);
 
-	public override SizeF SlideSize => new(
+	public override SizeF Size => new(
 		(float)Core.SlideSize.Width * PixelsPerPoint,
 		(float)Core.SlideSize.Height * PixelsPerPoint);
 

@@ -146,11 +146,11 @@ public sealed class RecipeRepositorySecurityTests : IDisposable
 		                            "mappings": [
 		                              {
 		                                "template": {
-		                                  "presentation": { "presentationPath": "template.pptx" },
-		                                  "slide": { "slideIndex": 1 }
+		                                  "presentation": { "path": "template.pptx" },
+		                                  "slide": { "index": 1 }
 		                                },
 		                                "sources": null,
-		                                "imageInstructions": null
+		                                "images": null
 		                              }
 		                            ]
 		                          }
@@ -172,8 +172,8 @@ public sealed class RecipeRepositorySecurityTests : IDisposable
 
 		var mapping = entry!.Recipe.Mappings.Single();
 		mapping.Sources.Should().NotBeNull().And.BeEmpty();
-		mapping.TextInstructions.Should().NotBeNull().And.BeEmpty();
-		mapping.ImageInstructions.Should().NotBeNull().And.BeEmpty();
+		mapping.Texts.Should().NotBeNull().And.BeEmpty();
+		mapping.Images.Should().NotBeNull().And.BeEmpty();
 	}
 
 	#endregion

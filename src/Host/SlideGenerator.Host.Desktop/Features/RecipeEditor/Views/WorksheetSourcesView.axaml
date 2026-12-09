@@ -15,7 +15,7 @@
 						<StackPanel Spacing="{StaticResource Space2}">
 							<Grid ColumnDefinitions="*,Auto">
 								<TextBlock Grid.Column="0" Classes="body" FontWeight="SemiBold">
-									<Run Text="{Binding Worksheet.SheetName}" />
+									<Run Text="{Binding Worksheet.Name}" />
 									<Run Text=" · " />
 									<Run Text="{Binding RowCount}" />
 									<Run Text="{loc:Tr recipeEditor.sources.rowCountSuffix}" />

@@ -46,7 +46,7 @@
 										<Image Source="{Binding Preview}" Stretch="Uniform" Height="88" />
 										<TextBlock Classes="muted" HorizontalAlignment="Center">
 											<Run Text="{loc:Tr recipeEditor.templatePicker.slidePrefix}" />
-											<Run Text="{Binding Slide.Slide.SlideIndex}" />
+											<Run Text="{Binding Slide.Slide.Index}" />
 										</TextBlock>
 									</StackPanel>
 									<Border Classes="selected-check" Width="20" Height="20"

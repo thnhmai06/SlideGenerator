@@ -12,7 +12,8 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Domain.Images.FaceDetection;
+using SlideGenerator.Application.Images.Faces;
+using SlideGenerator.Domain.Images.Faces;
 using SlideGenerator.Application.Images.Loading;
 
 namespace SlideGenerator.Infrastructure.Images.FaceDetection;
@@ -30,7 +31,7 @@ public sealed class YuNetPool(Func<uint> limitResolver, Func<IFaceDetector>? det
 	: Pool<IFaceDetector>(detectorFactory ?? (() => new YuNet()), limitResolver), IFaceDetector
 {
 	/// <inheritdoc />
-	public async Task<IReadOnlyList<Face>> DetectAsync(IImage image)
+	public async Task<IReadOnlyList<DetectedFace>> DetectAsync(IImage image)
 	{
 		var detector = await AcquireAsync().ConfigureAwait(false);
 		try

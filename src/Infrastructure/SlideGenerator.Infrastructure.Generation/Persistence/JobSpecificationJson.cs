@@ -46,7 +46,7 @@ internal static class JobSpecificationJson
 		options.Converters.Add(new RoiOptionJsonAdapter());
 		options.Converters.Add(new ImageEditInstructionJsonConverter());
 		options.TypeInfoResolver = new DefaultJsonTypeInfoResolver
-			{ Modifiers = { ImageEditInstructionJsonConverter.OrderInstruction } };
+			{ Modifiers = { ImageEditInstructionJsonConverter.ConfigureModel } };
 		return options;
 	}
 }

@@ -17,7 +17,7 @@ using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SlideGenerator.Application.Recipes;
-using SlideGenerator.Domain.Summaries.Workbooks;
+using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Recipes;
 using SlideGenerator.Host.Desktop.Features.RecipeEditor.Models;
 using SlideGenerator.Host.Desktop.Features.RecipeEditor.Services;
@@ -372,7 +372,7 @@ public sealed partial class RecipeEditorViewModel : ObservableObject
 	public RecipeModel ToRecipe()
 	{
 		ProjectCurrentSessionEdits();
-		return Recipe with { Mappings = Sessions.Select(s => s.Mapping).ToList() };
+		return new Recipe(Mappings: Sessions.Select(s => s.Mapping).ToList());
 	}
 
 	/// <summary>Opens the template picker; on a pick, appends a new mapping (no sources/instructions yet) and selects it.</summary>
@@ -477,8 +477,8 @@ public sealed partial class RecipeEditorViewModel : ObservableObject
 
 		SelectedSession.Mapping = SelectedSession.Mapping with
 		{
-			TextInstructions = TextBindings.ToTextInstructions(),
-			ImageInstructions = Canvas.ToImageInstructions(),
+			Texts = TextBindings.ToTextInstructions(),
+			Images = Canvas.ToImageInstructions(),
 			Sources = Sources.ToWorksheetSources()
 		};
 	}
@@ -503,8 +503,8 @@ public sealed partial class RecipeEditorViewModel : ObservableObject
 		AvailableColumns = FlattenAvailableColumns(worksheetPairs.Select(p => p.Summary).ToList());
 		OnPropertyChanged(nameof(AvailableColumns));
 
-		Canvas.Load(slide, mapping.ImageInstructions, AvailableColumns, session.TouchedShapes);
-		TextBindings.Load(slide.Placeholders, mapping.TextInstructions, AvailableColumns, session.TouchedPlaceholders);
+		Canvas.Load(slide, mapping.Images, AvailableColumns, session.TouchedShapes);
+		TextBindings.Load(slide.Placeholders, mapping.Texts, AvailableColumns, session.TouchedPlaceholders);
 		Sources.Load(worksheetPairs);
 		_loadedSession = session;
 	}

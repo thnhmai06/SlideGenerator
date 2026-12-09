@@ -18,7 +18,7 @@ using Serilog;
 using Serilog.Events;
 using Serilog.Exceptions;
 using SlideGenerator.Application.Generation;
-using SlideGenerator.Application.Summaries;
+using SlideGenerator.Application.Documents;
 using SlideGenerator.Host.Desktop;
 using SlideGenerator.Infrastructure.Cloud;
 using SlideGenerator.Infrastructure.Documents;

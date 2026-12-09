@@ -322,7 +322,7 @@ public sealed class ServicePreviewAndLoggingTests : IDisposable
 			[source],
 			new PresentationSource(
 				new PresentationIdentifier(templatePath),
-				new SlideIdentifier(1) { SlideIndex = slideIndex }),
+				new SlideIdentifier(1) { Index = slideIndex }),
 			[], []);
 		return new Recipe([mapping]);
 	}

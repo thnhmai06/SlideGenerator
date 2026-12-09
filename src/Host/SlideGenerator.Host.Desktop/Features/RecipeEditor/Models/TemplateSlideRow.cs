@@ -13,7 +13,7 @@
  */
 
 using Avalonia.Media.Imaging;
-using SlideGenerator.Domain.Summaries.Presentations;
+using SlideGenerator.Domain.Documents.Presentations;
 
 namespace SlideGenerator.Host.Desktop.Features.RecipeEditor.Models;
 

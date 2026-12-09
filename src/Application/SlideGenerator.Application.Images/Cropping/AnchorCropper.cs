@@ -14,7 +14,8 @@
 
 using System.Drawing;
 using System.Numerics;
-using SlideGenerator.Domain.Images.FaceDetection;
+using SlideGenerator.Application.Images.Faces;
+using SlideGenerator.Domain.Images.Faces;
 using SlideGenerator.Application.Images.Loading;
 using SlideGenerator.Domain.Images.Cropping;
 
@@ -57,7 +58,7 @@ public sealed class AnchorCropper(IFaceDetector faceDetector) : IAnchorCropper
 			return CropAndResize(image, sourceSize, targetSize,
 				ResolveImageAnchor(sourceSize, option.Ratio), option.Pivot);
 
-		var faces = await faceDetector.DetectAsync(image).ConfigureAwait(false);
+		var faces = (await faceDetector.DetectAsync(image).ConfigureAwait(false)).Select(f => f.Face).ToList();
 		if (faces.Count == 0) return null;
 
 		var point = TryResolveAnchorPoint(option, faces);

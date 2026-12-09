@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Application.Summaries
+ * Project: SlideGenerator.Application.Documents
  * File: Registration.cs
  *
  * This file is part of this solution.
@@ -13,11 +13,12 @@
  */
 
 using Microsoft.Extensions.DependencyInjection;
+using SlideGenerator.Application.Documents.Summaries;
 
-namespace SlideGenerator.Application.Summaries;
+namespace SlideGenerator.Application.Documents;
 
 /// <summary>
-///     Provides extension methods to register scanning services into the dependency injection container.
+///     Provides extension methods to register document services into the dependency injection container.
 /// </summary>
 public static class Registration
 {

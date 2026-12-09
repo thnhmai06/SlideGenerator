@@ -13,9 +13,7 @@
  */
 
 using System.Collections.Concurrent;
-using SlideGenerator.Application.Summaries;
-using SlideGenerator.Domain.Summaries.Presentations;
-using SlideGenerator.Domain.Summaries.Workbooks;
+using SlideGenerator.Application.Documents.Summaries;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
 
@@ -53,7 +51,7 @@ public sealed class SummaryCache(ISummarizationService inner) : ISummaryCache
 		CancellationToken ct = default)
 	{
 		ct.ThrowIfCancellationRequested();
-		var key = (identifier.BookPath, File.GetLastWriteTimeUtc(identifier.BookPath), getPreview);
+		var key = (BookPath: identifier.Path, File.GetLastWriteTimeUtc(identifier.Path), getPreview);
 		return GetOrAddAsync(_workbooks, key,
 			() => inner.SummarizeWorkbookAsync(identifier, getPreview, CancellationToken.None));
 	}
@@ -63,7 +61,7 @@ public sealed class SummaryCache(ISummarizationService inner) : ISummaryCache
 		CancellationToken ct = default)
 	{
 		ct.ThrowIfCancellationRequested();
-		var key = (identifier.PresentationPath, File.GetLastWriteTimeUtc(identifier.PresentationPath), getPreview);
+		var key = (PresentationPath: identifier.Path, File.GetLastWriteTimeUtc(identifier.Path), getPreview);
 		return GetOrAddAsync(_presentations, key,
 			() => inner.SummarizePresentationAsync(identifier, getPreview, CancellationToken.None));
 	}

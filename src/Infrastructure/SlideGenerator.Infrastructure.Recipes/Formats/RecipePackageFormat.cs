@@ -47,9 +47,10 @@ public static class RecipePackageFormat
 				options.Converters.Add(new JsonStringEnumConverter());
 				options.Converters.Add(new ReadOnlySetJsonConverterFactory());
 				options.Converters.Add(new RoiOptionJsonConverter());
+					options.Converters.Add(new RowFilterJsonConverter());
 				options.Converters.Add(new ImageEditInstructionJsonConverter());
 				options.TypeInfoResolver = new DefaultJsonTypeInfoResolver
-					{ Modifiers = { ImageEditInstructionJsonConverter.OrderInstruction } };
+					{ Modifiers = { ImageEditInstructionJsonConverter.ConfigureModel } };
 				return options;
 			}
 		}

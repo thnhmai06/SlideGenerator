@@ -54,7 +54,7 @@ internal sealed class ImageCache(
 	private readonly SemaphoreSlim _downloadSlots = new(MaxParallelDownloads);
 	private readonly ConcurrentDictionary<string, Lazy<Task<string?>>> _downloads = new();
 
-	private readonly ConcurrentDictionary<string, Lazy<Task<ContentInfo?>>> _inspections = new();
+	private readonly ConcurrentDictionary<string, Lazy<Task<ContentInformation?>>> _inspections = new();
 	private bool _disposed;
 
 	/// <summary>
@@ -100,19 +100,19 @@ internal sealed class ImageCache(
 		var key = Normalize(source);
 		var inspection = _inspections.GetOrAdd(
 			key,
-			_ => new Lazy<Task<ContentInfo?>>(() => InspectAsync(source)));
+			_ => new Lazy<Task<ContentInformation?>>(() => InspectAsync(source)));
 
-		ContentInfo? info;
+		ContentInformation? inspected;
 		try
 		{
-			info = await inspection.Value.WaitAsync(ct).ConfigureAwait(false);
+			inspected = await inspection.Value.WaitAsync(ct).ConfigureAwait(false);
 		}
 		catch (OperationCanceledException) when (ct.IsCancellationRequested)
 		{
 			throw;
 		}
 
-		if (info is null) return null;
+		if (inspected is not { } info) return null;
 
 		// Relaxed MIME filter: only reject known non-image types. Unknown / null / octet-stream still download —
 		// validation after the download decides whether the bytes are usable.
@@ -201,7 +201,7 @@ internal sealed class ImageCache(
 	///     Inspects <paramref name="source" /> once and caches the result. Any non-cancellation failure is
 	///     logged and surfaced as <see langword="null" /> so callers do not retry.
 	/// </summary>
-	private async Task<ContentInfo?> InspectAsync(Uri source)
+	private async Task<ContentInformation?> InspectAsync(Uri source)
 	{
 		using var httpClient = httpClientFactory.CreateHttpClientWithSetting(settingProvider);
 		var retry = settingProvider.Current.Network.Retry;
@@ -231,7 +231,7 @@ internal sealed class ImageCache(
 	///     treated as a hit — it is overwritten on the next attempt. Any failure cleans up the tmp and
 	///     returns <see langword="null" /> so the shared Lazy records the failure for the rest of the run.
 	/// </summary>
-	private async Task<string?> DownloadAsync(ContentInfo info, string target, Action<Uri>? onDownloading)
+	private async Task<string?> DownloadAsync(ContentInformation information, string target, Action<Uri>? onDownloading)
 	{
 		var final = Path.Combine(folder, target);
 		if (files.FileExists(final)) return final;
@@ -243,7 +243,7 @@ internal sealed class ImageCache(
 
 			files.CreateDirectory(folder);
 			var tmp = final + ".tmp";
-			onDownloading?.Invoke(info.Uri);
+			onDownloading?.Invoke(information.Uri);
 
 			var maxBytes = (long)settingProvider.Current.Network.MaxDownloadBytes;
 			using var httpClient = httpClientFactory.CreateHttpClientWithSetting(settingProvider);
@@ -259,7 +259,7 @@ internal sealed class ImageCache(
 					{
 						try
 						{
-							await cloudClient.DownloadToFileAsync(info.Uri, tmp, maxBytes, httpClient, _cts.Token)
+							await cloudClient.DownloadToFileAsync(information.Uri, tmp, maxBytes, httpClient, _cts.Token)
 								.ConfigureAwait(false);
 							return tmp;
 						}
@@ -278,14 +278,14 @@ internal sealed class ImageCache(
 			}
 			catch (Exception ex)
 			{
-				logger.LogWarning(ex, "Download failed for {Uri}.", info.Uri);
+				logger.LogWarning(ex, "Download failed for {Uri}.", information.Uri);
 				TryDelete(tmp);
 				return null;
 			}
 
 			if (rejected)
 			{
-				logger.LogWarning("Skipped download exceeding MaxDownloadBytes: {Uri}", info.Uri);
+				logger.LogWarning("Skipped download exceeding MaxDownloadBytes: {Uri}", information.Uri);
 				TryDelete(tmp);
 				return null;
 			}
@@ -293,7 +293,7 @@ internal sealed class ImageCache(
 			// Validate the bytes are a real image BEFORE promoting to the final path.
 			if (!imageLoader.TryGetInfo(tmp, out _))
 			{
-				logger.LogWarning("Downloaded file is not a valid image: {Uri}", info.Uri);
+				logger.LogWarning("Downloaded file is not a valid image: {Uri}", information.Uri);
 				TryDelete(tmp);
 				return null;
 			}

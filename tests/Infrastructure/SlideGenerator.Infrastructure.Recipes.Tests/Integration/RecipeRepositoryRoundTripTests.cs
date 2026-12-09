@@ -108,8 +108,8 @@ public sealed class RecipeRepositoryRoundTripTests : IDisposable
 		importedEntry!.Recipe.Mappings.Should().ContainSingle();
 		var mapping = importedEntry.Recipe.Mappings[0];
 
-		var restoredWorkbookPath = mapping.Sources.Single().Workbook.BookPath;
-		var restoredPresentationPath = mapping.Template.Presentation.PresentationPath;
+		var restoredWorkbookPath = mapping.Sources.Single().Workbook.Path;
+		var restoredPresentationPath = mapping.Template.Presentation.Path;
 
 		File.Exists(restoredWorkbookPath).Should().BeTrue("workbook must be restored under the target directory");
 		File.Exists(restoredPresentationPath).Should()

@@ -23,7 +23,7 @@ public interface ICloudClient
 {
 	/// <summary>
 	///     Resolves <paramref name="uri" /> to a direct download URI through a three-stage pipeline
-	///     and returns a <see cref="ContentInfo" /> record with the final URI, content-type, and
+	///     and returns a <see cref="ContentInformation" /> record with the final URI, content-type, and
 	///     content-length.
 	///     <list type="number">
 	///         <item>
@@ -38,7 +38,7 @@ public interface ICloudClient
 	///         </item>
 	///         <item>
 	///             <b>Re-inspection.</b> Sends a second HEAD/GET to the resolved download URI so that
-	///             the returned <see cref="ContentInfo" /> reflects the actual content-type of the
+	///             the returned <see cref="ContentInformation" /> reflects the actual content-type of the
 	///             downloadable resource rather than the sharing-page HTML.
 	///         </item>
 	///     </list>
@@ -51,7 +51,7 @@ public interface ICloudClient
 	///     instance is created automatically with redirect-following enabled.
 	/// </param>
 	/// <param name="cancellationToken">Token to cancel the operation.</param>
-	Task<ContentInfo?> InspectAsync(
+	Task<ContentInformation?> InspectAsync(
 		Uri uri,
 		HttpClient? httpClient = null,
 		CancellationToken cancellationToken = default);

@@ -102,8 +102,8 @@ public sealed class CloudClientTests : IDisposable
 		var result = await _sut.InspectAsync(TestUri, client, ct);
 
 		result.Should().NotBeNull();
-		result.IsImage().Should().BeTrue();
-		result.MimeType.Should().Be("image/jpeg");
+		result!.Value.IsImage().Should().BeTrue();
+		result!.Value.MimeType.Should().Be("image/jpeg");
 	}
 
 	/// <summary>
@@ -125,7 +125,7 @@ public sealed class CloudClientTests : IDisposable
 		var result = await _sut.InspectAsync(TestUri, client, ct);
 
 		result.Should().NotBeNull();
-		result.IsImage().Should().BeFalse();
+		result!.Value.IsImage().Should().BeFalse();
 	}
 
 	/// <summary>
@@ -148,7 +148,7 @@ public sealed class CloudClientTests : IDisposable
 		var result = await _sut.InspectAsync(TestUri, client, ct);
 
 		result.Should().NotBeNull();
-		result.Length.Should().Be(4096u);
+		result!.Value.Length.Should().Be(4096u);
 	}
 
 	/// <summary>
@@ -172,7 +172,7 @@ public sealed class CloudClientTests : IDisposable
 		var result = await _sut.InspectAsync(TestUri, client, ct);
 
 		result.Should().NotBeNull();
-		result.Uri.Should().Be(finalUri);
+		result!.Value.Uri.Should().Be(finalUri);
 	}
 
 	/// <summary>
@@ -232,7 +232,7 @@ public sealed class CloudClientTests : IDisposable
 		var result = await _sut.InspectAsync(driveUri, client, ct);
 
 		result.Should().NotBeNull();
-		result.Uri.AbsoluteUri.Should().Be($"https://drive.google.com/uc?export=download&id={fileId}");
+		result!.Value.Uri.AbsoluteUri.Should().Be($"https://drive.google.com/uc?export=download&id={fileId}");
 	}
 
 	/// <summary>
@@ -257,7 +257,7 @@ public sealed class CloudClientTests : IDisposable
 		var result = await _sut.InspectAsync(driveUri, client, ct);
 
 		result.Should().NotBeNull();
-		result.IsImage().Should().BeTrue();
+		result!.Value.IsImage().Should().BeTrue();
 	}
 
 	/// <summary>
@@ -275,7 +275,7 @@ public sealed class CloudClientTests : IDisposable
 		var result = await _sut.InspectAsync(uri, client, ct);
 
 		result.Should().NotBeNull();
-		result.Uri.Should().Be(uri);
+		result!.Value.Uri.Should().Be(uri);
 	}
 
 	/// <summary>
@@ -301,7 +301,7 @@ public sealed class CloudClientTests : IDisposable
 		var result = await _sut.InspectAsync(folderUri, client, ct);
 
 		result.Should().NotBeNull();
-		result.Uri.Should().Be(folderUri);
+		result!.Value.Uri.Should().Be(folderUri);
 	}
 
 	#endregion
@@ -368,7 +368,7 @@ public sealed class CloudClientTests : IDisposable
 		var result = await _sut.InspectAsync(TestUri, client, ct);
 
 		result.Should().NotBeNull();
-		result.IsImage().Should().BeTrue();
+		result!.Value.IsImage().Should().BeTrue();
 		handler.Methods.Should().NotContain(HttpMethod.Get);
 	}
 
@@ -445,7 +445,7 @@ public sealed class CloudClientTests : IDisposable
 		var result = await _sut.InspectAsync(TestUri, client, cancellationToken);
 
 		result.Should().NotBeNull();
-		result.IsImage().Should().BeTrue();
+		result!.Value.IsImage().Should().BeTrue();
 		handler.Methods.Should().Contain(HttpMethod.Head);
 		handler.Methods.Should().Contain(HttpMethod.Get);
 	}

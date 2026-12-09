@@ -26,7 +26,7 @@ public abstract class ReadOnlySlide : IEquatable<ReadOnlySlide>
 	public abstract SlideIdentifier Identifier { get; }
 
 	/// <summary>Gets the size of the slide.</summary>
-	public abstract SizeF SlideSize { get; }
+	public abstract SizeF Size { get; }
 
 	/// <summary>Gets the shapes to expose through <see cref="Shapes" />.</summary>
 	protected abstract IEnumerable<ReadOnlyShape> ReadOnlyShapes { get; }
@@ -59,3 +59,29 @@ public abstract class Slide : ReadOnlySlide
 	/// <inheritdoc />
 	protected sealed override IEnumerable<ReadOnlyShape> ReadOnlyShapes => Shapes;
 }
+
+/// <summary>
+///     Identifies a slide by its 1-based index within an already-known presentation context.
+///     Use alongside <see cref="PresentationIdentifier" /> when presentation context is supplied separately.
+/// </summary>
+/// <param name="Index">The 1-based index of the slide. Guaranteed to be at least 1.</param>
+public readonly record struct SlideIdentifier(int Index)
+{
+	/// <summary>
+	///     Gets the 1-based index of the slide. Guaranteed to be at least 1.
+	/// </summary>
+	public int Index { get; init; } = Math.Max(1, Index);
+}
+
+/// <summary>Describes a slide of a presentation.</summary>
+/// <param name="Slide">Identifies the summarized slide.</param>
+/// <param name="Placeholders">The text placeholders found on the slide.</param>
+/// <param name="ImageShapes">The shapes of the slide that hold a picture.</param>
+/// <param name="Preview">The rendered preview of the slide, or <see langword="null" /> when not requested.</param>
+/// <param name="Size">The size of the slide.</param>
+public sealed record SlideSummary(
+	SlideIdentifier Slide,
+	IReadOnlyList<string> Placeholders,
+	IReadOnlyList<ShapeSummary> ImageShapes,
+	byte[]? Preview, // TODO: Lazy
+	SizeF Size);

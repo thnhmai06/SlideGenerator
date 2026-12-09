@@ -17,7 +17,8 @@
 using System.Drawing;
 using FluentAssertions;
 using NSubstitute;
-using SlideGenerator.Domain.Images.FaceDetection;
+using SlideGenerator.Application.Images.Faces;
+using SlideGenerator.Domain.Images.Faces;
 using SlideGenerator.Application.Images.Loading;
 using SlideGenerator.Infrastructure.Images.FaceDetection;
 using Xunit;
@@ -39,7 +40,7 @@ public sealed class YuNetPoolTests
 	[Fact]
 	public async Task DetectAsync_Normal_ForwardsDetectorResult()
 	{
-		IReadOnlyList<Face> expected = [new(new Rectangle(10, 10, 50, 50), 0.9f)];
+		IReadOnlyList<DetectedFace> expected = [new(new Face(new Rectangle(10, 10, 50, 50)), 0.9f)];
 		var detector = Substitute.For<IFaceDetector>();
 		detector.DetectAsync(Arg.Any<IImage>()).Returns(Task.FromResult(expected));
 
@@ -65,8 +66,8 @@ public sealed class YuNetPoolTests
 		var detector = Substitute.For<IFaceDetector>();
 		detector.DetectAsync(Arg.Any<IImage>()).Returns(_ =>
 			Interlocked.Increment(ref calls) == 1
-				? Task.FromException<IReadOnlyList<Face>>(new InvalidOperationException("simulated"))
-				: Task.FromResult<IReadOnlyList<Face>>([]));
+				? Task.FromException<IReadOnlyList<DetectedFace>>(new InvalidOperationException("simulated"))
+				: Task.FromResult<IReadOnlyList<DetectedFace>>([]));
 
 		using var pool = new YuNetPool(() => 1, () => detector);
 		var image = CreateImage();
@@ -104,7 +105,7 @@ public sealed class YuNetPoolTests
 		{
 		}
 
-		public async Task<IReadOnlyList<Face>> DetectAsync(IImage image)
+		public async Task<IReadOnlyList<DetectedFace>> DetectAsync(IImage image)
 		{
 			var current = Interlocked.Increment(ref tracker.Current);
 			UpdateMax(current);

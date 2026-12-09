@@ -35,7 +35,7 @@ internal sealed class SfPresentation(
 
 	public override PresentationIdentifier Identifier { get; } = identifier;
 
-	public override int SlidesCount => core.Slides.Count;
+	public override int SlideCount => core.Slides.Count;
 
 	public override bool IsWriteProtected => core.IsWriteProtected;
 
@@ -84,7 +84,7 @@ internal sealed class SfPresentation(
 	internal void Save()
 	{
 		if (fileStream == null)
-			core.Save(Identifier.PresentationPath);
+			core.Save(Identifier.Path);
 		else
 			core.Save(fileStream);
 	}

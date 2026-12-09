@@ -22,7 +22,7 @@ internal class SfParagraph(SyncfusionParagraph core) : Paragraph
 {
 	internal readonly SyncfusionParagraph Core = core;
 	public override IEnumerable<TextPart> TextParts => Core.TextParts.Select(tp => new SfTextPart(tp));
-	public override int TextPartsCount => Core.TextParts.Count;
+	public override int TextPartCount => Core.TextParts.Count;
 
 	public override TextPart AddTextPart(TextPart textPart)
 	{

@@ -21,7 +21,7 @@ public abstract class ReadOnlyParagraph
 	public IEnumerable<ReadOnlyTextPart> TextParts => ReadOnlyTextParts;
 
 	/// <summary>Gets the number of text runs.</summary>
-	public abstract int TextPartsCount { get; }
+	public abstract int TextPartCount { get; }
 
 	/// <summary>Gets the runs to expose through <see cref="TextParts" />.</summary>
 	protected abstract IEnumerable<ReadOnlyTextPart> ReadOnlyTextParts { get; }

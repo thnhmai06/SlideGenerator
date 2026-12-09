@@ -17,8 +17,6 @@ using Avalonia.Platform.Storage;
 using FluentAssertions;
 using NSubstitute;
 using SlideGenerator.Application.Recipes;
-using SlideGenerator.Domain.Summaries.Presentations;
-using SlideGenerator.Domain.Summaries.Workbooks;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Recipes;
@@ -54,17 +52,17 @@ public sealed class RecipeEditorViewModelTests
 	private static ISummaryCache CreateSummaryCache(IReadOnlyList<string> placeholders, IReadOnlyList<string> headers)
 	{
 		var cache = Substitute.For<ISummaryCache>();
-		var slide1 = new SlideSummary(Presentation, new SlideIdentifier(1), placeholders, [], null,
+		var slide1 = new SlideSummary(new SlideIdentifier(1), placeholders, [], null,
 			new SizeF(100, 100));
-		var slide2 = new SlideSummary(Presentation, new SlideIdentifier(2), placeholders, [], null,
+		var slide2 = new SlideSummary(new SlideIdentifier(2), placeholders, [], null,
 			new SizeF(100, 100));
 		cache.GetPresentationAsync(Presentation, Arg.Any<bool>(), Arg.Any<CancellationToken>())
-			.Returns(new PresentationSummary(Presentation.PresentationPath, [slide1, slide2]));
+			.Returns(new PresentationSummary(Presentation, [slide1, slide2]));
 
 		var worksheetSummary =
-			new WorksheetSummary(Workbook, Worksheet, headers.Count, new WorksheetPreview(headers, []));
+			new WorksheetSummary(Worksheet, headers.Count, new WorksheetPreview(headers, []));
 		cache.GetWorkbookAsync(Workbook, Arg.Any<bool>(), Arg.Any<CancellationToken>())
-			.Returns(new WorkbookSummary(Workbook.BookPath, "book", [worksheetSummary]));
+			.Returns(new WorkbookSummary(Workbook, [worksheetSummary]));
 
 		return cache;
 	}
@@ -74,8 +72,8 @@ public sealed class RecipeEditorViewModelTests
 	{
 		var summaries = new[]
 		{
-			new WorksheetSummary(Workbook, Worksheet, 1, new WorksheetPreview(["Name", "Photo"], [])),
-			new WorksheetSummary(Workbook, new WorksheetIdentifier("Sheet2"), 1,
+			new WorksheetSummary(Worksheet, 1, new WorksheetPreview(["Name", "Photo"], [])),
+			new WorksheetSummary(new WorksheetIdentifier("Sheet2"), 1,
 				new WorksheetPreview(["Photo", "Bio"], []))
 		};
 
@@ -150,8 +148,8 @@ public sealed class RecipeEditorViewModelTests
 
 		await vm.SelectSessionAsync(vm.Sessions[1]);
 
-		vm.Sessions[0].Mapping.TextInstructions.Should().ContainSingle(i =>
-			i.Placeholders.Contains("name") && i.Columns.Single().ColumnName == "Name");
+		vm.Sessions[0].Mapping.Texts.Should().ContainSingle(i =>
+			i.Placeholders.Contains("name") && i.Columns.Single().Name == "Name");
 	}
 
 	[Fact]
@@ -172,7 +170,7 @@ public sealed class RecipeEditorViewModelTests
 
 		await vm.SelectSessionAsync(vm.Sessions[1]);
 
-		vm.Sessions[1].Mapping.TextInstructions.Should().BeEmpty();
+		vm.Sessions[1].Mapping.Texts.Should().BeEmpty();
 	}
 
 	[Fact]
@@ -203,7 +201,7 @@ public sealed class RecipeEditorViewModelTests
 
 		var result = vm.ToRecipe();
 
-		result.Mappings.Should().ContainSingle().Which.TextInstructions.Should().ContainSingle();
+		result.Mappings.Should().ContainSingle().Which.Texts.Should().ContainSingle();
 	}
 
 	[Fact]
@@ -435,9 +433,9 @@ public sealed class RecipeEditorViewModelTests
 		var template = new PresentationSource(newPresentation, newSlide);
 
 		var cache = CreateSummaryCache([], []);
-		var newSlideSummary = new SlideSummary(newPresentation, newSlide, [], [], null, new SizeF(100, 100));
+		var newSlideSummary = new SlideSummary(newSlide, [], [], null, new SizeF(100, 100));
 		cache.GetPresentationAsync(newPresentation, Arg.Any<bool>(), Arg.Any<CancellationToken>())
-			.Returns(new PresentationSummary(newPresentation.PresentationPath, [newSlideSummary]));
+			.Returns(new PresentationSummary(newPresentation, [newSlideSummary]));
 
 		var dialogService = Substitute.For<IDialogService>();
 		dialogService.ShowTemplatePickerAsync().Returns(template);
@@ -505,7 +503,7 @@ public sealed class RecipeEditorViewModelTests
 		picker.PickFileAsync(Arg.Any<string>(), Arg.Any<IReadOnlyList<FilePickerFileType>?>()).Returns("chosen.png");
 		var vm = new RecipeEditorViewModel(CreateSummaryCache([], []), picker, Substitute.For<IDialogService>(),
 			Substitute.For<IRecipeRepository>());
-		var shape = new ShapeSummary(new SlideIdentifier(1), new ShapeIdentifier("Avatar"),
+		var shape = new ShapeSummary(new ShapeIdentifier("Avatar"),
 			new RectangleF(0, 0, 10, 10));
 		var overlay = new ShapeOverlayViewModel(shape,
 			new BindingDisplay("Avatar", BindingDisplayState.Unassigned, null, []),
@@ -523,7 +521,7 @@ public sealed class RecipeEditorViewModelTests
 		picker.PickFileAsync(Arg.Any<string>(), Arg.Any<IReadOnlyList<FilePickerFileType>?>()).Returns((string?)null);
 		var vm = new RecipeEditorViewModel(CreateSummaryCache([], []), picker, Substitute.For<IDialogService>(),
 			Substitute.For<IRecipeRepository>());
-		var shape = new ShapeSummary(new SlideIdentifier(1), new ShapeIdentifier("Avatar"),
+		var shape = new ShapeSummary(new ShapeIdentifier("Avatar"),
 			new RectangleF(0, 0, 10, 10));
 		var overlay = new ShapeOverlayViewModel(shape,
 			new BindingDisplay("Avatar", BindingDisplayState.Unassigned, null, []),

@@ -41,7 +41,7 @@ internal sealed class CloudClient(ILogger<CloudClient>? logger = null) : ICloudC
 	///         </item>
 	///         <item>
 	///             Checks whether the final URI is handled by a registered cloud provider module
-	///             (e.g., Google Drive).  If no module matches, returns the <see cref="ContentInfo" />
+	///             (e.g., Google Drive).  If no module matches, returns the <see cref="ContentInformation" />
 	///             from the first request unchanged.
 	///         </item>
 	///         <item>
@@ -51,14 +51,14 @@ internal sealed class CloudClient(ILogger<CloudClient>? logger = null) : ICloudC
 	///         </item>
 	///         <item>
 	///             Re-inspects the resolved download URI so that the returned
-	///             <see cref="ContentInfo" /> reflects the actual content-type and content-length of
+	///             <see cref="ContentInformation" /> reflects the actual content-type and content-length of
 	///             the downloadable resource (not the sharing-page HTML).
 	///         </item>
 	///     </list>
 	///     Returns <see langword="null" /> only when the initial HTTP request fails entirely
 	///     (network error, timeout, DNS failure).
 	/// </remarks>
-	public async Task<ContentInfo?> InspectAsync(
+	public async Task<ContentInformation?> InspectAsync(
 		Uri uri,
 		HttpClient? httpClient = null,
 		CancellationToken cancellationToken = default)
@@ -70,8 +70,8 @@ internal sealed class CloudClient(ILogger<CloudClient>? logger = null) : ICloudC
 			logger?.LogDebug("HTTP inspect start | Uri: {Uri}", uri);
 
 			// First Collect
-			var info = await CollectContentInfo(uri, httpClient, cancellationToken).ConfigureAwait(false);
-			if (info is null)
+			var inspected = await CollectContentInfo(uri, httpClient, cancellationToken).ConfigureAwait(false);
+			if (inspected is not { } info)
 			{
 				logger?.LogWarning("HTTP inspect failed, skipped | Uri: {Uri}", uri);
 				return null;
@@ -181,10 +181,10 @@ internal sealed class CloudClient(ILogger<CloudClient>? logger = null) : ICloudC
 
 	/// <summary>
 	///     Sends a HEAD request to <paramref name="uri" />, falling back to a header-only GET when the
-	///     HEAD fails for any reason, and returns a <see cref="ContentInfo" /> with the final URI,
+	///     HEAD fails for any reason, and returns a <see cref="ContentInformation" /> with the final URI,
 	///     content-type, and content-length. Returns <see langword="null" /> when no request succeeds.
 	/// </summary>
-	private static async Task<ContentInfo?> CollectContentInfo(
+	private static async Task<ContentInformation?> CollectContentInfo(
 		Uri uri,
 		HttpClient httpClient,
 		CancellationToken cancellationToken)
@@ -208,7 +208,7 @@ internal sealed class CloudClient(ILogger<CloudClient>? logger = null) : ICloudC
 			var mimeType = response.Content.Headers.ContentType?.MediaType;
 			var rawLength = response.Content.Headers.ContentLength;
 			var length = rawLength is > 0 ? (uint)rawLength.Value : (uint?)null;
-			return new ContentInfo(finalUri, mimeType, length);
+			return new ContentInformation(finalUri, mimeType, length);
 		}
 	}
 

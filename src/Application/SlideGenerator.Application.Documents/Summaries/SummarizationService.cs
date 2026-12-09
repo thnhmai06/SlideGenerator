@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Application.Summaries
+ * Project: SlideGenerator.Application.Documents
  * File: SummarizationService.cs
  *
  * This file is part of this solution.
@@ -16,12 +16,10 @@ using SlideGenerator.Application.Documents.Presentations;
 using SlideGenerator.Application.Documents.Templates;
 using SlideGenerator.Application.Documents.Workbooks;
 using SlideGenerator.Application.Storage;
-using SlideGenerator.Domain.Summaries.Presentations;
-using SlideGenerator.Domain.Summaries.Workbooks;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
 
-namespace SlideGenerator.Application.Summaries;
+namespace SlideGenerator.Application.Documents.Summaries;
 
 /// <summary>
 ///     Provides methods to analyze and summarize the structure of Excel workbooks and PowerPoint presentations.
@@ -78,8 +76,8 @@ internal sealed class SummarizationService(
 	public async Task<WorkbookSummary> SummarizeWorkbookAsync(
 		WorkbookIdentifier identifier, bool getPreview, CancellationToken ct)
 	{
-		if (!files.FileExists(identifier.BookPath))
-			throw new FileNotFoundException("Workbook not found.", identifier.BookPath);
+		if (!files.FileExists(identifier.Path))
+			throw new FileNotFoundException("Workbook not found.", identifier.Path);
 
 		using var workbook = await workbookOpener.OpenWorkbookReadOnlyAsync(identifier, ct)
 			.ConfigureAwait(false);
@@ -87,7 +85,7 @@ internal sealed class SummarizationService(
 		foreach (var worksheet in workbook.Worksheets)
 		{
 			ct.ThrowIfCancellationRequested();
-			var headers = worksheet.GetRow(1);
+			var headers = worksheet.GetRowValues(1);
 			var count = Math.Max(0, worksheet.RowCount - 1);
 
 			WorksheetPreview? preview = null;
@@ -95,27 +93,25 @@ internal sealed class SummarizationService(
 			{
 				var rows = new List<IReadOnlyList<string>>();
 				for (var i = 2; i <= Math.Min(ISummarizationService.MaxPreviewRows, count) + 1; i++)
-					rows.Add(worksheet.GetRow(i));
+					rows.Add(worksheet.GetRowValues(i));
 
 				preview = new WorksheetPreview(headers, rows);
 			}
 
 			worksheets.Add(new WorksheetSummary(
-				identifier,
 				new WorksheetIdentifier(worksheet.Name),
 				count, preview));
 		}
 
-		return new WorkbookSummary(identifier.BookPath, Path.GetFileNameWithoutExtension(identifier.BookPath),
-			worksheets);
+		return new WorkbookSummary(identifier, worksheets);
 	}
 
 	/// <inheritdoc />
 	public async Task<PresentationSummary> SummarizePresentationAsync(
 		PresentationIdentifier identifier, bool getPreview, CancellationToken ct)
 	{
-		if (!files.FileExists(identifier.PresentationPath))
-			throw new FileNotFoundException("Presentation not found.", identifier.PresentationPath);
+		if (!files.FileExists(identifier.Path))
+			throw new FileNotFoundException("Presentation not found.", identifier.Path);
 
 		using var presentation = await presentationOpener
 			.OpenPresentationReadOnlyAsync(identifier, ct).ConfigureAwait(false);
@@ -140,14 +136,14 @@ internal sealed class SummarizationService(
 
 			var slideId = new SlideIdentifier(index + 1); // 1-based
 			var imageShapes = shapes
-				.Where(shape => shape.ImageData != null)
-				.Select(shape => new ShapeSummary(slideId, new ShapeIdentifier(shape.Name), shape.Bounds))
+				.Where(shape => shape.Image != null)
+				.Select(shape => new ShapeSummary(new ShapeIdentifier(shape.Name), shape.Bounds))
 				.ToList();
 
-			slides.Add(new SlideSummary(identifier, slideId, placeholders, imageShapes, slidePreviewBytes,
-				slide.SlideSize));
+			slides.Add(new SlideSummary(slideId, placeholders, imageShapes, slidePreviewBytes,
+				slide.Size));
 		}
 
-		return new PresentationSummary(identifier.PresentationPath, slides);
+		return new PresentationSummary(identifier, slides);
 	}
 }
