@@ -25,7 +25,6 @@ using RecipeModel = SlideGenerator.Domain.Recipes.Recipe;
 using SlideGenerator.Application.Recipes;
 using SlideGenerator.Application.Summaries.Workbooks;
 using SlideGenerator.Domain.Recipes;
-using SlideGenerator.Infrastructure.Recipes.Packaging;
 using SlideGenerator.Infrastructure.Recipes.Persistence;
 
 namespace SlideGenerator.Host.Desktop.Features.RecipeEditor.ViewModels;

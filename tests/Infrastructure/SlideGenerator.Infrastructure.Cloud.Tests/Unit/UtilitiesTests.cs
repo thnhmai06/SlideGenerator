@@ -15,7 +15,6 @@
 using FluentAssertions;
 using Xunit;
 
-using SlideGenerator.Application.Cloud;
 using SlideGenerator.Infrastructure.Cloud;
 
 namespace SlideGenerator.Infrastructure.Cloud.Tests.Unit;

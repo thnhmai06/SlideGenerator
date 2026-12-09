@@ -20,7 +20,6 @@ using NetVipsImage = NetVips.Image;
 using SlideGenerator.Application.Images.Cropping;
 using SlideGenerator.Application.Images.Loading;
 using SlideGenerator.Domain.Images.Cropping;
-using SlideGenerator.Infrastructure.Images;
 using SlideGenerator.Infrastructure.Images.Loading;
 
 namespace SlideGenerator.Infrastructure.Images.Cropping;

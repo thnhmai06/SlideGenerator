@@ -17,7 +17,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using Xunit;
 
-using SlideGenerator.Application.Documents.Templates;
 using SlideGenerator.Infrastructure.Documents;
 using SlideGenerator.Infrastructure.Documents.Templates;
 

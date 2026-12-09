@@ -14,7 +14,6 @@
 
 using Xunit.Sdk;
 
-using SlideGenerator.Infrastructure.Documents;
 using SlideGenerator.Infrastructure.Documents.Tests.Integration;
 
 namespace SlideGenerator.Infrastructure.Documents.Tests.Integration.Models;

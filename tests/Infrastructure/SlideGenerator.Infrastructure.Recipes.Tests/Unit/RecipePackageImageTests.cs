@@ -19,14 +19,11 @@ using Microsoft.Data.Sqlite;
 
 using Xunit;
 
-using SlideGenerator.Application.Images.Cropping;
 using SlideGenerator.Application.Recipes;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
-using SlideGenerator.Domain.Images.Cropping;
 using SlideGenerator.Domain.Recipes;
 using SlideGenerator.Infrastructure.Persistence;
-using SlideGenerator.Infrastructure.Recipes;
 using SlideGenerator.Infrastructure.Recipes.Formats;
 using SlideGenerator.Infrastructure.Recipes.Packaging;
 using SlideGenerator.Infrastructure.Recipes.Persistence;

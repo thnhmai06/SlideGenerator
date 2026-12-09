@@ -23,7 +23,6 @@ using SlideGenerator.Host.Desktop.Features.Runs.ViewModels;
 using SlideGenerator.Host.Desktop.Features.Settings.ViewModels;
 using SlideGenerator.Host.Desktop.Services.Theme;
 
-using SlideGenerator.Application.Settings;
 using SlideGenerator.Domain.Settings;
 using SlideGenerator.Infrastructure.Settings;
 

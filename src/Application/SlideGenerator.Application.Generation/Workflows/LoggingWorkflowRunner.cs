@@ -16,10 +16,8 @@ using Microsoft.Extensions.Logging;
 using Serilog.Context;
 using Serilog.Events;
 
-using SlideGenerator.Application.Generation;
 using SlideGenerator.Application.Generation.Progress;
 using SlideGenerator.Application.Workflows;
-using SlideGenerator.Domain.Generation.Requests;
 using SlideGenerator.Domain.Generation.Workflows;
 using SlideGenerator.Infrastructure.Shared.Logging.FileLogging;
 

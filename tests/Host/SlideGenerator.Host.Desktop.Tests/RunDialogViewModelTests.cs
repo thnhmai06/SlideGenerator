@@ -17,7 +17,6 @@ using NSubstitute;
 using Xunit;
 
 using SlideGenerator.Application.Generation;
-using SlideGenerator.Domain.Generation.Requests;
 using SlideGenerator.Host.Desktop;
 
 using SlideGenerator.Host.Desktop.Features.Recipes.ViewModels;

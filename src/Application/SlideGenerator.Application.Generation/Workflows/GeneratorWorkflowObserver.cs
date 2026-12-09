@@ -14,12 +14,10 @@
 
 using Microsoft.Extensions.Logging;
 
-using SlideGenerator.Application.Generation;
 using SlideGenerator.Application.Generation.Persistence;
 using SlideGenerator.Application.Generation.Progress;
 using SlideGenerator.Application.Workflows;
 using SlideGenerator.Domain.Generation.Jobs;
-using SlideGenerator.Domain.Generation.Requests;
 using SlideGenerator.Domain.Generation.Workflows;
 namespace SlideGenerator.Application.Generation.Workflows;
 

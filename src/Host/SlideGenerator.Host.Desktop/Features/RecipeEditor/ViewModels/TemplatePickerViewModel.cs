@@ -13,7 +13,6 @@
  */
 
 using System.Collections.ObjectModel;
-using System.IO;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;

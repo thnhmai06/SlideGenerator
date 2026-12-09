@@ -18,10 +18,8 @@ using Microsoft.Data.Sqlite;
 using Xunit;
 
 using SlideGenerator.Application.Generation;
-using SlideGenerator.Application.Generation.Persistence;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Generation.Jobs;
-using SlideGenerator.Domain.Generation.Requests;
 using SlideGenerator.Infrastructure.Generation.Persistence;
 using SlideGenerator.Infrastructure.Persistence;
 

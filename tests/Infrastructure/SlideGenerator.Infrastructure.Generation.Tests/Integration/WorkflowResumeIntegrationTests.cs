@@ -22,7 +22,6 @@ using SlideGenerator.Application.Generation.Jobs;
 using SlideGenerator.Application.Generation.Workflows;
 using SlideGenerator.Application.Workflows;
 using SlideGenerator.Domain.Generation.Jobs;
-using SlideGenerator.Domain.Generation.Requests;
 using SlideGenerator.Domain.Recipes;
 
 namespace SlideGenerator.Infrastructure.Generation.Tests.Integration;

@@ -12,7 +12,6 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;

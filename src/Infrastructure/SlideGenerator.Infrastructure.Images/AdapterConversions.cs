@@ -15,9 +15,7 @@
 using NetVips;
 using OpenCvSharp;
 
-using SlideGenerator.Application.Images.Cropping;
 using SlideGenerator.Domain.Images.Cropping;
-using SlideGenerator.Infrastructure.Images.Cropping;
 
 namespace SlideGenerator.Infrastructure.Images;
 

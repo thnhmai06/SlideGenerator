@@ -17,7 +17,6 @@ using System.Text.RegularExpressions;
 
 using SlideGenerator.Application.Generation;
 using SlideGenerator.Application.Generation.Progress;
-using SlideGenerator.Domain.Generation.Requests;
 
 namespace SlideGenerator.Infrastructure.Generation.Progress;
 

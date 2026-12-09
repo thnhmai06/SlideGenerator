@@ -19,7 +19,6 @@ using Xunit;
 // ReSharper disable AccessToModifiedClosure
 
 using SlideGenerator.Infrastructure.Images.FaceDetection;
-using SlideGenerator.Shared;
 namespace SlideGenerator.Infrastructure.Images.Tests;
 
 /// <summary>

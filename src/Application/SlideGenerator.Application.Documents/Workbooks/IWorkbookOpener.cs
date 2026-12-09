@@ -14,7 +14,6 @@
 
 
 using SlideGenerator.Domain.Documents.Workbooks;
-using SlideGenerator.Shared;
 
 namespace SlideGenerator.Application.Documents.Workbooks;
 
@@ -34,7 +33,7 @@ public interface IWorkbookOpener
     /// <returns>A handle wrapping the opened workbook.</returns>
     /// <exception cref="System.IO.FileNotFoundException">If the workbook file does not exist.</exception>
     /// <exception cref="OperationCanceledException">If <paramref name="ct" /> is canceled while waiting.</exception>
-    Task<IWorkbook> OpenWorkbookAsync(WorkbookIdentifier identifier, CancellationToken ct = default);
+    Task<Workbook> OpenWorkbookAsync(WorkbookIdentifier identifier, CancellationToken ct = default);
 
     /// <summary>
     ///     Opens a workbook in <b>read</b> mode asynchronously.
@@ -46,5 +45,14 @@ public interface IWorkbookOpener
     /// <returns>A handle wrapping the opened workbook.</returns>
     /// <exception cref="System.IO.FileNotFoundException">If the workbook file does not exist.</exception>
     /// <exception cref="OperationCanceledException">If <paramref name="ct" /> is canceled while waiting.</exception>
-    Task<IReadOnlyWorkbook> OpenWorkbookReadOnlyAsync(WorkbookIdentifier identifier, CancellationToken ct = default);
+    Task<ReadOnlyWorkbook> OpenWorkbookReadOnlyAsync(WorkbookIdentifier identifier, CancellationToken ct = default);
+}
+
+/// <summary>
+///     Writes an opened <see cref="Workbook" /> back to disk.
+/// </summary>
+public interface IWorkbookWriter
+{
+    /// <summary>Saves the workbook back to the file it was opened from.</summary>
+    void Save(Workbook workbook);
 }

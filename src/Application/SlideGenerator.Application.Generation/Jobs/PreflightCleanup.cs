@@ -14,7 +14,6 @@
 
 using Microsoft.Extensions.Logging;
 
-using SlideGenerator.Application.Generation;
 using SlideGenerator.Domain.Generation.Requests;
 
 namespace SlideGenerator.Application.Generation.Jobs;

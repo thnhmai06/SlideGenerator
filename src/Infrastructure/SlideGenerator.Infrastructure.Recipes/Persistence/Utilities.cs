@@ -14,7 +14,6 @@
 
 using Microsoft.Data.Sqlite;
 
-using SlideGenerator.Infrastructure.Recipes;
 
 namespace SlideGenerator.Infrastructure.Recipes.Persistence;
 

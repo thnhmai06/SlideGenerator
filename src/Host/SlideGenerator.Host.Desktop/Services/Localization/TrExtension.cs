@@ -12,7 +12,6 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using System;
 using Avalonia.Data;
 using Avalonia.Markup.Xaml;
 using SlideGenerator.Host.Desktop.Converters;

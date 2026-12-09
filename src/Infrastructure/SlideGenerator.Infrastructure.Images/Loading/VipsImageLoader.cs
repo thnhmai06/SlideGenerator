@@ -16,7 +16,6 @@ using System.Diagnostics.CodeAnalysis;
 using NetVipsImage = NetVips.Image;
 
 using SlideGenerator.Application.Images.Loading;
-using SlideGenerator.Infrastructure.Images;
 
 namespace SlideGenerator.Infrastructure.Images.Loading;
 

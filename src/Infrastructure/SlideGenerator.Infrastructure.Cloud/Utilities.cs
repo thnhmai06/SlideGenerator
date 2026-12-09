@@ -14,7 +14,6 @@
 
 using System.Diagnostics.CodeAnalysis;
 
-using SlideGenerator.Application.Cloud;
 
 namespace SlideGenerator.Infrastructure.Cloud;
 

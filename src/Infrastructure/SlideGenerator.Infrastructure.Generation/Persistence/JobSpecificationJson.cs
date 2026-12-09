@@ -17,11 +17,9 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 
-using SlideGenerator.Application.Generation;
 using SlideGenerator.Application.Generation.Persistence;
 using SlideGenerator.Application.Images.Cropping;
 using SlideGenerator.Domain.Generation.Jobs;
-using SlideGenerator.Domain.Generation.Requests;
 using SlideGenerator.Domain.Images.Cropping;
 namespace SlideGenerator.Infrastructure.Generation.Persistence;
 

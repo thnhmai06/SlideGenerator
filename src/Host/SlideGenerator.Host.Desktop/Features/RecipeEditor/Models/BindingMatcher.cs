@@ -12,7 +12,6 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Infrastructure.Documents;
 using SlideGenerator.Infrastructure.Images.FaceDetection;
 using SlideGenerator.Shared;
 

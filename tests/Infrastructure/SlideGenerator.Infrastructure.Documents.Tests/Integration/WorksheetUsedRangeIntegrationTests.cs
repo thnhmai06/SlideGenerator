@@ -21,14 +21,13 @@ using SfWorksheet = Syncfusion.XlsIO.IWorksheet;
 
 using SlideGenerator.Application.Documents.Workbooks;
 using SlideGenerator.Domain.Documents.Workbooks;
-using SlideGenerator.Infrastructure.Documents;
 using SlideGenerator.Infrastructure.Documents.Workbooks;
 
 namespace SlideGenerator.Infrastructure.Documents.Tests.Integration;
 
 /// <summary>
-///     Integration tests for <see cref="IReadOnlyWorksheet.RowCount" />, <see cref="IReadOnlyWorksheet.ColumnCount" />
-///     and <see cref="IReadOnlyWorksheet.GetRow" /> against real workbooks whose used range does not start at A1.
+///     Integration tests for <see cref="ReadOnlyWorksheet.RowCount" />, <see cref="ReadOnlyWorksheet.ColumnCount" />
+///     and <see cref="ReadOnlyWorksheet.GetRow" /> against real workbooks whose used range does not start at A1.
 ///     Requires a valid Syncfusion license.
 /// </summary>
 [Trait("Category", "Integration")]
@@ -96,7 +95,7 @@ public sealed class WorksheetUsedRangeIntegrationTests : IDisposable
 
     /// <summary>
     ///     Verifies that a used range starting at column C reports only its three used columns and that
-    ///     <see cref="IReadOnlyWorksheet.GetRow" /> returns exactly that many cells.
+    ///     <see cref="ReadOnlyWorksheet.GetRow" /> returns exactly that many cells.
     /// </summary>
     [Fact]
     public async Task ColumnCount_UsedRangeStartingAtColumnC_CountsOnlyUsedColumns()
@@ -139,7 +138,7 @@ public sealed class WorksheetUsedRangeIntegrationTests : IDisposable
     /// <param name="fileName">The file name to create inside the test's temp folder.</param>
     /// <param name="configure">Callback that writes the worksheet's content.</param>
     /// <returns>The opened read-only workbook, owned by the caller.</returns>
-    private async Task<IReadOnlyWorkbook> CreateAndOpenAsync(string fileName, Action<SfWorksheet> configure)
+    private async Task<ReadOnlyWorkbook> CreateAndOpenAsync(string fileName, Action<SfWorksheet> configure)
     {
         if (string.IsNullOrEmpty(SyncfusionLicense.Key))
             Assert.Skip("SYNCFUSION_LICENSE_KEY not set — add the secret to run this integration test");

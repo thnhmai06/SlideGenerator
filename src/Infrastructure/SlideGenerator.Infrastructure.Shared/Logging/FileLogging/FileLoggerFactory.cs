@@ -16,7 +16,6 @@ using Microsoft.Extensions.Logging;
 using Serilog;
 using Serilog.Extensions.Logging;
 
-using SlideGenerator.Infrastructure.Shared;
 using SlideGenerator.Infrastructure.Shared.Logging;
 using SlideGenerator.Infrastructure.Shared.Logging.Formats;
 

@@ -18,7 +18,6 @@ using NetVipsImage = NetVips.Image;
 using Size = System.Drawing.Size;
 
 using SlideGenerator.Application.Images.Loading;
-using SlideGenerator.Infrastructure.Images;
 
 namespace SlideGenerator.Infrastructure.Images.Loading;
 

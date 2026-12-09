@@ -19,7 +19,6 @@ using SlideGenerator.Host.Desktop.Services.Localization;
 
 using SlideGenerator.Application.Recipes;
 using SlideGenerator.Infrastructure.Recipes.Formats;
-using SlideGenerator.Infrastructure.Recipes.Packaging;
 using SlideGenerator.Infrastructure.Recipes.Persistence;
 
 namespace SlideGenerator.Host.Desktop.Features.Recipes.ViewModels;

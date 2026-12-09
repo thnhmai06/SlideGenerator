@@ -15,68 +15,67 @@
 using Syncfusion.Presentation;
 using SyncfusionPresentation = Syncfusion.Presentation.IPresentation;
 
-using IPresentation = SlideGenerator.Application.Documents.Presentations.IPresentation;
-using ISlide = SlideGenerator.Application.Documents.Presentations.ISlide;
-using SlideGenerator.Application.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Presentations;
-using SlideGenerator.Infrastructure.Documents;
+
+using Presentation = SlideGenerator.Domain.Documents.Presentations.Presentation;
+using Slide = SlideGenerator.Domain.Documents.Presentations.Slide;
 
 namespace SlideGenerator.Infrastructure.Documents.Presentations;
 
 /// <summary>
-///     Wraps a Syncfusion IPresentation and its FileStream for proper disposal and saving.
+///     Wraps a Syncfusion Presentation and its FileStream for proper disposal and saving.
 /// </summary>
 internal sealed class SfPresentation(
     SyncfusionPresentation core,
     PresentationIdentifier identifier,
-    FileStream? fileStream = null) : IPresentation
+    FileStream? fileStream = null) : Presentation
 {
-    public IEnumerable<ISlide> Slides
+    public override IEnumerable<Slide> Slides
     {
         get { return core.Slides.Select(slide => new SfSlide(slide)); }
     }
 
-    public PresentationIdentifier Identifier { get; } = identifier;
+    public override PresentationIdentifier Identifier { get; } = identifier;
 
-    public int SlidesCount => core.Slides.Count;
+    public override int SlidesCount => core.Slides.Count;
 
-    public bool IsWriteProtected => core.IsWriteProtected;
+    public override bool IsWriteProtected => core.IsWriteProtected;
 
     /// <summary>
     ///     Disposes of the presentation and any underlying file streams.
     /// </summary>
-    public void Dispose()
+    public override void Dispose()
     {
         core.Dispose();
         fileStream?.Dispose();
     }
 
-    public void RemoveSlideAt(int index)
+    public override void RemoveSlideAt(int index)
     {
         core.Slides.RemoveAt(index);
     }
 
-    public void AddSlide(IReadOnlySlide slide)
+    public override void AddSlide(ReadOnlySlide slide)
     {
         core.Slides.Add(((SfSlide)slide).Core, PasteOptions.SourceFormatting);
     }
 
-    public void RemoveEncryption()
+    public override void RemoveEncryption()
     {
         core.RemoveEncryption();
     }
 
-    public void RemoveWriteProtection()
+    public override void RemoveWriteProtection()
     {
         core.RemoveWriteProtection();
     }
 
-    public void Save(string path)
+    internal void Save(string path)
     {
         core.Save(path);
     }
 
-    public void Save(Stream stream)
+    internal void Save(Stream stream)
     {
         core.Save(stream);
     }
@@ -84,7 +83,7 @@ internal sealed class SfPresentation(
     /// <summary>
     ///     Saves the presentation to its original location.
     /// </summary>
-    public void Save()
+    internal void Save()
     {
         if (fileStream == null)
             core.Save(Identifier.PresentationPath);

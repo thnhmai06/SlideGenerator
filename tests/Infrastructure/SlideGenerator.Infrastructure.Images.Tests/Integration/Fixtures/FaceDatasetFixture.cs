@@ -15,7 +15,6 @@
 using System.Text.Json;
 using Xunit;
 
-using SlideGenerator.Infrastructure.Images;
 using SlideGenerator.Infrastructure.Images.Tests.Integration;
 
 namespace SlideGenerator.Infrastructure.Images.Tests.Integration.Fixtures;

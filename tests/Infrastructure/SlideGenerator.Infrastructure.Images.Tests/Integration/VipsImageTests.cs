@@ -18,7 +18,6 @@ using FluentAssertions;
 using Xunit;
 using NetVipsImage = NetVips.Image;
 
-using SlideGenerator.Application.Images.Loading;
 using SlideGenerator.Infrastructure.Images;
 using SlideGenerator.Infrastructure.Images.Loading;
 

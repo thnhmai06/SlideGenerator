@@ -14,7 +14,6 @@
 
 using Microsoft.Extensions.Logging;
 
-using SlideGenerator.Application.Generation.Jobs;
 using SlideGenerator.Application.Generation.Persistence;
 using SlideGenerator.Application.Generation.Progress;
 using SlideGenerator.Application.Generation.Workflows;

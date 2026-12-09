@@ -16,7 +16,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 using SlideGenerator.Application.Settings;
-using SlideGenerator.Domain.Settings;
 
 namespace SlideGenerator.Infrastructure.Settings;
 

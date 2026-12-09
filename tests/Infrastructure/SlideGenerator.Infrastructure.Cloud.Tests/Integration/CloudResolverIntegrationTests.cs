@@ -16,7 +16,6 @@ using FluentAssertions;
 
 using Xunit;
 
-using SlideGenerator.Application.Cloud;
 using SlideGenerator.Infrastructure.Cloud;
 using SlideGenerator.Infrastructure.Cloud.Tests.Helpers;
 using SlideGenerator.Infrastructure.Cloud.Tests.Integration.Models;

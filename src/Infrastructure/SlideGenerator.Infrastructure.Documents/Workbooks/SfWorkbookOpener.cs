@@ -13,12 +13,12 @@
  */
 
 using Syncfusion.XlsIO;
-using IWorkbook = SlideGenerator.Application.Documents.Workbooks.IWorkbook;
 
 using SlideGenerator.Application.Documents.Workbooks;
 using SlideGenerator.Domain.Documents.Workbooks;
-using SlideGenerator.Infrastructure.Documents;
 using SlideGenerator.Shared;
+
+using Workbook = SlideGenerator.Domain.Documents.Workbooks.Workbook;
 
 namespace SlideGenerator.Infrastructure.Documents.Workbooks;
 
@@ -30,7 +30,7 @@ namespace SlideGenerator.Infrastructure.Documents.Workbooks;
 internal sealed class SfWorkbookOpener : IWorkbookOpener
 {
     /// <inheritdoc />
-    public async Task<IWorkbook> OpenWorkbookAsync(WorkbookIdentifier identifier, CancellationToken ct = default)
+    public async Task<Workbook> OpenWorkbookAsync(WorkbookIdentifier identifier, CancellationToken ct = default)
     {
         while (true)
         {
@@ -49,7 +49,7 @@ internal sealed class SfWorkbookOpener : IWorkbookOpener
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyWorkbook> OpenWorkbookReadOnlyAsync(WorkbookIdentifier identifier,
+    public async Task<ReadOnlyWorkbook> OpenWorkbookReadOnlyAsync(WorkbookIdentifier identifier,
         CancellationToken ct = default)
     {
         while (true)

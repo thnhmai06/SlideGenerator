@@ -13,7 +13,6 @@
  */
 
 using SlideGenerator.Application.Cloud;
-using SlideGenerator.Infrastructure.Cloud;
 
 namespace SlideGenerator.Infrastructure.Cloud.Resolvers;
 

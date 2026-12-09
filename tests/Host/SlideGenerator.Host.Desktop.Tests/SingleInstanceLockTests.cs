@@ -15,7 +15,6 @@
 using FluentAssertions;
 using Xunit;
 
-using SlideGenerator.Host.Desktop;
 
 using SlideGenerator.Host.Desktop.Bootstrap;
 

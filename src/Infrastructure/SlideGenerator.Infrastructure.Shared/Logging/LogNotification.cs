@@ -14,7 +14,6 @@
 
 using Serilog.Events;
 
-using SlideGenerator.Infrastructure.Shared;
 
 namespace SlideGenerator.Infrastructure.Shared.Logging;
 

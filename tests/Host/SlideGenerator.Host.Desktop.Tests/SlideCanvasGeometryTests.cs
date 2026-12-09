@@ -17,7 +17,6 @@ using Avalonia;
 using FluentAssertions;
 using Xunit;
 
-using SlideGenerator.Host.Desktop;
 
 using SlideGenerator.Host.Desktop.Features.RecipeEditor.Models;
 

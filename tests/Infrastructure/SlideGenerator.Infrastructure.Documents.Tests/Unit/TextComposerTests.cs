@@ -21,7 +21,6 @@ using Xunit;
 using SlideGenerator.Application.Documents.Presentations;
 using SlideGenerator.Application.Documents.Templates;
 using SlideGenerator.Domain.Documents.Presentations;
-using SlideGenerator.Infrastructure.Documents;
 using SlideGenerator.Infrastructure.Documents.Presentations;
 using SlideGenerator.Infrastructure.Documents.Templates;
 
@@ -90,7 +89,7 @@ public sealed class TextComposerTests
     #region Single placeholder in single TextPart
 
     /// <summary>
-    ///     Verifies that a single placeholder in a single <see cref="ITextPart" /> is replaced
+    ///     Verifies that a single placeholder in a single <see cref="TextPart" /> is replaced
     ///     with the provided value.
     /// </summary>
     [Fact]
@@ -121,7 +120,7 @@ public sealed class TextComposerTests
     #region Multi-part paragraph
 
     /// <summary>
-    ///     Verifies that when a placeholder is split across two <see cref="ITextPart" /> instances
+    ///     Verifies that when a placeholder is split across two <see cref="TextPart" /> instances
     ///     (2 chars in part 0, 6 chars in part 1, total tag length 8), the rendered value is
     ///     distributed proportionally — 25 % to the first output part, 75 % to the second —
     ///     so that each output part inherits the formatting source of the original part it overlaps.
@@ -221,8 +220,8 @@ public sealed class TextComposerTests
     }
 
     /// <summary>
-    ///     Verifies that a Mustache section whose open tag is split across multiple <see cref="ITextPart" />
-    ///     instances in paragraph 0, and whose close tag is split across multiple <see cref="ITextPart" />
+    ///     Verifies that a Mustache section whose open tag is split across multiple <see cref="TextPart" />
+    ///     instances in paragraph 0, and whose close tag is split across multiple <see cref="TextPart" />
     ///     instances in paragraph 2, is still correctly expanded — producing one output paragraph per list
     ///     item from the body paragraph (paragraph 1).
     /// </summary>
@@ -247,7 +246,7 @@ public sealed class TextComposerTests
 
     /// <summary>
     ///     Verifies that when a cross-section body placeholder (<c>{{.}}</c>) is split across three
-    ///     <see cref="ITextPart" /> instances ("{{" 2 chars, "." 1 char, "}}" 2 chars, total tag 5 chars),
+    ///     <see cref="TextPart" /> instances ("{{" 2 chars, "." 1 char, "}}" 2 chars, total tag 5 chars),
     ///     the rendered value for each list item is distributed proportionally across the same three
     ///     output parts — coverage ratio 2:1:2 = 0.4: 0.2: 0.4. The section itself spans three
     ///     paragraphs (open tag / body / close tag).
@@ -452,28 +451,28 @@ public sealed class TextComposerTests
 #region Fake stubs
 
 /// <summary>
-///     A hand-coded test stub for <see cref="ITextPart" /> that stores mutable text state.
+///     A hand-coded test stub for <see cref="TextPart" /> that stores mutable text state.
 /// </summary>
-internal sealed class FakeTextPart(string text) : ITextPart
+internal sealed class FakeTextPart(string text) : TextPart
 {
-    public string Text { get; set; } = text;
+    public override string Text { get; set; } = text;
 }
 
 /// <summary>
-///     A hand-coded test stub for <see cref="IParagraph" /> backed by a mutable list of <see cref="FakeTextPart" />.
+///     A hand-coded test stub for <see cref="Paragraph" /> backed by a mutable list of <see cref="FakeTextPart" />.
 /// </summary>
-internal sealed class FakeParagraph : IParagraph
+internal sealed class FakeParagraph : Paragraph
 {
     private readonly List<FakeTextPart> _parts = [];
 
     /// <inheritdoc />
-    public IEnumerable<ITextPart> TextParts => _parts;
+    public override IEnumerable<TextPart> TextParts => _parts;
 
     /// <inheritdoc />
-    public int TextPartsCount => _parts.Count;
+    public override int TextPartsCount => _parts.Count;
 
     /// <inheritdoc />
-    public ITextPart AddTextPart(ITextPart textPart)
+    public override TextPart AddTextPart(TextPart textPart)
     {
         var newPart = new FakeTextPart(textPart.Text);
         _parts.Add(newPart);
@@ -481,7 +480,7 @@ internal sealed class FakeParagraph : IParagraph
     }
 
     /// <inheritdoc />
-    public void RemoveAt(int index)
+    public override void RemoveAt(int index)
     {
         _parts.RemoveAt(index);
     }
@@ -500,9 +499,9 @@ internal sealed class FakeParagraph : IParagraph
 }
 
 /// <summary>
-///     A hand-coded test stub for <see cref="IShape" /> backed by a mutable list of <see cref="FakeParagraph" />.
+///     A hand-coded test stub for <see cref="Shape" /> backed by a mutable list of <see cref="FakeParagraph" />.
 /// </summary>
-internal sealed class FakeShape : IShape
+internal sealed class FakeShape : Shape
 {
     private readonly List<FakeParagraph> _paragraphs = [];
 
@@ -510,28 +509,28 @@ internal sealed class FakeShape : IShape
     public string AllText => string.Concat(_paragraphs.Select(p => p.AllText()));
 
     /// <inheritdoc />
-    public string Name => "FakeShape";
+    public override string Name => "FakeShape";
 
     /// <inheritdoc />
-    public ShapeIdentifier Identifier => new(Name);
+    public override ShapeIdentifier Identifier => new(Name);
 
     /// <inheritdoc />
-    public string DisplayText => string.Concat(_paragraphs.SelectMany(p => p.TextParts).Select(t => t.Text));
+    public override string DisplayText => string.Concat(_paragraphs.SelectMany(p => p.TextParts).Select(t => t.Text));
 
     /// <inheritdoc />
-    public RectangleF Bounds => RectangleF.Empty;
+    public override RectangleF Bounds => RectangleF.Empty;
 
     /// <inheritdoc />
-    public byte[]? ImageData { get; set; }
+    public override byte[]? ImageData { get; set; }
 
     /// <inheritdoc />
-    public IEnumerable<IParagraph> Paragraph => _paragraphs;
+    public override IEnumerable<Paragraph> Paragraph => _paragraphs;
 
     /// <inheritdoc />
-    public int ParagraphsCount => _paragraphs.Count;
+    public override int ParagraphsCount => _paragraphs.Count;
 
     /// <inheritdoc />
-    public IParagraph AddParagraph()
+    public override Paragraph AddParagraph()
     {
         var para = new FakeParagraph();
         _paragraphs.Add(para);
@@ -539,7 +538,7 @@ internal sealed class FakeShape : IShape
     }
 
     /// <inheritdoc />
-    public void ClearParagraph()
+    public override void ClearParagraph()
     {
         _paragraphs.Clear();
     }

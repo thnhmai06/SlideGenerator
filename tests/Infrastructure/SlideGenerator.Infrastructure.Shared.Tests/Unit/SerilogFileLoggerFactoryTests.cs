@@ -20,7 +20,6 @@ using Serilog.Context;
 
 using Xunit;
 
-using SlideGenerator.Infrastructure.Shared;
 using SlideGenerator.Infrastructure.Shared.Logging;
 using SlideGenerator.Infrastructure.Shared.Logging.FileLogging;
 

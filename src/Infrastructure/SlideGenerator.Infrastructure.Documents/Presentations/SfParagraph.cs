@@ -14,18 +14,19 @@
 
 using SyncfusionParagraph = Syncfusion.Presentation.IParagraph;
 
-using SlideGenerator.Application.Documents.Presentations;
-using SlideGenerator.Infrastructure.Documents;
+
+using Paragraph = SlideGenerator.Domain.Documents.Presentations.Paragraph;
+using TextPart = SlideGenerator.Domain.Documents.Presentations.TextPart;
 
 namespace SlideGenerator.Infrastructure.Documents.Presentations;
 
-internal class SfParagraph(SyncfusionParagraph core) : IParagraph
+internal class SfParagraph(SyncfusionParagraph core) : Paragraph
 {
     internal readonly SyncfusionParagraph Core = core;
-    public IEnumerable<ITextPart> TextParts => Core.TextParts.Select(tp => new SfTextPart(tp));
-    public int TextPartsCount => Core.TextParts.Count;
+    public override IEnumerable<TextPart> TextParts => Core.TextParts.Select(tp => new SfTextPart(tp));
+    public override int TextPartsCount => Core.TextParts.Count;
 
-    public ITextPart AddTextPart(ITextPart textPart)
+    public override TextPart AddTextPart(TextPart textPart)
     {
         var coreTextPart = Core.AddTextPart(textPart.Text);
 
@@ -52,7 +53,7 @@ internal class SfParagraph(SyncfusionParagraph core) : IParagraph
         return new SfTextPart(coreTextPart);
     }
 
-    public void RemoveAt(int index)
+    public override void RemoveAt(int index)
     {
         Core.TextParts.RemoveAt(index);
     }

@@ -16,7 +16,6 @@ using FluentAssertions;
 using NSubstitute;
 using Xunit;
 
-using SlideGenerator.Host.Desktop;
 
 using SlideGenerator.Host.Desktop.Features.About.Models;
 using SlideGenerator.Host.Desktop.Features.About.Services;

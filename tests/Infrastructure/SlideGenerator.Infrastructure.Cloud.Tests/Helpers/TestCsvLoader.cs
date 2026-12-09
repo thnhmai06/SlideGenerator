@@ -16,7 +16,6 @@ using System.Globalization;
 using CsvHelper;
 using CsvHelper.Configuration;
 
-using SlideGenerator.Application.Cloud;
 using SlideGenerator.Infrastructure.Cloud;
 using SlideGenerator.Infrastructure.Cloud.Tests.Integration.Models;
 

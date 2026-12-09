@@ -19,7 +19,6 @@ using FluentAssertions;
 using Xunit;
 
 using SlideGenerator.Application.Images.Cropping;
-using SlideGenerator.Domain.Images.Cropping;
 using SlideGenerator.Infrastructure.Images;
 using SlideGenerator.Infrastructure.Images.Cropping;
 namespace SlideGenerator.Application.Images.Tests.Unit;

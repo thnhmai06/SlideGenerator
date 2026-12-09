@@ -30,20 +30,16 @@ using SlideGenerator.Host.Desktop.Services.Progress;
 using SlideGenerator.Host.Desktop.Services.Theme;
 using SlideGenerator.Host.Desktop.Shell;
 
-using SlideGenerator.Application.Cloud;
 using SlideGenerator.Application.Generation;
 using SlideGenerator.Application.Settings;
 using SlideGenerator.Application.Summaries;
-using SlideGenerator.Domain.Generation.Requests;
 using SlideGenerator.Domain.Settings;
 using SlideGenerator.Infrastructure.Cloud;
 using SlideGenerator.Infrastructure.Documents;
 using SlideGenerator.Infrastructure.Images;
 using SlideGenerator.Infrastructure.Recipes;
-using SlideGenerator.Infrastructure.Recipes.Persistence;
 using SlideGenerator.Infrastructure.Settings;
 using SlideGenerator.Infrastructure.Shared;
-using SlideGenerator.Infrastructure.Shared.Logging;
 using SlideGenerator.Infrastructure.Shared.Paths;
 
 using SlideGenerator.Infrastructure.Generation;

@@ -12,9 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Application.Generation;
 using SlideGenerator.Domain.Generation.Jobs;
-using SlideGenerator.Domain.Generation.Requests;
 using SlideGenerator.Domain.Generation.Workflows;
 namespace SlideGenerator.Application.Generation.Progress;
 

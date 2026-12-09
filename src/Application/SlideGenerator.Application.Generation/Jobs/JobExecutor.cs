@@ -22,14 +22,12 @@ using Math = System.Math;
 using SlideGenerator.Application.Documents.Presentations;
 using SlideGenerator.Application.Documents.Templates;
 using SlideGenerator.Application.Documents.Workbooks;
-using SlideGenerator.Application.Generation;
 using SlideGenerator.Application.Generation.Progress;
 using SlideGenerator.Application.Images.Cropping;
 using SlideGenerator.Application.Images.Loading;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Generation.Jobs;
-using SlideGenerator.Domain.Generation.Requests;
 using SlideGenerator.Domain.Images.Cropping;
 using SlideGenerator.Domain.Recipes;
 namespace SlideGenerator.Application.Generation.Jobs;
@@ -71,6 +69,7 @@ internal interface IJobContext
 internal sealed class JobExecutor(
     IWorkbookOpener workbookOpener,
     IPresentationOpener presentationOpener,
+    IPresentationWriter presentationWriter,
     TextComposer textComposer,
     ISmartCropper smartCropper,
     IImageLoader imageLoader,
@@ -119,7 +118,7 @@ internal sealed class JobExecutor(
 
         // Phase A — create/open output (always the working file).
         var templateId = new PresentationIdentifier(spec.TemplatePresentationPath);
-        IPresentation output;
+        Presentation output;
         // At CreatingOutput a leftover working file may be a template copy whose slides were not yet removed, so
         // it is recreated; from Generating on (or a legacy phase) it holds the job's progress and is reopened.
         if (initial.Phase != JobPhase.CreatingOutput && File.Exists(partialPath))
@@ -151,7 +150,7 @@ internal sealed class JobExecutor(
             var (templatePresentation, templateSlide) = await LoadTemplateSlideAsync(
                     templateId, spec.TemplateSlideIndex, jobLogger, ct)
                 .ConfigureAwait(false);
-            // Kept alive for the rest of this method: Syncfusion's ISlide.Clone() doesn't fully detach from
+            // Kept alive for the rest of this method: Syncfusion's Slide.Clone() doesn't fully detach from
             // its source presentation (still resolves layout/master through it), so AddSlide()-ing a clone
             // of templateSlide (see RunGeneratingAsync) throws NullReferenceException once the source
             // that produced it has been disposed.
@@ -184,7 +183,7 @@ internal sealed class JobExecutor(
 
             // Commit: release the working file, then rename it onto the final output path (same directory, so
             // this is an atomic replace). Only now does the new result replace the previous one.
-            output.Save();
+            presentationWriter.Save(output);
             output.Dispose();
             outputDisposed = true;
             File.Move(partialPath, spec.OutputPath, overwrite: true);
@@ -210,7 +209,7 @@ internal sealed class JobExecutor(
 
     #region Phase A — output
 
-    private async Task<IPresentation> OpenOutputAsync(PresentationIdentifier id, ILogger jobLogger,
+    private async Task<Presentation> OpenOutputAsync(PresentationIdentifier id, ILogger jobLogger,
         CancellationToken ct)
     {
         jobLogger.LogInformation("Opening output: {OutputPath}", id.PresentationPath);
@@ -219,7 +218,7 @@ internal sealed class JobExecutor(
         return presentation;
     }
 
-    private async Task<IPresentation> CreateOutputAsync(
+    private async Task<Presentation> CreateOutputAsync(
         string partialPath, PresentationIdentifier templateId, ILogger jobLogger, CancellationToken ct)
     {
         jobLogger.LogInformation("Creating output: {OutputPath}", partialPath);
@@ -239,7 +238,7 @@ internal sealed class JobExecutor(
     ///     clone (or a further clone of it) may still be added to another presentation; see the caller in
     ///     <see cref="RunAsync" /> for why.
     /// </summary>
-    private async Task<(IReadOnlyPresentation Template, ISlide? Slide)> LoadTemplateSlideAsync(
+    private async Task<(ReadOnlyPresentation Template, Slide? Slide)> LoadTemplateSlideAsync(
         PresentationIdentifier templateId, int slideIndex, ILogger jobLogger, CancellationToken ct)
     {
         jobLogger.LogInformation("Loading template slide: {Ppt} #{Index}", templateId.PresentationPath, slideIndex);
@@ -256,8 +255,8 @@ internal sealed class JobExecutor(
 
     private async Task RunGeneratingAsync(
         string workflowId, int jobId, JobSpecification spec,
-        IReadOnlyList<IReadOnlyDictionary<ColumnIdentifier, string>> rows, ISlide templateSlide,
-        IReadOnlyDictionary<ShapeIdentifier, IShape> templateShapesByIdentifier, IPresentation output,
+        IReadOnlyList<IReadOnlyDictionary<ColumnIdentifier, string>> rows, Slide templateSlide,
+        IReadOnlyDictionary<ShapeIdentifier, Shape> templateShapesByIdentifier, Presentation output,
         int startIndex, IReadOnlyList<int> dataRows,
         IJobContext context, ILogger jobLogger, CancellationToken ct)
     {
@@ -318,7 +317,7 @@ internal sealed class JobExecutor(
             if (isLast || i + 1 - lastSavedIndex >= SaveEveryRows || sinceSave.Elapsed >= SaveEveryInterval)
             {
                 ReportRow(workflowId, jobId, dataRow + 1, RowStatus.Processing, RowStage.SavingOutput);
-                output.Save();
+                presentationWriter.Save(output);
                 lastSavedIndex = i + 1;
                 sinceSave.Restart();
                 await context.ReportAsync(

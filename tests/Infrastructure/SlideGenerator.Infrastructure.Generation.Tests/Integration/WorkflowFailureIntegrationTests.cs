@@ -16,11 +16,9 @@ using FluentAssertions;
 
 using Xunit;
 
-using SlideGenerator.Application.Generation;
 using SlideGenerator.Application.Generation.Jobs;
 using SlideGenerator.Application.Workflows;
 using SlideGenerator.Domain.Generation.Jobs;
-using SlideGenerator.Domain.Generation.Requests;
 using SlideGenerator.Domain.Recipes;
 
 namespace SlideGenerator.Infrastructure.Generation.Tests.Integration;

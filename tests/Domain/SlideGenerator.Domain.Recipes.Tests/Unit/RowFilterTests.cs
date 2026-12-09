@@ -16,7 +16,6 @@ using FluentAssertions;
 
 using Xunit;
 
-using SlideGenerator.Domain.Recipes;
 namespace SlideGenerator.Domain.Recipes.Tests.Unit;
 
 /// <summary>

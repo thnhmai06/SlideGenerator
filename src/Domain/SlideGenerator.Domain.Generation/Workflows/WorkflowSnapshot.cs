@@ -13,7 +13,6 @@
  */
 
 using SlideGenerator.Domain.Generation.Jobs;
-using SlideGenerator.Domain.Generation.Requests;
 
 namespace SlideGenerator.Domain.Generation.Workflows;
 

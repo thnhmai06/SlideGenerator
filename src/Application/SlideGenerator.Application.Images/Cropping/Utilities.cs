@@ -15,7 +15,6 @@
 using System.Drawing;
 using System.Numerics;
 
-using SlideGenerator.Domain.Images.Cropping;
 namespace SlideGenerator.Application.Images.Cropping;
 
 /// <summary>

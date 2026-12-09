@@ -19,7 +19,6 @@ using Stubble.Core;
 using Stubble.Core.Builders;
 
 using SlideGenerator.Application.Documents.Templates;
-using SlideGenerator.Infrastructure.Documents;
 
 namespace SlideGenerator.Infrastructure.Documents.Templates;
 

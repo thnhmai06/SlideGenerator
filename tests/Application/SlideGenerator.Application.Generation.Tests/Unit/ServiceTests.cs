@@ -19,7 +19,6 @@ using NSubstitute;
 
 using Xunit;
 
-using SlideGenerator.Application.Generation;
 using SlideGenerator.Application.Generation.Jobs;
 using SlideGenerator.Application.Generation.Persistence;
 using SlideGenerator.Application.Generation.Progress;

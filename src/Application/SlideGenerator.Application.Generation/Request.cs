@@ -14,7 +14,6 @@
 
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Generation.Jobs;
-using SlideGenerator.Domain.Generation.Requests;
 
 namespace SlideGenerator.Application.Generation;
 

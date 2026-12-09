@@ -13,10 +13,8 @@
  */
 
 using System.Diagnostics;
-using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Animation;
-using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Controls.Primitives;
 using Avalonia.Media;
@@ -24,7 +22,6 @@ using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Avalonia.Threading;
 
-using SlideGenerator.Application.Settings;
 using SlideGenerator.Domain.Settings;
 using SlideGenerator.Infrastructure.Settings;
 

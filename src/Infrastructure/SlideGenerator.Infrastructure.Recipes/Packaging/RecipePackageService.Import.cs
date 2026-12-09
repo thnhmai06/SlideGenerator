@@ -18,9 +18,7 @@ using System.Text.Json;
 
 using SlideGenerator.Application.Recipes;
 using SlideGenerator.Domain.Recipes;
-using SlideGenerator.Infrastructure.Recipes;
 using SlideGenerator.Infrastructure.Recipes.Formats;
-using SlideGenerator.Infrastructure.Recipes.Persistence;
 
 namespace SlideGenerator.Infrastructure.Recipes.Packaging;
 

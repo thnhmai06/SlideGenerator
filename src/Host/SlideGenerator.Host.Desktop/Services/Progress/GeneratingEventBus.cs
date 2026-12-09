@@ -15,7 +15,6 @@
 using SlideGenerator.Application.Generation.Progress;
 using SlideGenerator.Domain.Generation.Jobs;
 using SlideGenerator.Domain.Generation.Workflows;
-using SlideGenerator.Infrastructure.Generation.Progress;
 
 namespace SlideGenerator.Host.Desktop.Services.Progress;
 

@@ -20,7 +20,6 @@ using Size = OpenCvSharp.Size;
 
 using SlideGenerator.Application.Images.FaceDetection;
 using SlideGenerator.Application.Images.Loading;
-using SlideGenerator.Infrastructure.Images;
 using SlideGenerator.Infrastructure.Images.Loading;
 
 namespace SlideGenerator.Infrastructure.Images.FaceDetection;

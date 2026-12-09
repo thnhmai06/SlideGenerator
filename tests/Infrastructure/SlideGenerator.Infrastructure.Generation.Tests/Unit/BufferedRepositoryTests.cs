@@ -17,7 +17,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using Xunit;
 
-using SlideGenerator.Application.Generation;
 using SlideGenerator.Application.Generation.Persistence;
 using SlideGenerator.Domain.Generation.Requests;
 using SlideGenerator.Infrastructure.Generation.Persistence;

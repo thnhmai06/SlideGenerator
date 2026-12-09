@@ -24,7 +24,6 @@ using SlideGenerator.Application.Cloud;
 using SlideGenerator.Application.Documents.Presentations;
 using SlideGenerator.Application.Documents.Templates;
 using SlideGenerator.Application.Documents.Workbooks;
-using SlideGenerator.Application.Generation;
 using SlideGenerator.Application.Generation.Jobs;
 using SlideGenerator.Application.Generation.Progress;
 using SlideGenerator.Application.Images.Cropping;
@@ -34,18 +33,14 @@ using SlideGenerator.Application.Settings;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Generation.Jobs;
-using SlideGenerator.Domain.Generation.Requests;
 using SlideGenerator.Domain.Images.Cropping;
 using SlideGenerator.Domain.Recipes;
 using SlideGenerator.Domain.Settings;
-using SlideGenerator.Infrastructure.Cloud;
 using SlideGenerator.Infrastructure.Documents;
-using SlideGenerator.Infrastructure.Documents.Presentations;
 using SlideGenerator.Infrastructure.Documents.Templates;
 using SlideGenerator.Infrastructure.Documents.Workbooks;
 using SlideGenerator.Infrastructure.Generation.Progress;
 using SlideGenerator.Infrastructure.Images;
-using SlideGenerator.Infrastructure.Images.Cropping;
 using SlideGenerator.Infrastructure.Images.FaceDetection;
 using SlideGenerator.Infrastructure.Images.Loading;
 using SlideGenerator.Infrastructure.Settings;
@@ -142,6 +137,7 @@ public sealed class JobExecutorIntegrationTests : IDisposable
         var executor = new JobExecutor(
             provider.GetRequiredService<IWorkbookOpener>(),
             provider.GetRequiredService<IPresentationOpener>(),
+            provider.GetRequiredService<IPresentationWriter>(),
             provider.GetRequiredService<TextComposer>(),
             provider.GetRequiredService<ISmartCropper>(),
             provider.GetRequiredService<IImageLoader>(),

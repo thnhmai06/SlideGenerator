@@ -26,13 +26,10 @@ using RecipeModel = SlideGenerator.Domain.Recipes.Recipe;
 
 using SlideGenerator.Application.Generation;
 using SlideGenerator.Application.Recipes;
-using SlideGenerator.Domain.Generation.Requests;
 using SlideGenerator.Infrastructure.Recipes.Formats;
-using SlideGenerator.Infrastructure.Recipes.Packaging;
 using SlideGenerator.Infrastructure.Recipes.Persistence;
 using SlideGenerator.Infrastructure.Shared.Paths;
 
-using SlideGenerator.Domain.Recipes;
 
 namespace SlideGenerator.Host.Desktop.Features.Recipes.ViewModels;
 

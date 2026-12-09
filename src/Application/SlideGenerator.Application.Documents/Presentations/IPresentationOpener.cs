@@ -14,13 +14,12 @@
 
 
 using SlideGenerator.Domain.Documents.Presentations;
-using SlideGenerator.Shared;
 
 namespace SlideGenerator.Application.Documents.Presentations;
 
 /// <summary>
 ///     Defines the contract for opening PowerPoint presentations.
-///     Hides the Syncfusion <c>IPresentation</c> lifecycle from callers.
+///     Hides the Syncfusion <c>Presentation</c> lifecycle from callers.
 /// </summary>
 public interface IPresentationOpener
 {
@@ -34,7 +33,7 @@ public interface IPresentationOpener
     /// <returns>A handle wrapping the opened presentation.</returns>
     /// <exception cref="System.IO.FileNotFoundException">If the presentation file does not exist.</exception>
     /// <exception cref="OperationCanceledException">If <paramref name="ct" /> is canceled while waiting.</exception>
-    Task<IPresentation> OpenPresentationAsync(PresentationIdentifier identifier,
+    Task<Presentation> OpenPresentationAsync(PresentationIdentifier identifier,
         CancellationToken ct = default);
 
     /// <summary>
@@ -47,6 +46,30 @@ public interface IPresentationOpener
     /// <returns>A handle wrapping the opened presentation.</returns>
     /// <exception cref="System.IO.FileNotFoundException">If the presentation file does not exist.</exception>
     /// <exception cref="OperationCanceledException">If <paramref name="ct" /> is canceled while waiting.</exception>
-    Task<IReadOnlyPresentation> OpenPresentationReadOnlyAsync(PresentationIdentifier identifier,
+    Task<ReadOnlyPresentation> OpenPresentationReadOnlyAsync(PresentationIdentifier identifier,
         CancellationToken ct = default);
+}
+
+/// <summary>
+///     Writes an opened <see cref="Presentation" /> to disk or to a stream.
+/// </summary>
+public interface IPresentationWriter
+{
+    /// <summary>Saves the presentation back to the file it was opened from.</summary>
+    void Save(Presentation presentation);
+
+    /// <summary>Saves the presentation to <paramref name="path" />.</summary>
+    void Save(Presentation presentation, string path);
+
+    /// <summary>Saves the presentation to <paramref name="stream" />.</summary>
+    void Save(Presentation presentation, Stream stream);
+}
+
+/// <summary>
+///     Renders a slide to a picture.
+/// </summary>
+public interface ISlideRenderer
+{
+    /// <summary>Returns the PNG bytes of <paramref name="slide" /> rendered at its size.</summary>
+    byte[] GetPreview(ReadOnlySlide slide);
 }

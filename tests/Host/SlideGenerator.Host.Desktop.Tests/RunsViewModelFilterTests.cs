@@ -23,7 +23,6 @@ using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Generation.Jobs;
 using SlideGenerator.Domain.Generation.Requests;
 using SlideGenerator.Domain.Generation.Workflows;
-using SlideGenerator.Host.Desktop;
 using SlideGenerator.Infrastructure.Generation.Progress;
 
 using SlideGenerator.Host.Desktop.Features.Runs.Models;

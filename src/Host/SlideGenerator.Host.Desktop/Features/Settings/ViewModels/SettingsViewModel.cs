@@ -19,7 +19,6 @@ using SlideGenerator.Host.Desktop.Services.Theme;
 
 using SlideGenerator.Application.Settings;
 using SlideGenerator.Domain.Settings;
-using SlideGenerator.Infrastructure.Settings;
 
 using SlideGenerator.Host.Desktop.Services.Appearance;
 

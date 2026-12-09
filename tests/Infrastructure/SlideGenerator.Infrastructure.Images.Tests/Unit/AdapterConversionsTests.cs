@@ -19,9 +19,7 @@ using NetVips;
 using Xunit;
 using OpenCvSize = OpenCvSharp.Size;
 
-using SlideGenerator.Application.Images.Cropping;
 using SlideGenerator.Domain.Images.Cropping;
-using SlideGenerator.Infrastructure.Images;
 using SlideGenerator.Infrastructure.Images.Cropping;
 
 namespace SlideGenerator.Infrastructure.Images.Tests.Unit;

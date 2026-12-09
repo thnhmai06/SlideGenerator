@@ -16,49 +16,48 @@ using System.Drawing;
 
 using Syncfusion.Presentation;
 
-using IShape = SlideGenerator.Application.Documents.Presentations.IShape;
-using IParagraph = SlideGenerator.Application.Documents.Presentations.IParagraph;
-using SlideGenerator.Application.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Presentations;
-using SlideGenerator.Infrastructure.Documents;
+
+using Paragraph = SlideGenerator.Domain.Documents.Presentations.Paragraph;
+using Shape = SlideGenerator.Domain.Documents.Presentations.Shape;
 
 namespace SlideGenerator.Infrastructure.Documents.Presentations;
 
-internal sealed class SfShape(Syncfusion.Presentation.IShape core) : IShape
+internal sealed class SfShape(Syncfusion.Presentation.IShape core) : Shape
 {
-    // Syncfusion's IShape.Left/Top/Width/Height are points (1 pt = 1/72 in), not EMU — verified by
+    // Syncfusion's Shape.Left/Top/Width/Height are points (1 pt = 1/72 in), not EMU — verified by
     // comparing a shape's reported Left against its raw OOXML <a:off>/<a:chOff> EMU value (EMU / 12700 =
-    // points). Convert points → pixels at 96 DPI (1 in = 96 px), the unit IReadOnlyShape.Bounds documents.
+    // points). Convert points → pixels at 96 DPI (1 in = 96 px), the unit ReadOnlyShape.Bounds documents.
     private const float PixelsPerPoint = 96.0f / 72.0f;
 
-    public string Name => core.ShapeName;
-    public ShapeIdentifier Identifier => new(Name);
-    public string DisplayText => core.TextBody?.Text ?? string.Empty;
+    public override string Name => core.ShapeName;
+    public override ShapeIdentifier Identifier => new(Name);
+    public override string DisplayText => core.TextBody?.Text ?? string.Empty;
 
-    public RectangleF Bounds => new(
+    public override RectangleF Bounds => new(
         (float)core.Left * PixelsPerPoint,
         (float)core.Top * PixelsPerPoint,
         (float)core.Width * PixelsPerPoint,
         (float)core.Height * PixelsPerPoint);
 
-    public IEnumerable<IParagraph> Paragraph =>
+    public override IEnumerable<Paragraph> Paragraph =>
         core.TextBody.Paragraphs.Select(paragraph => new SfParagraph(paragraph));
 
-    public int ParagraphsCount => core.TextBody.Paragraphs.Count;
+    public override int ParagraphsCount => core.TextBody.Paragraphs.Count;
 
-    public byte[]? ImageData
+    public override byte[]? ImageData
     {
         get => GetOrSetImageData();
         set => GetOrSetImageData(value);
     }
 
-    public IParagraph AddParagraph()
+    public override Paragraph AddParagraph()
     {
         var coreParagraph = core.TextBody.AddParagraph();
         return new SfParagraph(coreParagraph);
     }
 
-    public void ClearParagraph()
+    public override void ClearParagraph()
     {
         core.TextBody.Paragraphs.Clear();
     }

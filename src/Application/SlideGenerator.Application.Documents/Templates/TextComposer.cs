@@ -15,7 +15,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 
-using SlideGenerator.Application.Documents.Presentations;
+using SlideGenerator.Domain.Documents.Presentations;
 namespace SlideGenerator.Application.Documents.Templates;
 
 /// <summary>
@@ -55,7 +55,7 @@ public sealed partial class TextComposer(ITemplateEngine templateEngine)
     /// </summary>
     /// <param name="shape">The shape whose paragraphs will be processed.</param>
     /// <param name="resolvedValue">A dictionary mapping placeholder names to their resolved string values.</param>
-    public void Compose(IShape shape, IReadOnlyDictionary<string, string> resolvedValue)
+    public void Compose(Shape shape, IReadOnlyDictionary<string, string> resolvedValue)
     {
         if (shape.ParagraphsCount == 0 || resolvedValue.Count == 0) return;
 
@@ -86,7 +86,7 @@ public sealed partial class TextComposer(ITemplateEngine templateEngine)
     ///     - A read-only list indicating the end positions of each paragraph in the flat string.
     /// </returns>
     private static (string Flat, IReadOnlyList<PartSpan> PartSpans, IReadOnlyList<ParagraphEnd> Ends)
-        FlattenShape(IShape shape)
+        FlattenShape(Shape shape)
     {
         var sb = new StringBuilder();
         var spans = new List<PartSpan>();
@@ -202,12 +202,12 @@ public sealed partial class TextComposer(ITemplateEngine templateEngine)
     ///     providing metadata for its position and length within a flattened text structure.
     /// </summary>
     /// <remarks>
-    ///     A <c>PartSpan</c> describes a segment of text extracted from an <see cref="ITextPart" />.
+    ///     A <c>PartSpan</c> describes a segment of text extracted from an <see cref="TextPart" />.
     ///     It is used to map portions of text within a flattened representation back to their
     ///     original sources during text transformations, ensuring that formatting and structure
     ///     are preserved when reconstructing shapes or paragraphs.
     /// </remarks>
-    private record PartSpan(ITextPart Source, int GlobalStart, int Length);
+    private record PartSpan(TextPart Source, int GlobalStart, int Length);
 
     /// <summary>
     ///     Represents the positional endpoint of a paragraph within a flattened text structure,
@@ -266,7 +266,7 @@ public sealed partial class TextComposer(ITemplateEngine templateEngine)
     ///     The ratio value indicates the proportion of the text part that overlaps with the segment, enabling proportional
     ///     distribution of content during text rendering and formatting.
     /// </remarks>
-    private record CoverageEntry(ITextPart Source, double Ratio);
+    private record CoverageEntry(TextPart Source, double Ratio);
 
     #endregion
 
@@ -466,10 +466,10 @@ public sealed partial class TextComposer(ITemplateEngine templateEngine)
     ///     A list of tuples where each tuple contains a text part of the source and the corresponding segment of the text
     ///     content.
     /// </returns>
-    private static List<(ITextPart Source, string Text)> SplitByRatio(
+    private static List<(TextPart Source, string Text)> SplitByRatio(
         string content, IReadOnlyList<CoverageEntry> coverages)
     {
-        var result = new List<(ITextPart, string)>(coverages.Count);
+        var result = new List<(TextPart, string)>(coverages.Count);
         var total = content.Length;
         var allocated = 0;
 
@@ -502,7 +502,7 @@ public sealed partial class TextComposer(ITemplateEngine templateEngine)
     ///     segments.
     /// </param>
     private static void ReconstructShape(
-        IShape shape,
+        Shape shape,
         IReadOnlyList<(int ParaIndex, string Chunk)> chunks,
         Dictionary<string, List<CoverageEntry>> markerMap)
     {
@@ -510,7 +510,7 @@ public sealed partial class TextComposer(ITemplateEngine templateEngine)
 
         foreach (var (_, chunk) in chunks)
         {
-            IParagraph? para = null;
+            Paragraph? para = null;
 
             foreach (var (id, content) in ParseChunkMarkers(chunk, markerMap))
             {

@@ -12,7 +12,6 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using System.Collections.Concurrent;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -20,11 +19,9 @@ using NSubstitute;
 using Xunit;
 
 using SlideGenerator.Application.Cloud;
-using SlideGenerator.Application.Generation;
 using SlideGenerator.Application.Generation.Jobs;
 using SlideGenerator.Application.Images.Loading;
 using SlideGenerator.Application.Settings;
-using SlideGenerator.Domain.Generation.Requests;
 using SlideGenerator.Domain.Settings;
 using SlideGenerator.Shared;
 

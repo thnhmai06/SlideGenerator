@@ -20,7 +20,6 @@ using SlideGenerator.Host.Desktop.Services.Localization;
 
 using SlideGenerator.Application.Generation;
 using SlideGenerator.Domain.Documents.Presentations;
-using SlideGenerator.Domain.Generation.Requests;
 
 namespace SlideGenerator.Host.Desktop.Features.Recipes.ViewModels;
 

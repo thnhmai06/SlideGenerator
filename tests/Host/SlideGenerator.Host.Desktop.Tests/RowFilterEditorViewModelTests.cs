@@ -16,7 +16,6 @@ using FluentAssertions;
 using Xunit;
 
 using SlideGenerator.Domain.Recipes;
-using SlideGenerator.Host.Desktop;
 
 using SlideGenerator.Host.Desktop.Features.RecipeEditor.ViewModels;
 

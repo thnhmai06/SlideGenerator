@@ -18,7 +18,6 @@ using Xunit;
 
 using SlideGenerator.Application.Settings;
 using SlideGenerator.Domain.Settings;
-using SlideGenerator.Host.Desktop;
 using SlideGenerator.Infrastructure.Settings;
 
 using SlideGenerator.Host.Desktop.Features.Settings.ViewModels;

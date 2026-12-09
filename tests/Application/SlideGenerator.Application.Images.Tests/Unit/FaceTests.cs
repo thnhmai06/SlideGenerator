@@ -18,7 +18,6 @@ using FluentAssertions;
 using Xunit;
 
 using SlideGenerator.Application.Images.FaceDetection;
-using SlideGenerator.Infrastructure.Images;
 using SlideGenerator.Infrastructure.Images.FaceDetection;
 namespace SlideGenerator.Application.Images.Tests.Unit;
 

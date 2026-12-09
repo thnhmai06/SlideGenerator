@@ -20,7 +20,6 @@ using SlideGenerator.Application.Generation;
 using SlideGenerator.Application.Generation.Persistence;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Generation.Jobs;
-using SlideGenerator.Domain.Generation.Requests;
 
 namespace SlideGenerator.Infrastructure.Generation.Persistence;
 

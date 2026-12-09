@@ -12,12 +12,10 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using System.Globalization;
 
 using SlideGenerator.Application.Generation;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Generation.Jobs;
-using SlideGenerator.Domain.Generation.Requests;
 namespace SlideGenerator.Application.Generation.Persistence;
 
 /// <summary>

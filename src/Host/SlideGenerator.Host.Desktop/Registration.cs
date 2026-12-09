@@ -27,7 +27,6 @@ using SlideGenerator.Host.Desktop.Services.Theme;
 using SlideGenerator.Host.Desktop.Shell;
 
 using SlideGenerator.Application.Generation.Progress;
-using SlideGenerator.Infrastructure.Generation.Progress;
 
 using SlideGenerator.Host.Desktop.Services.Appearance;
 

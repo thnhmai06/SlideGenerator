@@ -46,6 +46,10 @@ public static class Registration
 
         services.AddSingleton<IWorkbookOpener, SfWorkbookOpener>();
         services.AddSingleton<IPresentationOpener, SfPresentationOpener>();
+        services.AddSingleton<SfPresentationWriter>();
+        services.AddSingleton<IPresentationWriter>(sp => sp.GetRequiredService<SfPresentationWriter>());
+        services.AddSingleton<ISlideRenderer>(sp => sp.GetRequiredService<SfPresentationWriter>());
+        services.AddSingleton<IWorkbookWriter, SfWorkbookWriter>();
         services.AddSingleton<ITemplateEngine>(sp => new MustacheEngine(
             sp.GetService<ILogger<MustacheEngine>>()));
         services.AddSingleton<TextComposer, TextComposer>();

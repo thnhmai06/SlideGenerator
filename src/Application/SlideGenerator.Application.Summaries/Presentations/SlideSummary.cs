@@ -14,7 +14,6 @@
 
 using System.Drawing;
 
-using SlideGenerator.Application.Summaries;
 using SlideGenerator.Domain.Documents.Presentations;
 
 namespace SlideGenerator.Application.Summaries.Presentations;

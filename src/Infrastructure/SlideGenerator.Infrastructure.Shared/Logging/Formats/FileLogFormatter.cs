@@ -16,7 +16,6 @@ using System.Globalization;
 using Serilog.Events;
 using Serilog.Formatting;
 
-using SlideGenerator.Infrastructure.Shared;
 using SlideGenerator.Infrastructure.Shared.Logging;
 
 namespace SlideGenerator.Infrastructure.Shared.Logging.Formats;

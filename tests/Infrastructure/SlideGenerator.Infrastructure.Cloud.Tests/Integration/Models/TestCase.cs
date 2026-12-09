@@ -14,7 +14,6 @@
 
 using Xunit.Sdk;
 
-using SlideGenerator.Application.Cloud;
 using SlideGenerator.Infrastructure.Cloud;
 using SlideGenerator.Infrastructure.Cloud.Tests.Integration;
 

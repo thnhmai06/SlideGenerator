@@ -12,14 +12,11 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using System.Collections.Generic;
 using System.Globalization;
 using Avalonia.Data.Converters;
 using SlideGenerator.Host.Desktop.Services.Localization;
 
-using SlideGenerator.Application.Images.Cropping;
 using SlideGenerator.Domain.Images.Cropping;
-using SlideGenerator.Infrastructure.Images.Cropping;
 
 namespace SlideGenerator.Host.Desktop.Converters;
 

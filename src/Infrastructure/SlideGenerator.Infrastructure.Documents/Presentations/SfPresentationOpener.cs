@@ -13,12 +13,13 @@
  */
 
 using Syncfusion.Presentation;
-using IPresentation = SlideGenerator.Application.Documents.Presentations.IPresentation;
 
 using SlideGenerator.Application.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Presentations;
-using SlideGenerator.Infrastructure.Documents;
 using SlideGenerator.Shared;
+
+using Presentation = SlideGenerator.Domain.Documents.Presentations.Presentation;
+using Slide = SlideGenerator.Domain.Documents.Presentations.Slide;
 
 namespace SlideGenerator.Infrastructure.Documents.Presentations;
 
@@ -28,7 +29,7 @@ namespace SlideGenerator.Infrastructure.Documents.Presentations;
 internal sealed class SfPresentationOpener : IPresentationOpener
 {
     /// <inheritdoc />
-    public async Task<IPresentation> OpenPresentationAsync(PresentationIdentifier identifier,
+    public async Task<Presentation> OpenPresentationAsync(PresentationIdentifier identifier,
         CancellationToken ct = default)
     {
         while (true)
@@ -48,7 +49,7 @@ internal sealed class SfPresentationOpener : IPresentationOpener
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyPresentation> OpenPresentationReadOnlyAsync(PresentationIdentifier identifier,
+    public async Task<ReadOnlyPresentation> OpenPresentationReadOnlyAsync(PresentationIdentifier identifier,
         CancellationToken ct = default)
     {
         while (true)
@@ -69,7 +70,7 @@ internal sealed class SfPresentationOpener : IPresentationOpener
 
     private static SfPresentation CreatePresentationInstance(PresentationIdentifier identifier)
     {
-        var presentation = Presentation.Open(identifier.PresentationPath, identifier.PresentationPassword);
+        var presentation = Syncfusion.Presentation.Presentation.Open(identifier.PresentationPath, identifier.PresentationPassword);
         ConfigureFontFallback(presentation);
         return new SfPresentation(presentation, identifier);
     }
@@ -78,7 +79,7 @@ internal sealed class SfPresentationOpener : IPresentationOpener
     {
         var fileStream =
             new FileStream(identifier.PresentationPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-        var presentation = Presentation.Open(fileStream, identifier.PresentationPassword);
+        var presentation = Syncfusion.Presentation.Presentation.Open(fileStream, identifier.PresentationPassword);
         ConfigureFontFallback(presentation);
 
         return new SfPresentation(presentation, identifier, fileStream);
@@ -86,7 +87,7 @@ internal sealed class SfPresentationOpener : IPresentationOpener
 
     // Without a fallback/substitute font, resolving a font missing on this machine (or a script the
     // template's declared font can't render) throws a NullReferenceException deep inside
-    // FontSettings.GetFont during text layout — surfaces as a crash from ISlide.GetPreview()'s
+    // FontSettings.GetFont during text layout — surfaces as a crash from Slide.GetPreview()'s
     // PresentationRenderer.ConvertToImage call, not from anything obviously font-related.
     private static void ConfigureFontFallback(Syncfusion.Presentation.IPresentation presentation)
     {

@@ -18,9 +18,7 @@ using Microsoft.Data.Sqlite;
 
 using Xunit;
 
-using SlideGenerator.Application.Recipes;
 using SlideGenerator.Infrastructure.Persistence;
-using SlideGenerator.Infrastructure.Recipes;
 using SlideGenerator.Infrastructure.Recipes.Formats;
 using SlideGenerator.Infrastructure.Recipes.Packaging;
 using SlideGenerator.Infrastructure.Recipes.Persistence;

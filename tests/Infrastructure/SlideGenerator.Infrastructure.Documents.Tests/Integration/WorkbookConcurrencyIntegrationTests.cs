@@ -20,7 +20,6 @@ using Xunit;
 
 using SlideGenerator.Application.Documents.Workbooks;
 using SlideGenerator.Domain.Documents.Workbooks;
-using SlideGenerator.Infrastructure.Documents;
 using SlideGenerator.Infrastructure.Documents.Workbooks;
 
 namespace SlideGenerator.Infrastructure.Documents.Tests.Integration;

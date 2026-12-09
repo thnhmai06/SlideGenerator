@@ -18,7 +18,6 @@ using Serilog.Parsing;
 
 using Xunit;
 
-using SlideGenerator.Infrastructure.Shared;
 using SlideGenerator.Infrastructure.Shared.Logging;
 using SlideGenerator.Infrastructure.Shared.Logging.Formats;
 

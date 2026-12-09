@@ -15,32 +15,31 @@
 using Syncfusion.XlsIO;
 using SyncfusionWorkbook = Syncfusion.XlsIO.IWorkbook;
 
-using IWorkbook = SlideGenerator.Application.Documents.Workbooks.IWorkbook;
-using IWorksheet = SlideGenerator.Application.Documents.Workbooks.IWorksheet;
-using SlideGenerator.Application.Documents.Workbooks;
 using SlideGenerator.Domain.Documents.Workbooks;
-using SlideGenerator.Infrastructure.Documents;
+
+using Workbook = SlideGenerator.Domain.Documents.Workbooks.Workbook;
+using Worksheet = SlideGenerator.Domain.Documents.Workbooks.Worksheet;
 
 namespace SlideGenerator.Infrastructure.Documents.Workbooks;
 
 /// <summary>
-///     Wraps a Syncfusion IWorkbook together with the ExcelEngine that created it and its FileStream,
+///     Wraps a Syncfusion Workbook together with the ExcelEngine that created it and its FileStream,
 ///     so all three are released together.
 /// </summary>
 internal sealed class SfWorkbook(
     SyncfusionWorkbook value,
     ExcelEngine engine,
     WorkbookIdentifier identifier,
-    FileStream? fileStream = null) : IWorkbook
+    FileStream? fileStream = null) : Workbook
 {
-    public WorkbookIdentifier Identifier { get; } = identifier;
+    public override WorkbookIdentifier Identifier { get; } = identifier;
 
-    public IEnumerable<IWorksheet> Worksheets
+    public override IEnumerable<Worksheet> Worksheets
     {
         get { return value.Worksheets.Select(worksheet => new SfWorksheet(worksheet)); }
     }
 
-    public IWorksheet? GetWorksheet(string name)
+    public override Worksheet? GetWorksheet(string name)
     {
         var ws = value.Worksheets[name];
         return ws != null ? new SfWorksheet(ws) : null;
@@ -49,7 +48,7 @@ internal sealed class SfWorkbook(
     /// <summary>
     ///     Saves the workbook to its original location.
     /// </summary>
-    public void Save()
+    internal void Save()
     {
         switch (Identifier.GetBookType())
         {
@@ -77,7 +76,7 @@ internal sealed class SfWorkbook(
     /// <summary>
     ///     Closes the workbook, then disposes its engine and any underlying file stream.
     /// </summary>
-    public void Dispose()
+    public override void Dispose()
     {
         try
         {

@@ -18,7 +18,6 @@ using Dapper;
 using Microsoft.Data.Sqlite;
 
 using SlideGenerator.Application.Recipes;
-using SlideGenerator.Infrastructure.Recipes;
 using SlideGenerator.Infrastructure.Recipes.Formats;
 using SlideGenerator.Infrastructure.Recipes.Packaging;
 

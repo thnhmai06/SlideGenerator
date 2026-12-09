@@ -23,7 +23,6 @@ using SlideGenerator.Application.Images.Cropping;
 using SlideGenerator.Application.Images.FaceDetection;
 using SlideGenerator.Application.Images.Loading;
 using SlideGenerator.Domain.Images.Cropping;
-using SlideGenerator.Infrastructure.Images;
 using SlideGenerator.Infrastructure.Images.Cropping;
 using SlideGenerator.Infrastructure.Images.FaceDetection;
 using SlideGenerator.Infrastructure.Images.Loading;

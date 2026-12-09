@@ -12,7 +12,6 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using System;
 using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
 using Avalonia.Threading;
@@ -20,9 +19,7 @@ using Avalonia.Threading;
 using SlideGenerator.Application.Generation;
 using SlideGenerator.Application.Generation.Progress;
 using SlideGenerator.Domain.Generation.Jobs;
-using SlideGenerator.Domain.Generation.Requests;
 using SlideGenerator.Domain.Generation.Workflows;
-using SlideGenerator.Infrastructure.Generation.Progress;
 
 namespace SlideGenerator.Host.Desktop.Services.Progress;
 

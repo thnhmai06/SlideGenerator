@@ -17,7 +17,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using Xunit;
 
-using SlideGenerator.Application.Workflows;
 
 namespace SlideGenerator.Application.Workflows.Tests;
 

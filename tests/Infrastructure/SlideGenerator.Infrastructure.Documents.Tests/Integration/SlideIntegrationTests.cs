@@ -17,16 +17,14 @@ using FluentAssertions;
 using Syncfusion.Licensing;
 using Xunit;
 
-using SlideGenerator.Application.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Presentations;
-using SlideGenerator.Infrastructure.Documents;
 using SlideGenerator.Infrastructure.Documents.Presentations;
 
 namespace SlideGenerator.Infrastructure.Documents.Tests.Integration;
 
 /// <summary>
-///     Integration tests for <see cref="Domain.Abstractions.Slide.IReadOnlySlide" /> equality
-///     and <see cref="Domain.Abstractions.Slide.IReadOnlyPresentation.IsWriteProtected" />.
+///     Integration tests for <see cref="Domain.Abstractions.Slide.ReadOnlySlide" /> equality
+///     and <see cref="Domain.Abstractions.Slide.ReadOnlyPresentation.IsWriteProtected" />.
 ///     Requires a valid Syncfusion license.
 /// </summary>
 [Trait("Category", "Integration")]
@@ -42,7 +40,7 @@ public sealed class SlideIntegrationTests
     }
 
     /// <summary>
-    ///     Verifies that <see cref="Domain.Abstractions.Slide.IReadOnlySlide.GetPreview" /> returns PNG bytes for a
+    ///     Verifies that <see cref="Domain.Abstractions.Slide.ReadOnlySlide.GetPreview" /> returns PNG bytes for a
     ///     real presentation without throwing — regression test for a <see cref="NullReferenceException" /> that
     ///     <c>FontSettings.GetFont</c> threw during layout when the presentation's font-fallback/substitution and
     ///     <c>PresentationRenderer</c> were left unconfigured (see <c>SfPresentationOpener.ConfigureFontFallback</c>).
@@ -53,13 +51,13 @@ public sealed class SlideIntegrationTests
         using var pres = await _opener.OpenPresentationReadOnlyAsync(
             new PresentationIdentifier(TemplatePath), TestContext.Current.CancellationToken);
         var slide = pres.Slides.First();
-        var bytes = slide.GetPreview();
+        var bytes = new SfPresentationWriter().GetPreview(slide);
         bytes.Should().NotBeNull();
     }
 
     /// <summary>
     ///     Verifies that
-    ///     <see cref="Domain.Abstractions.Slide.IReadOnlySlide.Equals(Domain.Abstractions.Slide.IReadOnlySlide)" />
+    ///     <see cref="Domain.Abstractions.Slide.ReadOnlySlide.Equals(Domain.Abstractions.Slide.ReadOnlySlide)" />
     ///     returns <see langword="true" /> when the same slide is compared with itself (deterministic equality).
     /// </summary>
     [Fact]
@@ -74,7 +72,7 @@ public sealed class SlideIntegrationTests
 
     /// <summary>
     ///     Verifies that
-    ///     <see cref="Domain.Abstractions.Slide.IReadOnlySlide.Equals(Domain.Abstractions.Slide.IReadOnlySlide)" />
+    ///     <see cref="Domain.Abstractions.Slide.ReadOnlySlide.Equals(Domain.Abstractions.Slide.ReadOnlySlide)" />
     ///     returns <see langword="false" /> when compared against <see langword="null" />.
     /// </summary>
     [Fact]
@@ -87,7 +85,7 @@ public sealed class SlideIntegrationTests
     }
 
     /// <summary>
-    ///     Verifies that <see cref="Domain.Abstractions.Slide.IReadOnlyPresentation.IsWriteProtected" />
+    ///     Verifies that <see cref="Domain.Abstractions.Slide.ReadOnlyPresentation.IsWriteProtected" />
     ///     returns <see langword="false" /> for the unprotected <c>Template.pptx</c> fixture.
     /// </summary>
     [Fact]

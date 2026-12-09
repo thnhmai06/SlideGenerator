@@ -13,7 +13,6 @@
  */
 
 using System.Text;
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;

@@ -14,17 +14,17 @@
 
 using SyncfusionTextPart = Syncfusion.Presentation.ITextPart;
 
-using SlideGenerator.Application.Documents.Presentations;
-using SlideGenerator.Infrastructure.Documents;
+
+using TextPart = SlideGenerator.Domain.Documents.Presentations.TextPart;
 
 namespace SlideGenerator.Infrastructure.Documents.Presentations;
 
 internal class SfTextPart(SyncfusionTextPart core)
-    : ITextPart
+    : TextPart
 {
     internal readonly SyncfusionTextPart Core = core;
 
-    public string Text
+    public override string Text
     {
         get => Core.Text;
         set => Core.Text = value;

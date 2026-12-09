@@ -12,9 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using System.Net.Http;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Serilog;

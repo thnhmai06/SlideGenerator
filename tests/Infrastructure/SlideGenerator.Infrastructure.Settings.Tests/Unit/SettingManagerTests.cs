@@ -18,9 +18,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using Xunit;
 
-using SlideGenerator.Application.Settings;
 using SlideGenerator.Domain.Settings;
-using SlideGenerator.Infrastructure.Settings;
 
 namespace SlideGenerator.Infrastructure.Settings.Tests.Unit;
 

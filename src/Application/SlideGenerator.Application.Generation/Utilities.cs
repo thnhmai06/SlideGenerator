@@ -17,7 +17,6 @@ using Math = SlideGenerator.Shared.Math;
 using SlideGenerator.Application.Documents.Workbooks;
 using SlideGenerator.Application.Settings;
 using SlideGenerator.Domain.Documents.Workbooks;
-using SlideGenerator.Domain.Generation.Requests;
 using SlideGenerator.Domain.Settings;
 using SlideGenerator.Infrastructure.Shared.Paths;
 
@@ -100,12 +99,12 @@ internal static class Utilities
 
     /// <summary>
     ///     Reads the header row (row 1) and returns a case-insensitive map of the column identifier → 0-based
-    ///     list index. The index matches the position returned by <see cref="IReadOnlyWorksheet.GetRow" />, so
+    ///     list index. The index matches the position returned by <see cref="ReadOnlyWorksheet.GetRow" />, so
     ///     callers can do <c>row[headerMap[colId]]</c> directly.
     /// </summary>
     /// <param name="worksheet">Worksheet to read the header from.</param>
     /// <returns>Dictionary keyed by <see cref="ColumnIdentifier" /> (ordinal-ignore-case), value is a 0-based list index.</returns>
-    internal static IReadOnlyDictionary<ColumnIdentifier, int> BuildHeaderToIndexMap(IReadOnlyWorksheet worksheet)
+    internal static IReadOnlyDictionary<ColumnIdentifier, int> BuildHeaderToIndexMap(ReadOnlyWorksheet worksheet)
     {
         var headerRow = worksheet.GetRow(1);
         var result = new Dictionary<ColumnIdentifier, int>(ColumnIdentifierComparer.Instance);
@@ -145,7 +144,7 @@ internal static class Utilities
     }
 
     /// <summary>
-    ///     Reads the requested data rows, calling <see cref="IReadOnlyWorksheet.GetRow" /> exactly once per row.
+    ///     Reads the requested data rows, calling <see cref="ReadOnlyWorksheet.GetRow" /> exactly once per row.
     ///     Element <c>i</c> of the result is the value map for <c>dataRows[i]</c>; each map is keyed by the columns
     ///     of <paramref name="headerToIndex" /> (ordinal-ignore-case) and missing cells read as
     ///     <see cref="string.Empty" />.
@@ -157,7 +156,7 @@ internal static class Utilities
     /// </param>
     /// <returns>One value map per entry of <paramref name="dataRows" />, in the same order.</returns>
     internal static IReadOnlyList<IReadOnlyDictionary<ColumnIdentifier, string>> ReadRows(
-        IReadOnlyWorksheet worksheet, IReadOnlyDictionary<ColumnIdentifier, int> headerToIndex,
+        ReadOnlyWorksheet worksheet, IReadOnlyDictionary<ColumnIdentifier, int> headerToIndex,
         IReadOnlyList<int> dataRows)
     {
         var result = new List<IReadOnlyDictionary<ColumnIdentifier, string>>(dataRows.Count);

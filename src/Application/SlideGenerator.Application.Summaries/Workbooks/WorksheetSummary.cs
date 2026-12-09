@@ -12,7 +12,6 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Application.Summaries;
 using SlideGenerator.Domain.Documents.Workbooks;
 
 namespace SlideGenerator.Application.Summaries.Workbooks;

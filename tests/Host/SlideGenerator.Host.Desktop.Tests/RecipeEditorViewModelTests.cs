@@ -25,7 +25,6 @@ using SlideGenerator.Application.Summaries.Workbooks;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Recipes;
-using SlideGenerator.Host.Desktop;
 using SlideGenerator.Infrastructure.Recipes.Packaging;
 using SlideGenerator.Infrastructure.Recipes.Persistence;
 

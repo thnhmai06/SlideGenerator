@@ -12,7 +12,6 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using System.Collections.Generic;
 using System.Globalization;
 using Avalonia.Data.Converters;
 using SlideGenerator.Host.Desktop.Services.Localization;

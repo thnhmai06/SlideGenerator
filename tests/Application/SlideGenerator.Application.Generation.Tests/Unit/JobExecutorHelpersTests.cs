@@ -18,10 +18,8 @@ using NSubstitute;
 using Xunit;
 
 using SlideGenerator.Application.Documents.Workbooks;
-using SlideGenerator.Application.Generation;
 using SlideGenerator.Application.Generation.Jobs;
 using SlideGenerator.Domain.Documents.Workbooks;
-using SlideGenerator.Domain.Generation.Requests;
 using SlideGenerator.Domain.Recipes;
 namespace SlideGenerator.Application.Generation.Tests.Unit;
 
@@ -39,7 +37,7 @@ public sealed class JobExecutorHelpersTests
     [Fact]
     public void BuildHeaderMap_MapsColumnNameTo0BasedIndex()
     {
-        var worksheet = Substitute.For<IReadOnlyWorksheet>();
+        var worksheet = Substitute.For<ReadOnlyWorksheet>();
         worksheet.GetRow(1).Returns(new List<string> { "A", "B", "C" });
 
         var result = Utilities.BuildHeaderToIndexMap(worksheet);

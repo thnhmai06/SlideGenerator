@@ -19,28 +19,28 @@ using System.Text;
 using Syncfusion.Presentation;
 using Syncfusion.PresentationRenderer;
 
-using ISlide = SlideGenerator.Application.Documents.Presentations.ISlide;
-using IShape = SlideGenerator.Application.Documents.Presentations.IShape;
-using SlideGenerator.Application.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Presentations;
-using SlideGenerator.Infrastructure.Documents;
+
+using Presentation = SlideGenerator.Domain.Documents.Presentations.Presentation;
+using Shape = SlideGenerator.Domain.Documents.Presentations.Shape;
+using Slide = SlideGenerator.Domain.Documents.Presentations.Slide;
 
 namespace SlideGenerator.Infrastructure.Documents.Presentations;
 
-internal sealed class SfSlide(Syncfusion.Presentation.ISlide core) : ISlide
+internal sealed class SfSlide(Syncfusion.Presentation.ISlide core) : Slide
 {
     // Same conversion as SfShape.PixelsPerPoint (Shape.cs) — Syncfusion's ISlideSize.Width/Height are points,
     // verified against the Syncfusion.Presentation.NET 34.2.3 XML doc ("Gets the width, in points. Read-only.").
-    // ISlideSize is exposed via IBaseSlide (inherited by ISlide), not IPresentation itself — every slide in a
+    // ISlideSize is exposed via IBaseSlide (inherited by Slide), not Presentation itself — every slide in a
     // deck reports the same size (OOXML has one presentation-wide <p:sldSz>), so reading it off any one slide
     // is equivalent to a presentation-level property.
     private const float PixelsPerPoint = 96.0f / 72.0f;
 
     internal Syncfusion.Presentation.ISlide Core { get; } = core;
 
-    public IEnumerable<IShape> Shapes => FlattenShapes(Core.Shapes);
+    public override IEnumerable<Shape> Shapes => FlattenShapes(Core.Shapes);
 
-    public SizeF SlideSize => new(
+    public override SizeF SlideSize => new(
         (float)Core.SlideSize.Width * PixelsPerPoint,
         (float)Core.SlideSize.Height * PixelsPerPoint);
 
@@ -52,7 +52,7 @@ internal sealed class SfSlide(Syncfusion.Presentation.ISlide core) : ISlide
     ///     reports a grouped child's <c>Left</c>/<c>Top</c> in slide-absolute coordinates (verified against
     ///     the group's own coordinates), so no manual transform composition is needed here.
     /// </summary>
-    private static IEnumerable<IShape> FlattenShapes(System.Collections.IEnumerable items)
+    private static IEnumerable<Shape> FlattenShapes(System.Collections.IEnumerable items)
     {
         foreach (var item in items)
             switch (item)
@@ -66,9 +66,9 @@ internal sealed class SfSlide(Syncfusion.Presentation.ISlide core) : ISlide
             }
     }
 
-    public SlideIdentifier Identifier => new(Core.SlideNumber);
+    public override SlideIdentifier Identifier => new(Core.SlideNumber);
 
-    public byte[] GetPreview()
+    internal byte[] GetPreview()
     {
         var renderer = new PresentationRenderer();
         using var stream = renderer.ConvertToImage(Core, ExportImageFormat.Png);
@@ -77,16 +77,15 @@ internal sealed class SfSlide(Syncfusion.Presentation.ISlide core) : ISlide
         return ms.ToArray();
     }
 
-    public ISlide Clone()
+    public override Slide Clone()
     {
         return new SfSlide(Core.Clone());
     }
 
-    public bool Equals(IReadOnlySlide? other)
+    public override bool Equals(ReadOnlySlide? other)
     {
         if (other is null) return false;
-        if (other is not SfSlide sfOther)
-            return GetPreview().SequenceEqual(other.GetPreview());
+        if (other is not SfSlide sfOther) return false;
         if (Shapes.Count() != other.Shapes.Count()) return false;
 
         var sb = new StringBuilder();

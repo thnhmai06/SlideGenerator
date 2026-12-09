@@ -18,9 +18,7 @@ using FluentAssertions;
 
 using Xunit;
 
-using SlideGenerator.Application.Images.Cropping;
 using SlideGenerator.Domain.Images.Cropping;
-using SlideGenerator.Infrastructure.Images;
 using SlideGenerator.Infrastructure.Images.Cropping;
 using SlideGenerator.Infrastructure.Images.Tests.Integration.Fixtures;
 

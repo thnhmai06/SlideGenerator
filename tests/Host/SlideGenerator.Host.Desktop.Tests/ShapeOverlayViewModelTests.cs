@@ -16,12 +16,10 @@ using System.Drawing;
 using FluentAssertions;
 using Xunit;
 
-using SlideGenerator.Application.Images.Cropping;
 using SlideGenerator.Application.Summaries.Presentations;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Images.Cropping;
 using SlideGenerator.Domain.Recipes;
-using SlideGenerator.Host.Desktop;
 using SlideGenerator.Infrastructure.Images.Cropping;
 
 using SlideGenerator.Host.Desktop.Features.RecipeEditor.Models;

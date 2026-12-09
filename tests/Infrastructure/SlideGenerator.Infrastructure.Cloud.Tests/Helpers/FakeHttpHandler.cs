@@ -12,7 +12,6 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Application.Cloud;
 using SlideGenerator.Infrastructure.Cloud;
 
 namespace SlideGenerator.Infrastructure.Cloud.Tests.Helpers;

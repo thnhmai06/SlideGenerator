@@ -19,7 +19,6 @@ using Xunit;
 using SlideGenerator.Application.Summaries.Workbooks;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Recipes;
-using SlideGenerator.Host.Desktop;
 
 using SlideGenerator.Host.Desktop.Features.RecipeEditor.Services;
 using SlideGenerator.Host.Desktop.Features.RecipeEditor.ViewModels;

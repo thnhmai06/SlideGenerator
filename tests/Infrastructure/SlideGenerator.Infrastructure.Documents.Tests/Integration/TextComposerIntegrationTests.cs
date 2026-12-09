@@ -22,18 +22,17 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Syncfusion.Licensing;
 using Syncfusion.Presentation;
 using Xunit;
-using ISlide = Syncfusion.Presentation.ISlide;
+using Slide = Syncfusion.Presentation.ISlide;
 using SfIPresentation = Syncfusion.Presentation.IPresentation;
 using SfIShape = Syncfusion.Presentation.IShape;
 using SfPresentation = Syncfusion.Presentation.Presentation;
 
-using SlideGenerator.Application.Documents.Presentations;
 using SlideGenerator.Application.Documents.Templates;
-using SlideGenerator.Infrastructure.Documents;
 using SlideGenerator.Infrastructure.Documents.Presentations;
 using SlideGenerator.Infrastructure.Documents.Templates;
 using SlideGenerator.Infrastructure.Documents.Tests.Integration.Models;
 
+using SlideGenerator.Domain.Documents.Presentations;
 namespace SlideGenerator.Infrastructure.Documents.Tests.Integration;
 
 /// <summary>
@@ -96,7 +95,7 @@ public sealed class TextComposerIntegrationTests : IDisposable
     /// <summary>
     ///     Verifies that a single slide contains correctly composed content for the given <paramref name="row" />.
     /// </summary>
-    private static void AssertSlideComposition(ISlide slide, DataRow row)
+    private static void AssertSlideComposition(Slide slide, DataRow row)
     {
         var allShapes = AllShapes(slide.Shapes).ToList();
 

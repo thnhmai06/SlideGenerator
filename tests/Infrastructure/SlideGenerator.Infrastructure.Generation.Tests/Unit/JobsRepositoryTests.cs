@@ -18,11 +18,9 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using Xunit;
 
-using SlideGenerator.Application.Generation;
 using SlideGenerator.Application.Generation.Persistence;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Generation.Jobs;
-using SlideGenerator.Domain.Generation.Requests;
 using SlideGenerator.Domain.Recipes;
 using SlideGenerator.Infrastructure.Generation.Persistence;
 using SlideGenerator.Infrastructure.Persistence;

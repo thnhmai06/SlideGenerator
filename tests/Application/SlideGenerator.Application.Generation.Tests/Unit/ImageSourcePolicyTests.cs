@@ -16,9 +16,7 @@ using FluentAssertions;
 
 using Xunit;
 
-using SlideGenerator.Application.Generation;
 using SlideGenerator.Application.Generation.Jobs;
-using SlideGenerator.Domain.Generation.Requests;
 namespace SlideGenerator.Application.Generation.Tests.Unit;
 
 /// <summary>

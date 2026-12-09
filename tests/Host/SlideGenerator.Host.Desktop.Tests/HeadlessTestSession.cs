@@ -14,7 +14,6 @@
 
 using Avalonia.Headless;
 
-using SlideGenerator.Host.Desktop;
 
 namespace SlideGenerator.Host.Desktop.Tests;
 

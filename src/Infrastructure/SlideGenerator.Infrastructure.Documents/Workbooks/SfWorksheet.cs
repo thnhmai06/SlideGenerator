@@ -14,18 +14,18 @@
 
 using SyncfusionWorksheet = Syncfusion.XlsIO.IWorksheet;
 
-using SlideGenerator.Application.Documents.Workbooks;
 using SlideGenerator.Domain.Documents.Workbooks;
-using SlideGenerator.Infrastructure.Documents;
+
+using Worksheet = SlideGenerator.Domain.Documents.Workbooks.Worksheet;
 
 namespace SlideGenerator.Infrastructure.Documents.Workbooks;
 
-internal sealed class SfWorksheet(SyncfusionWorksheet worksheet) : IWorksheet
+internal sealed class SfWorksheet(SyncfusionWorksheet worksheet) : Worksheet
 {
-    public WorksheetIdentifier Identifier => new(Name);
-    public string Name => worksheet.Name;
+    public override WorksheetIdentifier Identifier => new(Name);
+    public override string Name => worksheet.Name;
 
-    public int RowCount
+    public override int RowCount
     {
         get
         {
@@ -35,7 +35,7 @@ internal sealed class SfWorksheet(SyncfusionWorksheet worksheet) : IWorksheet
         }
     }
 
-    public int ColumnCount
+    public override int ColumnCount
     {
         get
         {
@@ -45,12 +45,12 @@ internal sealed class SfWorksheet(SyncfusionWorksheet worksheet) : IWorksheet
         }
     }
 
-    public string GetCell(int row, int col)
+    public override string GetCell(int row, int col)
     {
         return worksheet.Range[row, col].DisplayText ?? string.Empty;
     }
 
-    public IReadOnlyList<string> GetRow(int rowIndex)
+    public override IReadOnlyList<string> GetRow(int rowIndex)
     {
         var used = worksheet.UsedRange;
         if (!HasData(used) || rowIndex < 1) return [];
@@ -68,7 +68,7 @@ internal sealed class SfWorksheet(SyncfusionWorksheet worksheet) : IWorksheet
         return result;
     }
 
-    public void SetCell(int row, int col, string value)
+    public override void SetCell(int row, int col, string value)
     {
         worksheet.Range[row, col].Text = value;
     }

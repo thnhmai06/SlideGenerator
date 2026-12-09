@@ -17,7 +17,6 @@ using Microsoft.Data.Sqlite;
 
 using Xunit;
 
-using SlideGenerator.Infrastructure.Persistence;
 namespace SlideGenerator.Infrastructure.Persistence.Tests.Unit;
 
 /// <summary>

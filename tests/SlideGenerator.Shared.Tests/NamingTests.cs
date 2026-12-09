@@ -15,7 +15,6 @@
 using FluentAssertions;
 using Xunit;
 
-using SlideGenerator.Shared;
 
 namespace SlideGenerator.Shared.Tests;
 

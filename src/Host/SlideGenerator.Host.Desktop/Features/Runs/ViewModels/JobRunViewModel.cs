@@ -17,7 +17,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using SlideGenerator.Application.Generation;
 using SlideGenerator.Application.Generation.Progress;
 using SlideGenerator.Domain.Generation.Jobs;
-using SlideGenerator.Domain.Generation.Requests;
 using SlideGenerator.Infrastructure.Generation.Progress;
 
 namespace SlideGenerator.Host.Desktop.Features.Runs.ViewModels;

@@ -18,16 +18,13 @@ using FluentAssertions;
 
 using Xunit;
 
-using SlideGenerator.Application.Generation;
 using SlideGenerator.Application.Generation.Persistence;
 using SlideGenerator.Application.Images.Cropping;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
-using SlideGenerator.Domain.Generation.Requests;
 using SlideGenerator.Domain.Images.Cropping;
 using SlideGenerator.Domain.Recipes;
 using SlideGenerator.Infrastructure.Generation.Persistence;
-using SlideGenerator.Infrastructure.Images.Cropping;
 
 namespace SlideGenerator.Infrastructure.Generation.Tests.Unit;
 

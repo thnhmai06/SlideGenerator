@@ -32,21 +32,16 @@ using SlideGenerator.Application.Workflows;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Generation.Jobs;
-using SlideGenerator.Domain.Generation.Requests;
 using SlideGenerator.Domain.Generation.Workflows;
 using SlideGenerator.Domain.Recipes;
 using SlideGenerator.Domain.Settings;
 using SlideGenerator.Infrastructure.Cloud;
 using SlideGenerator.Infrastructure.Documents;
-using SlideGenerator.Infrastructure.Documents.Presentations;
 using SlideGenerator.Infrastructure.Generation.Persistence;
 using SlideGenerator.Infrastructure.Generation.Progress;
 using SlideGenerator.Infrastructure.Images;
-using SlideGenerator.Infrastructure.Images.FaceDetection;
 using SlideGenerator.Infrastructure.Persistence;
-using SlideGenerator.Infrastructure.Settings;
 using SlideGenerator.Infrastructure.Shared;
-using SlideGenerator.Infrastructure.Shared.Logging;
 
 namespace SlideGenerator.Infrastructure.Generation.Tests.Integration;
 
@@ -227,7 +222,7 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
     ///     Opens a presentation read-only through the Document module — used by tests that need to inspect a
     ///     working (<c>.partial</c>) file the running job still holds open.
     /// </summary>
-    public Task<IReadOnlyPresentation> OpenPresentationReadOnlyAsync(string path, CancellationToken ct = default)
+    public Task<ReadOnlyPresentation> OpenPresentationReadOnlyAsync(string path, CancellationToken ct = default)
     {
         return _provider.GetRequiredService<IPresentationOpener>()
             .OpenPresentationReadOnlyAsync(new PresentationIdentifier(path), ct);

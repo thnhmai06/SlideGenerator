@@ -13,7 +13,6 @@
  */
 
 using SlideGenerator.Application.Recipes;
-using SlideGenerator.Infrastructure.Recipes;
 using SlideGenerator.Infrastructure.Recipes.Persistence;
 
 namespace SlideGenerator.Infrastructure.Recipes.Packaging;

@@ -18,11 +18,9 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SlideGenerator.Host.Desktop.Features.RecipeEditor.Models;
 
-using SlideGenerator.Application.Images.Cropping;
 using SlideGenerator.Application.Summaries.Presentations;
 using SlideGenerator.Domain.Images.Cropping;
 using SlideGenerator.Domain.Recipes;
-using SlideGenerator.Infrastructure.Images.Cropping;
 
 namespace SlideGenerator.Host.Desktop.Features.RecipeEditor.ViewModels;
 

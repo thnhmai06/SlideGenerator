@@ -12,13 +12,11 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using Avalonia;
 using Avalonia.Headless;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
 
-using SlideGenerator.Application.Settings;
 using SlideGenerator.Domain.Settings;
 using SlideGenerator.Host.Desktop;
 using SlideGenerator.Infrastructure.Settings;

@@ -14,7 +14,6 @@
 
 using Microsoft.Extensions.Logging;
 
-using SlideGenerator.Application.Generation;
 using SlideGenerator.Application.Generation.Persistence;
 using SlideGenerator.Domain.Generation.Requests;
 

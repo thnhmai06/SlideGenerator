@@ -68,6 +68,7 @@ public interface ISummarizationService
 internal sealed class SummarizationService(
     IWorkbookOpener workbookOpener,
     IPresentationOpener presentationOpener,
+    ISlideRenderer slideRenderer,
     ITemplateEngine templateEngine) : ISummarizationService
 {
     /// <inheritdoc />
@@ -127,7 +128,7 @@ internal sealed class SummarizationService(
             var shapes = slide.Shapes.ToList();
 
             byte[]? slidePreviewBytes = null;
-            if (getPreview) slidePreviewBytes = slide.GetPreview();
+            if (getPreview) slidePreviewBytes = slideRenderer.GetPreview(slide);
 
             var placeholders = shapes
                 .SelectMany(s => templateEngine.ScanPlaceholders(s.DisplayText))

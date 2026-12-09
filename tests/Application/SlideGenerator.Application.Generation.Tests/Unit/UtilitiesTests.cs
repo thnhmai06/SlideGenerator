@@ -18,9 +18,7 @@ using NSubstitute;
 using Xunit;
 
 using SlideGenerator.Application.Documents.Workbooks;
-using SlideGenerator.Application.Generation;
 using SlideGenerator.Domain.Documents.Workbooks;
-using SlideGenerator.Domain.Generation.Requests;
 namespace SlideGenerator.Application.Generation.Tests.Unit;
 
 /// <summary>
@@ -198,7 +196,7 @@ public sealed class UtilitiesTests
     [Fact]
     public void ReadRows_SelectedRows_ReadsEachWorksheetRowOnceAndMapsValues()
     {
-        var worksheet = Substitute.For<IReadOnlyWorksheet>();
+        var worksheet = Substitute.For<ReadOnlyWorksheet>();
         worksheet.GetRow(2).Returns(new[] { "Alice", "Hanoi" });
         worksheet.GetRow(4).Returns(new[] { "Bob", "Saigon" });
         worksheet.GetRow(6).Returns(new[] { "Cara", "Danang" });
@@ -229,7 +227,7 @@ public sealed class UtilitiesTests
     [Fact]
     public void ReadRows_ShortRow_FillsMissingCellsWithEmptyString()
     {
-        var worksheet = Substitute.For<IReadOnlyWorksheet>();
+        var worksheet = Substitute.For<ReadOnlyWorksheet>();
         worksheet.GetRow(2).Returns(new[] { "Alice" });
         var headerToIndex = new Dictionary<ColumnIdentifier, int>
         {
@@ -248,7 +246,7 @@ public sealed class UtilitiesTests
     [Fact]
     public void ReadRows_NoDataRows_ReturnsEmptyListWithoutReadingTheWorksheet()
     {
-        var worksheet = Substitute.For<IReadOnlyWorksheet>();
+        var worksheet = Substitute.For<ReadOnlyWorksheet>();
         var headerToIndex = new Dictionary<ColumnIdentifier, int> { [new ColumnIdentifier("Name")] = 0 };
 
         var result = Utilities.ReadRows(worksheet, headerToIndex, []);

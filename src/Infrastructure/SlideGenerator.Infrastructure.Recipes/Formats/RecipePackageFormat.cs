@@ -18,7 +18,6 @@ using System.Text.Json.Serialization.Metadata;
 
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
-using SlideGenerator.Infrastructure.Recipes;
 using SlideGenerator.Infrastructure.Recipes.Persistence;
 
 namespace SlideGenerator.Infrastructure.Recipes.Formats;

@@ -17,9 +17,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using SlideGenerator.Host.Desktop.Features.RecipeEditor.ViewModels;
 
-using SlideGenerator.Application.Images.Cropping;
 using SlideGenerator.Domain.Images.Cropping;
-using SlideGenerator.Infrastructure.Images.Cropping;
 
 namespace SlideGenerator.Host.Desktop.Features.RecipeEditor.Views;
 
