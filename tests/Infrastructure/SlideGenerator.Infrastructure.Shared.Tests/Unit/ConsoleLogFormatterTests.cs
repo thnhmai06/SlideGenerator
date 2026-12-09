@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Logging.Tests
+ * Project: SlideGenerator.Infrastructure.Shared.Tests
  * File: ConsoleLogFormatterTests.cs
  *
  * This file is part of this solution.

@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Generator.Tests
+ * Project: SlideGenerator.Application.Generation.Tests
  * File: JobGateTests.cs
  *
  * This file is part of this solution.

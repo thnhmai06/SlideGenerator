@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Cloud
+ * Project: SlideGenerator.Infrastructure.Cloud
  * File: Utilities.cs
  *
  * This file is part of this solution.

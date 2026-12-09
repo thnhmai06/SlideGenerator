@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Utilities.Tests
+ * Project: SlideGenerator.Shared.Tests
  * File: Sha256Tests.cs
  *
  * This file is part of this solution.

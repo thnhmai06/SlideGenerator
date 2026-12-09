@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Generator
+ * Project: SlideGenerator.Domain.Generation
  * File: JobStatus.cs
  *
  * This file is part of this solution.
@@ -11,7 +11,6 @@
  * Licensed under the Apache License 2.0.
  * See the LICENSE file in the project root for full license information.
  */
-
 
 namespace SlideGenerator.Domain.Generation.Jobs;
 

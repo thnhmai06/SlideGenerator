@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Workflows.Tests
+ * Project: SlideGenerator.Application.Workflows.Tests
  * File: WorkflowEngineTests.cs
  *
  * This file is part of this solution.

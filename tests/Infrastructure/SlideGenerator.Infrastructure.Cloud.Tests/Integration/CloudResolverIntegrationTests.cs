@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Cloud.Tests
+ * Project: SlideGenerator.Infrastructure.Cloud.Tests
  * File: CloudResolverIntegrationTests.cs
  *
  * This file is part of this solution.

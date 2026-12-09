@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Generator
+ * Project: SlideGenerator.Application.Generation
  * File: Utilities.cs
  *
  * This file is part of this solution.
@@ -11,7 +11,6 @@
  * Licensed under the Apache License 2.0.
  * See the LICENSE file in the project root for full license information.
  */
-
 
 using Math = SlideGenerator.Shared.Math;
 using SlideGenerator.Application.Documents.Workbooks;

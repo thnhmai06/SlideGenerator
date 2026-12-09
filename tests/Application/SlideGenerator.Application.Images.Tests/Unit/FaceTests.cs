@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Image.Tests
+ * Project: SlideGenerator.Application.Images.Tests
  * File: FaceTests.cs
  *
  * This file is part of this solution.

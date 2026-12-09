@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Document.Tests
+ * Project: SlideGenerator.Infrastructure.Documents.Tests
  * File: TextComposerIntegrationTests.cs
  *
  * This file is part of this solution.

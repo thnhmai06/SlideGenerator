@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Generator.Tests
+ * Project: SlideGenerator.Infrastructure.Generation.Tests
  * File: WorkflowFailureIntegrationTests.cs
  *
  * This file is part of this solution.

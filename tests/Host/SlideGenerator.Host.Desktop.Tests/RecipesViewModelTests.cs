@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Desktop.Tests
+ * Project: SlideGenerator.Host.Desktop.Tests
  * File: RecipesViewModelTests.cs
  *
  * This file is part of this solution.
