@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Infrastructure.Shared.Storage;
 using FluentAssertions;
 
 using Xunit;
@@ -61,7 +62,7 @@ public sealed class ImageSourcePolicyTests : IDisposable
     {
         var expected = Enum.Parse<ImageSourceKind>(expectedKind);
 
-        var kind = ImageSourcePolicy.Classify(source, allowLocalPaths: false, out var url);
+        var kind = ImageSourcePolicy.Classify(new LocalFileStore(), source, allowLocalPaths: false, out var url);
 
         kind.Should().Be(expected);
         if (expected == ImageSourceKind.Url) url.Should().NotBeNull();
@@ -72,7 +73,7 @@ public sealed class ImageSourcePolicyTests : IDisposable
     [Fact]
     public void Classify_ExistingLocalFileWithLocalPathsAllowed_ReturnsLocalFileWithoutUrl()
     {
-        var kind = ImageSourcePolicy.Classify(_tempFile, allowLocalPaths: true, out var url);
+        var kind = ImageSourcePolicy.Classify(new LocalFileStore(), _tempFile, allowLocalPaths: true, out var url);
 
         kind.Should().Be(ImageSourceKind.LocalFile);
         url.Should().BeNull();
@@ -85,7 +86,7 @@ public sealed class ImageSourcePolicyTests : IDisposable
     [Fact]
     public void Classify_ExistingLocalFileWithLocalPathsForbidden_ReturnsIgnored()
     {
-        var kind = ImageSourcePolicy.Classify(_tempFile, allowLocalPaths: false, out var url);
+        var kind = ImageSourcePolicy.Classify(new LocalFileStore(), _tempFile, allowLocalPaths: false, out var url);
 
         kind.Should().Be(ImageSourceKind.Ignored);
         url.Should().BeNull();
@@ -97,7 +98,7 @@ public sealed class ImageSourcePolicyTests : IDisposable
     {
         var missing = Path.Combine(Path.GetTempPath(), $"slidegen-missing-{Guid.NewGuid():N}.jpg");
 
-        var kind = ImageSourcePolicy.Classify(missing, allowLocalPaths: true, out var url);
+        var kind = ImageSourcePolicy.Classify(new LocalFileStore(), missing, allowLocalPaths: true, out var url);
 
         kind.Should().Be(ImageSourceKind.Ignored);
         url.Should().BeNull();

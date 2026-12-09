@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Application.Storage;
 using System.Diagnostics;
 using System.Drawing;
 using Microsoft.Extensions.Logging;
@@ -69,6 +70,7 @@ internal sealed class JobExecutor(
     IWorkbookOpener workbookOpener,
     IPresentationOpener presentationOpener,
     IPresentationWriter presentationWriter,
+    IFileStore files,
     TextComposer textComposer,
     ISmartCropper smartCropper,
     IImageLoader imageLoader,
@@ -96,7 +98,7 @@ internal sealed class JobExecutor(
         // generated, so a failed/cancelled run leaves the previous result in place. A fresh run clears a stale
         // working file.
         var partialPath = JobOutput.GetPartialPath(spec.OutputPath);
-        if (!context.IsResume) PreflightCleanup.Run(partialPath, jobLogger);
+        if (!context.IsResume) PreflightCleanup.Run(files, partialPath, jobLogger);
 
         // The workbook is read once up front and released before any output/image work starts: every row the
         // pipeline needs is already in memory, so the source file is not held open for the whole job.
@@ -120,7 +122,7 @@ internal sealed class JobExecutor(
         Presentation output;
         // At CreatingOutput a leftover working file may be a template copy whose slides were not yet removed, so
         // it is recreated; from Generating on (or a legacy phase) it holds the job's progress and is reopened.
-        if (initial.Phase != JobPhase.CreatingOutput && File.Exists(partialPath))
+        if (initial.Phase != JobPhase.CreatingOutput && files.FileExists(partialPath))
         {
             output = await OpenOutputAsync(new PresentationIdentifier(partialPath), jobLogger, ct)
                 .ConfigureAwait(false);
@@ -129,7 +131,7 @@ internal sealed class JobExecutor(
         {
             output = await CreateOutputAsync(partialPath, templateId, jobLogger, ct).ConfigureAwait(false);
         }
-        else if (File.Exists(spec.OutputPath))
+        else if (files.FileExists(spec.OutputPath))
         {
             // A resumed job past CreatingOutput whose working file is gone, but the final file is there: the
             // previous attempt had already committed it and crashed before persisting Complete.
@@ -185,7 +187,7 @@ internal sealed class JobExecutor(
             presentationWriter.Save(output);
             output.Dispose();
             outputDisposed = true;
-            File.Move(partialPath, spec.OutputPath, overwrite: true);
+            files.MoveFile(partialPath, spec.OutputPath, overwrite: true);
 
             jobLogger.LogInformation("Job complete: {OutputPath}", spec.OutputPath);
             return new JobSnapshot(workflowId, jobId, JobStatus.Complete, JobPhase.Done, dataRows.Count, spec,
@@ -222,8 +224,8 @@ internal sealed class JobExecutor(
     {
         jobLogger.LogInformation("Creating output: {OutputPath}", partialPath);
         var dir = Path.GetDirectoryName(partialPath);
-        if (dir != null) Directory.CreateDirectory(dir);
-        File.Copy(templateId.PresentationPath, partialPath, true);
+        if (dir != null) files.CreateDirectory(dir);
+        files.CopyFile(templateId.PresentationPath, partialPath, true);
 
         var presentation = await OpenOutputAsync(new PresentationIdentifier(partialPath), jobLogger, ct)
             .ConfigureAwait(false);
@@ -354,7 +356,7 @@ internal sealed class JobExecutor(
         string source, bool allowLocalPaths, ImageInstruction instruction, Size targetSize, ImageCache images,
         int rowIndex, string workflowId, int jobId, ILogger jobLogger, CancellationToken ct)
     {
-        switch (ImageSourcePolicy.Classify(source, allowLocalPaths, out var url))
+        switch (ImageSourcePolicy.Classify(files, source, allowLocalPaths, out var url))
         {
             case ImageSourceKind.LocalFile:
                 return await EditImageFromPathAsync(source, targetSize, instruction.ImageEditInstruction, jobLogger)
@@ -375,7 +377,7 @@ internal sealed class JobExecutor(
             }
         }
 
-        if (instruction.FallbackImagePath is { } fallback && File.Exists(fallback))
+        if (instruction.FallbackImagePath is { } fallback && files.FileExists(fallback))
             return await EditImageFromPathAsync(fallback, targetSize, instruction.ImageEditInstruction, jobLogger)
                 .ConfigureAwait(false);
 
@@ -386,7 +388,7 @@ internal sealed class JobExecutor(
     ///     Kicks off background prefetch for up to <see cref="PrefetchRows" /> upcoming rows' URLs. The cache
     ///     swallows every failure — this never throws.
     /// </summary>
-    private static void PrefetchAhead(
+    private void PrefetchAhead(
         IReadOnlyList<IReadOnlyDictionary<ColumnIdentifier, string>> rows, int currentIndex,
         JobSpecification spec, ImageCache images)
     {
@@ -399,6 +401,7 @@ internal sealed class JobExecutor(
             foreach (var instruction in spec.ImageInstructions)
             {
                 if (ImageSourcePolicy.Classify(
+                        files,
                         Utilities.GetSource(rowValues, instruction.Columns),
                         spec.AllowLocalPaths,
                         out var url) == ImageSourceKind.Url)

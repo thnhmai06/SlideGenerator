@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Infrastructure.Shared.Storage;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
@@ -40,7 +41,7 @@ public sealed class PreflightCleanupTests
 
         try
         {
-            PreflightCleanup.Run(outputPath, Logger);
+            PreflightCleanup.Run(new LocalFileStore(), outputPath, Logger);
 
             File.Exists(outputPath).Should().BeFalse();
         }
@@ -56,7 +57,7 @@ public sealed class PreflightCleanupTests
     {
         var outputPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), "output.pptx");
 
-        var act = () => PreflightCleanup.Run(outputPath, Logger);
+        var act = () => PreflightCleanup.Run(new LocalFileStore(), outputPath, Logger);
 
         act.Should().NotThrow();
     }
@@ -73,7 +74,7 @@ public sealed class PreflightCleanupTests
 
         try
         {
-            PreflightCleanup.Run(outputPath, Logger);
+            PreflightCleanup.Run(new LocalFileStore(), outputPath, Logger);
 
             File.Exists(siblingPath).Should().BeTrue();
         }

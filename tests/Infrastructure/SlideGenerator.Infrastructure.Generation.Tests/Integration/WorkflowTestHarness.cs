@@ -141,6 +141,7 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
             .MinimumLevel.Is(LogEventLevel.Verbose)
             .Enrich.FromLogContext());
         services.AddLoggingServices();
+        services.AddStorageServices();
         services.AddCloudServices();
         services.AddDocumentServices();
         services.AddImageServices();

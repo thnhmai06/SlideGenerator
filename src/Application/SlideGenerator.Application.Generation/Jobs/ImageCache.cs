@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Application.Storage;
 using System.Collections.Concurrent;
 using Microsoft.Extensions.Logging;
 
@@ -41,6 +42,7 @@ namespace SlideGenerator.Application.Generation.Jobs;
 ///     </para>
 /// </remarks>
 internal sealed class ImageCache(
+    IFileStore files,
     string folder,
     ICloudClient cloudClient,
     IImageLoader imageLoader,
@@ -124,7 +126,7 @@ internal sealed class ImageCache(
 
         try
         {
-            if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
+            if (files.DirectoryExists(folder)) files.DeleteDirectory(folder, recursive: true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -140,14 +142,14 @@ internal sealed class ImageCache(
     ///     is not in <paramref name="activeWorkflowIds" /> (case-insensitive). Each folder is removed
     ///     best-effort — a failed folder is logged and the next one continues.
     /// </summary>
-    public static void DeleteOrphans(string rootPath, IReadOnlySet<string> activeWorkflowIds)
+    public static void DeleteOrphans(IFileStore files, string rootPath, IReadOnlySet<string> activeWorkflowIds)
     {
-        if (!Directory.Exists(rootPath)) return;
+        if (!files.DirectoryExists(rootPath)) return;
 
         string[] entries;
         try
         {
-            entries = Directory.GetDirectories(rootPath);
+            entries = files.GetDirectories(rootPath);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -162,7 +164,7 @@ internal sealed class ImageCache(
 
             try
             {
-                Directory.Delete(entry, recursive: true);
+                files.DeleteDirectory(entry, recursive: true);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -230,14 +232,14 @@ internal sealed class ImageCache(
     private async Task<string?> DownloadAsync(ContentInfo info, string target, Action<Uri>? onDownloading)
     {
         var final = Path.Combine(folder, target);
-        if (File.Exists(final)) return final;
+        if (files.FileExists(final)) return final;
 
         await _downloadSlots.WaitAsync(_cts.Token).ConfigureAwait(false);
         try
         {
-            if (File.Exists(final)) return final; // a previous caller may have completed while we waited.
+            if (files.FileExists(final)) return final; // a previous caller may have completed while we waited.
 
-            Directory.CreateDirectory(folder);
+            files.CreateDirectory(folder);
             var tmp = final + ".tmp";
             onDownloading?.Invoke(info.Uri);
 
@@ -294,7 +296,7 @@ internal sealed class ImageCache(
                 return null;
             }
 
-            File.Move(tmp, final, overwrite: true);
+            files.MoveFile(tmp, final, overwrite: true);
             return final;
         }
         finally
@@ -319,7 +321,7 @@ internal sealed class ImageCache(
     {
         try
         {
-            if (File.Exists(path)) File.Delete(path);
+            if (files.FileExists(path)) files.DeleteFile(path);
         }
         catch (IOException)
         {
@@ -339,6 +341,7 @@ internal sealed class ImageCache(
 ///     orphan-folder cleanup used at startup.
 /// </summary>
 internal sealed class ImageCacheFactory(
+    IFileStore files,
     ICloudClient cloudClient,
     IImageLoader imageLoader,
     IHttpClientFactory httpClientFactory,
@@ -351,6 +354,7 @@ internal sealed class ImageCacheFactory(
     {
         var folder = Path.Combine(workspace.TempRoot, workflowId);
         return new ImageCache(
+            files,
             folder,
             cloudClient,
             imageLoader,
@@ -362,6 +366,6 @@ internal sealed class ImageCacheFactory(
     /// <summary>Removes every workflow folder under the temp root that does not belong to an active workflow.</summary>
     public void DeleteOrphans(IReadOnlySet<string> activeWorkflowIds)
     {
-        ImageCache.DeleteOrphans(workspace.TempRoot, activeWorkflowIds);
+        ImageCache.DeleteOrphans(files, workspace.TempRoot, activeWorkflowIds);
     }
 }

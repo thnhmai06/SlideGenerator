@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Application.Storage;
 using SlideGenerator.Application.Documents.Presentations;
 using SlideGenerator.Application.Documents.Templates;
 using SlideGenerator.Application.Documents.Workbooks;
@@ -68,6 +69,7 @@ public interface ISummarizationService
 internal sealed class SummarizationService(
     IWorkbookOpener workbookOpener,
     IPresentationOpener presentationOpener,
+    IFileStore files,
     ISlideRenderer slideRenderer,
     ITemplateEngine templateEngine) : ISummarizationService
 {
@@ -75,7 +77,7 @@ internal sealed class SummarizationService(
     public async Task<WorkbookSummary> SummarizeWorkbookAsync(
         WorkbookIdentifier identifier, bool getPreview, CancellationToken ct)
     {
-        if (!File.Exists(identifier.BookPath))
+        if (!files.FileExists(identifier.BookPath))
             throw new FileNotFoundException("Workbook not found.", identifier.BookPath);
 
         using var workbook = await workbookOpener.OpenWorkbookReadOnlyAsync(identifier, ct)
@@ -111,7 +113,7 @@ internal sealed class SummarizationService(
     public async Task<PresentationSummary> SummarizePresentationAsync(
         PresentationIdentifier identifier, bool getPreview, CancellationToken ct)
     {
-        if (!File.Exists(identifier.PresentationPath))
+        if (!files.FileExists(identifier.PresentationPath))
             throw new FileNotFoundException("Presentation not found.", identifier.PresentationPath);
 
         using var presentation = await presentationOpener

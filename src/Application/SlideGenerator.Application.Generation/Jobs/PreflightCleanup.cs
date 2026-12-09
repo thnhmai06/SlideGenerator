@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Application.Storage;
 using Microsoft.Extensions.Logging;
 
 using SlideGenerator.Domain.Generation.Requests;
@@ -27,15 +28,15 @@ namespace SlideGenerator.Application.Generation.Jobs;
 internal static class PreflightCleanup
 {
     /// <summary>Deletes <paramref name="outputPath" /> if it exists and ensures its parent directory exists.</summary>
-    internal static void Run(string outputPath, ILogger logger)
+    internal static void Run(IFileStore files, string outputPath, ILogger logger)
     {
         try
         {
             var dir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-            if (!File.Exists(outputPath)) return;
+            if (!string.IsNullOrEmpty(dir)) files.CreateDirectory(dir);
+            if (!files.FileExists(outputPath)) return;
 
-            File.Delete(outputPath);
+            files.DeleteFile(outputPath);
             logger.LogInformation("Removed prior working file '{OutputPath}'", outputPath);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

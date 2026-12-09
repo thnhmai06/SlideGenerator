@@ -19,6 +19,8 @@ using Serilog;
 using SlideGenerator.Infrastructure.Shared.Logging.FileLogging;
 
 using SlideGenerator.Application.Logging;
+using SlideGenerator.Application.Storage;
+using SlideGenerator.Infrastructure.Shared.Storage;
 
 namespace SlideGenerator.Infrastructure.Shared;
 
@@ -44,6 +46,14 @@ public static class Registration
             // Singleton is safe: every CreateFile call resolves a fresh (Transient) LoggerConfiguration from the container.
             services.AddSingleton<IFileLoggerFactory>(sp =>
                 new SerilogFileLoggerFactory(() => sp.GetRequiredService<LoggerConfiguration>()));
+            return services;
+        }
+
+        /// <summary>Adds the local file system behind <see cref="IFileStore" />.</summary>
+        /// <returns>The updated service collection.</returns>
+        public IServiceCollection AddStorageServices()
+        {
+            services.AddSingleton<IFileStore, LocalFileStore>();
             return services;
         }
     }

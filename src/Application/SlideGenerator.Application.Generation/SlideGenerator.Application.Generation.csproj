@@ -23,6 +23,7 @@
         <ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Recipes\SlideGenerator.Domain.Recipes.csproj"/>
         <ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Settings\SlideGenerator.Domain.Settings.csproj"/>
         <ProjectReference Include="..\SlideGenerator.Application.Logging\SlideGenerator.Application.Logging.csproj"/>
+        <ProjectReference Include="..\SlideGenerator.Application.Storage\SlideGenerator.Application.Storage.csproj"/>
         <ProjectReference Include="..\..\SlideGenerator.Shared\SlideGenerator.Shared.csproj"/>
     </ItemGroup>
     <ItemGroup>

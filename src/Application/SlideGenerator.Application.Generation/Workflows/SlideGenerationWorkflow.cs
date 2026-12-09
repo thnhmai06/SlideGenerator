@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Application.Storage;
 using Microsoft.Extensions.Logging;
 
 using SlideGenerator.Application.Generation.Jobs;
@@ -38,6 +39,7 @@ internal sealed class SlideGenerationWorkflow(
     JobExecutor jobExecutor,
     JobGate jobGate,
     ImageCacheFactory imageCacheFactory,
+    IFileStore files,
     IEventBus eventBus,
     ILogger<SlideGenerationWorkflow> logger) : IWorkflowRunner<WorkflowSnapshot>
 {
@@ -101,7 +103,7 @@ internal sealed class SlideGenerationWorkflow(
             // A job that never completed must not leave its working file behind (a crash never reaches this
             // point, so a crashed job keeps the .partial file it can resume from). The shared image cache's
             // download folder is removed by its own Dispose when RunAsync unwinds.
-            if (!completed) JobOutput.DiscardPartial(job.Specification.OutputPath, workflowLogger);
+            if (!completed) JobOutput.DiscardPartial(files, job.Specification.OutputPath, workflowLogger);
         }
     }
 

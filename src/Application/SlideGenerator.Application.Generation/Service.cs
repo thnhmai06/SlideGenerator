@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Application.Storage;
 using Microsoft.Extensions.Logging;
 
 using SlideGenerator.Application.Generation.Persistence;
@@ -147,6 +148,7 @@ internal sealed class Service(
     IWorkflowsRepository workflowsRepository,
     IJobsRepository jobsRepository,
     ILogFileReader logFileReader,
+    IFileStore files,
     IWorkspace workspace,
     ILogger<Service> logger)
     : IService
@@ -345,7 +347,7 @@ internal sealed class Service(
             .Select(j => new PlannedJob(j.OutputPath, j.WorkbookPath, j.WorksheetName,
                 duplicatePaths.Contains(j.OutputPath) ? ConflictKind.DuplicateWithinRequest
                 : activeOutputPaths.Contains(j.OutputPath) ? ConflictKind.ConflictsWithActiveRequest
-                : File.Exists(j.OutputPath) ? ConflictKind.OverwritesExistingFile
+                : files.FileExists(j.OutputPath) ? ConflictKind.OverwritesExistingFile
                 : ConflictKind.None,
                 FindProblem(j)))
             .ToList();
@@ -356,10 +358,10 @@ internal sealed class Service(
     ///     cheap checks: file existence and numeric sanity, never opening the workbook or presentation (a preview
     ///     must not block on a file held open by Excel).
     /// </summary>
-    private static JobProblem FindProblem(JobSpecification job)
+    private JobProblem FindProblem(JobSpecification job)
     {
-        if (!File.Exists(job.WorkbookPath)) return JobProblem.WorkbookNotFound;
-        if (!File.Exists(job.TemplatePresentationPath)) return JobProblem.TemplateNotFound;
+        if (!files.FileExists(job.WorkbookPath)) return JobProblem.WorkbookNotFound;
+        if (!files.FileExists(job.TemplatePresentationPath)) return JobProblem.TemplateNotFound;
         if (job.TemplateSlideIndex < 1) return JobProblem.InvalidTemplateSlide;
 
         return job.RowFilter switch
@@ -390,7 +392,7 @@ internal sealed class Service(
         logPath = Path.GetFullPath(logPath); // CodeQL path-injection sanitizer — keep (see AGENTS.md Security Patterns)
         try
         {
-            File.Delete(logPath);
+            files.DeleteFile(logPath);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

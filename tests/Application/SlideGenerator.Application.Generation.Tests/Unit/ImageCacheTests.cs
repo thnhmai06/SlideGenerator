@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Infrastructure.Shared.Storage;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -71,7 +72,7 @@ public sealed class ImageCacheTests : IDisposable
                 Arg.Any<CancellationToken>())
             .Returns(ci => { File.WriteAllBytes((string)ci[1]!, bytes); return Task.CompletedTask; });
 
-        using var cache = new ImageCache(CreateCacheFolder(),
+        using var cache = new ImageCache(new LocalFileStore(), CreateCacheFolder(),
             cloud,
             MakeLoader(valid: true),
             MakeHttpClientFactory(),
@@ -106,7 +107,7 @@ public sealed class ImageCacheTests : IDisposable
                 Arg.Any<CancellationToken>())
             .Returns(ci => { File.WriteAllBytes((string)ci[1]!, bytes); return Task.CompletedTask; });
 
-        using var cache = new ImageCache(
+        using var cache = new ImageCache(new LocalFileStore(), 
             CreateCacheFolder(),
             cloud,
             MakeLoader(valid: true),
@@ -145,7 +146,7 @@ public sealed class ImageCacheTests : IDisposable
                 File.WriteAllBytes((string)ci[1]!, bytes);
             });
 
-        using var cache = new ImageCache(
+        using var cache = new ImageCache(new LocalFileStore(), 
             CreateCacheFolder(),
             cloud,
             MakeLoader(valid: true),
@@ -191,7 +192,7 @@ public sealed class ImageCacheTests : IDisposable
                 return Task.CompletedTask;
             });
 
-        using var cache = new ImageCache(
+        using var cache = new ImageCache(new LocalFileStore(), 
             folder,
             cloud,
             MakeLoader(valid: true),
@@ -224,7 +225,7 @@ public sealed class ImageCacheTests : IDisposable
                 Arg.Any<CancellationToken>())
             .Returns(ci => { File.WriteAllBytes((string)ci[1]!, bytes); return Task.CompletedTask; });
 
-        using var cache = new ImageCache(
+        using var cache = new ImageCache(new LocalFileStore(), 
             folder,
             cloud,
             MakeLoader(valid: false),
@@ -253,7 +254,7 @@ public sealed class ImageCacheTests : IDisposable
         var cloud = Substitute.For<ICloudClient>();
         cloud.InspectAsync(uri, Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>()).Returns((ContentInfo?)null);
 
-        using var cache = new ImageCache(
+        using var cache = new ImageCache(new LocalFileStore(), 
             CreateCacheFolder(),
             cloud,
             MakeLoader(valid: true),
@@ -284,7 +285,7 @@ public sealed class ImageCacheTests : IDisposable
                 Arg.Any<CancellationToken>())
             .Returns(ci => { File.WriteAllBytes((string)ci[1]!, bytes); return Task.CompletedTask; });
 
-        using var cache = new ImageCache(
+        using var cache = new ImageCache(new LocalFileStore(), 
             CreateCacheFolder(),
             cloud,
             MakeLoader(valid: true),
@@ -308,7 +309,7 @@ public sealed class ImageCacheTests : IDisposable
         cloud.InspectAsync(uri, Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>())
             .Returns(new ContentInfo(uri, "text/html", 4096));
 
-        using var cache = new ImageCache(
+        using var cache = new ImageCache(new LocalFileStore(), 
             CreateCacheFolder(),
             cloud,
             MakeLoader(valid: true),
@@ -336,7 +337,7 @@ public sealed class ImageCacheTests : IDisposable
             .Returns<Task>(_ => throw new InvalidDataException("too big"));
 
         var folder = CreateCacheFolder();
-        using var cache = new ImageCache(
+        using var cache = new ImageCache(new LocalFileStore(), 
             folder,
             cloud,
             MakeLoader(valid: true),
@@ -371,7 +372,7 @@ public sealed class ImageCacheTests : IDisposable
         cloud.InspectAsync(uri, Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>())
             .Returns(new ContentInfo(uri, "image/png", 8));
 
-        using var cache = new ImageCache(
+        using var cache = new ImageCache(new LocalFileStore(), 
             folder,
             cloud,
             MakeLoader(valid: true),
@@ -407,7 +408,7 @@ public sealed class ImageCacheTests : IDisposable
                 File.WriteAllBytes((string)ci[1]!, bytes);
             });
 
-        using var cache = new ImageCache(
+        using var cache = new ImageCache(new LocalFileStore(), 
             CreateCacheFolder(),
             cloud,
             MakeLoader(valid: true),
@@ -441,7 +442,7 @@ public sealed class ImageCacheTests : IDisposable
         var cloud = Substitute.For<ICloudClient>();
         cloud.InspectAsync(uri, Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>()).Returns((ContentInfo?)null);
 
-        using var cache = new ImageCache(
+        using var cache = new ImageCache(new LocalFileStore(), 
             CreateCacheFolder(),
             cloud,
             MakeLoader(valid: true),
@@ -464,7 +465,7 @@ public sealed class ImageCacheTests : IDisposable
         var folder = CreateCacheFolder();
         File.WriteAllBytes(Path.Combine(folder, "marker"), new byte[] { 1 });
 
-        var cache = new ImageCache(
+        var cache = new ImageCache(new LocalFileStore(), 
             folder,
             Substitute.For<ICloudClient>(),
             MakeLoader(valid: true),
@@ -495,7 +496,7 @@ public sealed class ImageCacheTests : IDisposable
         File.WriteAllBytes(Path.Combine(root, inactive1, "garbage"), new byte[] { 2 });
         File.WriteAllBytes(Path.Combine(root, inactive2, "garbage"), new byte[] { 3 });
 
-        ImageCache.DeleteOrphans(root, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { active });
+        ImageCache.DeleteOrphans(new LocalFileStore(), root, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { active });
 
         Directory.Exists(Path.Combine(root, active)).Should().BeTrue("active workflows keep their folders");
         Directory.Exists(Path.Combine(root, inactive1)).Should().BeFalse("orphan folder removed");

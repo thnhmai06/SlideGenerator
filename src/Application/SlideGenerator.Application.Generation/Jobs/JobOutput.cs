@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Application.Storage;
 using Microsoft.Extensions.Logging;
 
 using SlideGenerator.Domain.Generation.Requests;
@@ -49,14 +50,15 @@ internal static class JobOutput
     /// </summary>
     /// <param name="outputPath">The job's final output path.</param>
     /// <param name="logger">Logger for the cleanup outcome.</param>
-    public static void DiscardPartial(string outputPath, ILogger logger)
+    /// <param name="files">The file system the working file lives on.</param>
+    public static void DiscardPartial(IFileStore files, string outputPath, ILogger logger)
     {
         var partialPath = GetPartialPath(outputPath);
         try
         {
-            if (!File.Exists(partialPath)) return;
+            if (!files.FileExists(partialPath)) return;
 
-            File.Delete(partialPath);
+            files.DeleteFile(partialPath);
             logger.LogInformation("Removed working file '{PartialPath}'", partialPath);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

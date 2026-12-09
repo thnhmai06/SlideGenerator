@@ -150,6 +150,7 @@ public sealed class App : Avalonia.Application
                 .Enrich.WithExceptionDetails();
         });
         services.AddLoggingServices();
+        services.AddStorageServices();
         services.AddSettingsServices();
         services.AddCloudServices();
 

@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Infrastructure.Shared.Storage;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -126,7 +127,7 @@ public sealed class JobExecutorIntegrationTests : IDisposable
         // FakeJobContext has a real cache to share even though this test only uses local fallback paths.
         var cacheFolder = Path.Combine(_tempDir, "cache");
         Directory.CreateDirectory(cacheFolder);
-        var cache = new ImageCache(
+        var cache = new ImageCache(new LocalFileStore(), 
             cacheFolder,
             Substitute.For<ICloudClient>(),
             provider.GetRequiredService<IImageLoader>(),
@@ -138,6 +139,7 @@ public sealed class JobExecutorIntegrationTests : IDisposable
             provider.GetRequiredService<IWorkbookOpener>(),
             provider.GetRequiredService<IPresentationOpener>(),
             provider.GetRequiredService<IPresentationWriter>(),
+            new LocalFileStore(),
             provider.GetRequiredService<TextComposer>(),
             provider.GetRequiredService<ISmartCropper>(),
             provider.GetRequiredService<IImageLoader>(),

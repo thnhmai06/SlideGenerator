@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Application.Storage;
 using SlideGenerator.Domain.Generation.Requests;
 
 namespace SlideGenerator.Application.Generation.Jobs;
@@ -52,16 +53,17 @@ internal static class ImageSourcePolicy
     ///     ignored); a network URL is <see cref="ImageSourceKind.Url" /> with the parsed <paramref name="url" />;
     ///     everything else is <see cref="ImageSourceKind.Ignored" />.
     /// </summary>
+    /// <param name="files">The file system consulted for local paths.</param>
     /// <param name="source">The raw cell value.</param>
     /// <param name="allowLocalPaths">Whether the request permits cell values that name existing local files.</param>
     /// <param name="url">The parsed URL when the result is <see cref="ImageSourceKind.Url" />; otherwise <see langword="null" />.</param>
     /// <returns>What the value is allowed to mean.</returns>
-    public static ImageSourceKind Classify(string? source, bool allowLocalPaths, out Uri? url)
+    public static ImageSourceKind Classify(IFileStore files, string? source, bool allowLocalPaths, out Uri? url)
     {
         url = null;
         if (string.IsNullOrWhiteSpace(source)) return ImageSourceKind.Ignored;
 
-        if (allowLocalPaths && File.Exists(source)) return ImageSourceKind.LocalFile;
+        if (allowLocalPaths && files.FileExists(source)) return ImageSourceKind.LocalFile;
 
         var value = source.Trim();
         if (!value.Contains("://", StringComparison.Ordinal)) value = "https://" + value;

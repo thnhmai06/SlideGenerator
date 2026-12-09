@@ -18,6 +18,7 @@
     </ItemGroup>
     <ItemGroup>
         <ProjectReference Include="..\..\Application\SlideGenerator.Application.Logging\SlideGenerator.Application.Logging.csproj"/>
+        <ProjectReference Include="..\..\Application\SlideGenerator.Application.Storage\SlideGenerator.Application.Storage.csproj"/>
         <ProjectReference Include="..\..\SlideGenerator.Shared\SlideGenerator.Shared.csproj"/>
     </ItemGroup>
     <ItemGroup>

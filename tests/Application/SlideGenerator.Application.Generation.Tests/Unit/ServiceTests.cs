@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Infrastructure.Shared.Storage;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -271,7 +272,7 @@ public sealed class ServicePreviewAndLoggingTests : IDisposable
     private Service CreateService()
     {
         return new Service(_workflowController, _recipeRepository, _workflowsRepository, _jobsRepository,
-            _logFileReader, Substitute.For<IWorkspace>(), _logger);
+            _logFileReader, new LocalFileStore(), Substitute.For<IWorkspace>(), _logger);
     }
 
     private Recipe TwoMappingsSameWorksheet()

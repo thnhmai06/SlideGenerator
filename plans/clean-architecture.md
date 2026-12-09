@@ -359,10 +359,6 @@ Serilog or `Infrastructure.Shared`: new `Application.Logging` (`IFileLoggerFacto
 
 Still open in Wave B (not started):
 
-- File I/O in Application behind a storage port (`JobExecutor`, `ImageCache`, `JobOutput`, `PreflightCleanup`,
-  `Service`, `SummarizationService`, `ImageSourcePolicy.Classify` existence check). The 10 Syncfusion-license tests
-  that protect the `.partial`/`File.Move`/`CurrentIndex` invariants are skipped locally (no key); keep that change 1:1
-  or run it where CI has the secret.
 - Code-principles sweep: outcome enums, category views, no cancellation token on writes, `Utilities.cs` renames,
   other records not yet converted to structs (`WorksheetSource` holds a set and a filter, left as class records).
 - Kept on the Domain `Presentation`: `RemoveEncryption`/`RemoveWriteProtection` (in-memory flag changes).
@@ -370,6 +366,15 @@ Still open in Wave B (not started):
   writer and the renderer contract (split it if the name bothers you).
 - `ThemeServiceTests.ApplyFromSettings_ReducedMotionToggled_...` is intermittent under the full suite (headless
   Avalonia session race); passes alone.
+- File I/O: Application has no `File`/`Directory` call left. Built as ONE thin pass-through port `IFileStore`
+  (`Application.Storage`, impl `Infrastructure.Shared/Storage/LocalFileStore`, `AddStorageServices()`), not the semantic
+  `IJobOutputs`/`IImageCache` ports the layout table above sketches (Summaries needs it too). Semantic ports remain
+  an option. `JobOutput.GetPartialPath` stays static path math. Verified locally with the Syncfusion key: 0 skipped.
+- Pacing fix (`8a3c5121`, harness `RecordingEventBus` sleeps 150 ms per Generating publish): Generation integration
+  tests green on 5 CI runners; `macos-x64` died in Restore (infrastructure), so unverified there. The earlier
+  "needs a way to slow a row" note is resolved by this.
+- CI Documents.Tests: 4-5 red on CI (4 `WorksheetUsedRange*` + `GetPreview`) even with the secret; locally with a real
+  key only `GetPreview` fails, so the CI secret is probably not a valid 35.2.17 key (`HasLicense()` only checks non-empty).
 - Qodana workflow fails on every push since `0c46b7a2`; not investigated.
 - `tests/SlideGenerator.Architecture.Tests` exists (project-file rules: Domain -> Domain/Shared only, Application ->
   Domain/Application/Shared only, Infrastructure never -> Host, no Serilog/Syncfusion/NetVips/OpenCV/SQLite/Dapper/DbUp/

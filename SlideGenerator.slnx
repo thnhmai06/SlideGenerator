@@ -12,6 +12,7 @@
     <Folder Name="/Sources/Application/">
         <Project Path="src/Application/SlideGenerator.Application.Cloud/SlideGenerator.Application.Cloud.csproj"/>
         <Project Path="src/Application/SlideGenerator.Application.Logging/SlideGenerator.Application.Logging.csproj"/>
+        <Project Path="src/Application/SlideGenerator.Application.Storage/SlideGenerator.Application.Storage.csproj"/>
         <Project Path="src/Application/SlideGenerator.Application.Documents/SlideGenerator.Application.Documents.csproj"/>
         <Project Path="src/Application/SlideGenerator.Application.Generation/SlideGenerator.Application.Generation.csproj"/>
         <Project Path="src/Application/SlideGenerator.Application.Images/SlideGenerator.Application.Images.csproj"/>

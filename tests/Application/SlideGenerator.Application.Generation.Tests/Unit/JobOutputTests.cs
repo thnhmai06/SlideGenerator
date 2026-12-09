@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Infrastructure.Shared.Storage;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
@@ -55,7 +56,7 @@ public sealed class JobOutputTests
 
         try
         {
-            JobOutput.DiscardPartial(outputPath, Logger);
+            JobOutput.DiscardPartial(new LocalFileStore(), outputPath, Logger);
 
             File.Exists(partialPath).Should().BeFalse();
         }
@@ -74,7 +75,7 @@ public sealed class JobOutputTests
 
         try
         {
-            var act = () => JobOutput.DiscardPartial(outputPath, Logger);
+            var act = () => JobOutput.DiscardPartial(new LocalFileStore(), outputPath, Logger);
 
             act.Should().NotThrow();
         }
@@ -94,7 +95,7 @@ public sealed class JobOutputTests
 
         try
         {
-            JobOutput.DiscardPartial(outputPath, Logger);
+            JobOutput.DiscardPartial(new LocalFileStore(), outputPath, Logger);
 
             File.Exists(outputPath).Should().BeTrue();
             File.ReadAllText(outputPath).Should().Be("previous result");
