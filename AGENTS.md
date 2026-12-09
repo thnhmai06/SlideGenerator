@@ -74,140 +74,131 @@ dotnet build SlideGenerator.slnx
 # Build release
 dotnet build SlideGenerator.slnx -c Release
 
-# Clean
-dotnet clean SlideGenerator.slnx
-
 # Run the desktop app
-dotnet run --project src/SlideGenerator.Desktop/SlideGenerator.Desktop.csproj
+dotnet run --project src/SlideGenerator/SlideGenerator.csproj
 
-# Run all tests
+# Run all tests (license-gated tests skip without the key, see below)
 dotnet test SlideGenerator.slnx
 
 # Run tests for one project
-dotnet test tests/SlideGenerator.Workflows.Tests/SlideGenerator.Workflows.Tests.csproj
+dotnet test tests/Application/SlideGenerator.Application.Generation.Tests/SlideGenerator.Application.Generation.Tests.csproj
 ```
 
 - SDK: .NET 11.0 (`global.json` pins `11.0.100`, `rollForward: latestMajor`, prerelease allowed) and the
   `Microsoft.Testing.Platform` test runner. The solution uses the XML-based `SlideGenerator.slnx` (no `.sln`).
 - CI (`.github/workflows/ci.yml`) restores and builds the solution, then runs `dotnet test` **per test project**
   (`--report-trx`) on 6 OS/arch runners.
-- **Syncfusion license**: resolved at **build time**, not runtime. The `GenerateLicenseKey` MSBuild target in
-  `SlideGenerator.Document.csproj` reads `SYNCFUSION_LICENSE_KEY` from the repo-root `.env` (copy `.env.example`; takes
-  precedence) or from the environment variable, and bakes it (XOR-obfuscated) into a generated `SyncfusionLicense`
-  class. `AddDocumentServices()` registers it at startup. Changing the key therefore needs a rebuild of `Document`. A
-  missing key becomes `empty` → no license is registered (evaluation behavior; tests that need it skip).
-- **GitHub Packages**: `SlideGenerator.Image` depends on per-platform `SlideGenerator.OpenCvSharp4.runtime.*` packages
-  hosted at `nuget.pkg.github.com/thnhmai06`. `nuget.config` reads credentials from `%GITHUB_USERNAME%` and
+- **Syncfusion license** has two moments. At **build time** the `GenerateLicenseKey` target in
+  `SlideGenerator.Infrastructure.Documents.csproj` reads `SYNCFUSION_LICENSE_KEY` from the repo-root `.env` (copy
+  `.env.example`; takes precedence) or from the environment and bakes it (XOR-obfuscated) into a generated
+  `SyncfusionLicense` class that `AddDocumentServices()` registers. At **test run time** the license-gated tests check
+  the same variable in the environment (`WorkflowTestHarness.HasLicense()`), so a `.env` alone does not enable them.
+  To run them locally, load `.env` in a subshell without printing it: `( set -a; . ./.env; set +a; dotnet test SlideGenerator.slnx --no-build )`.
+  A missing key becomes `empty` → evaluation behavior and those tests skip. `HasLicense()` only checks that the variable
+  is non-empty, so an invalid key still runs them (and some Documents tests then fail).
+- **GitHub Packages**: `SlideGenerator.Infrastructure.Images` depends on per-platform `SlideGenerator.OpenCvSharp4.runtime.*`
+  packages hosted at `nuget.pkg.github.com/thnhmai06`. `nuget.config` reads credentials from `%GITHUB_USERNAME%` and
   `%GITHUB_TOKEN%` — set both before restoring.
 
 ## Solution Layout
 
+Clean Architecture in four rings; inside each ring the code is a modular monolith — **one project per layer × module**,
+named `SlideGenerator.{Layer}.{Module}`.
+
 ```
-├── src/                                — 11 modules (all tracked in SlideGenerator.slnx)
-│   ├── SlideGenerator.Utilities/        — Sha256, Naming, TextNormalization, generic Pool<T>, FileAccessHelper
-│   ├── SlideGenerator.Settings/         — Immutable/ (NameAndPaths), Mutable/ (Setting + SettingManager), Database/ (DbUp)
-│   ├── SlideGenerator.Cloud/            — CloudClient + Resolvers/ (Google Drive only)
-│   ├── SlideGenerator.Logging/          — FileLogging/, Formats/ (file + console formatters, ScopeNotifyingSink)
-│   ├── SlideGenerator.Document/         — Workbooks/, Presentations/, Template/ (Syncfusion + Mustache)
-│   ├── SlideGenerator.Image/            — FaceDetection/, Cropping/, Loading/
-│   ├── SlideGenerator.Workflows/        — Engine/ (generic Workflow Engine, zero project references)
-│   ├── SlideGenerator.Recipe/           — Models/, Services/ (repository + export/import), Formats/
-│   ├── SlideGenerator.Summarizer/       — Workbooks/, Presentations/, SummarizationService
-│   ├── SlideGenerator.Generator/        — Workflows/ (workflow level), Jobs/ (job level), Persistence/, Progress/, root Service + DTOs
-│   └── SlideGenerator.Desktop/          — Avalonia host (MVVM, Features/, Services/, Shell/, Bootstrap/)
-├── tests/                              — one test project per module (mirrors src, standalone; no Summarizer.Tests)
-│   └── fixtures/                       — shared test data
+├── src/
+│   ├── SlideGenerator/                  — the exe (composition root): Program, Composition, SingleInstanceLock, appsettings.json
+│   ├── SlideGenerator.Shared/           — shared kernel: Sha256, Naming, TextNormalization, Math (no business rules)
+│   ├── Domain/                          — business rules, synchronous, no I/O
+│   │   ├── Documents      Presentation/Slide/Shape/Paragraph/TextPart + Workbook/Worksheet abstract classes
+│   │   ├── Generation     JobSpecification, JobSnapshot, JobStatus, JobPhase, WorkflowSnapshot, Request
+│   │   ├── Images         cropping options (RoiOption …)
+│   │   ├── Recipes        Recipe, Mapping, Instructions, RowFilter
+│   │   └── Settings       Setting (+ Network/Performance)
+│   ├── Application/                     — contracts that need third-party implementations, plus what is buildable from them
+│   │   ├── Cloud, Documents, Images, Logging, Storage     technical ports (IFileStore is the file-system port)
+│   │   ├── Generation     IService, Service, JobExecutor, ImageCache, workflow controller, persistence/progress contracts
+│   │   ├── Recipes        IRecipeRepository, IRecipePackageService
+│   │   ├── Settings       ISettingManager
+│   │   ├── Summaries      SummarizationService
+│   │   └── Workflows      generic Workflow Engine (WorkflowEngine, PauseGate, IWorkflowRunner …)
+│   ├── Infrastructure/                  — implementations with a technology
+│   │   ├── Cloud, Documents (Syncfusion + Stubble), Images (NetVips + OpenCV), Settings
+│   │   ├── Generation     GenerationDbContext (+ migrations), repositories, AppWorkspace, Progress
+│   │   ├── Recipes        RecipesDbContext (+ migrations), repository, *.recipe packages, JSON format
+│   │   ├── Persistence    DatabaseMigrator (shared by the module contexts)
+│   │   └── Shared         Serilog file/console formats, NameAndPaths, LocalFileStore
+│   └── Host/SlideGenerator.Host.Desktop — Avalonia UI library (MVVM, Features/, Services/, Shell/, Bootstrap/)
+├── tests/                              — one test project per source project with logic, mirroring src
+│   ├── SlideGenerator.Architecture.Tests   layer rules checked on the csproj files
+│   ├── SlideGenerator.Tests                tests of the exe project
+│   └── fixtures/                           shared data; golden/ pins the persisted JSON shapes, legacy-schema-001.sql the old schema
 ├── scripts/ApplyCopyright/             — build-time tool (in the slnx, not a module)
-├── plans/                              — backend-remediation.md (+ progress ledger) and domain-reference.md (V2 domain reference); not source of truth for code
+├── plans/                              — clean-architecture.md (the refactor plan and its result log); not source of truth for code
 └── .github/                            — workflows (ci, codeql, qodana, sponsors), codeql config, CODEOWNERS
 ```
 
-The host is `SlideGenerator.Desktop`, a single in-process Avalonia application. **There is no IPC layer**: the former
-`SlideGenerator.Stdio` JSON-RPC sidecar (and the Tauri frontend it served) no longer exist. ViewModels depend on
-`SlideGenerator.Generator.IService` and friends directly.
+The host is the Avalonia application started by `src/SlideGenerator`, a single in-process process. **There is no IPC
+layer.** ViewModels depend on `SlideGenerator.Application.Generation.IService` and friends directly.
 
-Modules removed in the past and not to be reintroduced by accident: WorkflowCore (workflow execution is plain `Task`-based
-code, on our own engine), `Cryptography` (→ `Utilities/Sha256.cs`), `Coordinator` (its gates and performance calibration were deleted;
-`Pool<T>` → `Utilities/Pool.cs`), `Acquisition`, `Collector`, and the Recipe `Node`/`Edge` graph model.
-`tests/SlideGenerator.Acquisition.Tests/` may exist on disk as an orphan (no source, not in the slnx) — leave it alone
-unless asked.
+Modules removed in the past and not to be reintroduced by accident: WorkflowCore, `Cryptography`, `Coordinator`,
+`Acquisition`, `Collector`, the Recipe `Node`/`Edge` graph model, DbUp and Dapper (EF Core replaced them).
 
-## Architecture: Modular Monolith, In-Process
+## Architecture: Clean Architecture, modular monolith per ring
 
 SlideGenerator automates PowerPoint generation from Excel data and templates. Each request runs as one `Workflow`
 (a plain in-process `Task`, managed by a generic Workflow Engine) that fans out into concurrent `Job`s, driven from the
 Avalonia UI through the `IService` facade.
 
-### Module Map
+### Dependency rules (enforced by `SlideGenerator.Architecture.Tests`)
 
-```
-Foundation
-├── Utilities     - string normalization, Sha256, Pool<T>, helpers
-├── Cloud         - URI inspect/download + provider resolvers (Google Drive only; OneDrive/SharePoint not implemented)
-├── Logging       - Serilog file/console formatters, IFileLoggerFactory, scope-notifying sink
-├── Document      - Syncfusion Excel/PowerPoint abstractions + Mustache text templating
-├── Image         - NetVips loading, ROI cropping, OpenCV YuNet face detection
-└── Workflows     - Generic Workflow Engine: runs any IWorkflowRunner<TState> — pause/resume/stop and
-                    crash-resume per workflow — with no knowledge of what a workflow does or contains
+- Source dependencies point inward: Host/exe → Infrastructure → Application → Domain. Domain references only Domain and
+  `SlideGenerator.Shared`; Application references only Domain, Application and Shared; Infrastructure never references the Host.
+- Domain and Application carry no framework or I/O package: no Serilog, Syncfusion, NetVips, OpenCV, SQLite, EF, Dapper,
+  DbUp, Avalonia or `System.Text.Json`. File access goes through `IFileStore`; the paths of the user's folders through
+  `IWorkspace`; logging through `Microsoft.Extensions.Logging` and `IFileLoggerFactory`.
+- A module's Infrastructure project implements its own Application contracts and does not reference another module's
+  Infrastructure (the shared helper project `Infrastructure.Persistence` and `Infrastructure.Shared` are the exception).
+- Every `ProjectReference` carries `PrivateAssets="all"` (`Directory.Build.props`), so packages never flow to referencing
+  projects: each project, exe and test project declares the packages it uses.
+- Predictable failures are outcome enums/results; exceptions are for abnormal situations.
+- Known deviation: `Host.Desktop` still references Infrastructure projects (ViewModels use `NameAndPaths`, recipe
+  persistence and format types, settings and progress types). Cutting that needs those types behind Application contracts.
 
-Domain
-├── Settings      - JSON user settings (ISettingProvider/ISettingManager) + the shared SQLite schema migrator
-└── Recipe        - Recipe CRUD (SQLite) + *.recipe export/import packages; a Recipe is a flat list of Mappings
+### DI registration
 
-Application
-├── Generator     - IService facade, WorkflowController (adapter over the Workflow Engine),
-│                   SlideGenerationWorkflow (runs a request's jobs), JobExecutor (one job: output, then one pipeline per row),
-│                   Workflows/Jobs persistence, progress + log contracts
-└── Summarizer    - Workbook/presentation metadata scanner (used by the recipe editor)
+Each module has a root `Registration.cs`. The exe wires them in `src/SlideGenerator/Composition.cs`, which `Program` passes
+to the Host as `new App(Composition.Compose)`:
 
-Host
-└── Desktop       - Avalonia UI host: DI wiring, ViewModels, progress hub, localization, theming
-```
+| Module                       | Extension method                                                                  |
+|------------------------------|-----------------------------------------------------------------------------------|
+| Infrastructure.Shared        | `AddLoggingServices()` (needs a Transient `LoggerConfiguration`), `AddStorageServices()` |
+| Infrastructure.Settings      | `AddSettingsServices()`                                                           |
+| Infrastructure.Cloud         | `AddCloudServices()`                                                              |
+| Infrastructure.Documents     | `AddDocumentServices()` (also registers the Syncfusion license)                   |
+| Infrastructure.Images        | `AddImageServices()`                                                              |
+| Infrastructure.Recipes       | `AddRecipeServices()`                                                             |
+| Application.Summaries        | `AddSummarizationServices()`                                                      |
+| Application.Workflows        | `AddWorkflowEngine<TKey,TState>()` — generic, called from `AddGenerationApplication()` |
+| Application.Generation       | `AddGenerationApplication()`                                                      |
+| Infrastructure.Generation    | `AddGenerationInfrastructure()`                                                   |
+| Host.Desktop                 | `AddDesktopServices()` (event bus, progress hub, localization, theme, dialogs, ViewModels) |
 
-### Dependency Rules
-
-- Dependencies flow downward only (Foundation → Domain → Application → Host) — no circular references.
-- `SlideGenerator.Workflows` has zero project references.
-- Each module has a root `Registration.cs` as its DI entry point.
-- `SlideGenerator.Desktop` is the executable that wires all modules (`App.axaml.cs`).
-
-### DI Registration Methods
-
-| Module        | Extension Method                                                                                           |
-|---------------|------------------------------------------------------------------------------------------------------------|
-| Logging       | `AddLoggingServices()`                                                                                     |
-| Settings      | `AddSettingsServices()`                                                                                    |
-| Cloud         | `AddCloudServices()`                                                                                       |
-| Document      | `AddDocumentServices()` (also registers the Syncfusion license)                                            |
-| Image         | `AddImageServices()`                                                                                       |
-| Recipe        | `AddRecipeServices()`                                                                                      |
-| Summarizer    | `AddSummarizationServices()`                                                                               |
-| Workflows     | `AddWorkflowEngine<TKey,TState>()` — generic, called from `AddGeneratorServices()`, not from the host directly  |
-| Generator     | `AddGeneratorServices()`                                                                                   |
-| Desktop       | `AddDesktopServices()` (event bus, progress hub, localization, theme, dialogs, ViewModels)                 |
-
-`Registration.cs` in Cloud, Generator, Image and Logging uses C# 14 **extension member syntax**:
-
-```csharp
-extension(IServiceCollection services)
-{
-    public IServiceCollection AddFooServices() { ... }
-}
-```
-
-Desktop, Document, Workflows, Recipe, Settings and Summarizer still use a classic `this IServiceCollection` extension
-method — match the file you are editing.
+Extension-member (C# 14 `extension(IServiceCollection services)`) vs classic `this IServiceCollection` syntax: match the
+file you are editing. A container built by hand (the integration `WorkflowTestHarness`) must register every dependency a
+new constructor parameter needs — compile does not catch a missing registration and only the license-gated tests fail.
 
 ### Startup / shutdown sequence
 
-`Program.Main` (`SlideGenerator.Desktop/Program.cs`):
+`Program.Main` (`src/SlideGenerator/Program.cs`):
 
 1. `VelopackApp.Build().Run()` (install/update hooks, may exit the process).
 2. Build bootstrap configuration (`appsettings.json`, env vars, command line).
 3. Single-instance guard (`SingleInstanceLock`).
 4. `BootstrapSystemLogger` — Serilog file + **stderr** console sink, sets static `Log.Logger`. Not passed through DI.
-5. `DatabaseMigrator.Migrate(...)` (after creating `DataFolder.FolderPath`).
-6. Register process-wide exception handlers, then start Avalonia's classic desktop lifetime.
+5. Migrate the shared `Data.db`: `Registration.MigrateDatabase` of `Infrastructure.Generation` and `Infrastructure.Recipes`
+   (EF Core migrations, one history table per module; creates `Data/` first).
+6. Register process-wide exception handlers, then start Avalonia's classic desktop lifetime with `App(Composition.Compose)`.
 
 `App.InitializeAsync` then: `NameAndPaths.InitializeDirectories()` → **resolve `IProgressHub` first** → load settings →
 apply theme/language → `IService.InitializeAsync()` (crash-resume) → fire-and-forget update check.
@@ -222,7 +213,7 @@ the next start — only a crash/kill leaves resumable `Pending`/`Running` rows.
 One **Request** (what the user submits in the Run dialog) is executed by one **Workflow**, which contains one **Job**
 per worksheet/presentation pair — a Job produces exactly one output `.pptx`.
 
-`IService` (`Generator/Service.cs`) is the only surface the UI uses:
+`IService` (`Application.Generation/Service.cs`) is the only surface the UI uses:
 
 - `PreviewAsync(request)` — computes the job list and, per job, a `ConflictKind` (output-path collision, or the
   non-blocking `OverwritesExistingFile` warning) and a `JobProblem` (`WorkbookNotFound`, `TemplateNotFound`,
@@ -257,15 +248,15 @@ path equals one claimed by an already Pending/Running/Paused job of another work
 **Status** is two-level. A workflow stores its own lifecycle status (`Workflows.Status`: Pending / Running / Paused /
 Complete / Cancelled / Error — the `JobStatus` enum is reused), assigned only by `GeneratorWorkflowObserver`. A job's
 status (`Jobs.Status`) is assigned only by `SlideGenerationWorkflow`. The status shown for a request is **derived**
-and never persisted: `RequestStatusRules.Derive` (`Generator/RequestStatus.cs`, shared by `Service` and the Desktop
+and never persisted: `RequestStatusRules.Derive` (`Application.Generation/RequestStatus.cs`, shared by `Service` and the Desktop
 UI) → any Running/Pending job → `Running` (or `Paused` when the workflow itself is stored as `Paused`, since pause acts
 on the workflow without rewriting job rows); else any Paused → `Paused`; else all Cancelled → `Cancelled`; else all
 Error → `Error`; else some Error → `CompletedWithError`; else `Complete`. `ListCompletedAsync` returns every request that
 is not `Running`/`Paused`. `Summary.Phase` (`WorkflowPhase`) is recomputed on every list call (`DeriveWorkflowPhase`).
 
-## Workflow Engine (`SlideGenerator.Workflows`)
+## Workflow Engine (`SlideGenerator.Application.Workflows`)
 
-Fully generic and domain-free: no `Job*`/`Workflow*` Generator types, Syncfusion, `Settings` or SQLite references. It runs
+Fully generic and domain-free: no `Job*`/`Workflow*` Generation types, Syncfusion, settings or SQLite references. It runs
 one unit — a *workflow* — and knows nothing about jobs.
 
 - `IWorkflowEngine<TKey,TState>` / `WorkflowEngine<TKey,TState>` — `InitializeAsync(resumeSource)`, `ShutdownAsync`,
@@ -290,7 +281,7 @@ is the terminal state; on cancel/fault the terminal state is the last one passed
 workflow). Outcome mapping: `Completed` / `Cancelled` (`OperationCanceledException` while cancellation was requested) /
 `Faulted` (anything else, logged).
 
-## Slide generation (`SlideGenerator.Generator`)
+## Slide generation (`SlideGenerator.Application.Generation`)
 
 **Concurrency (`MaxConcurrentJobs`)** is the *only* concurrency/RAM control (default 5, `Setting.PerformanceSetting`).
 It caps **jobs across all workflows**: `JobGate` (`Jobs/JobGate.cs`) wraps a `SemaphoreSlim`. On every `AcquireAsync` it
@@ -383,8 +374,8 @@ LoggingWorkflowRunner ─► ILogNotifier ─► LogNotifier (Desktop) ───
 ```
 
 - Contracts (`IEventBus`, `ILogNotifier`, `RowProgress`, `RowStatus`, `RowStage`, `WorkflowPhase`) live in
-  `Generator/Progress/`; Generator depends only on these interfaces. The concrete `GeneratingEventBus` / `LogNotifier`
-  live in `Desktop/Services/Progress/` and are registered both as concrete types and as the interfaces (so `ProgressHub`
+  `Application.Generation/Progress/`; the module depends only on these interfaces. The concrete `GeneratingEventBus` / `LogNotifier`
+  live in `Host.Desktop/Services/Progress/` and are registered both as concrete types and as the interfaces (so `ProgressHub`
   can subscribe to the C# events).
 - `ProgressHub` (`IProgressHub`) drains every **250 ms** on the UI `DispatcherTimer`: workflows coalesce by
   `WorkflowId`, jobs by `(WorkflowId, JobId)`, rows by `(WorkflowId, JobId, RowIndex)` (last write wins); logs are
@@ -394,20 +385,23 @@ LoggingWorkflowRunner ─► ILogNotifier ─► LogNotifier (Desktop) ───
 
 **Logging scopes**: log lines go to one `.log` file per workflow (`WorkflowRecord.LogPath`, under `Logs/Workflows/`,
 shared by all of its jobs). `LoggingWorkflowRunner` opens **one** `IFileLoggerFactory.CreateFile(...)` scope per workflow
-with ordered property names `["WorkflowId", "JobId", "RowIndex"]` and pushes `WorkflowId` on `LogContext`;
-`SlideGenerationWorkflow` pushes `JobId` per job and the phases push `RowIndex` per row. `FileLogFormatter` writes the
+with ordered property names `["WorkflowId", "JobId", "RowIndex"]` and opens `WorkflowId` with `ILogger.BeginScope(new Dictionary<string, object>{…})`;
+`SlideGenerationWorkflow` scopes `JobId` per job and `JobExecutor` scopes `RowIndex` per row, all on the workflow's logger. `FileLogFormatter` writes the
 scope path into each line; `Service.ToSummaryAsync` reads it back via `ILogFileReader`/`LogFileReader` (regex parse) and
-filters by scope-path prefix — logs are deliberately not cached in RAM. `Logging` itself has no notion of what a scope
-means.
+filters by scope-path prefix — logs are deliberately not cached in RAM. The logging contracts (`Application.Logging`) have no notion of what a scope means.
 
 **Persistence** — a **single** SQLite database `Data/Data.db` shared by every module (tables `Recipes`, `Workflows`,
-`Jobs`). Schema is created centrally by `Settings.Database.DatabaseMigrator.Migrate` (DbUp, embedded scripts in
-`Settings/Database/Scripts/`; currently the single consolidated `001_2.0.0.sql`). No repository creates its own tables.
-Each repository opens/closes a short-lived connection per operation. **Pre-release, schema changes are merged into
-`001`** (an existing dev `Data.db` no longer matches: **rename it** to `Data.db.bak-<timestamp>`, don't delete it); once
-a release ships, add numbered scripts instead. `Dapper` maps `SELECT *` to the `JobRow` constructor **by column
-position**, so a new `Jobs` column goes at the **end** of both the table and `JobRow`.
-
+`Jobs`), accessed with EF Core. Each module owns its context and its migrations: `GenerationDbContext` (Workflows, Jobs,
+history table `__EFMigrationsHistory_Generation`) in `Infrastructure.Generation` and `RecipesDbContext` (Recipes,
+`__EFMigrationsHistory_Recipes`) in `Infrastructure.Recipes`. `Program.Main` migrates both before the UI starts
+(`DatabaseMigrator.Migrate`: WAL pragma, then `Database.Migrate()`); a `Data.db` made by the former DbUp script is
+adopted by recording the initial migration as applied. Repositories take an `IDbContextFactory<TContext>` and open a
+short-lived context per operation. A schema change is a **new EF migration in the module that owns the table**:
+`dotnet ef migrations add <Name> --project src/Infrastructure/SlideGenerator.Infrastructure.<Module> --context <Module>DbContext --output-dir Persistence/Migrations`
+(install `dotnet-ef` 11.0.x as a local/scratch tool; check that the model snapshot lands in `Persistence/Migrations`).
+`tests/fixtures/legacy-schema-001.sql` is frozen history and is never edited; `DatabaseMigratorTests` compare it with
+the EF schema. Stored values stay as plain text/number columns (string `Status`/`Phase`, UTC text timestamps, JSON text
+columns): never switch a property to an EF value converter or a `DateTimeOffset` column without a migration of the data.
 - `Workflows`: one row per workflow — `WorkflowId` (PK), the originating `Request` fields (`RecipeId`, `Name`,
   `OutputType`, `SaveFolder`, `AllowLocalPaths`), `LogPath`, `CreatedAt`, and `Status`. Written once and only `Status`
   changes afterwards, so `WorkflowsRepository` does not buffer. `RecipeId` is informational only (not used on resume).
@@ -418,13 +412,13 @@ position**, so a new `Jobs` column goes at the **end** of both the table and `Jo
 - `JobsRepository` extends `BufferedRepository<TKey,TValue>`: `Enqueue` is coalesced last-write-wins (guarded by a lock),
   a ~1 s `PeriodicTimer` drains the dirty set and upserts one batch per tick, then raises `Flushed`; `FlushAsync`
   forces it. Flushes are serialized, and a batch whose write fails is merged back (a newer value for the same key
-  wins). The upsert never overwrites a row already `Complete`/`Cancelled`/`Error`, so a late buffered progress write
+  wins). The upsert (one raw `INSERT … ON CONFLICT … WHERE Status NOT IN (terminal)` per row, inside one transaction, because EF Core has no upsert) never overwrites a row already `Complete`/`Cancelled`/`Error`, so a late buffered progress write
   cannot demote a finished job.
 - `Service.DeleteAsync` / `DeleteAllCompletedAsync` delete from both `Jobs` and `Workflows`.
 
 ## Recipes
 
-`SlideGenerator.Recipe`'s `Recipe` is a **flat list of `Mapping`s** — no graph, `Node`, `Edge` or id lookup:
+`SlideGenerator.Domain.Recipes`' `Recipe` is a **flat list of `Mapping`s** — no graph, `Node`, `Edge` or id lookup:
 
 ```csharp
 public sealed record Recipe(IReadOnlyList<Mapping> Mappings);
@@ -453,12 +447,12 @@ is cleared, so an imported recipe can never point at an arbitrary local file. Bo
 repository's read path normalize a deserialized `Recipe` with `null` collections (`Recipe.Normalized()`, e.g.
 `recipe.json` of `"{}"`, or a crafted archive) to empty lists.
 
-`SummarizationService` (`SlideGenerator.Summarizer`, synchronous) produces `WorkbookSummary` / `PresentationSummary`
+`SummarizationService` (`SlideGenerator.Application.Summaries`, synchronous) produces `WorkbookSummary` / `PresentationSummary`
 metadata for the Desktop recipe editor (via `ISummaryCache`); it is unrelated to `Service.BuildJobs`.
 
 ## Image Processing
 
-`SlideGenerator.Image` uses **NetVips** (`IImage`, implemented by `VipsImage`), loaded via
+`SlideGenerator.Infrastructure.Images` uses **NetVips** (`IImage`, implemented by `VipsImage`), loaded via
 `IImageLoader.Open(path | byte[])`. The crop pipeline is fully in-memory and the result goes straight into
 `IShape.ImageData` — never to a disk file.
 
@@ -476,20 +470,18 @@ MVVM with CommunityToolkit.Mvvm (`[ObservableProperty]` / `[RelayCommand]`), Sem
 Folders are created on demand when a feature is built — no empty placeholder folders.
 
 ```
-SlideGenerator.Desktop/
-├── App.axaml(.cs)        — builds the Host/DI container, startup/shutdown sequence
-├── Program.cs            — entry point (see Startup sequence)
-├── Bootstrap/            — SingleInstanceLock, Metadata, UpdateChecker (used only from Program/App startup)
+SlideGenerator.Host.Desktop/        (library; the exe is src/SlideGenerator)
+├── App.axaml(.cs)        — Avalonia Application; takes the DI wiring as a delegate, builds the Host/DI container, startup/shutdown
+├── Bootstrap/            — Metadata, UpdateChecker (used by App startup and the About page)
 ├── Shell/                — MainWindow, ShellViewModel, SplashViewModel, navigation destinations
 ├── Features/             — About, RecipeEditor, Recipes, Runs, Settings; each has Views/ ViewModels/ (+ Models/, Services/)
 ├── Components/           — reusable cross-feature controls
 ├── Converters/           — Avalonia value converters
 ├── Services/             — Progress/ (GeneratingEventBus, LogNotifier, ProgressHub), Localization/ (.resx, vi),
-│                           Theme/, Dialogs/
+│                           Theme/, Dialogs/, Appearance/ (AppearanceSetting + its own store, Data/Appearance.json)
 ├── Resources/            — Tokens / Primitives / Semantic / Controls .axaml (design system)
 └── Assets/
 ```
-
 Notes: UI strings go through localization (`Resources.resx` + `Resources.vi.resx`, `TrExtension`). Design tokens are
 gated by `DesignSystemTests` (e.g. contrast ratios) — change tokens deliberately and keep that test green. Per-run
 `RunDialogViewModel`, `RecipeEditorViewModel` and `TemplatePickerViewModel` are transient; page ViewModels are
@@ -513,27 +505,27 @@ versions already used in the sibling test projects. `Directory.Build.props` adds
   to the **source** project's `.csproj`.
 - **NuGet transitivity pitfall**: `Directory.Build.props` sets `PrivateAssets="all"` on every `ProjectReference`, so NuGet
   packages from referenced projects do **not** flow into test projects. Add an explicit `PackageReference` for any
-  package the test project uses directly (e.g. `Generator.Tests` references `Microsoft.Data.Sqlite` itself).
+  package the test project uses directly (e.g. `Infrastructure.Persistence.Tests` references `Microsoft.Data.Sqlite` and EF Core itself).
 
 ### What NOT to unit test
 
 `JobExecutor`'s per-row pipeline needs a Syncfusion license plus real `.xlsx`/`.pptx` files and real
-NetVips/OpenCV work — it belongs in integration tests (`Generator.Tests/Integration`, which run the real engine: pause,
+NetVips/OpenCV work — it belongs in integration tests (`Infrastructure.Generation.Tests/Integration`, which run the real engine: pause,
 stop, resume, concurrency cap, failure isolation, crash-resume, the DB-never-ahead-of-file invariant), and they skip when
-the license or fixtures are missing (the key is read from the `SYNCFUSION_LICENSE_KEY` environment variable). Do not
+the license or fixtures are missing (the key is read from the `SYNCFUSION_LICENSE_KEY` environment variable at test run time; see Build & Test Commands). The harness paces the row loop (`RecordingEventBus` sleeps 150 ms per Generating publish) because the fixture has only 18 rows and a fast runner would otherwise finish a job before a test can pause it. Do not
 write unit stubs that bypass that behavior. Safe to unit test directly:
 
-- `PreflightCleanup` (plain file I/O), `JobOutput`, `ImageSourcePolicy`, and pure helpers such as `BuildRowTextValues` /
+- `PreflightCleanup`, `JobOutput`, `ImageSourcePolicy` (against the real `LocalFileStore` and temp files), and pure helpers such as `BuildRowTextValues` /
   `Utilities.ReadRows`.
 - `ImageCache` with fake `ICloudClient` / `IImageLoader` (dedupe, validation, size cap, cancellation, orphan cleanup).
 - `BufferedRepository<TKey,TValue>` with a fake `UpsertBatchAsync`.
 - `JobsRepository` / `WorkflowsRepository` row mapping/schema against a real SQLite DB.
 - `Service` logic (`DeriveStatus`, `BuildJobs`, workflow-wide pause/stop/resume, `CreateAsync`) against mocked
   `IWorkflowController` / repositories, and `JobGate` (slot sharing, swap-not-resize).
-- `WorkflowEngine<TKey,TState>` with a fake runner/observer (`Workflows.Tests/WorkflowEngineTests.cs`):
+- `WorkflowEngine<TKey,TState>` with a fake runner/observer (`Application.Workflows.Tests/WorkflowEngineTests.cs`):
   pause/checkpoint cooperation, stop unblocking a paused workflow, non-blocking `InitializeAsync`, terminal state
   ownership.
-- Desktop ViewModels/services (`Desktop.Tests`), including headless Avalonia view-construction smoke tests that share one
+- Desktop ViewModels/services (`Host.Desktop.Tests`), including headless Avalonia view-construction smoke tests that share one
   `HeadlessTestSession.Instance` per assembly (several sessions racing on `Application.Current` fail under parallel xUnit).
 
 ## Development Patterns
@@ -544,9 +536,8 @@ Library modules are organized by business feature/concept, not by technical laye
 implementations, models and several small related classes in one file (the old "1 file = 1 class" rule does not apply
 within a feature folder). Folder names are plural when the singular would collide with a type inside it (e.g.
 `Recipe/Models/` containing `Recipe.cs`; CS0118). Loose root files are fine for cross-feature helpers (e.g.
-`Logging/Utilities.cs`). **Namespace mirrors the physical folder path 1:1** (e.g. `Workflows/Engine/WorkflowEngine.cs` →
-`SlideGenerator.Workflows.Engine`, `Generator/Workflows/Runners/SlideGenerationRunner.cs` →
-`SlideGenerator.Generator.Workflows.Runners`).
+`Application.Generation/Utilities.cs`). **Namespace mirrors the physical folder path 1:1** below the project root (e.g.
+`Application.Generation/Workflows/SlideGenerationWorkflow.cs` → `SlideGenerator.Application.Generation.Workflows`).
 
 ### Coding style
 
@@ -578,7 +569,7 @@ directory) when running portable. Both branches are wrapped in `Path.GetFullPath
 sanitization. **Do not remove those wrappers.** `NameAndPaths.IsPortable` is checked at each property access (no
 caching).
 
-`NameAndPaths` lives in `SlideGenerator.Settings/Immutable/NameAndPaths.cs`. Layout under `UserPath`:
+`NameAndPaths` lives in `SlideGenerator.Infrastructure.Shared/Paths/NameAndPaths.cs`; Application code sees only `IWorkspace` (temp root, workflow log folder). Layout under `UserPath`:
 
 ```
 UserPath/
@@ -629,14 +620,15 @@ for this; replicate the pattern in any new service that logs file paths from ext
 ## Invariants Checklist
 
 - [ ] Each module has a root `Registration.cs` with its DI setup
-- [ ] Module dependencies flow downward only; no circular references
-- [ ] `SlideGenerator.Workflows` (`Engine/`) stays domain-free — no reference to `WorkflowSnapshot` / `JobStatus` /
-  Syncfusion / `Settings` / SQLite, no knowledge of jobs, and no project references to any other module
+- [ ] Dependencies point inward only (Host/exe → Infrastructure → Application → Domain); `SlideGenerator.Architecture.Tests` stays green
+- [ ] Application code has no `File`/`Directory` call and no framework package; it uses `IFileStore`, `IWorkspace` and `ILogger`
+- [ ] `SlideGenerator.Application.Workflows` stays domain-free — no reference to `WorkflowSnapshot` / `JobStatus` /
+  Syncfusion / settings / SQLite, no knowledge of jobs, and no project references to any module other than shared contracts
 - [ ] `JobExecutor`'s per-row loop calls `context.CheckpointAsync` + `ct.ThrowIfCancellationRequested()` before every
   row, never mid-row
 - [ ] The persisted `CurrentIndex` never exceeds the number of rows saved in the `.partial` working file (persist only
   after `Save()`); a `.partial` or `.tmp` is never treated as a result, and the final output is only replaced by a
-  `File.Move` of a complete working file
+  `IFileStore.MoveFile` of a complete working file
 - [ ] An image-source cell value reaches the network or the file system only through `ImageSourcePolicy.Classify`
 - [ ] A buffered repository write never demotes a terminal job status, and a failed flush never loses queued writes
 - [ ] A workflow's status is assigned only in `GeneratorWorkflowObserver`; a job's status only in
@@ -648,7 +640,7 @@ for this; replicate the pattern in any new service that logs file paths from ext
 - [ ] Serilog never writes to stdout — stderr only
 - [ ] User-supplied file paths go through `Path.GetFullPath()` at method entry
 - [ ] SQLite connection strings use `SqliteConnectionStringBuilder`, not string interpolation
-- [ ] Schema lives in the DbUp scripts of the single shared `Data.db` (pre-release: merged into `001`; after a release:
-  a new numbered script) — never a new per-purpose file or an ad-hoc `CREATE TABLE` in a repository
+- [ ] Schema changes are EF migrations in the module that owns the table (single shared `Data.db`) — never an ad-hoc
+  `CREATE TABLE`, and `tests/fixtures/legacy-schema-001.sql` is never edited
 - [ ] Deserializing external/untrusted data (recipe imports, etc.) normalizes possibly-`null` collection fields to empty
   rather than letting a `NullReferenceException` escape
