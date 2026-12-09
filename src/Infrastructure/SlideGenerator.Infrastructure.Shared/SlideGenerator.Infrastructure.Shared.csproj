@@ -17,6 +17,7 @@
         <PackageReference Include="Serilog.Sinks.File" Version="8.0.0"/>
     </ItemGroup>
     <ItemGroup>
+        <ProjectReference Include="..\..\Application\SlideGenerator.Application.Logging\SlideGenerator.Application.Logging.csproj"/>
         <ProjectReference Include="..\..\SlideGenerator.Shared\SlideGenerator.Shared.csproj"/>
     </ItemGroup>
     <ItemGroup>

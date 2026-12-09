@@ -43,6 +43,7 @@ using SlideGenerator.Infrastructure.Images;
 using SlideGenerator.Infrastructure.Persistence;
 using SlideGenerator.Infrastructure.Shared;
 
+using SlideGenerator.Infrastructure.Shared.Paths;
 namespace SlideGenerator.Infrastructure.Generation.Tests.Integration;
 
 /// <summary>
@@ -161,6 +162,7 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 
         services.AddSingleton(sp =>
             new JobGate(() => (int)sp.GetRequiredService<FakeSettingProvider>().Current.Performance.MaxConcurrentJobs));
+        services.AddSingleton<IWorkspace, RealWorkspace>();
         services.AddSingleton<ImageCacheFactory>();
         services.AddSingleton<JobExecutor>();
         services.AddSingleton<SlideGenerationWorkflow>();
@@ -632,4 +634,12 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
     }
 
     #endregion
+}
+
+/// <summary>The real per-user folders, as the host provides them.</summary>
+internal sealed class RealWorkspace : IWorkspace
+{
+    public string TempRoot => NameAndPaths.TempFolder.RootPath;
+
+    public string WorkflowLogFolder => NameAndPaths.LogsFolder.WorkflowPath;
 }

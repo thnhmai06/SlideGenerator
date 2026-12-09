@@ -18,7 +18,7 @@ using SlideGenerator.Application.Generation.Progress;
 using SlideGenerator.Application.Workflows;
 using SlideGenerator.Domain.Generation.Jobs;
 using SlideGenerator.Domain.Generation.Workflows;
-using SlideGenerator.Infrastructure.Shared.Logging.FileLogging;
+using SlideGenerator.Application.Logging;
 
 namespace SlideGenerator.Application.Generation.Workflows;
 

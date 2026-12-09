@@ -342,3 +342,34 @@ Old `Settings.csproj.DotSettings` was not carried over (Rider-only file, intenti
   `IWorksheet`) → `Domain.Documents`, as abstract classes (structs where they are plain values).
 - `*Identifier` types (`ColumnIdentifier`, `WorkbookIdentifier`, `WorksheetIdentifier`, `PresentationIdentifier`, …)
   and similar small value models → `readonly record struct`. Keep the JSON shapes pinned by the golden files unchanged.
+
+## Wave B status (paused by the user, 2026-12-09)
+
+Done and pushed: golden-safe struct conversion of the `*Identifier` types, `ImageEditInstruction` and `PresentationSource`
+(`readonly record struct`); `Instruction` abstract base of `TextInstruction`/`ImageInstruction`; `System.Text.Json`
+kept out of Domain (converter + property order live in `Infrastructure.Recipes` and `Infrastructure.Generation`);
+`AppearanceSetting` + `ThemeMode` moved to `Host.Desktop` (`IAppearanceStore`, own file `Data/Appearance.json`, an old
+`appearance` block in `UserSettings.json` is ignored); document object models are abstract classes in
+`Domain.Documents` (`Presentation`, `Slide`, `Shape`, `Paragraph`, `TextPart`, `Workbook`, `Worksheet` + `ReadOnly*`
+views, "bridge" pattern for the covariant collections); saving/rendering are Application contracts
+(`IPresentationWriter`, `IWorkbookWriter`, `ISlideRenderer`); 294 unused usings removed (compiler IDE0005 with a
+temporary `.editorconfig` line; `dotnet format` is a no-op here); `Application.Generation` no longer references
+Serilog or `Infrastructure.Shared`: new `Application.Logging` (`IFileLoggerFactory`, `LogNotification` with
+`LogLevel`), `ILogger.BeginScope` replaces `LogContext`, `IWorkspace` + `HttpClients.Download` replace `NameAndPaths`.
+
+Still open in Wave B (not started):
+
+- File I/O in Application behind a storage port (`JobExecutor`, `ImageCache`, `JobOutput`, `PreflightCleanup`,
+  `Service`, `SummarizationService`, `ImageSourcePolicy.Classify` existence check). The 10 Syncfusion-license tests
+  that protect the `.partial`/`File.Move`/`CurrentIndex` invariants are skipped locally (no key); keep that change 1:1
+  or run it where CI has the secret.
+- `tests/SlideGenerator.Architecture.Tests` (use `Assembly.GetReferencedAssemblies()`; rules from "Layer rules";
+  forbid `System.Text.Json`, Serilog, Syncfusion, NetVips, SQLite in Domain/Application).
+- Code-principles sweep: outcome enums, category views, no cancellation token on writes, `Utilities.cs` renames,
+  other records not yet converted to structs (`WorksheetSource` holds a set and a filter, left as class records).
+- Kept on the Domain `Presentation`: `RemoveEncryption`/`RemoveWriteProtection` (in-memory flag changes).
+  `IWorkbookWriter` has no caller yet (`Workbook.Save` was unused). `SfPresentationWriter` implements both the
+  writer and the renderer contract (split it if the name bothers you).
+- `ThemeServiceTests.ApplyFromSettings_ReducedMotionToggled_...` is intermittent under the full suite (headless
+  Avalonia session race); passes alone.
+- Qodana workflow failed on the pushed commit; not investigated.

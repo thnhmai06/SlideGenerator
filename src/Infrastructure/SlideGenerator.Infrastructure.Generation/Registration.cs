@@ -21,6 +21,8 @@ using SlideGenerator.Infrastructure.Generation.Persistence;
 using SlideGenerator.Infrastructure.Generation.Progress;
 using SlideGenerator.Infrastructure.Shared.Paths;
 
+using SlideGenerator.Application.Generation;
+
 namespace SlideGenerator.Infrastructure.Generation;
 
 /// <summary>Registers the slide-generation infrastructure services into the dependency injection container.</summary>
@@ -36,7 +38,8 @@ public static class Registration
         public IServiceCollection AddGenerationInfrastructure()
         {
             services.AddLogging();
-            services.AddHttpClient(NameAndPaths.Application.Name)
+            services.AddSingleton<IWorkspace, AppWorkspace>();
+            services.AddHttpClient(HttpClients.Download)
                 .ConfigurePrimaryHttpMessageHandler(sp =>
                 {
                     var proxy = sp.GetRequiredService<ISettingProvider>().Current.Network.Proxy;

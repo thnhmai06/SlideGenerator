@@ -15,7 +15,6 @@
 using System.Diagnostics;
 using System.Drawing;
 using Microsoft.Extensions.Logging;
-using Serilog.Context;
 
 using Math = System.Math;
 
@@ -270,7 +269,7 @@ internal sealed class JobExecutor(
             PrefetchAhead(rows, i, spec, context.Images);
 
             var dataRow = dataRows[i];
-            using var rowScope = LogContext.PushProperty("RowIndex", dataRow + 1);
+            using var rowScope = (context.Logger ?? logger).BeginScope(new Dictionary<string, object> { ["RowIndex"] = dataRow + 1 });
             ReportRow(workflowId, jobId, dataRow + 1, RowStatus.Processing);
 
             // 1. Slide — one per row, in order. On a resume the working file may already hold it: the persisted

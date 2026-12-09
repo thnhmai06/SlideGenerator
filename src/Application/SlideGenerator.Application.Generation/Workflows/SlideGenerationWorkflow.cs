@@ -13,7 +13,6 @@
  */
 
 using Microsoft.Extensions.Logging;
-using Serilog.Context;
 
 using SlideGenerator.Application.Generation.Jobs;
 using SlideGenerator.Application.Generation.Persistence;
@@ -68,7 +67,7 @@ internal sealed class SlideGenerationWorkflow(
         JobSnapshot job, IWorkflowContext<WorkflowSnapshot> context, ImageCache images,
         ILogger workflowLogger, CancellationToken ct)
     {
-        using var jobScope = LogContext.PushProperty("JobId", job.JobId);
+        using var jobScope = workflowLogger.BeginScope(new Dictionary<string, object> { ["JobId"] = job.JobId });
         var jobContext = new JobContext(job, context, images, workflowLogger, this, eventBus);
         var completed = false;
         try

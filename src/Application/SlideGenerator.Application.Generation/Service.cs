@@ -21,7 +21,6 @@ using SlideGenerator.Application.Recipes;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Generation.Jobs;
 using SlideGenerator.Domain.Generation.Requests;
-using SlideGenerator.Infrastructure.Shared.Paths;
 using SlideGenerator.Shared;
 
 using SlideGenerator.Domain.Recipes;
@@ -148,6 +147,7 @@ internal sealed class Service(
     IWorkflowsRepository workflowsRepository,
     IJobsRepository jobsRepository,
     ILogFileReader logFileReader,
+    IWorkspace workspace,
     ILogger<Service> logger)
     : IService
 {
@@ -372,9 +372,9 @@ internal sealed class Service(
     }
 
     /// <summary>The log file of workflow <paramref name="workflowId" />: named after the id (unique), never after the user-chosen request name.</summary>
-    private static string ResolveWorkflowLogPath(string workflowId)
+    private string ResolveWorkflowLogPath(string workflowId)
     {
-        return Path.Combine(NameAndPaths.LogsFolder.WorkflowPath, $"{workflowId}.log");
+        return Path.Combine(workspace.WorkflowLogFolder, $"{workflowId}.log");
     }
 
     private async Task DeleteWorkflowAsync(string workflowId, WorkflowRecord? record, CancellationToken ct)

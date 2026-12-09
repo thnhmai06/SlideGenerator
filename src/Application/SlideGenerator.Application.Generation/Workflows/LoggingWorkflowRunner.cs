@@ -13,13 +13,11 @@
  */
 
 using Microsoft.Extensions.Logging;
-using Serilog.Context;
-using Serilog.Events;
 
 using SlideGenerator.Application.Generation.Progress;
 using SlideGenerator.Application.Workflows;
 using SlideGenerator.Domain.Generation.Workflows;
-using SlideGenerator.Infrastructure.Shared.Logging.FileLogging;
+using SlideGenerator.Application.Logging;
 
 namespace SlideGenerator.Application.Generation.Workflows;
 
@@ -61,21 +59,21 @@ internal sealed class LoggingWorkflowRunner(
             }));
         var workflowLogger = loggerFactory.CreateLogger(nameof(SlideGenerationWorkflow));
 
-        using var workflowScope = LogContext.PushProperty("WorkflowId", state.WorkflowId);
+        using var workflowScope = workflowLogger.BeginScope(new Dictionary<string, object> { ["WorkflowId"] = state.WorkflowId });
 
         return await inner.RunAsync(state, new ScopedContext(context, workflowLogger), ct).ConfigureAwait(false);
     }
 
-    private static string ToLevelAbbreviation(LogEventLevel level)
+    private static string ToLevelAbbreviation(LogLevel level)
     {
         return level switch
         {
-            LogEventLevel.Verbose => "VRB",
-            LogEventLevel.Debug => "DBG",
-            LogEventLevel.Information => "INF",
-            LogEventLevel.Warning => "WRN",
-            LogEventLevel.Error => "ERR",
-            LogEventLevel.Fatal => "FTL",
+            LogLevel.Trace => "VRB",
+            LogLevel.Debug => "DBG",
+            LogLevel.Information => "INF",
+            LogLevel.Warning => "WRN",
+            LogLevel.Error => "ERR",
+            LogLevel.Critical => "FTL",
             _ => "???"
         };
     }

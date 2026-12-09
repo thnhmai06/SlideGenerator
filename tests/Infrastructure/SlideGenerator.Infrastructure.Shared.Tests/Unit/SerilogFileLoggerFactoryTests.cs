@@ -23,6 +23,8 @@ using Xunit;
 using SlideGenerator.Infrastructure.Shared.Logging;
 using SlideGenerator.Infrastructure.Shared.Logging.FileLogging;
 
+using SlideGenerator.Application.Logging;
+
 namespace SlideGenerator.Infrastructure.Shared.Tests.Unit;
 
 /// <summary>

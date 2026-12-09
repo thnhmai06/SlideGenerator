@@ -12,10 +12,12 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using Serilog.Events;
 
 
-namespace SlideGenerator.Infrastructure.Shared.Logging;
+
+using Microsoft.Extensions.Logging;
+
+namespace SlideGenerator.Application.Logging;
 
 /// <summary>
 ///     A single log event, captured at the point of writing, carrying the Request/Job/Row scope path it
@@ -36,7 +38,7 @@ public sealed record LogNotification
     public required string Location { get; init; }
 
     /// <summary>Gets the log level this event was written at.</summary>
-    public required LogEventLevel Level { get; init; }
+    public required LogLevel Level { get; init; }
 
     /// <summary>Gets the rendered log message.</summary>
     public required string Message { get; init; }

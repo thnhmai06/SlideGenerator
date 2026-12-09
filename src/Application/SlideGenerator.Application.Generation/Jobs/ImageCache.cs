@@ -19,7 +19,6 @@ using SlideGenerator.Application.Cloud;
 using SlideGenerator.Application.Images.Loading;
 using SlideGenerator.Application.Settings;
 using SlideGenerator.Domain.Settings;
-using SlideGenerator.Infrastructure.Shared.Paths;
 using SlideGenerator.Shared;
 
 namespace SlideGenerator.Application.Generation.Jobs;
@@ -344,12 +343,13 @@ internal sealed class ImageCacheFactory(
     IImageLoader imageLoader,
     IHttpClientFactory httpClientFactory,
     ISettingProvider settingProvider,
+    IWorkspace workspace,
     ILoggerFactory loggerFactory)
 {
     /// <summary>Creates a new cache rooted at <c>%TEMP%\SlideGenerator\{workflowId}</c>.</summary>
     public ImageCache Create(string workflowId)
     {
-        var folder = Path.Combine(NameAndPaths.TempFolder.RootPath, workflowId);
+        var folder = Path.Combine(workspace.TempRoot, workflowId);
         return new ImageCache(
             folder,
             cloudClient,
@@ -362,6 +362,6 @@ internal sealed class ImageCacheFactory(
     /// <summary>Removes every workflow folder under the temp root that does not belong to an active workflow.</summary>
     public void DeleteOrphans(IReadOnlySet<string> activeWorkflowIds)
     {
-        ImageCache.DeleteOrphans(NameAndPaths.TempFolder.RootPath, activeWorkflowIds);
+        ImageCache.DeleteOrphans(workspace.TempRoot, activeWorkflowIds);
     }
 }

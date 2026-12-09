@@ -18,6 +18,8 @@ using Serilog.Events;
 
 using SlideGenerator.Infrastructure.Shared.Logging;
 
+using Microsoft.Extensions.Logging;
+using SlideGenerator.Application.Logging;
 namespace SlideGenerator.Infrastructure.Shared.Logging.Formats;
 
 /// <summary>
@@ -39,8 +41,21 @@ internal sealed class ScopeNotifyingSink(
         {
             Timestamp = logEvent.Timestamp,
             Location = logEvent.BuildScopePath(scopePropertyNames),
-            Level = logEvent.Level,
+            Level = ToLogLevel(logEvent.Level),
             Message = logEvent.RenderMessage(CultureInfo.InvariantCulture)
         });
+    }
+
+    private static LogLevel ToLogLevel(LogEventLevel level)
+    {
+        return level switch
+        {
+            LogEventLevel.Verbose => LogLevel.Trace,
+            LogEventLevel.Debug => LogLevel.Debug,
+            LogEventLevel.Information => LogLevel.Information,
+            LogEventLevel.Warning => LogLevel.Warning,
+            LogEventLevel.Error => LogLevel.Error,
+            _ => LogLevel.Critical
+        };
     }
 }

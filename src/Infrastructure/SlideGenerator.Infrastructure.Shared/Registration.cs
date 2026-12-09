@@ -18,6 +18,8 @@ using Serilog;
 
 using SlideGenerator.Infrastructure.Shared.Logging.FileLogging;
 
+using SlideGenerator.Application.Logging;
+
 namespace SlideGenerator.Infrastructure.Shared;
 
 /// <summary>

@@ -271,7 +271,7 @@ public sealed class ServicePreviewAndLoggingTests : IDisposable
     private Service CreateService()
     {
         return new Service(_workflowController, _recipeRepository, _workflowsRepository, _jobsRepository,
-            _logFileReader, _logger);
+            _logFileReader, Substitute.For<IWorkspace>(), _logger);
     }
 
     private Recipe TwoMappingsSameWorksheet()

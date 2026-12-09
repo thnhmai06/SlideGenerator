@@ -18,7 +18,6 @@ using SlideGenerator.Application.Documents.Workbooks;
 using SlideGenerator.Application.Settings;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Settings;
-using SlideGenerator.Infrastructure.Shared.Paths;
 
 namespace SlideGenerator.Application.Generation;
 
@@ -34,7 +33,7 @@ internal static class Utilities
     internal static HttpClient CreateHttpClientWithSetting(this IHttpClientFactory httpClientFactory,
         ISettingProvider settingProvider)
     {
-        var client = httpClientFactory.CreateClient(NameAndPaths.Application.Name);
+        var client = httpClientFactory.CreateClient(HttpClients.Download);
         client.Timeout = TimeSpan.FromSeconds(settingProvider.Current.Network.Retry.Timeout);
         return client;
     }
