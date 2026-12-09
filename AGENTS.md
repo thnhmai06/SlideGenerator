@@ -87,7 +87,7 @@ dotnet test SlideGenerator.slnx
 dotnet test tests/SlideGenerator.Workflows.Tests/SlideGenerator.Workflows.Tests.csproj
 ```
 
-- SDK: .NET 10.0 (`global.json` pins `10.0.100`, `rollForward: latestMajor`, prerelease allowed) and the
+- SDK: .NET 11.0 (`global.json` pins `11.0.100`, `rollForward: latestMajor`, prerelease allowed) and the
   `Microsoft.Testing.Platform` test runner. The solution uses the XML-based `SlideGenerator.slnx` (no `.sln`).
 - CI (`.github/workflows/ci.yml`) restores and builds the solution, then runs `dotnet test` **per test project**
   (`--report-trx`) on 6 OS/arch runners.

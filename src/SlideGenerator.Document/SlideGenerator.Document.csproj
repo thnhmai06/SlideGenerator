@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
-        <TargetFramework>net10.0</TargetFramework>
+        <TargetFramework>net11.0</TargetFramework>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <IsPackable>false</IsPackable>
@@ -9,16 +9,16 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="Obfuscar" Version="2.2.50">
+        <PackageReference Include="Obfuscar" Version="3.0.2">
             <PrivateAssets>all</PrivateAssets>
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
             <GeneratePathProperty>true</GeneratePathProperty>
         </PackageReference>
-        <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.11"/>
-        <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.11"/>
-        <PackageReference Include="Syncfusion.XlsIO.NET" Version="34.2.3" />
-        <PackageReference Include="Syncfusion.Presentation.NET" Version="34.2.3" />
-        <PackageReference Include="Syncfusion.PresentationRenderer.NET" Version="34.2.3" />
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.1"/>
+        <PackageReference Include="Microsoft.Extensions.Logging" Version="11.0.1"/>
+        <PackageReference Include="Syncfusion.XlsIO.NET" Version="35.2.17" />
+        <PackageReference Include="Syncfusion.Presentation.NET" Version="35.2.17" />
+        <PackageReference Include="Syncfusion.PresentationRenderer.NET" Version="35.2.17" />
         <PackageReference Include="Stubble.Core" Version="1.10.8"/>
         <PackageReference Remove="StyleCop.Analyzers"/>
     </ItemGroup>
