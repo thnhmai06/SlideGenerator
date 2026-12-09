@@ -45,6 +45,7 @@ public static class RecipePackageFormat
                 };
                 options.Converters.Add(new JsonStringEnumConverter());
                 options.Converters.Add(new ReadOnlySetJsonConverterFactory());
+                options.Converters.Add(new RoiOptionJsonConverter());
                 return options;
             }
         }

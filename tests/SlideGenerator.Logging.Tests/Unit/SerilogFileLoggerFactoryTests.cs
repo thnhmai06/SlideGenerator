@@ -221,6 +221,42 @@ public sealed class SerilogFileLoggerFactoryTests : IDisposable
     }
 
     /// <summary>
+    ///     A scope opened with <c>ILogger.BeginScope</c> and a dictionary of the scope properties writes the same line
+    ///     (after the timestamp) as the same properties pushed on Serilog's <c>LogContext</c>, so the workflow log
+    ///     reader parses both alike.
+    /// </summary>
+    [Fact]
+    public void CreateFile_WithBeginScope_WritesSameLineAsLogContext()
+    {
+        string[] names = ["WorkflowId", "JobId", "RowIndex"];
+        var contextPath = NewTempFilePath();
+        var scopePath = NewTempFilePath();
+
+        using (var loggerFactory = _factory.CreateFile(contextPath, names))
+        using (LogContext.PushProperty("WorkflowId", "wf-1"))
+        using (LogContext.PushProperty("JobId", 3))
+        using (LogContext.PushProperty("RowIndex", 7))
+        {
+            loggerFactory.CreateLogger("SlideGenerationWorkflow").LogInformation("row {Row} filled", 7);
+        }
+
+        using (var loggerFactory = _factory.CreateFile(scopePath, names))
+        {
+            var logger = loggerFactory.CreateLogger("SlideGenerationWorkflow");
+            using (logger.BeginScope(new Dictionary<string, object> { ["WorkflowId"] = "wf-1" }))
+            using (logger.BeginScope(new Dictionary<string, object> { ["JobId"] = 3 }))
+            using (logger.BeginScope(new Dictionary<string, object> { ["RowIndex"] = 7 }))
+            {
+                logger.LogInformation("row {Row} filled", 7);
+            }
+        }
+
+        static string WithoutTimestamp(string path) => File.ReadAllText(path)[(File.ReadAllText(path).IndexOf("] [", StringComparison.Ordinal) + 2)..];
+        WithoutTimestamp(scopePath).Should().Be(WithoutTimestamp(contextPath))
+            .And.Contain("[SlideGenerationWorkflow/wf-1/3/7] INF: row 7 filled");
+    }
+
+    /// <summary>
     ///     The <c>onLogEvent</c> callback is invoked once per log line written through the factory, carrying
     ///     the rendered message and scope path — the mechanism <c>LoggingWorkload</c> uses to forward log
     ///     lines to the frontend in real time via <c>ILogNotifier</c>.

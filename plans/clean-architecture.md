@@ -1,0 +1,285 @@
+# Clean Architecture migration
+
+Status: **approved 2026-12-09; open decisions resolved with the recommendations**. Rollback point: `0c46b7a2` (develop, before the migration).
+
+This plan moves SlideGenerator from a modular monolith with four loose tiers (Foundation, Domain, Application,
+Host) to Clean Architecture, in which each layer is itself a modular monolith: a layer holds one project per
+module. It also replaces DbUp + Dapper with EF Core, and applies the code principles of thnhmai06 to the whole
+codebase. The reference architecture is osuBasil (`/mnt/shared/Development/osuBasil`), adapted where noted.
+
+## Decisions taken in the interview
+
+| Topic | Decision |
+|---|---|
+| Physical layout | One project per layer × module, named `SlideGenerator.{Layer}.{Module}`, in `src/{Layer}/` |
+| Domain | Also split per module (unlike osuBasil, which has one `Basil.Domain`) |
+| Layer meaning | osuBasil: Domain = rules that hold while the app is not running; Application = contracts that need a third party, plus everything implementable from those contracts alone; Infrastructure = implementations of those contracts; Host = presentation |
+| DDD depth | osuBasil style: Domain holds entities, value objects and every rule of one object (state, invariants, transitions, outcome). Synchronous, no repository, no event, no lock, no I/O. Repository ports live in `Application.{Module}/Persistence/` |
+| Mediator | Not adopted. ViewModels call Application service contracts directly |
+| Technical ports | Own Application modules: `Application.Documents`, `Application.Images`, `Application.Cloud` |
+| Persistence | Repository per module in `Infrastructure.{Module}/Persistence/`; shared plumbing and migrations in `Infrastructure.Persistence` |
+| ORM | **EF Core (SQLite provider) replaces DbUp + Dapper**, EF Migrations replace the DbUp script |
+| File I/O | Application creates no file stream: job output and image cache become storage ports implemented in `Infrastructure.Generation` |
+| Host | `SlideGenerator.Host.Desktop` (Avalonia UI library) + `SlideGenerator` (exe, composition root) |
+| Predictable failures | Outcome enums / tuples instead of exceptions |
+| Tests | One test project per source project with logic, mirroring `tests/{Layer}/`, plus `SlideGenerator.Architecture.Tests` |
+| Principles | Whole codebase, not only the moved code |
+| Docs | Rewrite `AGENTS.md` for the new architecture (no `docs/` tree) |
+| Execution | Big-bang on `develop`, subagents per module, after approval of this plan |
+
+## Decisions resolved after the interview (recommendations accepted)
+
+1. **Where the generic Workflow Engine lives.** It runs one `Task.Run` per workflow. osuBasil says "Application
+   holds no background run"; your definition ("implementable from the contracts alone") allows it in
+   Application. *Recommendation:* `Application.Workflows` — the engine needs no third party, and the host does
+   not own its loop (each run is the consequence of an operation, not a periodic job).
+2. **Outcome enum convention.** osuBasil uses `Denied = 0, Ok = 1` because of privileges; SlideGenerator has no
+   privileges. *Recommendation:* `Ok = 0`, other members from 1, one enum per acted-on object
+   (`WorkflowOutcome` already exists in the engine with another meaning — it is renamed `WorkflowEnd`).
+3. **`ImageSourcePolicy`.** `Classify` calls `File.Exists`. *Recommendation:* split the pure classification of a
+   cell (URL shape, host rules, "looks like a local path") into `Domain.Generation`, and put the existence check
+   behind the job-output storage port.
+4. **Existing dev `Data.db`.** EF Migrations start a fresh history (`InitialCreate`), so an old `Data.db`
+   (DbUp journal `SchemaVersions`) is not migrated. *Recommendation:* pre-release rule — at startup, if the
+   database has `SchemaVersions` and no `__EFMigrationsHistory`, rename it to `Data.db.bak-<timestamp>` and
+   create a new one. No data import.
+
+## Layer rules
+
+**Domain** is the system at rest. A type belongs here only when it is stored, or is a rule that stays true
+while the app is not running. Domain references only `SlideGenerator.Shared` and other Domain modules below it.
+No `Task`, no I/O, no lock, no logging, no framework package (`System.Text.Json` attributes included: wire
+shapes move to Infrastructure mappers, see "Persisted shapes").
+
+**Application** offers the contracts (service contracts used by the host, ports implemented by
+Infrastructure) and does everything that needs only those contracts: orchestration, coordination of several
+objects, gates, the workflow engine. It creates no connection, no file stream and no Infrastructure type, and
+reads no configuration. Logging uses `Microsoft.Extensions.Logging.Abstractions` (`ILogger`, `BeginScope`):
+plumbing gets no contract.
+
+**Infrastructure** implements Application ports with a technology: EF Core, Syncfusion, Stubble, NetVips,
+OpenCV, `HttpClient`, Serilog, the file system. A module's Infrastructure project references its own
+Application project and the shared projects, never another module's Infrastructure.
+
+**Host** (`SlideGenerator.Host.Desktop`) translates user interaction into calls of Application contracts and
+back. It references Application projects only, never Infrastructure.
+
+**Composition root** (`SlideGenerator`) is the exe: `Program.Main`, Velopack, single-instance lock,
+bootstrap logger, configuration, DI wiring (`Add{Module}Application()` / `Add{Module}Infrastructure()`),
+database migration at startup. Nothing references it except tests.
+
+## Project graph
+
+```
+src/
+├── SlideGenerator.Shared/                         (Shared)  Naming, TextNormalization, Sha256, Math
+├── Domain/
+│   ├── SlideGenerator.Domain.Documents/           identifiers: Workbook/Worksheet/Column, Presentation/Slide/Shape, types
+│   ├── SlideGenerator.Domain.Images/              RoiOption family, AnchorType, InterestType, Face
+│   ├── SlideGenerator.Domain.Recipes/             Recipe, Mapping, WorksheetSource, PresentationSource, Instructions, RowFilter
+│   ├── SlideGenerator.Domain.Generation/          Workflow, Job (status/phase transitions, CurrentIndex rule), JobSpecification,
+│   │                                              RequestStatus rules, ImageSource classification, output naming
+│   └── SlideGenerator.Domain.Settings/            Setting (+ Appearance/Network/Performance) and their validation
+├── Application/
+│   ├── SlideGenerator.Application.Shared/         progress/event-bus contracts, PartialResult (renamed), paths contract
+│   ├── SlideGenerator.Application.Workflows/      generic engine (no project reference at all — unchanged invariant)
+│   ├── SlideGenerator.Application.Documents/      Ports: workbook/presentation opener + components, ITemplateEngine; TextComposer
+│   ├── SlideGenerator.Application.Images/         Ports: IImageLoader, IImage, IFaceDetector, IInterestCropper; SmartCropper, AnchorCropper
+│   ├── SlideGenerator.Application.Cloud/          Ports: ICloudClient, ContentInfo
+│   ├── SlideGenerator.Application.Settings/       ISettingProvider / ISettingManager (ports)
+│   ├── SlideGenerator.Application.Recipes/        Persistence/IRecipeRepository, Storage/IRecipePackages, recipe service
+│   ├── SlideGenerator.Application.Summaries/      SummarizationService + summaries (pure on Documents ports)
+│   └── SlideGenerator.Application.Generation/     IService (split, see audit), SlideGenerationWorkflow, JobExecutor, JobGate,
+│                                                  Persistence/IJobs+IWorkflowsRepository, Storage/IJobOutputs, IImageCache, ILogNotifier
+├── Infrastructure/
+│   ├── SlideGenerator.Infrastructure.Shared/      NameAndPaths, FileAccessHelper, Pool<T>
+│   ├── SlideGenerator.Infrastructure.Persistence/ AppDbContext composition, EF Migrations, migrator, legacy-db rename
+│   ├── SlideGenerator.Infrastructure.Documents/   Syncfusion components + openers, Stubble engine, license target, Obfuscar target
+│   ├── SlideGenerator.Infrastructure.Images/      NetVips image/loader, libvips interest cropper, YuNet + pool, OpenCV runtimes, YuNet.onnx
+│   ├── SlideGenerator.Infrastructure.Cloud/       CloudClient (HttpClient), resolvers (Google Drive)
+│   ├── SlideGenerator.Infrastructure.Logging/     Serilog file/console formatters, sinks, file logger factory, LogFileReader
+│   ├── SlideGenerator.Infrastructure.Settings/    JSON SettingManager
+│   ├── SlideGenerator.Infrastructure.Recipes/     EF RecipeRepository (+ entity config), .recipe zip packages
+│   └── SlideGenerator.Infrastructure.Generation/  EF Jobs/Workflows repositories (+ buffering), job output file storage, image cache files
+├── Host/
+│   └── SlideGenerator.Host.Desktop/               App.axaml, Shell, Features, Components, Converters, Resources, Services (UI only)
+└── SlideGenerator/                                exe: Program, Bootstrap, appsettings.json, DI wiring, Velopack
+```
+
+Module graph inside each layer (no cycle): Documents, Images, Cloud, Settings at the bottom; Recipes uses
+Documents and Images; Summaries uses Documents; Generation uses Documents, Images, Cloud, Settings, Recipes.
+`Infrastructure.Persistence` references the Infrastructure projects that own an EF model (Recipes,
+Generation), as in osuBasil; only the root references it.
+
+Each project registers itself with one `Add{Module}Application()` / `Add{Module}Infrastructure()` / 
+`AddDesktopHost()`; that is its only public surface besides its contracts. `InternalsVisibleTo`: an
+Application project grants its own Infrastructure project, the root and the tests of both; an Infrastructure
+project grants the root, `Infrastructure.Persistence` and its tests.
+
+## File mapping (old → new)
+
+| Old | New |
+|---|---|
+| `Utilities/{Naming,TextNormalization,Sha256,Math}` | `Shared/` (by category, no `Utilities` name) |
+| `Utilities/{FileAccessHelper,Pool}` | `Infrastructure.Shared/` |
+| `Settings/Immutable/NameAndPaths` | `Infrastructure.Shared/Paths/` (Application gets only the paths it needs through ports) |
+| `Settings/Mutable/Setting*` | `Domain.Settings/` |
+| `Settings/Mutable/SettingManager` (interfaces) | `Application.Settings/` ; implementation → `Infrastructure.Settings/` |
+| `Settings/Database/*` (DbUp) | deleted → `Infrastructure.Persistence/` (EF Migrations) |
+| `Cloud/CloudClient` (`ICloudClient`, `ContentInfo`) | `Application.Cloud/Ports/` ; `CloudClient`, `Resolvers/` → `Infrastructure.Cloud/` |
+| `Logging/*` | `Infrastructure.Logging/` ; `LogNotification` contract → `Application.Shared/Progress/` |
+| `Document/*/Identifiers/*` | `Domain.Documents/` |
+| `Document/*/Components/*` (`I*` interfaces) | `Application.Documents/Ports/` ; `Sf*` → `Infrastructure.Documents/` |
+| `Document/*Opener` | interface → `Application.Documents/Ports/` ; `Sf*Opener` → `Infrastructure.Documents/` |
+| `Document/Template/TemplateEngine` | `ITemplateEngine` → `Application.Documents/Ports/` ; `MustacheEngine` → `Infrastructure.Documents/` |
+| `Document/Template/TextComposer` | `Application.Documents/Text/` |
+| `Image/Cropping/RoiOption`, `AnchorType`, `InterestType`, `FaceDetection/Face` | `Domain.Images/` |
+| `Image/Cropping/{SmartCropper,AnchorCropper}` | `Application.Images/Cropping/` |
+| `Image/Cropping/InterestCropper` (libvips), `Loading/*` (Vips), `FaceDetection/{YuNet,YuNetPool}`, `AdapterConversions` | `Infrastructure.Images/` (interfaces → `Application.Images/Ports/`) |
+| `Workflows/Engine/*` | `Application.Workflows/` |
+| `Recipe/Models/*` | `Domain.Recipes/` (JSON attributes removed, see below) |
+| `Recipe/Services/RecipeEntry` | `Application.Recipes/Persistence/` |
+| `Recipe/Services/RecipeRepository` | port → `Application.Recipes/Persistence/` ; EF impl → `Infrastructure.Recipes/Persistence/` |
+| `Recipe/Services/RecipePackageService*`, `Formats/*` | port → `Application.Recipes/Storage/` ; zip impl + JSON format → `Infrastructure.Recipes/Packages/` |
+| `Summarizer/*` | `Application.Summaries/` |
+| `Generator/Jobs/Models/*`, `RequestStatus`, `JobOutput` naming, `ImageSourcePolicy` (pure part) | `Domain.Generation/` |
+| `Generator/{Service,Request,Summary,PartialResult}` | `Application.Generation/Services/` (split by category, see audit) |
+| `Generator/Workflows/*`, `Jobs/{JobExecutor,JobGate}` | `Application.Generation/` (`Serilog.Context` → `ILogger.BeginScope`) |
+| `Generator/Jobs/{ImageCache,PreflightCleanup}` | port → `Application.Generation/Storage/` ; files → `Infrastructure.Generation/Storage/` |
+| `Generator/Persistence/*` | ports → `Application.Generation/Persistence/` ; EF impl + buffering → `Infrastructure.Generation/Persistence/` |
+| `Generator/Progress/LogFileReader` | `Infrastructure.Logging/` (port in `Application.Generation`) |
+| `Desktop/Program.cs`, `Bootstrap/*`, `appsettings.json`, DI in `App.axaml.cs` | `SlideGenerator/` |
+| `Desktop/*` (rest) | `Host.Desktop/` |
+
+## Build payload that moves with the code
+
+- `GenerateLicenseKey` (`.env` relative path becomes `..\..\..\.env`) and `ObfuscateAssembly` targets →
+  `Infrastructure.Documents.csproj`. The generated `SyncfusionLicense` registration moves with it.
+- OpenCvSharp runtime package references (GitHub Packages feed) and `ML/YuNet.onnx` content →
+  `Infrastructure.Images.csproj`.
+- `ApplicationIcon`, `PackageId`, Velopack, `appsettings.json` embedded resource, `OutputType WinExe` →
+  `SlideGenerator.csproj`. **Keep `AssemblyName` = `SlideGenerator.Desktop` and Velopack `packId`** so existing
+  installs keep updating; only the project name changes.
+- Avalonia assets (`AvaloniaResource`, `.resx`) → `Host.Desktop.csproj`. The previewer needs
+  `BuildAvaloniaApp()`; keep one in `Host.Desktop` for design time.
+- `InternalsVisibleTo` lists rewritten per the rule above.
+- Tests: explicit `PackageReference`s per test project (the `PrivateAssets="all"` pitfall).
+- CI already enumerates `tests/**/*.csproj`; check the fixture-copy step path (`Generator.Tests` →
+  `Application.Generation.Tests` / integration project). Update `Taskfile.yml` run project, CodeQL/Qodana
+  paths, `ApplyCopyright` globs.
+
+## EF Core
+
+- Packages: `Microsoft.EntityFrameworkCore.Sqlite` + `Microsoft.EntityFrameworkCore.Design` (design only in
+  `Infrastructure.Persistence`), version matching the .NET 11 SDK. DbUp, `dbup-sqlite` and Dapper are removed.
+- Each owning module has its own entity configuration (`IEntityTypeConfiguration<T>`) and row types in its
+  Infrastructure project; `Infrastructure.Persistence` composes one `AppDbContext` over them (one SQLite file,
+  one migration history), registers `IDbContextFactory<AppDbContext>` and runs `Database.Migrate()` from the
+  root at startup, where `DatabaseMigrator.Migrate` runs today.
+- Connection string built with `SqliteConnectionStringBuilder` (CodeQL rule kept).
+- Short-lived contexts per operation (`IDbContextFactory`), as the repositories open a connection per
+  operation today.
+- `JobsRepository` buffering stays (`BufferedRepository`), but the batch upsert becomes one SQL
+  `INSERT … ON CONFLICT(WorkflowId, JobId) DO UPDATE … WHERE Status NOT IN (Complete, Cancelled, Error)` through
+  `Database.ExecuteSqlAsync` inside a transaction: EF Core has no upsert, and the "never demote a terminal
+  status" invariant must stay in the database statement. The Dapper positional `JobRow` constraint disappears.
+- Schema is identical to `001_2.0.0.sql` (same tables, columns, keys), produced as `InitialCreate`.
+
+## Persisted shapes (must not change silently)
+
+Three stored shapes depend on type names and JSON layout: recipe JSON in `Recipes`, `Jobs.*Json` columns, and
+exported `.recipe` packages (`RowFilter` uses `[JsonPolymorphic]` with discriminator `mode`; `RoiOption` uses
+`RoiOptionJsonAdapter`).
+
+1. **Before moving anything**, capture golden files from the current build: one recipe JSON covering every
+   `RowFilter` and `RoiOption` variant, one `JobSpecification` JSON, one `.recipe` package. Add round-trip
+   tests against them.
+2. Domain types lose their JSON attributes; the wire shape moves to `System.Text.Json` contracts/DTOs in the
+   Infrastructure project that writes it (`Infrastructure.Recipes` for recipe JSON and packages,
+   `Infrastructure.Generation` for job columns).
+3. The golden tests must pass unchanged: **wire shape unchanged** is a requirement of this migration.
+
+The log line format is also persisted (`FileLogFormatter` writes the `WorkflowId/JobId/RowIndex` scope path,
+`LogFileReader` parses it back). Moving from `Serilog.Context.LogContext` to `ILogger.BeginScope` must produce a
+byte-identical line; a golden log test is added before the switch if none exists.
+
+## Code-principles audit (applied everywhere)
+
+Seeded from what is visible today; each subagent extends the list for its module and reports it.
+
+- **Names**: five `Utilities.cs` files (Cloud, Generator, Logging, Recipe, Image/Cropping) — split by
+  responsibility and named for it. `Generator` → `Generation`, `Summarizer` → `Summaries`. Repository verbs
+  follow the closed set (`CreateAsync`, `UpdateAsync`, `GetAsync`, `ListAsync`, `DeleteAsync`, `ReplaceAsync`
+  instead of upsert). Engine `WorkflowOutcome` (end of a run) renamed to free the `{Object}Outcome` family.
+- **One type per concept per file**: `Request.cs` holds `Request`, `WorkflowRecord`, `ConflictKind`,
+  `JobProblem`, `PlannedJob`; `NameAndPaths.cs` holds nine types. Split where types are not used by one owner.
+- **Results vs exceptions**: `CreateAsync` throws on output-path conflicts and job problems; recipe import throws
+  on bad packages; settings validation. → outcome enums/tuples. ViewModels and their tests follow.
+- **Cancellation on writes**: `CreateAsync`, repository writes, `DeleteAsync`, settings save take no `ct`
+  unless the business allows a cancel that leaves nothing half done.
+- **Category views instead of a flat facade**: `IService` mixes planning (`Preview`, `Create`), control
+  (`Stop`/`Pause`/`Resume`/`StopAll`/`PauseAll`), listing and deletion → `service.Runs.CreateAsync`,
+  `service.Runs.PauseAsync`, … grouped by acted-on resource.
+- **Behaviour on the owner**: job/workflow status rules (`RequestStatusRules.Derive`, `DeriveWorkflowPhase`,
+  status assignment) move onto the Domain `Workflow`/`Job` types; `GeneratorWorkflowObserver` and
+  `SlideGenerationWorkflow` call them instead of deciding.
+- **Grouped fields**: `RowFilter` columns in `Jobs` (`RowFilterType` + 4 nullable scalars) stay flat only in the
+  row type; the domain keeps the `RowFilter` value.
+- **Types per concept**: timestamps as `DateTimeOffset`, durations as `TimeSpan` (check settings and
+  `SaveEveryInterval`), paths not passed as raw strings where a type exists.
+- **Concurrency**: review every `lock`/`SemaphoreSlim` (`Service` create lock, `BufferedRepository`, `JobGate`,
+  `ImageCache`) against "avoid, then concurrent structure, then one lock per thing".
+- **Docs**: public summaries with the closed verb set, no mechanism, parameters on `<param>`.
+- **Tests**: behaviour through observable state; rename to `[Method]_[Scenario]_[ExpectedResult]`; add
+  architecture tests (`NetArchTest.Rules` or `ArchUnitNET`) for: Domain has no reference outside Domain and
+  Shared; Application has no Infrastructure/EF/Syncfusion/NetVips/Serilog reference; no Infrastructure module
+  references another module (except Persistence); Host references no Infrastructure; `Application.Workflows`
+  references nothing.
+
+## Execution
+
+0. **Baseline** (done before approval): full `dotnet test` counts per project, recorded below.
+1. **Golden files** (me): recipe/JobSpecification/package JSON and log-line goldens + round-trip tests, on the
+   current structure. Commit.
+2. **Skeleton** (me, serial): all new csproj with references, `SlideGenerator.slnx`, `Registration`/DI stubs,
+   build payload moves, architecture test project. Shared files (`slnx`, `Directory.Build.props`, `ci.yml`,
+   `Taskfile.yml`, `nuget.config`) stay with me.
+3. **Move + principles, by subagent per module**, in dependency order, each touching only its own project
+   folders and their test folders: Shared + Domain modules → Application modules → Infrastructure modules (EF
+   Core included) → Host.Desktop + root. I review every diff before the next wave.
+4. **Integration** (me): build, full test run, architecture tests, golden tests, run the app once (create a
+   recipe, run a workflow, pause/resume, kill + crash-resume).
+5. **AGENTS.md rewrite** (me) for the new architecture, invariants and commands.
+6. Commit on `develop` (one commit per wave, so each wave can be reverted).
+
+Success criteria: solution builds with zero new warnings; every test that passed in the baseline passes (or is
+replaced by an equivalent test in its new project); golden tests unchanged; architecture tests green; app
+starts, generates a deck, pauses/resumes and crash-resumes.
+
+## Baseline
+
+`dotnet test SlideGenerator.slnx` at `0c46b7a2`, Linux x64, 2026-12-09: **730 total, 713 passed, 7 failed,
+10 skipped.**
+
+| Project | Passed | Failed | Skipped |
+|---|---|---|---|
+| Utilities.Tests | 53 | 0 | 0 |
+| Settings.Tests | 7 | 0 | 0 |
+| Logging.Tests | 17 | 0 | 0 |
+| Workflows.Tests | 11 | 0 | 0 |
+| Cloud.Tests | 56 | 2 | 0 |
+| Document.Tests | 75 | 5 | 0 |
+| Image.Tests | 142 | 0 | 0 |
+| Recipe.Tests | 62 | 0 | 0 |
+| Generator.Tests | 152 | 0 | 10 |
+| Desktop.Tests | 138 | 0 | 0 |
+
+Failures that exist before the migration (not caused by it, not fixed by it unless you ask):
+
+- `Document.Tests` `SlideIntegrationTests.GetPreview_…`: SkiaSharp native library fails to load on this
+  Linux machine (`SkiaApi` type initializer).
+- `Document.Tests` `WorksheetUsedRangeIntegrationTests` (4 tests): `Sequence contains more than one element` —
+  looks like a real bug or a fixture problem; to investigate separately.
+- `Cloud.Tests` `CloudResolverIntegrationTests.Inspect_MatchesShouldDownload` (2 `bit.ly` cases): network,
+  20 s timeouts.
+- The 10 skips in `Generator.Tests` are the integration tests that need the Syncfusion license.
