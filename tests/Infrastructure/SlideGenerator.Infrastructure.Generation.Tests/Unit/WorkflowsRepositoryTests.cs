@@ -46,8 +46,8 @@ public sealed class WorkflowsRepositoryTests : IDisposable
         };
         _anchor = new SqliteConnection(builder.ConnectionString);
         _anchor.Open();
-        DatabaseMigrator.Migrate(builder.ConnectionString);
-        _repo = new WorkflowsRepository(builder);
+        GenerationDbContext.Migrate(builder);
+        _repo = new WorkflowsRepository(GenerationDbContext.CreateFactory(builder));
     }
 
     /// <inheritdoc />

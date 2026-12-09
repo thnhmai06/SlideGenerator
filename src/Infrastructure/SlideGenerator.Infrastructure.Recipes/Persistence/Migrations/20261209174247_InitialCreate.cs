@@ -1,0 +1,36 @@
+using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+namespace SlideGenerator.Infrastructure.Recipes.Persistence.Migrations;
+
+/// <inheritdoc />
+public partial class _20261209174247_InitialCreate : Migration
+{
+    /// <inheritdoc />
+    protected override void Up(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.CreateTable(
+            name: "Recipes",
+            columns: table => new
+            {
+                Id = table.Column<int>(type: "INTEGER", nullable: false)
+                    .Annotation("Sqlite:Autoincrement", true),
+                Name = table.Column<string>(type: "TEXT", nullable: false),
+                Recipe = table.Column<string>(type: "TEXT", nullable: false),
+                CreatedTimestamp = table.Column<string>(type: "TEXT", nullable: false, defaultValueSql: "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"),
+                UpdatedTimestamp = table.Column<string>(type: "TEXT", nullable: false, defaultValueSql: "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))")
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_Recipes", x => x.Id);
+            });
+    }
+
+    /// <inheritdoc />
+    protected override void Down(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.DropTable(
+            name: "Recipes");
+    }
+}

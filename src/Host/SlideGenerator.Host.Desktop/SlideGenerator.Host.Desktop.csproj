@@ -74,7 +74,6 @@
         <ProjectReference Include="..\..\Infrastructure\SlideGenerator.Infrastructure.Documents\SlideGenerator.Infrastructure.Documents.csproj"/>
         <ProjectReference Include="..\..\Infrastructure\SlideGenerator.Infrastructure.Generation\SlideGenerator.Infrastructure.Generation.csproj"/>
         <ProjectReference Include="..\..\Infrastructure\SlideGenerator.Infrastructure.Images\SlideGenerator.Infrastructure.Images.csproj"/>
-        <ProjectReference Include="..\..\Infrastructure\SlideGenerator.Infrastructure.Persistence\SlideGenerator.Infrastructure.Persistence.csproj"/>
         <ProjectReference Include="..\..\Infrastructure\SlideGenerator.Infrastructure.Recipes\SlideGenerator.Infrastructure.Recipes.csproj"/>
         <ProjectReference Include="..\..\Infrastructure\SlideGenerator.Infrastructure.Settings\SlideGenerator.Infrastructure.Settings.csproj"/>
         <ProjectReference Include="..\..\Infrastructure\SlideGenerator.Infrastructure.Shared\SlideGenerator.Infrastructure.Shared.csproj"/>
@@ -82,6 +81,5 @@
     </ItemGroup>
     <ItemGroup>
         <InternalsVisibleTo Include="SlideGenerator.Host.Desktop.Tests"/>
-        <InternalsVisibleTo Include="SlideGenerator.Infrastructure.Persistence"/>
     </ItemGroup>
 </Project>

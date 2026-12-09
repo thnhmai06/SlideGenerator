@@ -19,11 +19,18 @@
         <PackageReference Include="FluentAssertions" Version="8.11.0"/>
         <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1"/>
         <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1"/>
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.1"/>
         <PackageReference Include="NSubstitute" Version="6.2.0"/>
         <PackageReference Remove="coverlet.collector" />
     </ItemGroup>
     <ItemGroup>
         <ProjectReference Include="..\..\..\src\Infrastructure\SlideGenerator.Infrastructure.Persistence\SlideGenerator.Infrastructure.Persistence.csproj"/>
+        <ProjectReference Include="..\..\..\src\Infrastructure\SlideGenerator.Infrastructure.Generation\SlideGenerator.Infrastructure.Generation.csproj"/>
+        <ProjectReference Include="..\..\..\src\Infrastructure\SlideGenerator.Infrastructure.Recipes\SlideGenerator.Infrastructure.Recipes.csproj"/>
+        <None Include="..\..\fixtures\legacy-schema-001.sql">
+            <Link>fixtures\legacy-schema-001.sql</Link>
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
         <ProjectReference Include="..\..\..\src\Infrastructure\SlideGenerator.Infrastructure.Shared\SlideGenerator.Infrastructure.Shared.csproj"/>
         <ProjectReference Include="..\..\..\src\SlideGenerator.Shared\SlideGenerator.Shared.csproj"/>
     </ItemGroup>

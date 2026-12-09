@@ -27,16 +27,18 @@ namespace SlideGenerator.Infrastructure.Recipes;
 /// </summary>
 public static class Registration
 {
-    /// <summary>
-    ///     Adds recipe repository and package services to the service collection.
-    /// </summary>
+    /// <summary>Applies the recipe module's migrations to the database of <paramref name="builder" />.</summary>
+    /// <param name="builder">The shared database's connection string builder.</param>
+    public static void MigrateDatabase(SqliteConnectionStringBuilder builder) => RecipesDbContext.Migrate(builder);
+
+    /// <summary>Adds the recipe repository and package services.</summary>
     /// <param name="services">The service collection to add services to.</param>
     /// <returns>The updated service collection.</returns>
     public static IServiceCollection AddRecipeServices(this IServiceCollection services)
     {
         services.AddSingleton(new SqliteConnectionStringBuilder(NameAndPaths.DataFolder.DataFile.ConnectionString));
-        services.AddSingleton(typeof(IRecipeRepository),
-            sp => new SqliteRecipeRepository(sp.GetRequiredService<SqliteConnectionStringBuilder>()));
+        services.AddSingleton(sp => RecipesDbContext.CreateFactory(sp.GetRequiredService<SqliteConnectionStringBuilder>()));
+        services.AddSingleton<IRecipeRepository, SqliteRecipeRepository>();
         services.AddSingleton<IRecipePackageService, RecipePackageService>();
         return services;
     }

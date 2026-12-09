@@ -52,9 +52,9 @@ public sealed class RecipePackageImageTests : IDisposable
         };
         _anchor = new SqliteConnection(builder.ConnectionString);
         _anchor.Open();
-        DatabaseMigrator.Migrate(builder.ConnectionString);
+        RecipesDbContext.Migrate(builder);
 
-        _repository = new SqliteRecipeRepository(builder);
+        _repository = new SqliteRecipeRepository(RecipesDbContext.CreateFactory(builder));
         _packageService = new RecipePackageService(_repository);
 
         _root = Path.Combine(Path.GetTempPath(), $"recipe-images-{Guid.NewGuid():N}");

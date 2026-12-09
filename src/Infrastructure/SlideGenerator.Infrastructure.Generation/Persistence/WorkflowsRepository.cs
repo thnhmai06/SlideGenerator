@@ -13,8 +13,7 @@
  */
 
 using System.Globalization;
-using Dapper;
-using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 
 using SlideGenerator.Application.Generation;
 using SlideGenerator.Application.Generation.Persistence;
@@ -24,104 +23,74 @@ using SlideGenerator.Domain.Generation.Jobs;
 namespace SlideGenerator.Infrastructure.Generation.Persistence;
 
 /// <summary>SQLite-backed implementation of <see cref="IWorkflowsRepository" /> for the shared <c>Data.db</c>.</summary>
-internal sealed class WorkflowsRepository(SqliteConnectionStringBuilder builder) : IWorkflowsRepository
+internal sealed class WorkflowsRepository(IDbContextFactory<GenerationDbContext> factory) : IWorkflowsRepository
 {
+    /// <inheritdoc />
     public async Task CreateAsync(WorkflowRecord record, CancellationToken ct = default)
     {
-        await using var conn = await OpenConnectionAsync(ct).ConfigureAwait(false);
-        await conn.ExecuteAsync(new CommandDefinition(
-            """
-            INSERT INTO Workflows (WorkflowId, RecipeId, Name, OutputType, SaveFolder, AllowLocalPaths, LogPath, CreatedAt, Status)
-            VALUES (@WorkflowId, @RecipeId, @Name, @OutputType, @SaveFolder, @AllowLocalPaths, @LogPath, @CreatedAt, @Status)
-            """,
-            new
-            {
-                record.WorkflowId,
-                record.Request.RecipeId,
-                record.Request.Name,
-                OutputType = record.Request.OutputType.ToString(),
-                record.Request.SaveFolder,
-                AllowLocalPaths = record.Request.AllowLocalPaths ? 1 : 0,
-                record.LogPath,
-                CreatedAt = DbFormatUtc(record.CreatedAt),
-                Status = record.Status.ToString()
-            }, cancellationToken: ct)).ConfigureAwait(false);
+        await using var db = await factory.CreateDbContextAsync(ct).ConfigureAwait(false);
+        db.Workflows.Add(new WorkflowRow
+        {
+            WorkflowId = record.WorkflowId,
+            RecipeId = record.Request.RecipeId,
+            Name = record.Request.Name,
+            OutputType = record.Request.OutputType.ToString(),
+            SaveFolder = record.Request.SaveFolder,
+            AllowLocalPaths = record.Request.AllowLocalPaths,
+            LogPath = record.LogPath,
+            CreatedAt = DbFormatUtc(record.CreatedAt),
+            Status = record.Status.ToString()
+        });
+        await db.SaveChangesAsync(ct).ConfigureAwait(false);
     }
 
+    /// <inheritdoc />
     public async Task<WorkflowRecord?> GetAsync(string workflowId, CancellationToken ct = default)
     {
-        await using var conn = await OpenConnectionAsync(ct).ConfigureAwait(false);
-        var row = await conn.QuerySingleOrDefaultAsync<WorkflowRow>(new CommandDefinition(
-                "SELECT * FROM Workflows WHERE WorkflowId = @workflowId", new { workflowId }, cancellationToken: ct))
+        await using var db = await factory.CreateDbContextAsync(ct).ConfigureAwait(false);
+        var row = await db.Workflows.AsNoTracking().SingleOrDefaultAsync(r => r.WorkflowId == workflowId, ct)
             .ConfigureAwait(false);
         return row is null ? null : FromRow(row);
     }
 
+    /// <inheritdoc />
     public async Task<IReadOnlyList<WorkflowRecord>> GetNonTerminalAsync(CancellationToken ct = default)
     {
-        await using var conn = await OpenConnectionAsync(ct).ConfigureAwait(false);
-        var rows = await conn.QueryAsync<WorkflowRow>(new CommandDefinition(
-            "SELECT * FROM Workflows WHERE Status IN (@pending, @running, @paused)",
-            new
-            {
-                pending = JobStatus.Pending.ToString(),
-                running = JobStatus.Running.ToString(),
-                paused = JobStatus.Paused.ToString()
-            }, cancellationToken: ct)).ConfigureAwait(false);
+        string[] active = [nameof(JobStatus.Pending), nameof(JobStatus.Running), nameof(JobStatus.Paused)];
+        await using var db = await factory.CreateDbContextAsync(ct).ConfigureAwait(false);
+        var rows = await db.Workflows.AsNoTracking().Where(r => active.Contains(r.Status)).ToListAsync(ct)
+            .ConfigureAwait(false);
         return [.. rows.Select(FromRow)];
     }
 
+    /// <inheritdoc />
     public async Task UpdateStatusAsync(string workflowId, JobStatus status, CancellationToken ct = default)
     {
-        await using var conn = await OpenConnectionAsync(ct).ConfigureAwait(false);
-        await conn.ExecuteAsync(new CommandDefinition(
-                "UPDATE Workflows SET Status = @status WHERE WorkflowId = @workflowId",
-                new { workflowId, status = status.ToString() }, cancellationToken: ct))
-            .ConfigureAwait(false);
+        var value = status.ToString();
+        await using var db = await factory.CreateDbContextAsync(ct).ConfigureAwait(false);
+        await db.Workflows.Where(r => r.WorkflowId == workflowId)
+            .ExecuteUpdateAsync(u => u.SetProperty(r => r.Status, value), ct).ConfigureAwait(false);
     }
 
+    /// <inheritdoc />
     public async Task DeleteAsync(string workflowId, CancellationToken ct = default)
     {
-        await using var conn = await OpenConnectionAsync(ct).ConfigureAwait(false);
-        await conn.ExecuteAsync(new CommandDefinition(
-                "DELETE FROM Workflows WHERE WorkflowId = @workflowId", new { workflowId }, cancellationToken: ct))
-            .ConfigureAwait(false);
+        await using var db = await factory.CreateDbContextAsync(ct).ConfigureAwait(false);
+        await db.Workflows.Where(r => r.WorkflowId == workflowId).ExecuteDeleteAsync(ct).ConfigureAwait(false);
     }
-
-    #region Connection / schema
-
-    private async Task<SqliteConnection> OpenConnectionAsync(CancellationToken ct)
-    {
-        var conn = new SqliteConnection(builder.ConnectionString);
-        await conn.OpenAsync(ct).ConfigureAwait(false);
-        return conn;
-    }
-
-    #endregion
 
     #region Row mapping
-
-    private sealed record WorkflowRow(
-        string WorkflowId,
-        long RecipeId,
-        string Name,
-        string OutputType,
-        string SaveFolder,
-        long AllowLocalPaths,
-        string LogPath,
-        string CreatedAt,
-        string Status);
 
     private static WorkflowRecord FromRow(WorkflowRow row)
     {
         return new WorkflowRecord(
             row.WorkflowId,
             new Request(
-                (int)row.RecipeId,
+                row.RecipeId,
                 row.Name,
                 Enum.Parse<PresentationType>(row.OutputType),
                 row.SaveFolder,
-                row.AllowLocalPaths != 0),
+                row.AllowLocalPaths),
             row.LogPath,
             DbParseUtc(row.CreatedAt),
             Enum.Parse<JobStatus>(row.Status));

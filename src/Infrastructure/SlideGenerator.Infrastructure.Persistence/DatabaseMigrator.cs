@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Settings
+ * Project: SlideGenerator.Infrastructure.Persistence
  * File: DatabaseMigrator.cs
  *
  * This file is part of this solution.
@@ -12,69 +12,55 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using System.Reflection;
-using DbUp;
-using DbUp.Engine.Output;
-using Serilog;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 
 namespace SlideGenerator.Infrastructure.Persistence;
 
 /// <summary>
-///     Runs DbUp schema migrations (embedded <c>.sql</c> scripts under <c>Database/Scripts/</c>) against the
-///     shared <c>Data.db</c> SQLite database. Replaces the old per-repository <c>CREATE TABLE IF NOT EXISTS</c>
-///     pattern with a single, ordered, tracked migration history (DbUp's own <c>SchemaVersions</c> table).
+///     Applies a module's EF Core migrations to the shared <c>Data.db</c> SQLite database. Each module owns one
+///     context and one migration history table, so modules migrate independently over the same file.
 /// </summary>
 public static class DatabaseMigrator
 {
     /// <summary>
-    ///     Applies every not-yet-applied embedded migration script to the database at <paramref name="connectionString" />.
+    ///     Brings the database of <paramref name="context" /> up to date. A database created by the former DbUp
+    ///     script (it has a <c>SchemaVersions</c> journal and no history table yet) already holds the initial schema,
+    ///     so that migration is recorded as applied instead of being run again over existing tables.
     /// </summary>
-    /// <param name="connectionString">The SQLite connection string of the target database.</param>
-    /// <exception cref="InvalidOperationException">Thrown if the upgrade fails.</exception>
-    public static void Migrate(string connectionString)
+    /// <param name="context">The module's context; its connection string selects the database.</param>
+    /// <param name="historyTable">The module's migration history table name.</param>
+    public static void Migrate(DbContext context, string historyTable)
     {
-        var upgrader = DeployChanges.To
-            .SqliteDatabase(connectionString)
-            .WithScriptsEmbeddedInAssembly(Assembly.GetExecutingAssembly())
-            .LogTo(new SerilogUpgradeLog())
-            .Build();
+        var initial = context.Database.GetMigrations().First();
+        using (var conn = new SqliteConnection(context.Database.GetConnectionString()))
+        {
+            conn.Open();
+            // Write-ahead logging is a database-file setting and a no-op inside a migration transaction.
+            Run(conn, "PRAGMA journal_mode=WAL;");
+            if (Exists(conn, "SchemaVersions") && !Exists(conn, historyTable))
+            {
+                var version = typeof(DbContext).Assembly.GetName().Version!.ToString(3);
+                Run(conn, $"CREATE TABLE \"{historyTable}\" (MigrationId TEXT NOT NULL CONSTRAINT PK_{historyTable} PRIMARY KEY, ProductVersion TEXT NOT NULL);");
+                Run(conn, $"INSERT INTO \"{historyTable}\" (MigrationId, ProductVersion) VALUES ('{initial}', '{version}');");
+            }
+        }
 
-        var result = upgrader.PerformUpgrade();
-        if (!result.Successful)
-            throw new InvalidOperationException("Database migration failed.", result.Error);
+        context.Database.Migrate();
     }
 
-    /// <summary>Forwards DbUp's log output to the ambient Serilog logger.</summary>
-    private sealed class SerilogUpgradeLog : IUpgradeLog
+    private static bool Exists(SqliteConnection conn, string table)
     {
-        public void LogTrace(string format, params object[] args)
-        {
-            Log.Verbose(format, args);
-        }
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = $name";
+        cmd.Parameters.AddWithValue("$name", table);
+        return cmd.ExecuteScalar() is not null;
+    }
 
-        public void LogDebug(string format, params object[] args)
-        {
-            Log.Debug(format, args);
-        }
-
-        public void LogInformation(string format, params object[] args)
-        {
-            Log.Information(format, args);
-        }
-
-        public void LogWarning(string format, params object[] args)
-        {
-            Log.Warning(format, args);
-        }
-
-        public void LogError(string format, params object[] args)
-        {
-            Log.Error(format, args);
-        }
-
-        public void LogError(Exception ex, string format, params object[] args)
-        {
-            Log.Error(ex, format, args);
-        }
+    private static void Run(SqliteConnection conn, string sql)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = sql;
+        cmd.ExecuteNonQuery();
     }
 }

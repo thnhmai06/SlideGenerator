@@ -58,8 +58,8 @@ public sealed class RecipeRepositorySecurityTests : IDisposable
         };
         _anchor = new SqliteConnection(builder.ConnectionString);
         _anchor.Open();
-        DatabaseMigrator.Migrate(builder.ConnectionString);
-        _repo = new SqliteRecipeRepository(builder);
+        RecipesDbContext.Migrate(builder);
+        _repo = new SqliteRecipeRepository(RecipesDbContext.CreateFactory(builder));
         _pkg = new RecipePackageService(_repo);
     }
 

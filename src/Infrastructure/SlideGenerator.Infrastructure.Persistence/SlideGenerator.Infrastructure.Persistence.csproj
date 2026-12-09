@@ -6,23 +6,9 @@
         <IsPackable>false</IsPackable>
     </PropertyGroup>
     <ItemGroup>
-        <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1"/>
-        <PackageReference Include="dbup-sqlite" Version="6.0.4"/>
-        <PackageReference Include="Serilog" Version="4.4.2"/>
-        <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.1"/>
-        <PackageReference Include="Microsoft.Extensions.Logging" Version="11.0.1"/>
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.1"/>
     </ItemGroup>
     <ItemGroup>
-        <ProjectReference Include="..\SlideGenerator.Infrastructure.Shared\SlideGenerator.Infrastructure.Shared.csproj"/>
-        <ProjectReference Include="..\..\SlideGenerator.Shared\SlideGenerator.Shared.csproj"/>
-    </ItemGroup>
-    <ItemGroup>
-        <InternalsVisibleTo Include="SlideGenerator.Host.Desktop"/>
-        <InternalsVisibleTo Include="SlideGenerator.Host.Desktop.Tests"/>
         <InternalsVisibleTo Include="SlideGenerator.Infrastructure.Persistence.Tests"/>
-    </ItemGroup>
-    <ItemGroup>
-        <!-- LogicalName keeps the DbUp journal name of the script from before the move. -->
-        <EmbeddedResource Include="Scripts\*.sql" LogicalName="SlideGenerator.Settings.Database.Scripts.%(Filename)%(Extension)"/>
     </ItemGroup>
 </Project>

@@ -51,8 +51,8 @@ public sealed class JobsRepositoryTests : IDisposable
         };
         _anchor = new SqliteConnection(builder.ConnectionString);
         _anchor.Open();
-        DatabaseMigrator.Migrate(builder.ConnectionString);
-        _repo = new JobsRepository(builder, NullLogger<JobsRepository>.Instance);
+        GenerationDbContext.Migrate(builder);
+        _repo = new JobsRepository(GenerationDbContext.CreateFactory(builder), NullLogger<JobsRepository>.Instance);
     }
 
     /// <inheritdoc />

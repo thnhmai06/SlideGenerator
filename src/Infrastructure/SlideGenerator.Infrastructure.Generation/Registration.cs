@@ -28,6 +28,11 @@ namespace SlideGenerator.Infrastructure.Generation;
 /// <summary>Registers the slide-generation infrastructure services into the dependency injection container.</summary>
 public static class Registration
 {
+    /// <summary>Applies the generation module's migrations to the database of <paramref name="builder" />.</summary>
+    /// <param name="builder">The shared database's connection string builder.</param>
+    public static void MigrateDatabase(SqliteConnectionStringBuilder builder) =>
+        GenerationDbContext.Migrate(builder);
+
     extension(IServiceCollection services)
     {
         /// <summary>
@@ -50,6 +55,7 @@ public static class Registration
                     };
                 });
             services.AddSingleton(new SqliteConnectionStringBuilder(NameAndPaths.DataFolder.DataFile.ConnectionString));
+            services.AddSingleton(sp => GenerationDbContext.CreateFactory(sp.GetRequiredService<SqliteConnectionStringBuilder>()));
             services.AddSingleton<IWorkflowsRepository, WorkflowsRepository>();
             services.AddSingleton<IJobsRepository, JobsRepository>();
             services.AddSingleton<ILogFileReader, LogFileReader>();

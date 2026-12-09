@@ -14,8 +14,7 @@
 
 using System.Globalization;
 using System.Text.Json;
-using Dapper;
-using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 
 using SlideGenerator.Application.Recipes;
 using SlideGenerator.Infrastructure.Recipes.Formats;
@@ -30,45 +29,42 @@ namespace SlideGenerator.Infrastructure.Recipes.Persistence;
 ///     Creates a short-lived connection per CRUD operation; no shared long-lived connection.
 ///     Package export/import lives in <see cref="RecipePackageService" /> instead — this type is CRUD-only.
 /// </summary>
-internal sealed class SqliteRecipeRepository(SqliteConnectionStringBuilder builder) : IRecipeRepository
+internal sealed class SqliteRecipeRepository(IDbContextFactory<RecipesDbContext> factory) : IRecipeRepository
 {
     /// <inheritdoc />
     public async Task<IRecipeMetadata> AddAsync(RecipeInput input, CancellationToken ct = default)
     {
         var now = DbFormatUtc(DateTimeOffset.UtcNow);
-        await using var conn = await builder.OpenConnectionAsync(ct).ConfigureAwait(false);
-        var id = await conn.ExecuteScalarAsync<int>(new CommandDefinition(
-            "INSERT INTO Recipes (Name, Recipe, CreatedTimestamp, UpdatedTimestamp) " +
-            "VALUES (@name, @graph, @now, @now); SELECT last_insert_rowid();",
-            new
-            {
-                name = input.Name,
-                graph = JsonSerializer.Serialize(input.Recipe, RecipePackageFormat.Data.Recipe.Format), now
-            },
-            cancellationToken: ct)).ConfigureAwait(false);
+        await using var db = await factory.CreateDbContextAsync(ct).ConfigureAwait(false);
+        var row = new RecipeRow
+        {
+            Name = input.Name,
+            Recipe = JsonSerializer.Serialize(input.Recipe, RecipePackageFormat.Data.Recipe.Format),
+            CreatedTimestamp = now,
+            UpdatedTimestamp = now
+        };
+        db.Recipes.Add(row);
+        await db.SaveChangesAsync(ct).ConfigureAwait(false);
         var ts = DateTimeOffset.Parse(now, CultureInfo.InvariantCulture,
             DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal);
-        return new RecipeEntry(id, input.Name, input.Recipe, ts, ts);
+        return new RecipeEntry(row.Id, input.Name, input.Recipe, ts, ts);
     }
 
     /// <inheritdoc />
     public async Task<RecipeEntry> GetAsync(int id, CancellationToken ct = default)
     {
-        await using var conn = await builder.OpenConnectionAsync(ct).ConfigureAwait(false);
-        var row = await conn.QuerySingleOrDefaultAsync<RecipeRow>(new CommandDefinition(
-            "SELECT Id, Name, Recipe, CreatedTimestamp, UpdatedTimestamp FROM Recipes WHERE Id = @id",
-            new { id }, cancellationToken: ct)).ConfigureAwait(false);
+        await using var db = await factory.CreateDbContextAsync(ct).ConfigureAwait(false);
+        var row = await db.Recipes.AsNoTracking().SingleOrDefaultAsync(r => r.Id == id, ct).ConfigureAwait(false);
         return row is not null ? DbReadEntry(row) : throw new InvalidOperationException($"Recipe {id} not found.");
     }
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<IRecipeMetadata>> ListAsync(CancellationToken ct = default)
     {
-        await using var conn = await builder.OpenConnectionAsync(ct).ConfigureAwait(false);
-        var rows = await conn.QueryAsync<RecipeRow>(new CommandDefinition(
-            "SELECT Id, Name, Recipe, CreatedTimestamp, UpdatedTimestamp FROM Recipes ORDER BY UpdatedTimestamp DESC, CreatedTimestamp DESC, Id DESC",
-            cancellationToken: ct)).ConfigureAwait(false);
-
+        await using var db = await factory.CreateDbContextAsync(ct).ConfigureAwait(false);
+        var rows = await db.Recipes.AsNoTracking()
+            .OrderByDescending(r => r.UpdatedTimestamp).ThenByDescending(r => r.CreatedTimestamp)
+            .ThenByDescending(r => r.Id).ToListAsync(ct).ConfigureAwait(false);
         return [.. rows.Select(DbReadEntry)];
     }
 
@@ -76,15 +72,12 @@ internal sealed class SqliteRecipeRepository(SqliteConnectionStringBuilder build
     public async Task<IRecipeMetadata> UpdateAsync(int id, RecipeInput input, CancellationToken ct = default)
     {
         var now = DbFormatUtc(DateTimeOffset.UtcNow);
-        await using var conn = await builder.OpenConnectionAsync(ct).ConfigureAwait(false);
-        var affected = await conn.ExecuteAsync(new CommandDefinition(
-            "UPDATE Recipes SET Name = @name, Recipe = @graph, UpdatedTimestamp = @now WHERE Id = @id",
-            new
-            {
-                name = input.Name,
-                graph = JsonSerializer.Serialize(input.Recipe, RecipePackageFormat.Data.Recipe.Format), now, id
-            },
-            cancellationToken: ct)).ConfigureAwait(false);
+        var json = JsonSerializer.Serialize(input.Recipe, RecipePackageFormat.Data.Recipe.Format);
+        await using var db = await factory.CreateDbContextAsync(ct).ConfigureAwait(false);
+        var affected = await db.Recipes.Where(r => r.Id == id).ExecuteUpdateAsync(u => u
+            .SetProperty(r => r.Name, input.Name)
+            .SetProperty(r => r.Recipe, json)
+            .SetProperty(r => r.UpdatedTimestamp, now), ct).ConfigureAwait(false);
         if (affected == 0) throw new InvalidOperationException($"Recipe {id} not found.");
         return await GetAsync(id, ct).ConfigureAwait(false);
     }
@@ -92,10 +85,8 @@ internal sealed class SqliteRecipeRepository(SqliteConnectionStringBuilder build
     /// <inheritdoc />
     public async Task<bool> DeleteAsync(int id, CancellationToken ct = default)
     {
-        await using var conn = await builder.OpenConnectionAsync(ct).ConfigureAwait(false);
-        var affected = await conn.ExecuteAsync(new CommandDefinition(
-            "DELETE FROM Recipes WHERE Id = @id", new { id }, cancellationToken: ct)).ConfigureAwait(false);
-        return affected > 0;
+        await using var db = await factory.CreateDbContextAsync(ct).ConfigureAwait(false);
+        return await db.Recipes.Where(r => r.Id == id).ExecuteDeleteAsync(ct).ConfigureAwait(false) > 0;
     }
 
     #region Helpers
@@ -105,17 +96,6 @@ internal sealed class SqliteRecipeRepository(SqliteConnectionStringBuilder build
         return value.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ss.fffZ",
             CultureInfo.InvariantCulture);
     }
-
-    /// <summary>
-    ///     Raw row shape returned by Dapper for the <c>Recipes</c> table (SQLite INTEGER columns bind as
-    ///     <see cref="long" />).
-    /// </summary>
-    private sealed record RecipeRow(
-        long Id,
-        string Name,
-        string Recipe,
-        string CreatedTimestamp,
-        string UpdatedTimestamp);
 
     private static RecipeEntry DbReadEntry(RecipeRow row)
     {
@@ -134,7 +114,7 @@ internal sealed class SqliteRecipeRepository(SqliteConnectionStringBuilder build
         graph = graph.Normalized();
 
         return new RecipeEntry(
-            (int)row.Id,
+            row.Id,
             row.Name,
             graph,
             DateTimeOffset.Parse(row.CreatedTimestamp,

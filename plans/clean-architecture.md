@@ -385,3 +385,22 @@ Still open in Wave B (not started):
   generation source diff between `2782b965` and `34f4472c` is two removed usings, so this is test pacing (rows got
   faster on CI), not a behaviour regression. Not reproducible locally (no key). Fix needs a way to slow a row
   deterministically (e.g. a test `ITextComposer`/cropper delay) rather than a bigger fixture.
+
+## Wave C result (EF Core)
+
+DbUp, `dbup-sqlite` and Dapper are gone. Deviations from the "EF Core" section above:
+
+- One `DbContext` per module, not one `AppDbContext`: `GenerationDbContext` (Workflows, Jobs) and `RecipesDbContext`
+  (Recipes), each with its own `InitialCreate` migration and history table (`__EFMigrationsHistory_Generation` /
+  `_Recipes`). A composed context would force `Infrastructure.Persistence` to reference the module Infrastructures.
+  `Infrastructure.Persistence` keeps only `DatabaseMigrator.Migrate(context, historyTable)`: WAL pragma on a raw
+  connection, then `Database.Migrate()`. `Program.Main` calls `Registration.MigrateDatabase` of both modules.
+- A `Data.db` created by the old DbUp script (has `SchemaVersions`, no history table) is adopted: the initial migration
+  is recorded as applied, data is kept. No rename needed.
+- Repositories keep the stored shapes 1:1 (string `Status`/`Phase`, UTC text timestamps, JSON text columns); the Jobs
+  upsert is still one raw `INSERT … ON CONFLICT … WHERE Status NOT IN (terminal)` per row in one transaction.
+- Guards: `DatabaseMigratorTests` compare `pragma_table_info` of an EF-built DB with one built from
+  `tests/fixtures/legacy-schema-001.sql`, and adopt a legacy DB with data.
+- Migrations were generated with `dotnet-ef` 11.0.1 (installed outside the repo). Regenerate with
+  `dotnet ef migrations add <Name> --project src/Infrastructure/SlideGenerator.Infrastructure.<Module> --context <Module>DbContext --output-dir Persistence/Migrations`
+  (check that the snapshot lands in `Persistence/Migrations`, not under a `SlideGenerator/` folder).

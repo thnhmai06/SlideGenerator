@@ -14,8 +14,7 @@
 
 using System.Globalization;
 using System.Text.Json;
-using Dapper;
-using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 using SlideGenerator.Application.Generation.Persistence;
@@ -30,12 +29,9 @@ namespace SlideGenerator.Infrastructure.Generation.Persistence;
 ///     the only table in the shared database that changes on every row/phase transition. Every field of
 ///     <see cref="JobSpecification" /> gets an explicit column; only the free-form nested lists
 ///     (<c>UsedColumns</c>/<c>TextInstructions</c>/<c>ImageInstructions</c>) are stored as named JSON
-///     columns — see <c>001_2.0.0.sql</c> (<see cref="SlideGenerator.Infrastructure.Persistence.DatabaseMigrator" />) for the
-///     consolidated schema (including the <c>TotalRows</c> column)
-///     (an existing <c>Data.db</c> only gets a new column via a follow-up migration — <c>CREATE TABLE IF NOT
-///     EXISTS</c> alone would silently no-op on a database that already has the table).
+///     columns — see <see cref="GenerationDbContext" /> and its migrations for the schema.
 /// </summary>
-internal sealed class JobsRepository(SqliteConnectionStringBuilder builder, ILogger<JobsRepository> logger)
+internal sealed class JobsRepository(IDbContextFactory<GenerationDbContext> factory, ILogger<JobsRepository> logger)
     : BufferedRepository<(string WorkflowId, int JobId), JobSnapshot>(logger), IJobsRepository
 {
     /// <inheritdoc cref="IJobsRepository.Enqueue" />
@@ -47,116 +43,75 @@ internal sealed class JobsRepository(SqliteConnectionStringBuilder builder, ILog
     /// <inheritdoc />
     public async Task<IReadOnlyList<JobSnapshot>> GetByWorkflowIdAsync(string workflowId, CancellationToken ct = default)
     {
-        await using var conn = await OpenConnectionAsync(ct).ConfigureAwait(false);
-        var rows = await conn.QueryAsync<JobRow>(new CommandDefinition(
-            "SELECT * FROM Jobs WHERE WorkflowId = @workflowId ORDER BY JobId",
-            new { workflowId }, cancellationToken: ct)).ConfigureAwait(false);
+        await using var db = await factory.CreateDbContextAsync(ct).ConfigureAwait(false);
+        var rows = await db.Jobs.AsNoTracking().Where(r => r.WorkflowId == workflowId).OrderBy(r => r.JobId)
+            .ToListAsync(ct).ConfigureAwait(false);
         return [.. rows.Select(FromRow)];
     }
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<JobSnapshot>> GetNonTerminalAsync(CancellationToken ct = default)
     {
-        await using var conn = await OpenConnectionAsync(ct).ConfigureAwait(false);
-        var rows = await conn.QueryAsync<JobRow>(new CommandDefinition(
-            "SELECT * FROM Jobs WHERE Status IN (@pending, @running, @paused)",
-            new
-            {
-                pending = JobStatus.Pending.ToString(),
-                running = JobStatus.Running.ToString(),
-                paused = JobStatus.Paused.ToString()
-            }, cancellationToken: ct)).ConfigureAwait(false);
+        string[] active = [nameof(JobStatus.Pending), nameof(JobStatus.Running), nameof(JobStatus.Paused)];
+        await using var db = await factory.CreateDbContextAsync(ct).ConfigureAwait(false);
+        var rows = await db.Jobs.AsNoTracking().Where(r => active.Contains(r.Status)).ToListAsync(ct)
+            .ConfigureAwait(false);
         return [.. rows.Select(FromRow)];
     }
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<JobSnapshot>> GetAllAsync(CancellationToken ct = default)
     {
-        await using var conn = await OpenConnectionAsync(ct).ConfigureAwait(false);
-        var rows = await conn.QueryAsync<JobRow>(new CommandDefinition(
-            "SELECT * FROM Jobs ORDER BY WorkflowId, JobId", cancellationToken: ct)).ConfigureAwait(false);
+        await using var db = await factory.CreateDbContextAsync(ct).ConfigureAwait(false);
+        var rows = await db.Jobs.AsNoTracking().OrderBy(r => r.WorkflowId).ThenBy(r => r.JobId).ToListAsync(ct)
+            .ConfigureAwait(false);
         return [.. rows.Select(FromRow)];
     }
 
     /// <inheritdoc />
     public async Task DeleteByWorkflowIdAsync(string workflowId, CancellationToken ct = default)
     {
-        await using var conn = await OpenConnectionAsync(ct).ConfigureAwait(false);
-        await conn.ExecuteAsync(new CommandDefinition(
-                "DELETE FROM Jobs WHERE WorkflowId = @workflowId", new { workflowId }, cancellationToken: ct))
-            .ConfigureAwait(false);
+        await using var db = await factory.CreateDbContextAsync(ct).ConfigureAwait(false);
+        await db.Jobs.Where(r => r.WorkflowId == workflowId).ExecuteDeleteAsync(ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
     protected override async Task UpsertBatchAsync(IReadOnlyList<JobSnapshot> batch, CancellationToken ct)
     {
         if (batch.Count == 0) return;
+        await using var db = await factory.CreateDbContextAsync(ct).ConfigureAwait(false);
+        await using var tx = await db.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
+        // EF Core has no upsert, and "a finished job is never demoted" must hold in the statement itself.
+        foreach (var r in batch.Select(ToRow))
+        {
+            await db.Database.ExecuteSqlAsync(
+                $"""
+                 INSERT INTO Jobs (
+                     WorkflowId, JobId, Status, Phase, CurrentIndex,
+                     WorkbookPath, WorksheetName, UsedColumnsJson,
+                     RowFilterType, RowFilterStart, RowFilterEnd, RowFilterPartitionIndex, RowFilterPartitionCount,
+                     TemplatePresentationPath, TemplateSlideIndex, TextInstructionsJson, ImageInstructionsJson,
+                     OutputPath, Timestamp, TotalRows, AllowLocalPaths
+                 ) VALUES (
+                     {r.WorkflowId}, {r.JobId}, {r.Status}, {r.Phase}, {r.CurrentIndex},
+                     {r.WorkbookPath}, {r.WorksheetName}, {r.UsedColumnsJson},
+                     {r.RowFilterType}, {r.RowFilterStart}, {r.RowFilterEnd}, {r.RowFilterPartitionIndex}, {r.RowFilterPartitionCount},
+                     {r.TemplatePresentationPath}, {r.TemplateSlideIndex}, {r.TextInstructionsJson}, {r.ImageInstructionsJson},
+                     {r.OutputPath}, {r.Timestamp}, {r.TotalRows}, {r.AllowLocalPaths}
+                 )
+                 ON CONFLICT(WorkflowId, JobId) DO UPDATE SET
+                     Status = excluded.Status, Phase = excluded.Phase, CurrentIndex = excluded.CurrentIndex,
+                     OutputPath = excluded.OutputPath, Timestamp = excluded.Timestamp, TotalRows = excluded.TotalRows
+                 WHERE Jobs.Status NOT IN ('Complete', 'Cancelled', 'Error')
+                 """, ct).ConfigureAwait(false);
+        }
 
-        await using var conn = await OpenConnectionAsync(ct).ConfigureAwait(false);
-        await using var tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
-        await conn.ExecuteAsync(new CommandDefinition(
-            """
-            INSERT INTO Jobs (
-                WorkflowId, JobId, Status, Phase, CurrentIndex,
-                WorkbookPath, WorksheetName, UsedColumnsJson,
-                RowFilterType, RowFilterStart, RowFilterEnd, RowFilterPartitionIndex, RowFilterPartitionCount,
-                TemplatePresentationPath, TemplateSlideIndex, TextInstructionsJson, ImageInstructionsJson,
-                OutputPath, Timestamp, TotalRows, AllowLocalPaths
-            ) VALUES (
-                @WorkflowId, @JobId, @Status, @Phase, @CurrentIndex,
-                @WorkbookPath, @WorksheetName, @UsedColumnsJson,
-                @RowFilterType, @RowFilterStart, @RowFilterEnd, @RowFilterPartitionIndex, @RowFilterPartitionCount,
-                @TemplatePresentationPath, @TemplateSlideIndex, @TextInstructionsJson, @ImageInstructionsJson,
-                @OutputPath, @Timestamp, @TotalRows, @AllowLocalPaths
-            )
-            ON CONFLICT(WorkflowId, JobId) DO UPDATE SET
-                Status = excluded.Status, Phase = excluded.Phase, CurrentIndex = excluded.CurrentIndex,
-                OutputPath = excluded.OutputPath, Timestamp = excluded.Timestamp, TotalRows = excluded.TotalRows
-            WHERE Jobs.Status NOT IN ('Complete', 'Cancelled', 'Error')
-            """,
-            batch.Select(ToRow), tx, cancellationToken: ct)).ConfigureAwait(false);
         await tx.CommitAsync(ct).ConfigureAwait(false);
     }
 
-    #region Connection / schema
-
-    private async Task<SqliteConnection> OpenConnectionAsync(CancellationToken ct)
-    {
-        var conn = new SqliteConnection(builder.ConnectionString);
-        await conn.OpenAsync(ct).ConfigureAwait(false);
-        return conn;
-    }
-
-    #endregion
-
     #region Row mapping
 
-    // Dapper's DefaultTypeMap.FindConstructor matches parameters to the SELECT * column
-    // order positionally — keep this list in the same order as the Jobs columns in 001_2.0.0.sql.
-    private sealed record JobRow(
-        string WorkflowId,
-        long JobId,
-        string Status,
-        string Phase,
-        long CurrentIndex,
-        long? TotalRows,
-        string WorkbookPath,
-        string WorksheetName,
-        string? UsedColumnsJson,
-        string? RowFilterType,
-        long? RowFilterStart,
-        long? RowFilterEnd,
-        long? RowFilterPartitionIndex,
-        long? RowFilterPartitionCount,
-        string TemplatePresentationPath,
-        long TemplateSlideIndex,
-        string TextInstructionsJson,
-        string ImageInstructionsJson,
-        string OutputPath,
-        string Timestamp,
-        long AllowLocalPaths);
-
-    private static object ToRow(JobSnapshot r)
+    private static JobRow ToRow(JobSnapshot r)
     {
         var spec = r.Specification;
         var rowFilterType = spec.RowFilter switch
@@ -171,15 +126,15 @@ internal sealed class JobsRepository(SqliteConnectionStringBuilder builder, ILog
             ? (pbf.PartitionIndex, pbf.PartitionCount)
             : ((int?)null, (int?)null);
 
-        return new
+        return new JobRow
         {
-            r.WorkflowId,
-            r.JobId,
+            WorkflowId = r.WorkflowId,
+            JobId = r.JobId,
             Status = r.JobStatus.ToString(),
             Phase = r.Phase.ToString(),
-            r.CurrentIndex,
-            spec.WorkbookPath,
-            spec.WorksheetName,
+            CurrentIndex = r.CurrentIndex,
+            WorkbookPath = spec.WorkbookPath,
+            WorksheetName = spec.WorksheetName,
             UsedColumnsJson = spec.UsedColumns is null
                 ? null
                 : JsonSerializer.Serialize(spec.UsedColumns, JobSpecificationJson.Options),
@@ -188,14 +143,14 @@ internal sealed class JobsRepository(SqliteConnectionStringBuilder builder, ILog
             RowFilterEnd = end,
             RowFilterPartitionIndex = pIdx,
             RowFilterPartitionCount = pCount,
-            spec.TemplatePresentationPath,
-            spec.TemplateSlideIndex,
+            TemplatePresentationPath = spec.TemplatePresentationPath,
+            TemplateSlideIndex = spec.TemplateSlideIndex,
             TextInstructionsJson = JsonSerializer.Serialize(spec.TextInstructions, JobSpecificationJson.Options),
             ImageInstructionsJson = JsonSerializer.Serialize(spec.ImageInstructions, JobSpecificationJson.Options),
-            spec.OutputPath,
+            OutputPath = spec.OutputPath,
             Timestamp = DbFormatUtc(r.Timestamp),
-            r.TotalRows,
-            AllowLocalPaths = spec.AllowLocalPaths ? 1 : 0
+            TotalRows = r.TotalRows,
+            AllowLocalPaths = spec.AllowLocalPaths
         };
     }
 
@@ -203,9 +158,9 @@ internal sealed class JobsRepository(SqliteConnectionStringBuilder builder, ILog
     {
         RowFilter? rowFilter = row.RowFilterType switch
         {
-            "IndexRange" => new IndexRangeFilter((int)row.RowFilterStart!.Value, (int)row.RowFilterEnd!.Value),
-            "PartitionBlock" => new PartitionBlockFilter((int)row.RowFilterPartitionIndex!.Value,
-                (int)row.RowFilterPartitionCount!.Value),
+            "IndexRange" => new IndexRangeFilter(row.RowFilterStart!.Value, row.RowFilterEnd!.Value),
+            "PartitionBlock" => new PartitionBlockFilter(row.RowFilterPartitionIndex!.Value,
+                row.RowFilterPartitionCount!.Value),
             _ => null
         };
 
@@ -218,23 +173,23 @@ internal sealed class JobsRepository(SqliteConnectionStringBuilder builder, ILog
                     JobSpecificationJson.Options),
             rowFilter,
             row.TemplatePresentationPath,
-            (int)row.TemplateSlideIndex,
+            row.TemplateSlideIndex,
             JsonSerializer.Deserialize<IReadOnlyList<TextInstruction>>(row.TextInstructionsJson,
                 JobSpecificationJson.Options) ?? [],
             JsonSerializer.Deserialize<IReadOnlyList<ImageInstruction>>(row.ImageInstructionsJson,
                 JobSpecificationJson.Options) ?? [],
             row.OutputPath,
-            row.AllowLocalPaths != 0);
+            row.AllowLocalPaths);
 
         return new JobSnapshot(
             row.WorkflowId,
-            (int)row.JobId,
+            row.JobId,
             Enum.Parse<JobStatus>(row.Status),
             Enum.Parse<JobPhase>(row.Phase),
-            (int)row.CurrentIndex,
+            row.CurrentIndex,
             spec,
             DbParseUtc(row.Timestamp),
-            (int?)row.TotalRows);
+            row.TotalRows);
     }
 
     private static string DbFormatUtc(DateTimeOffset value)

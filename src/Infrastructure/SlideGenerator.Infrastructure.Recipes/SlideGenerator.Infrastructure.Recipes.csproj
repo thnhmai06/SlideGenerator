@@ -7,7 +7,8 @@
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1"/>
-        <PackageReference Include="Dapper" Version="2.*"/>
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.1"/>
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1" PrivateAssets="all"/>
         <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.1"/>
     </ItemGroup>
     <ItemGroup>
@@ -16,6 +17,7 @@
         <ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Images\SlideGenerator.Domain.Images.csproj"/>
         <ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Recipes\SlideGenerator.Domain.Recipes.csproj"/>
         <ProjectReference Include="..\SlideGenerator.Infrastructure.Shared\SlideGenerator.Infrastructure.Shared.csproj"/>
+        <ProjectReference Include="..\SlideGenerator.Infrastructure.Persistence\SlideGenerator.Infrastructure.Persistence.csproj"/>
         <ProjectReference Include="..\..\SlideGenerator.Shared\SlideGenerator.Shared.csproj"/>
     </ItemGroup>
     <ItemGroup>
@@ -26,6 +28,7 @@
         <InternalsVisibleTo Include="SlideGenerator.Host.Desktop"/>
         <InternalsVisibleTo Include="SlideGenerator.Host.Desktop.Tests"/>
         <InternalsVisibleTo Include="SlideGenerator.Infrastructure.Persistence"/>
+        <InternalsVisibleTo Include="SlideGenerator.Infrastructure.Persistence.Tests"/>
         <InternalsVisibleTo Include="SlideGenerator.Infrastructure.Recipes.Tests"/>
     </ItemGroup>
 </Project>

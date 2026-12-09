@@ -125,7 +125,7 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
         _anchor = new SqliteConnection(builder.ConnectionString);
         _anchor.Open();
 
-        DatabaseMigrator.Migrate(builder.ConnectionString);
+        GenerationDbContext.Migrate(builder);
 
         _observer = new RecordingObserver();
         _eventBus = new RecordingEventBus();
@@ -157,6 +157,7 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
         services.AddSingleton(Substitute.For<IHttpClientFactory>());
 
         services.AddSingleton(builder);
+        services.AddSingleton(GenerationDbContext.CreateFactory(builder));
         services.AddSingleton<IWorkflowsRepository, WorkflowsRepository>();
         services.AddSingleton<IJobsRepository, JobsRepository>();
         services.AddSingleton<ILogFileReader, LogFileReader>();

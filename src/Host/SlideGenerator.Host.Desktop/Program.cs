@@ -18,6 +18,7 @@ using System.Runtime;
 using System.Runtime.InteropServices;
 using System.Text;
 using Avalonia;
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Serilog;
 using Serilog.Events;
@@ -26,7 +27,6 @@ using SlideGenerator.Host.Desktop.Bootstrap;
 
 using Velopack;
 
-using SlideGenerator.Infrastructure.Persistence;
 using SlideGenerator.Infrastructure.Shared.Logging.Formats;
 using SlideGenerator.Infrastructure.Shared.Paths;
 
@@ -67,7 +67,9 @@ internal static class Program
         BootstrapSystemLogger(bootstrapConfiguration);
 
         Directory.CreateDirectory(NameAndPaths.DataFolder.FolderPath);
-        DatabaseMigrator.Migrate(NameAndPaths.DataFolder.DataFile.ConnectionString);
+        var database = new SqliteConnectionStringBuilder(NameAndPaths.DataFolder.DataFile.ConnectionString);
+        Infrastructure.Generation.Registration.MigrateDatabase(database);
+        Infrastructure.Recipes.Registration.MigrateDatabase(database);
 
         PrintMetadata();
         RegisterExceptionHandlers();
