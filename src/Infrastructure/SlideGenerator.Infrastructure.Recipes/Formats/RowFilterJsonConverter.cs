@@ -36,9 +36,9 @@ internal sealed class RowFilterJsonConverter : JsonConverter<RowFilter>
 		{
 			nameof(RowFilterMode.All) => new AllRowFilter(),
 			nameof(RowFilterMode.IndexRange) => new IndexRangeFilter(
-				root.GetProperty("start").GetInt32(), root.GetProperty("end").GetInt32()),
+				ReadInt(root, "start"), ReadInt(root, "end")),
 			nameof(RowFilterMode.PartitionBlock) => new PartitionBlockFilter(
-				root.GetProperty("partitionIndex").GetInt32(), root.GetProperty("partitionCount").GetInt32()),
+				ReadInt(root, "partitionIndex"), ReadInt(root, "partitionCount")),
 			_ => throw new JsonException($"Unknown RowFilter mode: '{mode}'.")
 		};
 	}
@@ -65,5 +65,14 @@ internal sealed class RowFilterJsonConverter : JsonConverter<RowFilter>
 		}
 
 		writer.WriteEndObject();
+	}
+
+	/// <summary>Reads an integer member; a missing member reads as 0, a member of another type is a <see cref="JsonException" />.</summary>
+	private static int ReadInt(JsonElement root, string name)
+	{
+		if (!root.TryGetProperty(name, out var element)) return 0;
+		return element.ValueKind == JsonValueKind.Number && element.TryGetInt32(out var value)
+			? value
+			: throw new JsonException($"RowFilter member '{name}' must be an integer.");
 	}
 }

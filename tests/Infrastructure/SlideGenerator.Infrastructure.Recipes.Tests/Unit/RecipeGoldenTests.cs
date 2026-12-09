@@ -106,6 +106,18 @@ public sealed class RecipeGoldenTests
 
 		options.Should().Equal(new AnchorOption(), new InterestOption());
 	}
+
+	/// <summary>A row filter with a missing member reads it as 0, and one with a mistyped member is rejected as invalid JSON.</summary>
+	[Fact]
+	public void Deserialize_RowFilterWithMissingOrMistypedMember_DefaultsOrThrowsJsonException()
+	{
+		var missing = JsonSerializer.Deserialize<RowFilter>("""{"mode":"IndexRange"}""", RecipePackageFormat.Data.Recipe.Format);
+		var act = () => JsonSerializer.Deserialize<RowFilter>("""{"mode":"IndexRange","start":"x"}""",
+			RecipePackageFormat.Data.Recipe.Format);
+
+		missing.Should().Be(new IndexRangeFilter(0, 0));
+		act.Should().Throw<JsonException>();
+	}
 }
 
 /// <summary>Reads (and, with <c>UPDATE_GOLDEN=1</c>, writes) golden files under <c>tests/fixtures/golden</c>.</summary>
