@@ -9,7 +9,9 @@
 		<Project Path="src/Domain/SlideGenerator.Domain.Recipes/SlideGenerator.Domain.Recipes.csproj" />
 		<Project Path="src/Domain/SlideGenerator.Domain.Settings/SlideGenerator.Domain.Settings.csproj" />
 	</Folder>
-	<Folder Name="/Sources/" />
+	<Folder Name="/Sources/">
+		<Project Path="src/SlideGenerator/SlideGenerator.csproj" />
+	</Folder>
 	<Folder Name="/Sources/Application/">
 		<Project Path="src/Application/SlideGenerator.Application.Cloud/SlideGenerator.Application.Cloud.csproj" />
 		<Project Path="src/Application/SlideGenerator.Application.Logging/SlideGenerator.Application.Logging.csproj" />
@@ -34,7 +36,6 @@
 	</Folder>
 	<Folder Name="/Sources/Host/">
 		<Project Path="src/Host/SlideGenerator.Host.Desktop/SlideGenerator.Host.Desktop.csproj" />
-		<Project Path="src/SlideGenerator/SlideGenerator.csproj" />
 	</Folder>
 	<Folder Name="/Tests/Shared/">
 		<Project Path="tests/SlideGenerator.Shared.Tests/SlideGenerator.Shared.Tests.csproj" />
