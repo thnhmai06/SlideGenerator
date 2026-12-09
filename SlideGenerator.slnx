@@ -35,6 +35,7 @@
     </Folder>
     <Folder Name="/Tests/Shared/">
         <Project Path="tests/SlideGenerator.Shared.Tests/SlideGenerator.Shared.Tests.csproj"/>
+        <Project Path="tests/SlideGenerator.Architecture.Tests/SlideGenerator.Architecture.Tests.csproj"/>
     </Folder>
     <Folder Name="/Tests/Domain/">
         <Project Path="tests/Domain/SlideGenerator.Domain.Generation.Tests/SlideGenerator.Domain.Generation.Tests.csproj"/>

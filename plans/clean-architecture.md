@@ -363,8 +363,6 @@ Still open in Wave B (not started):
   `Service`, `SummarizationService`, `ImageSourcePolicy.Classify` existence check). The 10 Syncfusion-license tests
   that protect the `.partial`/`File.Move`/`CurrentIndex` invariants are skipped locally (no key); keep that change 1:1
   or run it where CI has the secret.
-- `tests/SlideGenerator.Architecture.Tests` (use `Assembly.GetReferencedAssemblies()`; rules from "Layer rules";
-  forbid `System.Text.Json`, Serilog, Syncfusion, NetVips, SQLite in Domain/Application).
 - Code-principles sweep: outcome enums, category views, no cancellation token on writes, `Utilities.cs` renames,
   other records not yet converted to structs (`WorksheetSource` holds a set and a filter, left as class records).
 - Kept on the Domain `Presentation`: `RemoveEncryption`/`RemoveWriteProtection` (in-memory flag changes).
@@ -372,4 +370,13 @@ Still open in Wave B (not started):
   writer and the renderer contract (split it if the name bothers you).
 - `ThemeServiceTests.ApplyFromSettings_ReducedMotionToggled_...` is intermittent under the full suite (headless
   Avalonia session race); passes alone.
-- Qodana workflow failed on the pushed commit; not investigated.
+- Qodana workflow fails on every push since `0c46b7a2`; not investigated.
+- `tests/SlideGenerator.Architecture.Tests` exists (project-file rules: Domain -> Domain/Shared only, Application ->
+  Domain/Application/Shared only, Infrastructure never -> Host, no Serilog/Syncfusion/NetVips/OpenCV/SQLite/Dapper/DbUp/
+  Avalonia/EF/System.Text.Json package in Domain or Application). Green.
+- CI with the Syncfusion key (`34f4472c`, all 6 runners): `Job_PersistedIndexNeverExceedsTheRowsSavedInTheWorkingFile`
+  was already red before the move and `CrashThenResume_...` is red now. Both pause/crash on the live bus after row 10 of
+  an 18-row fixture (`Data` has no more rows), so they race the job finishing; `midSnapshot.Phase` was `Done`. The
+  generation source diff between `2782b965` and `34f4472c` is two removed usings, so this is test pacing (rows got
+  faster on CI), not a behaviour regression. Not reproducible locally (no key). Fix needs a way to slow a row
+  deterministically (e.g. a test `ITextComposer`/cropper delay) rather than a bigger fixture.
