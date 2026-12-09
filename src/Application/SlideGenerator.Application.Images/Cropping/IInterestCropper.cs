@@ -12,7 +12,6 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-
 using System.Drawing;
 using SlideGenerator.Application.Images.Loading;
 using SlideGenerator.Domain.Images.Cropping;
