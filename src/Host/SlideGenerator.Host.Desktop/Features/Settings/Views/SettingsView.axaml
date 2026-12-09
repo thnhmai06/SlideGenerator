@@ -3,7 +3,7 @@
              xmlns:vm="clr-namespace:SlideGenerator.Host.Desktop.Features.Settings.ViewModels"
              xmlns:loc="clr-namespace:SlideGenerator.Host.Desktop.Services.Localization"
              xmlns:conv="clr-namespace:SlideGenerator.Host.Desktop.Converters"
-             xmlns:settings="clr-namespace:SlideGenerator.Domain.Settings;assembly=SlideGenerator.Domain.Settings"
+             xmlns:settings="clr-namespace:SlideGenerator.Host.Desktop.Services.Appearance"
              x:Class="SlideGenerator.Host.Desktop.Features.Settings.Views.SettingsView"
              x:DataType="vm:SettingsViewModel">
     <ScrollViewer>

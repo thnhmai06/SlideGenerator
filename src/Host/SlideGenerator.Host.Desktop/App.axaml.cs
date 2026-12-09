@@ -48,6 +48,8 @@ using SlideGenerator.Infrastructure.Shared.Paths;
 
 using SlideGenerator.Infrastructure.Generation;
 
+using SlideGenerator.Host.Desktop.Services.Appearance;
+
 namespace SlideGenerator.Host.Desktop;
 
 /// <summary>
@@ -183,7 +185,9 @@ public sealed class App : Avalonia.Application
         await settingManager.Load().ConfigureAwait(true);
 
         services.GetRequiredService<IThemeService>().ApplyFromSettings();
-        services.GetRequiredService<ILocalizationService>().SetLanguage(settingManager.Current.Appearance.Language);
+        var appearanceStore = services.GetRequiredService<IAppearanceStore>();
+        await appearanceStore.Load().ConfigureAwait(true);
+        services.GetRequiredService<ILocalizationService>().SetLanguage(appearanceStore.Current.Language);
 
         var service = services.GetRequiredService<IService>();
         Log.Information("Starting job runner...");

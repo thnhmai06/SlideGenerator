@@ -48,6 +48,8 @@ using SlideGenerator.Host.Desktop.Services.Localization;
 using SlideGenerator.Host.Desktop.Services.Progress;
 using SlideGenerator.Host.Desktop.Services.Theme;
 
+using SlideGenerator.Host.Desktop.Services.Appearance;
+
 namespace SlideGenerator.Host.Desktop.Tests;
 
 /// <summary>
@@ -123,7 +125,9 @@ public sealed class ViewConstructionTests
         {
             var manager = Substitute.For<ISettingManager>();
             manager.Current.Returns(new Setting());
-            var vm = new SettingsViewModel(manager, Substitute.For<IThemeService>(), Substitute.For<ILocalizationService>());
+            var appearance = Substitute.For<IAppearanceStore>();
+            appearance.Current.Returns(new AppearanceSetting());
+            var vm = new SettingsViewModel(manager, appearance, Substitute.For<IThemeService>(), Substitute.For<ILocalizationService>());
 
             var window = new Window { Content = new SettingsView { DataContext = vm } };
             window.Show();

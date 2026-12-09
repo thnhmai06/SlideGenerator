@@ -23,6 +23,7 @@ using SlideGenerator.Domain.Settings;
 using SlideGenerator.Host.Desktop;
 using SlideGenerator.Infrastructure.Settings;
 
+using SlideGenerator.Host.Desktop.Services.Appearance;
 using SlideGenerator.Host.Desktop.Services.Theme;
 
 namespace SlideGenerator.Host.Desktop.Tests;
@@ -46,11 +47,11 @@ public sealed class ThemeServiceTests
     {
         return Session.Dispatch(() =>
         {
-            var settingManager = Substitute.For<ISettingManager>();
-            var reduced = new Setting { Appearance = new Setting.AppearanceSetting { ReducedMotion = true } };
-            var normal = new Setting { Appearance = new Setting.AppearanceSetting { ReducedMotion = false } };
-            settingManager.Current.Returns(reduced);
-            var themeService = new ThemeService(settingManager);
+            var store = Substitute.For<IAppearanceStore>();
+            var reduced = new AppearanceSetting { ReducedMotion = true };
+            var normal = new AppearanceSetting { ReducedMotion = false };
+            store.Current.Returns(reduced);
+            var themeService = new ThemeService(store);
 
             themeService.ApplyFromSettings();
 
@@ -59,7 +60,7 @@ public sealed class ThemeServiceTests
             app.Resources["MotionUi"].Should().Be(TimeSpan.Zero);
             app.Resources["MotionBrand"].Should().Be(TimeSpan.Zero);
 
-            settingManager.Current.Returns(normal);
+            store.Current.Returns(normal);
             themeService.ApplyFromSettings();
 
             app.Resources["MotionMicro"].Should().NotBe(TimeSpan.Zero);

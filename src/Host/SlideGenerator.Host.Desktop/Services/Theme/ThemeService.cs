@@ -28,18 +28,20 @@ using SlideGenerator.Application.Settings;
 using SlideGenerator.Domain.Settings;
 using SlideGenerator.Infrastructure.Settings;
 
+using SlideGenerator.Host.Desktop.Services.Appearance;
+
 namespace SlideGenerator.Host.Desktop.Services.Theme;
 
 /// <summary>
-///     Applies <see cref="Setting.AppearanceSetting.Theme" /> to the running application, and persists changes
-///     made at runtime (e.g. from the Settings page) back through <see cref="ISettingManager" />.
+///     Applies <see cref="AppearanceSetting.Theme" /> to the running application, and persists changes
+///     made at runtime (e.g. from the Settings page) back through <see cref="IAppearanceStore" />.
 /// </summary>
 public interface IThemeService
 {
     /// <summary>
-    ///     Applies <see cref="ISettingProvider.Current" />'s <see cref="Setting.AppearanceSetting.Theme" /> to
+    ///     Applies <see cref="IAppearanceStore.Current" />'s <see cref="AppearanceSetting.Theme" /> to
     ///     <see cref="Avalonia.Application.RequestedThemeVariant" />, and its
-    ///     <see cref="Setting.AppearanceSetting.ReducedMotion" /> to the app's <c>MotionUi</c>/<c>MotionBrand</c>
+    ///     <see cref="AppearanceSetting.ReducedMotion" /> to the app's <c>MotionUi</c>/<c>MotionBrand</c>
     ///     duration resources (see <see cref="ApplyReducedMotion" />), immediately. Call once after settings are
     ///     loaded at startup, and again any time either setting changes outside <see cref="SetThemeAsync" />.
     /// </summary>
@@ -62,7 +64,7 @@ public interface IThemeService
 }
 
 /// <inheritdoc cref="IThemeService" />
-public sealed class ThemeService(ISettingManager settingManager) : IThemeService
+public sealed class ThemeService(IAppearanceStore appearanceStore) : IThemeService
 {
     private static TimeSpan? _originalMotionMicro;
     private static TimeSpan? _originalMotionUi;
@@ -72,8 +74,8 @@ public sealed class ThemeService(ISettingManager settingManager) : IThemeService
     public void ApplyFromSettings()
     {
         if (Avalonia.Application.Current is null) return;
-        Avalonia.Application.Current.RequestedThemeVariant = ToThemeVariant(settingManager.Current.Appearance.Theme);
-        ApplyReducedMotion(settingManager.Current.Appearance.ReducedMotion);
+        Avalonia.Application.Current.RequestedThemeVariant = ToThemeVariant(appearanceStore.Current.Theme);
+        ApplyReducedMotion(appearanceStore.Current.ReducedMotion);
     }
 
     /// <inheritdoc />
@@ -83,12 +85,12 @@ public sealed class ThemeService(ISettingManager settingManager) : IThemeService
         // method is called fire-and-forget from a UI event handler (SettingsViewModel.OnThemeChanged) with no
         // continuation to observe a fault, and ApplyFromSettings() below sets Avalonia.Application.RequestedThemeVariant,
         // an Avalonia styled property that must be touched from the UI thread. Without this, execution resumes
-        // on a thread-pool thread after the await (since settingManager.Update's own internals use
+        // on a thread-pool thread after the await (since appearanceStore.Update's own internals use
         // ConfigureAwait(false)), the property set silently no-ops off-thread, and theme switching does
         // nothing — confirmed via Avalonia DevTools (Avalonia.Application.RequestedThemeVariant stayed "Default" after
         // selecting Dark in Settings).
-        var current = settingManager.Current;
-        await settingManager.Update(current with { Appearance = current.Appearance with { Theme = mode } })
+        var current = appearanceStore.Current;
+        await appearanceStore.Update(current with { Theme = mode })
             .ConfigureAwait(true);
         ApplyFromSettings();
     }
@@ -140,8 +142,8 @@ public sealed class ThemeService(ISettingManager settingManager) : IThemeService
             await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Render);
 
             // 3. Apply the real theme change now, hidden behind the opaque overlay.
-            var current = settingManager.Current;
-            await settingManager.Update(current with { Appearance = current.Appearance with { Theme = mode } })
+            var current = appearanceStore.Current;
+            await appearanceStore.Update(current with { Theme = mode })
                 .ConfigureAwait(true);
             ApplyFromSettings();
 

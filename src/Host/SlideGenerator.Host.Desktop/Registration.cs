@@ -29,6 +29,8 @@ using SlideGenerator.Host.Desktop.Shell;
 using SlideGenerator.Application.Generation.Progress;
 using SlideGenerator.Infrastructure.Generation.Progress;
 
+using SlideGenerator.Host.Desktop.Services.Appearance;
+
 namespace SlideGenerator.Host.Desktop;
 
 /// <summary>
@@ -52,6 +54,7 @@ public static class Registration
 
         services.AddSingleton<IProgressHub, ProgressHub>();
         services.AddSingleton<ILocalizationService, LocalizationService>();
+        services.AddSingleton<IAppearanceStore, AppearanceStore>();
         services.AddSingleton<IThemeService, ThemeService>();
         services.AddSingleton<IDialogService, DialogService>();
         services.AddSingleton<IFilePicker, FilePicker>();

@@ -22,6 +22,7 @@ using SlideGenerator.Host.Desktop;
 using SlideGenerator.Infrastructure.Settings;
 
 using SlideGenerator.Host.Desktop.Features.Settings.ViewModels;
+using SlideGenerator.Host.Desktop.Services.Appearance;
 using SlideGenerator.Host.Desktop.Services.Localization;
 using SlideGenerator.Host.Desktop.Services.Theme;
 
@@ -41,19 +42,26 @@ public sealed class SettingsViewModelTests
         return manager;
     }
 
+    private static IAppearanceStore CreateAppearance(AppearanceSetting? initial = null)
+    {
+        var store = Substitute.For<IAppearanceStore>();
+        store.Current.Returns(initial ?? new AppearanceSetting());
+        return store;
+    }
+
     [Fact]
     public void Constructor_LoadsCurrentSettingsWithoutPersisting()
     {
         var setting = new Setting
         {
-            Appearance = new Setting.AppearanceSetting { Theme = ThemeMode.Dark, Language = "en", ReducedMotion = true },
             Performance = new Setting.PerformanceSetting { MaxConcurrentJobs = 8 }
         };
         var manager = CreateManager(setting);
+        var appearance = CreateAppearance(new AppearanceSetting { Theme = ThemeMode.Dark, Language = "en", ReducedMotion = true });
         var themeService = Substitute.For<IThemeService>();
         var localization = Substitute.For<ILocalizationService>();
 
-        var vm = new SettingsViewModel(manager, themeService, localization);
+        var vm = new SettingsViewModel(manager, appearance, themeService, localization);
 
         vm.Theme.Should().Be(ThemeMode.Dark);
         vm.Language.Should().Be("en");
@@ -69,7 +77,7 @@ public sealed class SettingsViewModelTests
     {
         var manager = CreateManager();
         var themeService = Substitute.For<IThemeService>();
-        var vm = new SettingsViewModel(manager, themeService, Substitute.For<ILocalizationService>());
+        var vm = new SettingsViewModel(manager, CreateAppearance(), themeService, Substitute.For<ILocalizationService>());
 
         vm.Theme = ThemeMode.Dark;
         await Task.Yield();
@@ -82,20 +90,21 @@ public sealed class SettingsViewModelTests
     {
         var manager = CreateManager();
         var localization = Substitute.For<ILocalizationService>();
-        var vm = new SettingsViewModel(manager, Substitute.For<IThemeService>(), localization);
+        var appearance = CreateAppearance();
+        var vm = new SettingsViewModel(manager, appearance, Substitute.For<IThemeService>(), localization);
 
         vm.Language = "en";
         await Task.Yield();
 
         localization.Received(1).SetLanguage("en");
-        await manager.Received(1).Update(Arg.Is<Setting>(s => s.Appearance.Language == "en"));
+        await appearance.Received(1).Update(Arg.Is<AppearanceSetting>(s => s.Language == "en"));
     }
 
     [Fact]
     public async Task MaxConcurrentJobsChanged_Persists()
     {
         var manager = CreateManager();
-        var vm = new SettingsViewModel(manager, Substitute.For<IThemeService>(), Substitute.For<ILocalizationService>());
+        var vm = new SettingsViewModel(manager, CreateAppearance(), Substitute.For<IThemeService>(), Substitute.For<ILocalizationService>());
 
         vm.MaxConcurrentJobs = 12;
         await Task.Yield();
@@ -107,7 +116,7 @@ public sealed class SettingsViewModelTests
     public async Task ProxyFieldsChanged_PersistsUnderNetworkProxy()
     {
         var manager = CreateManager();
-        var vm = new SettingsViewModel(manager, Substitute.For<IThemeService>(), Substitute.For<ILocalizationService>())
+        var vm = new SettingsViewModel(manager, CreateAppearance(), Substitute.For<IThemeService>(), Substitute.For<ILocalizationService>())
         {
             UseProxy = true,
             ProxyAddress = "http://proxy:8080",
@@ -124,22 +133,22 @@ public sealed class SettingsViewModelTests
     {
         var setting = new Setting
         {
-            Appearance = new Setting.AppearanceSetting { Theme = ThemeMode.Dark },
             Performance = new Setting.PerformanceSetting { MaxConcurrentJobs = 15 }
         };
         var manager = CreateManager(setting);
+        var appearance = CreateAppearance(new AppearanceSetting { Theme = ThemeMode.Dark });
         Setting? persisted = null;
         manager.Update(Arg.Do<Setting>(s => persisted = s)).Returns(Task.CompletedTask);
         // After Update mutates `persisted`, the VM's next Current read must reflect it — LoadFromSettings()
         // runs right after ResetPerformanceCommand persists, so Current has to be the *new* value here.
         manager.Current.Returns(_ => persisted ?? setting);
 
-        var vm = new SettingsViewModel(manager, Substitute.For<IThemeService>(), Substitute.For<ILocalizationService>());
+        var vm = new SettingsViewModel(manager, appearance, Substitute.For<IThemeService>(), Substitute.For<ILocalizationService>());
 
         await vm.ResetPerformanceCommand.ExecuteAsync(null);
 
         persisted!.Performance.MaxConcurrentJobs.Should().Be(5u); // PerformanceSetting's default
-        persisted.Appearance.Theme.Should().Be(ThemeMode.Dark); // untouched
+        vm.Theme.Should().Be(ThemeMode.Dark); // untouched
         vm.MaxConcurrentJobs.Should().Be(5u);
     }
 }

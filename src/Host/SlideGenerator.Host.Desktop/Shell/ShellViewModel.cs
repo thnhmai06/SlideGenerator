@@ -27,6 +27,8 @@ using SlideGenerator.Application.Settings;
 using SlideGenerator.Domain.Settings;
 using SlideGenerator.Infrastructure.Settings;
 
+using SlideGenerator.Host.Desktop.Services.Appearance;
+
 namespace SlideGenerator.Host.Desktop.Shell;
 
 /// <summary>
@@ -44,7 +46,7 @@ public sealed partial class ShellViewModel : ObservableObject
     private readonly Dictionary<ShellDestination, ObservableObject> _pages = new();
     private readonly IServiceProvider _serviceProvider;
     private readonly IThemeService _themeService;
-    private readonly ISettingManager _settingManager;
+    private readonly IAppearanceStore _appearanceStore;
 
     [ObservableProperty] private ShellDestination _currentDestination;
     [ObservableProperty] private ObservableObject? _currentPage;
@@ -52,12 +54,12 @@ public sealed partial class ShellViewModel : ObservableObject
     /// <summary>Constructs the shell and navigates to <see cref="ShellDestination.Recipes" />.</summary>
     /// <param name="serviceProvider">Resolves each destination's page ViewModel on first visit.</param>
     /// <param name="themeService">Applies the next theme when <see cref="ToggleThemeCommand" /> runs.</param>
-    /// <param name="settingManager">Reads the current theme mode to compute the next one in the cycle.</param>
-    public ShellViewModel(IServiceProvider serviceProvider, IThemeService themeService, ISettingManager settingManager)
+    /// <param name="appearanceStore">Reads the current theme mode to compute the next one in the cycle.</param>
+    public ShellViewModel(IServiceProvider serviceProvider, IThemeService themeService, IAppearanceStore appearanceStore)
     {
         _serviceProvider = serviceProvider;
         _themeService = themeService;
-        _settingManager = settingManager;
+        _appearanceStore = appearanceStore;
         Navigate(ShellDestination.Recipes);
     }
 
@@ -76,7 +78,7 @@ public sealed partial class ShellViewModel : ObservableObject
     /// </summary>
     public Task ToggleThemeAsync(Point? origin)
     {
-        var next = _settingManager.Current.Appearance.Theme switch
+        var next = _appearanceStore.Current.Theme switch
         {
             ThemeMode.System => ThemeMode.Light,
             ThemeMode.Light => ThemeMode.Dark,

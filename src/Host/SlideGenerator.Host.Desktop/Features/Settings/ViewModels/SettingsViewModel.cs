@@ -21,6 +21,8 @@ using SlideGenerator.Application.Settings;
 using SlideGenerator.Domain.Settings;
 using SlideGenerator.Infrastructure.Settings;
 
+using SlideGenerator.Host.Desktop.Services.Appearance;
+
 namespace SlideGenerator.Host.Desktop.Features.Settings.ViewModels;
 
 /// <summary>
@@ -35,6 +37,7 @@ namespace SlideGenerator.Host.Desktop.Features.Settings.ViewModels;
 public sealed partial class SettingsViewModel : ObservableObject
 {
     private readonly ISettingManager _settingManager;
+    private readonly IAppearanceStore _appearanceStore;
     private readonly IThemeService _themeService;
     private readonly ILocalizationService _localizationService;
 
@@ -59,9 +62,10 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private uint _maxDownloadMegabytes;
 
     /// <summary>Constructs the page and loads the current settings into its bound properties.</summary>
-    public SettingsViewModel(ISettingManager settingManager, IThemeService themeService, ILocalizationService localizationService)
+    public SettingsViewModel(ISettingManager settingManager, IAppearanceStore appearanceStore, IThemeService themeService, ILocalizationService localizationService)
     {
         _settingManager = settingManager;
+        _appearanceStore = appearanceStore;
         _themeService = themeService;
         _localizationService = localizationService;
         LoadFromSettings();
@@ -73,9 +77,10 @@ public sealed partial class SettingsViewModel : ObservableObject
         try
         {
             var setting = _settingManager.Current;
-            Theme = setting.Appearance.Theme;
-            Language = setting.Appearance.Language;
-            ReducedMotion = setting.Appearance.ReducedMotion;
+            var appearance = _appearanceStore.Current;
+            Theme = appearance.Theme;
+            Language = appearance.Language;
+            ReducedMotion = appearance.ReducedMotion;
             MaxConcurrentJobs = setting.Performance.MaxConcurrentJobs;
             UseProxy = setting.Network.Proxy.UseProxy;
             ProxyAddress = setting.Network.Proxy.ProxyAddress;
@@ -134,7 +139,6 @@ public sealed partial class SettingsViewModel : ObservableObject
         var current = _settingManager.Current;
         var updated = current with
         {
-            Appearance = current.Appearance with { Theme = Theme, Language = Language, ReducedMotion = ReducedMotion },
             Performance = current.Performance with { MaxConcurrentJobs = MaxConcurrentJobs },
             Network = current.Network with
             {
@@ -150,6 +154,10 @@ public sealed partial class SettingsViewModel : ObservableObject
                 MaxDownloadBytes = MaxDownloadMegabytes * 1024 * 1024
             }
         };
+        await _appearanceStore.Update(new AppearanceSetting
+        {
+            Theme = Theme, Language = Language, ReducedMotion = ReducedMotion
+        }).ConfigureAwait(true);
         await _settingManager.Update(updated).ConfigureAwait(true);
     }
 
