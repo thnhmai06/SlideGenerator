@@ -14,8 +14,8 @@
 
 using System.Collections.Concurrent;
 using SlideGenerator.Application.Summaries;
-using SlideGenerator.Application.Summaries.Presentations;
-using SlideGenerator.Application.Summaries.Workbooks;
+using SlideGenerator.Domain.Summaries.Presentations;
+using SlideGenerator.Domain.Summaries.Workbooks;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
 

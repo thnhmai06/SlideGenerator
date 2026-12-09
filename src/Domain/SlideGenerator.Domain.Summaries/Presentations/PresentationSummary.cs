@@ -2,8 +2,8 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Application.Summaries
- * File: ShapeSummary.cs
+ * Project: SlideGenerator.Domain.Summaries
+ * File: PresentationSummary.cs
  *
  * This file is part of this solution.
  * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
@@ -12,9 +12,6 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using System.Drawing;
-using SlideGenerator.Domain.Documents.Presentations;
+namespace SlideGenerator.Domain.Summaries.Presentations;
 
-namespace SlideGenerator.Application.Summaries.Presentations;
-
-public record ShapeSummary(SlideIdentifier Slide, ShapeIdentifier Shape, RectangleF Bounds);
+public record PresentationSummary(string PresentationPath, IReadOnlyList<SlideSummary> Slides);

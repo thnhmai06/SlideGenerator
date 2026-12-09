@@ -17,7 +17,7 @@ using System.Numerics;
 using FluentAssertions;
 using NSubstitute;
 using SlideGenerator.Application.Images.Cropping;
-using SlideGenerator.Application.Images.FaceDetection;
+using SlideGenerator.Domain.Images.FaceDetection;
 using SlideGenerator.Application.Images.Loading;
 using SlideGenerator.Domain.Images.Cropping;
 using Xunit;

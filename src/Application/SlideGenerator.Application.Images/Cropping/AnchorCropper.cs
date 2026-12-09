@@ -14,7 +14,7 @@
 
 using System.Drawing;
 using System.Numerics;
-using SlideGenerator.Application.Images.FaceDetection;
+using SlideGenerator.Domain.Images.FaceDetection;
 using SlideGenerator.Application.Images.Loading;
 using SlideGenerator.Domain.Images.Cropping;
 

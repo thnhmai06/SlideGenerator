@@ -14,7 +14,7 @@
 
 using System.Drawing;
 using FluentAssertions;
-using SlideGenerator.Application.Summaries.Presentations;
+using SlideGenerator.Domain.Summaries.Presentations;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Images.Cropping;

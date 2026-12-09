@@ -9,6 +9,7 @@
 		<PackageReference Include="Microsoft.Extensions.Http" Version="11.0.1"/>
 	</ItemGroup>
 	<ItemGroup>
+		<ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Cloud\SlideGenerator.Domain.Cloud.csproj"/>
 		<ProjectReference Include="..\SlideGenerator.Application.Cloud\SlideGenerator.Application.Cloud.csproj"/>
 		<ProjectReference Include="..\SlideGenerator.Application.Documents\SlideGenerator.Application.Documents.csproj"/>
 		<ProjectReference Include="..\SlideGenerator.Application.Images\SlideGenerator.Application.Images.csproj"/>

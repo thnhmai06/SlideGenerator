@@ -17,7 +17,7 @@ using System.Drawing;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using SlideGenerator.Application.Summaries.Presentations;
+using SlideGenerator.Domain.Summaries.Presentations;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Recipes;

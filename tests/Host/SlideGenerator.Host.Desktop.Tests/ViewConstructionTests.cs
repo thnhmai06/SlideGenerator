@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Domain.Recipes;
 using System.Collections.ObjectModel;
 using Avalonia.Controls;
 using Avalonia.Headless;

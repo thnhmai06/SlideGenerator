@@ -32,6 +32,7 @@
 			 in SettingsViewModelTests.cs. -->
 	</ItemGroup>
 	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\Domain\SlideGenerator.Domain.Summaries\SlideGenerator.Domain.Summaries.csproj"/>
 		<ProjectReference Include="..\..\..\src\Application\SlideGenerator.Application.Cloud\SlideGenerator.Application.Cloud.csproj"/>
 		<ProjectReference Include="..\..\..\src\Application\SlideGenerator.Application.Documents\SlideGenerator.Application.Documents.csproj"/>
 		<ProjectReference Include="..\..\..\src\Application\SlideGenerator.Application.Generation\SlideGenerator.Application.Generation.csproj"/>

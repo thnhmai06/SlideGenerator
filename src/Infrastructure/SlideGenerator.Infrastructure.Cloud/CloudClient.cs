@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Domain.Cloud;
 using System.Collections.Immutable;
 using Microsoft.Extensions.Logging;
 using SlideGenerator.Application.Cloud;

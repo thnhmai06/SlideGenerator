@@ -14,7 +14,7 @@
 
 using FluentAssertions;
 using NSubstitute;
-using SlideGenerator.Application.Images.FaceDetection;
+using SlideGenerator.Domain.Images.FaceDetection;
 using SlideGenerator.Application.Images.Loading;
 using SlideGenerator.Infrastructure.Images.Tests.Integration.Fixtures;
 using Xunit;

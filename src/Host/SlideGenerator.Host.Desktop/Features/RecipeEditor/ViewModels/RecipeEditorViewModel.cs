@@ -17,7 +17,7 @@ using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SlideGenerator.Application.Recipes;
-using SlideGenerator.Application.Summaries.Workbooks;
+using SlideGenerator.Domain.Summaries.Workbooks;
 using SlideGenerator.Domain.Recipes;
 using SlideGenerator.Host.Desktop.Features.RecipeEditor.Models;
 using SlideGenerator.Host.Desktop.Features.RecipeEditor.Services;

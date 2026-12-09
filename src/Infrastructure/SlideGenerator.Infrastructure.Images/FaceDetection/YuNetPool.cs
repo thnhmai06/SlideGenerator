@@ -12,7 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Application.Images.FaceDetection;
+using SlideGenerator.Domain.Images.FaceDetection;
 using SlideGenerator.Application.Images.Loading;
 
 namespace SlideGenerator.Infrastructure.Images.FaceDetection;

@@ -39,6 +39,7 @@
 		<PackageReference Include="Serilog.Sinks.File" Version="8.0.0"/>
 	</ItemGroup>
 	<ItemGroup>
+		<ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Summaries\SlideGenerator.Domain.Summaries.csproj"/>
 		<ProjectReference Include="..\..\Application\SlideGenerator.Application.Cloud\SlideGenerator.Application.Cloud.csproj"/>
 		<ProjectReference Include="..\..\Application\SlideGenerator.Application.Documents\SlideGenerator.Application.Documents.csproj"/>
 		<ProjectReference Include="..\..\Application\SlideGenerator.Application.Generation\SlideGenerator.Application.Generation.csproj"/>

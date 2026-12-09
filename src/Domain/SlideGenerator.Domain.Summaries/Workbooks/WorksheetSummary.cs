@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Application.Summaries
+ * Project: SlideGenerator.Domain.Summaries
  * File: WorksheetSummary.cs
  *
  * This file is part of this solution.
@@ -14,7 +14,7 @@
 
 using SlideGenerator.Domain.Documents.Workbooks;
 
-namespace SlideGenerator.Application.Summaries.Workbooks;
+namespace SlideGenerator.Domain.Summaries.Workbooks;
 
 public record WorksheetPreview(IReadOnlyList<string> Headers, IReadOnlyList<IReadOnlyList<string>> Rows);
 

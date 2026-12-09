@@ -6,6 +6,8 @@
 		<Project Path="src/Domain/SlideGenerator.Domain.Documents/SlideGenerator.Domain.Documents.csproj" />
 		<Project Path="src/Domain/SlideGenerator.Domain.Generation/SlideGenerator.Domain.Generation.csproj" />
 		<Project Path="src/Domain/SlideGenerator.Domain.Images/SlideGenerator.Domain.Images.csproj" />
+		<Project Path="src/Domain/SlideGenerator.Domain.Cloud/SlideGenerator.Domain.Cloud.csproj" />
+		<Project Path="src/Domain/SlideGenerator.Domain.Summaries/SlideGenerator.Domain.Summaries.csproj" />
 		<Project Path="src/Domain/SlideGenerator.Domain.Recipes/SlideGenerator.Domain.Recipes.csproj" />
 		<Project Path="src/Domain/SlideGenerator.Domain.Settings/SlideGenerator.Domain.Settings.csproj" />
 	</Folder>

@@ -16,7 +16,7 @@ using FluentAssertions;
 using NSubstitute;
 using SlideGenerator.Application.Generation;
 using SlideGenerator.Application.Recipes;
-using SlideGenerator.Application.Summaries.Workbooks;
+using SlideGenerator.Domain.Summaries.Workbooks;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Recipes;

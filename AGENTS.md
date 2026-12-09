@@ -112,10 +112,12 @@ named `SlideGenerator.{Layer}.{Module}`.
 │   ├── SlideGenerator/                  — the exe (composition root): Program, Composition, SingleInstanceLock, appsettings.json
 │   ├── SlideGenerator.Shared/           — shared kernel: Sha256, Naming, TextNormalization, Math (no business rules)
 │   ├── Domain/                          — business rules, synchronous, no I/O
+│   │   ├── Cloud          ContentInfo
 │   │   ├── Documents      Presentation/Slide/Shape/Paragraph/TextPart + Workbook/Worksheet abstract classes
 │   │   ├── Generation     JobSpecification, JobSnapshot, JobStatus, JobPhase, WorkflowSnapshot, Request
-│   │   ├── Images         cropping options (RoiOption …)
-│   │   ├── Recipes        Recipe, Mapping, Instructions, RowFilter
+│   │   ├── Images         cropping options (RoiOption …), Face
+│   │   ├── Summaries      WorkbookSummary / PresentationSummary models
+│   │   ├── Recipes        Recipe, Mapping, Instructions, RowFilter, RecipeEntry/RecipeInput
 │   │   └── Settings       Setting (+ Network/Performance)
 │   ├── Application/                     — contracts that need third-party implementations, plus what is buildable from them
 │   │   ├── Cloud, Documents, Images, Logging, Storage     technical ports (IFileStore is the file-system port)

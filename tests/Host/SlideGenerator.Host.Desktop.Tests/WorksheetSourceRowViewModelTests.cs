@@ -13,7 +13,7 @@
  */
 
 using FluentAssertions;
-using SlideGenerator.Application.Summaries.Workbooks;
+using SlideGenerator.Domain.Summaries.Workbooks;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Recipes;
 using SlideGenerator.Host.Desktop.Features.RecipeEditor.ViewModels;

@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Application.Images
+ * Project: SlideGenerator.Domain.Images
  * File: Face.cs
  *
  * This file is part of this solution.
@@ -14,7 +14,7 @@
 
 using System.Drawing;
 
-namespace SlideGenerator.Application.Images.FaceDetection;
+namespace SlideGenerator.Domain.Images.FaceDetection;
 
 /// <summary>
 ///     Represents a face with its bounding box, score, and eye landmarks (if available).

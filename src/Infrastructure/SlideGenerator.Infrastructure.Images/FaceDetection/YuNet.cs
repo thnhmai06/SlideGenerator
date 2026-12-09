@@ -14,7 +14,7 @@
 
 using System.Drawing;
 using OpenCvSharp;
-using SlideGenerator.Application.Images.FaceDetection;
+using SlideGenerator.Domain.Images.FaceDetection;
 using SlideGenerator.Application.Images.Loading;
 using Point = System.Drawing.Point;
 using Size = OpenCvSharp.Size;

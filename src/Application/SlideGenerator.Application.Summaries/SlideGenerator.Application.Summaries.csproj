@@ -8,6 +8,7 @@
 	<ItemGroup>
 	</ItemGroup>
 	<ItemGroup>
+		<ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Summaries\SlideGenerator.Domain.Summaries.csproj"/>
 		<ProjectReference Include="..\SlideGenerator.Application.Documents\SlideGenerator.Application.Documents.csproj"/>
 		<ProjectReference Include="..\SlideGenerator.Application.Storage\SlideGenerator.Application.Storage.csproj"/>
 		<ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Documents\SlideGenerator.Domain.Documents.csproj"/>

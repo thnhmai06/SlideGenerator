@@ -16,8 +16,8 @@ using SlideGenerator.Application.Documents.Presentations;
 using SlideGenerator.Application.Documents.Templates;
 using SlideGenerator.Application.Documents.Workbooks;
 using SlideGenerator.Application.Storage;
-using SlideGenerator.Application.Summaries.Presentations;
-using SlideGenerator.Application.Summaries.Workbooks;
+using SlideGenerator.Domain.Summaries.Presentations;
+using SlideGenerator.Domain.Summaries.Workbooks;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
 

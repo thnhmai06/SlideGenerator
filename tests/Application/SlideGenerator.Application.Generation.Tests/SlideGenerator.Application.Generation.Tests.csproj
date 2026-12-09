@@ -52,6 +52,7 @@
 		</None>
 	</ItemGroup>
 	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\Domain\SlideGenerator.Domain.Cloud\SlideGenerator.Domain.Cloud.csproj"/>
 		<ProjectReference Include="..\..\..\src\Application\SlideGenerator.Application.Cloud\SlideGenerator.Application.Cloud.csproj"/>
 		<ProjectReference Include="..\..\..\src\Application\SlideGenerator.Application.Documents\SlideGenerator.Application.Documents.csproj"/>
 		<ProjectReference Include="..\..\..\src\Application\SlideGenerator.Application.Generation\SlideGenerator.Application.Generation.csproj"/>

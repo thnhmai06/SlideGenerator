@@ -2,8 +2,8 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Application.Summaries
- * File: PresentationSummary.cs
+ * Project: SlideGenerator.Domain.Summaries
+ * File: WorkbookSummary.cs
  *
  * This file is part of this solution.
  * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
@@ -12,6 +12,6 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-namespace SlideGenerator.Application.Summaries.Presentations;
+namespace SlideGenerator.Domain.Summaries.Workbooks;
 
-public record PresentationSummary(string PresentationPath, IReadOnlyList<SlideSummary> Slides);
+public record WorkbookSummary(string FilePath, string Name, IReadOnlyList<WorksheetSummary> Worksheets);

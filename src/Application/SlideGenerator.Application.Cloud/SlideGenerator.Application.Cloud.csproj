@@ -8,6 +8,7 @@
 	<ItemGroup>
 	</ItemGroup>
 	<ItemGroup>
+		<ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Cloud\SlideGenerator.Domain.Cloud.csproj"/>
 		<ProjectReference Include="..\..\SlideGenerator.Shared\SlideGenerator.Shared.csproj"/>
 	</ItemGroup>
 	<ItemGroup>

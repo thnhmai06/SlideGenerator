@@ -14,7 +14,7 @@
 
 using SlideGenerator.Application.Images.Loading;
 
-namespace SlideGenerator.Application.Images.FaceDetection;
+namespace SlideGenerator.Domain.Images.FaceDetection;
 
 /// <summary>
 ///     Defines a mechanism for detecting faces within image data.

@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Application.Summaries
+ * Project: SlideGenerator.Domain.Summaries
  * File: SlideSummary.cs
  *
  * This file is part of this solution.
@@ -15,7 +15,7 @@
 using System.Drawing;
 using SlideGenerator.Domain.Documents.Presentations;
 
-namespace SlideGenerator.Application.Summaries.Presentations;
+namespace SlideGenerator.Domain.Summaries.Presentations;
 
 public sealed record SlideSummary(
 	PresentationIdentifier Presentation,
