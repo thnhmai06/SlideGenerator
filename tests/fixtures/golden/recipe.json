@@ -1,1 +1,113 @@
-{"mappings":[{"sources":[{"workbook":{"bookPath":"{WORKBOOK}"},"worksheet":{"sheetName":"All"}},{"workbook":{"bookPath":"{WORKBOOK}"},"worksheet":{"sheetName":"Range"},"usedColumns":[{"columnName":"Name"}],"rowFilter":{"mode":"IndexRange","start":2,"end":5}},{"workbook":{"bookPath":"{WORKBOOK}"},"worksheet":{"sheetName":"Block"},"rowFilter":{"mode":"PartitionBlock","partitionIndex":1,"partitionCount":3}},{"workbook":{"bookPath":"{WORKBOOK}"},"worksheet":{"sheetName":"Explicit"},"rowFilter":{"mode":"All"}}],"template":{"presentation":{"presentationPath":"{PRESENTATION}"},"slide":{"slideIndex":2}},"textInstructions":[{"placeholders":["{{Name}}"],"columns":[{"columnName":"Name"}]}],"imageInstructions":[{"shapes":[{"shapeName":"Photo"}],"columns":[{"columnName":"Image"}],"imageEditInstruction":{"roiOptions":[{"type":"Anchor","anchorType":"Face","anchorRatio":{"x":0.25,"y":0.5},"pivot":{"x":0.5,"y":0.4}},{"type":"Interest","interestType":"Entropy"}]},"fallbackImagePath":"{FALLBACK}"}]}]}
+{
+	"mappings": [
+		{
+			"sources": [
+				{
+					"workbook": {
+						"bookPath": "{WORKBOOK}"
+					},
+					"worksheet": {
+						"sheetName": "All"
+					}
+				},
+				{
+					"workbook": {
+						"bookPath": "{WORKBOOK}"
+					},
+					"worksheet": {
+						"sheetName": "Range"
+					},
+					"usedColumns": [
+						{
+							"columnName": "Name"
+						}
+					],
+					"rowFilter": {
+						"mode": "IndexRange",
+						"start": 2,
+						"end": 5
+					}
+				},
+				{
+					"workbook": {
+						"bookPath": "{WORKBOOK}"
+					},
+					"worksheet": {
+						"sheetName": "Block"
+					},
+					"rowFilter": {
+						"mode": "PartitionBlock",
+						"partitionIndex": 1,
+						"partitionCount": 3
+					}
+				},
+				{
+					"workbook": {
+						"bookPath": "{WORKBOOK}"
+					},
+					"worksheet": {
+						"sheetName": "Explicit"
+					},
+					"rowFilter": {
+						"mode": "All"
+					}
+				}
+			],
+			"template": {
+				"presentation": {
+					"presentationPath": "{PRESENTATION}"
+				},
+				"slide": {
+					"slideIndex": 2
+				}
+			},
+			"textInstructions": [
+				{
+					"placeholders": [
+						"{{Name}}"
+					],
+					"columns": [
+						{
+							"columnName": "Name"
+						}
+					]
+				}
+			],
+			"imageInstructions": [
+				{
+					"shapes": [
+						{
+							"shapeName": "Photo"
+						}
+					],
+					"columns": [
+						{
+							"columnName": "Image"
+						}
+					],
+					"imageEditInstruction": {
+						"roiOptions": [
+							{
+								"type": "Anchor",
+								"anchorType": "Face",
+								"anchorRatio": {
+									"x": 0.25,
+									"y": 0.5
+								},
+								"pivot": {
+									"x": 0.5,
+									"y": 0.4
+								}
+							},
+							{
+								"type": "Interest",
+								"interestType": "Entropy"
+							}
+						]
+					},
+					"fallbackImagePath": "{FALLBACK}"
+				}
+			]
+		}
+	]
+}

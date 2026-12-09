@@ -13,7 +13,6 @@
  */
 
 using CommunityToolkit.Mvvm.ComponentModel;
-
 using SlideGenerator.Domain.Recipes;
 
 namespace SlideGenerator.Host.Desktop.Features.RecipeEditor.ViewModels;
@@ -21,14 +20,14 @@ namespace SlideGenerator.Host.Desktop.Features.RecipeEditor.ViewModels;
 /// <summary>Which <see cref="RowFilter" /> subtype the radio group currently has selected.</summary>
 public enum RowFilterEditorMode
 {
-    /// <summary>Maps to a <see langword="null" /> <see cref="RowFilter" /> — all rows (plan §5.2 "Tất cả").</summary>
-    All,
+	/// <summary>Maps to a <see langword="null" /> <see cref="RowFilter" /> — all rows (plan §5.2 "Tất cả").</summary>
+	All,
 
-    /// <summary>Maps to <see cref="IndexRangeFilter" /> (plan §5.2 "Khoảng dòng").</summary>
-    IndexRange,
+	/// <summary>Maps to <see cref="IndexRangeFilter" /> (plan §5.2 "Khoảng dòng").</summary>
+	IndexRange,
 
-    /// <summary>Maps to <see cref="PartitionBlockFilter" /> (plan §5.2 "Chia khối").</summary>
-    PartitionBlock
+	/// <summary>Maps to <see cref="PartitionBlockFilter" /> (plan §5.2 "Chia khối").</summary>
+	PartitionBlock
 }
 
 /// <summary>
@@ -40,45 +39,45 @@ public enum RowFilterEditorMode
 /// </summary>
 public sealed partial class RowFilterEditorViewModel : ObservableObject
 {
-    [ObservableProperty] private RowFilterEditorMode _mode = RowFilterEditorMode.All;
-    [ObservableProperty] private int _start = 1;
-    [ObservableProperty] private int _end = 1;
-    [ObservableProperty] private int _partitionIndex;
-    [ObservableProperty] private int _partitionCount = 2;
+	[ObservableProperty] private int _end = 1;
+	[ObservableProperty] private RowFilterEditorMode _mode = RowFilterEditorMode.All;
+	[ObservableProperty] private int _partitionCount = 2;
+	[ObservableProperty] private int _partitionIndex;
+	[ObservableProperty] private int _start = 1;
 
-    /// <summary>Populates the editor from an existing filter (or the "all rows" default when <see langword="null" />).</summary>
-    public void LoadFrom(RowFilter? filter)
-    {
-        switch (filter)
-        {
-            case IndexRangeFilter r:
-                Mode = RowFilterEditorMode.IndexRange;
-                Start = r.Start;
-                End = r.End;
-                break;
-            case PartitionBlockFilter p:
-                Mode = RowFilterEditorMode.PartitionBlock;
-                PartitionIndex = p.PartitionIndex;
-                PartitionCount = p.PartitionCount;
-                break;
-            default:
-                Mode = RowFilterEditorMode.All;
-                break;
-        }
-    }
+	/// <summary>Populates the editor from an existing filter (or the "all rows" default when <see langword="null" />).</summary>
+	public void LoadFrom(RowFilter? filter)
+	{
+		switch (filter)
+		{
+			case IndexRangeFilter r:
+				Mode = RowFilterEditorMode.IndexRange;
+				Start = r.Start;
+				End = r.End;
+				break;
+			case PartitionBlockFilter p:
+				Mode = RowFilterEditorMode.PartitionBlock;
+				PartitionIndex = p.PartitionIndex;
+				PartitionCount = p.PartitionCount;
+				break;
+			default:
+				Mode = RowFilterEditorMode.All;
+				break;
+		}
+	}
 
-    /// <summary>
-    ///     Projects the current mode's fields back into a <see cref="RowFilter" /> — <see langword="null" />
-    ///     for All, matching how <c>JobsRepository</c> already treats <see langword="null" /> and
-    ///     <see cref="AllRowFilter" /> as equivalent (never constructs the latter).
-    /// </summary>
-    public RowFilter? ToRowFilter()
-    {
-        return Mode switch
-        {
-            RowFilterEditorMode.IndexRange => new IndexRangeFilter(Start, End),
-            RowFilterEditorMode.PartitionBlock => new PartitionBlockFilter(PartitionIndex, PartitionCount),
-            _ => null
-        };
-    }
+	/// <summary>
+	///     Projects the current mode's fields back into a <see cref="RowFilter" /> — <see langword="null" />
+	///     for All, matching how <c>JobsRepository</c> already treats <see langword="null" /> and
+	///     <see cref="AllRowFilter" /> as equivalent (never constructs the latter).
+	/// </summary>
+	public RowFilter? ToRowFilter()
+	{
+		return Mode switch
+		{
+			RowFilterEditorMode.IndexRange => new IndexRangeFilter(Start, End),
+			RowFilterEditorMode.PartitionBlock => new PartitionBlockFilter(PartitionIndex, PartitionCount),
+			_ => null
+		};
+	}
 }

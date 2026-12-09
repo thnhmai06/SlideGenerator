@@ -14,12 +14,10 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using SlideGenerator.Application.Recipes;
 using SlideGenerator.Host.Desktop.Services.Dialogs;
 using SlideGenerator.Host.Desktop.Services.Localization;
-
-using SlideGenerator.Application.Recipes;
 using SlideGenerator.Infrastructure.Recipes.Formats;
-using SlideGenerator.Infrastructure.Recipes.Persistence;
 
 namespace SlideGenerator.Host.Desktop.Features.Recipes.ViewModels;
 
@@ -32,85 +30,89 @@ namespace SlideGenerator.Host.Desktop.Features.Recipes.ViewModels;
 /// </summary>
 public sealed partial class RecipeListItemViewModel : ObservableObject
 {
-    private readonly IDialogService _dialogService;
-    private readonly IFilePicker _filePicker;
-    private readonly IRecipePackageService _packageService;
-    private readonly IRecipeRepository _repository;
+	private readonly IDialogService _dialogService;
+	private readonly IFilePicker _filePicker;
+	private readonly IRecipePackageService _packageService;
+	private readonly IRecipeRepository _repository;
 
-    /// <summary>Gets the database id.</summary>
-    public int Id { get; }
+	[ObservableProperty] private string _name;
+	[ObservableProperty] private DateTimeOffset _updatedTimestamp;
 
-    [ObservableProperty] private string _name;
-    [ObservableProperty] private DateTimeOffset _updatedTimestamp;
+	/// <summary>Constructs a row from a repository listing entry.</summary>
+	public RecipeListItemViewModel(IRecipeMetadata metadata, IRecipeRepository repository,
+		IRecipePackageService packageService, IDialogService dialogService, IFilePicker filePicker)
+	{
+		Id = metadata.Id;
+		_name = metadata.Name;
+		_updatedTimestamp = metadata.UpdatedTimestamp;
+		_repository = repository;
+		_packageService = packageService;
+		_dialogService = dialogService;
+		_filePicker = filePicker;
+	}
 
-    /// <summary>Raised when the user chooses to edit this recipe.</summary>
-    public event Action<RecipeListItemViewModel>? EditRequested;
+	/// <summary>Gets the database id.</summary>
+	public int Id { get; }
 
-    /// <summary>Raised when the user chooses to run this recipe — carries the new request id once started.</summary>
-    public event Action<string>? RunStarted;
+	/// <summary>Raised when the user chooses to edit this recipe.</summary>
+	public event Action<RecipeListItemViewModel>? EditRequested;
 
-    /// <summary>Raised after this recipe has been deleted, so the parent list can remove the row.</summary>
-    public event Action<RecipeListItemViewModel>? Deleted;
+	/// <summary>Raised when the user chooses to run this recipe — carries the new request id once started.</summary>
+	public event Action<string>? RunStarted;
 
-    /// <summary>Raised after a duplicate of this recipe has been created, so the parent list can add the row.</summary>
-    public event Action<IRecipeMetadata>? Duplicated;
+	/// <summary>Raised after this recipe has been deleted, so the parent list can remove the row.</summary>
+	public event Action<RecipeListItemViewModel>? Deleted;
 
-    /// <summary>Constructs a row from a repository listing entry.</summary>
-    public RecipeListItemViewModel(IRecipeMetadata metadata, IRecipeRepository repository,
-        IRecipePackageService packageService, IDialogService dialogService, IFilePicker filePicker)
-    {
-        Id = metadata.Id;
-        _name = metadata.Name;
-        _updatedTimestamp = metadata.UpdatedTimestamp;
-        _repository = repository;
-        _packageService = packageService;
-        _dialogService = dialogService;
-        _filePicker = filePicker;
-    }
+	/// <summary>Raised after a duplicate of this recipe has been created, so the parent list can add the row.</summary>
+	public event Action<IRecipeMetadata>? Duplicated;
 
-    [RelayCommand]
-    private void Edit()
-    {
-        EditRequested?.Invoke(this);
-    }
+	[RelayCommand]
+	private void Edit()
+	{
+		EditRequested?.Invoke(this);
+	}
 
-    [RelayCommand]
-    private async Task RunAsync()
-    {
-        var workflowId = await _dialogService.ShowRunDialogAsync(Id, Name).ConfigureAwait(true);
-        if (workflowId is not null) RunStarted?.Invoke(workflowId);
-    }
+	[RelayCommand]
+	private async Task RunAsync()
+	{
+		var workflowId = await _dialogService.ShowRunDialogAsync(Id, Name).ConfigureAwait(true);
+		if (workflowId is not null) RunStarted?.Invoke(workflowId);
+	}
 
-    [RelayCommand]
-    private async Task DuplicateAsync()
-    {
-        var entry = await _repository.GetAsync(Id).ConfigureAwait(true);
-        if (entry is null) return;
-        var copy = await _repository.AddAsync(new RecipeInput($"{Name}{LocalizationService.Instance["recipes.duplicateSuffix"]}", entry.Recipe)).ConfigureAwait(true);
-        Duplicated?.Invoke(copy);
-    }
+	[RelayCommand]
+	private async Task DuplicateAsync()
+	{
+		var entry = await _repository.GetAsync(Id).ConfigureAwait(true);
+		if (entry is null) return;
+		var copy = await _repository
+			.AddAsync(new RecipeInput($"{Name}{LocalizationService.Instance["recipes.duplicateSuffix"]}", entry.Recipe))
+			.ConfigureAwait(true);
+		Duplicated?.Invoke(copy);
+	}
 
-    [RelayCommand]
-    private async Task ExportAsync()
-    {
-        var path = await _filePicker
-            .PickSaveFileAsync(LocalizationService.Instance["recipes.export.dialogTitle"], $"{Name}{RecipePackageFormat.PackageExtension}")
-            .ConfigureAwait(true);
-        if (path is not null) await _packageService.ExportAsync(Id, path).ConfigureAwait(true);
-    }
+	[RelayCommand]
+	private async Task ExportAsync()
+	{
+		var path = await _filePicker
+			.PickSaveFileAsync(LocalizationService.Instance["recipes.export.dialogTitle"],
+				$"{Name}{RecipePackageFormat.PackageExtension}")
+			.ConfigureAwait(true);
+		if (path is not null) await _packageService.ExportAsync(Id, path).ConfigureAwait(true);
+	}
 
-    [RelayCommand]
-    private async Task DeleteAsync()
-    {
-        var confirmed = await _dialogService
-            .ConfirmAsync(LocalizationService.Instance["recipes.delete.title"],
-                string.Format(LocalizationService.Instance["recipes.delete.message"], Name),
-                LocalizationService.Instance["recipes.delete.confirm"], LocalizationService.Instance["recipes.delete.cancel"],
-                danger: true)
-            .ConfigureAwait(true);
-        if (!confirmed) return;
+	[RelayCommand]
+	private async Task DeleteAsync()
+	{
+		var confirmed = await _dialogService
+			.ConfirmAsync(LocalizationService.Instance["recipes.delete.title"],
+				string.Format(LocalizationService.Instance["recipes.delete.message"], Name),
+				LocalizationService.Instance["recipes.delete.confirm"],
+				LocalizationService.Instance["recipes.delete.cancel"],
+				true)
+			.ConfigureAwait(true);
+		if (!confirmed) return;
 
-        await _repository.DeleteAsync(Id).ConfigureAwait(true);
-        Deleted?.Invoke(this);
-    }
+		await _repository.DeleteAsync(Id).ConfigureAwait(true);
+		Deleted?.Invoke(this);
+	}
 }

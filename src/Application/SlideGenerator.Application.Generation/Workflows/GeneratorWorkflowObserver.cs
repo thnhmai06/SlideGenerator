@@ -13,12 +13,12 @@
  */
 
 using Microsoft.Extensions.Logging;
-
 using SlideGenerator.Application.Generation.Persistence;
 using SlideGenerator.Application.Generation.Progress;
 using SlideGenerator.Application.Workflows;
 using SlideGenerator.Domain.Generation.Jobs;
 using SlideGenerator.Domain.Generation.Workflows;
+
 namespace SlideGenerator.Application.Generation.Workflows;
 
 /// <summary>
@@ -29,48 +29,48 @@ namespace SlideGenerator.Application.Generation.Workflows;
 ///     application-level integration detail, not a guarantee <c>SlideGenerator.Workflows</c> makes.
 /// </summary>
 internal sealed class GeneratorWorkflowObserver(
-    IWorkflowsRepository workflowsRepository,
-    IEventBus eventBus,
-    ILogger<GeneratorWorkflowObserver> logger) : IWorkflowObserver<string, WorkflowSnapshot>
+	IWorkflowsRepository workflowsRepository,
+	IEventBus eventBus,
+	ILogger<GeneratorWorkflowObserver> logger) : IWorkflowObserver<string, WorkflowSnapshot>
 {
-    /// <inheritdoc />
-    public Task OnProgressAsync(string key, WorkflowSnapshot state, bool durable, CancellationToken ct)
-    {
-        return PersistAndPublishAsync(state with { Status = JobStatus.Running, Timestamp = DateTimeOffset.UtcNow }, ct);
-    }
+	/// <inheritdoc />
+	public Task OnProgressAsync(string key, WorkflowSnapshot state, bool durable, CancellationToken ct)
+	{
+		return PersistAndPublishAsync(state with { Status = JobStatus.Running, Timestamp = DateTimeOffset.UtcNow }, ct);
+	}
 
-    /// <inheritdoc />
-    public Task OnPausedAsync(string key, WorkflowSnapshot state, CancellationToken ct)
-    {
-        return PersistAndPublishAsync(state with { Status = JobStatus.Paused, Timestamp = DateTimeOffset.UtcNow }, ct);
-    }
+	/// <inheritdoc />
+	public Task OnPausedAsync(string key, WorkflowSnapshot state, CancellationToken ct)
+	{
+		return PersistAndPublishAsync(state with { Status = JobStatus.Paused, Timestamp = DateTimeOffset.UtcNow }, ct);
+	}
 
-    /// <inheritdoc />
-    public Task OnResumedAsync(string key, WorkflowSnapshot state, CancellationToken ct)
-    {
-        return PersistAndPublishAsync(state with { Status = JobStatus.Running, Timestamp = DateTimeOffset.UtcNow }, ct);
-    }
+	/// <inheritdoc />
+	public Task OnResumedAsync(string key, WorkflowSnapshot state, CancellationToken ct)
+	{
+		return PersistAndPublishAsync(state with { Status = JobStatus.Running, Timestamp = DateTimeOffset.UtcNow }, ct);
+	}
 
-    /// <inheritdoc />
-    public Task OnTerminalAsync(string key, WorkflowTerminalResult<WorkflowSnapshot> result, CancellationToken ct)
-    {
-        var status = result.Outcome switch
-        {
-            WorkflowOutcome.Completed => JobStatus.Complete,
-            WorkflowOutcome.Cancelled => JobStatus.Cancelled,
-            WorkflowOutcome.Faulted => JobStatus.Error,
-            _ => throw new ArgumentOutOfRangeException(nameof(result), result.Outcome, null)
-        };
-        if (result.Outcome == WorkflowOutcome.Faulted)
-            logger.LogError(result.Exception, "Workflow {WorkflowId} failed.", key);
+	/// <inheritdoc />
+	public Task OnTerminalAsync(string key, WorkflowTerminalResult<WorkflowSnapshot> result, CancellationToken ct)
+	{
+		var status = result.Outcome switch
+		{
+			WorkflowOutcome.Completed => JobStatus.Complete,
+			WorkflowOutcome.Cancelled => JobStatus.Cancelled,
+			WorkflowOutcome.Faulted => JobStatus.Error,
+			_ => throw new ArgumentOutOfRangeException(nameof(result), result.Outcome, null)
+		};
+		if (result.Outcome == WorkflowOutcome.Faulted)
+			logger.LogError(result.Exception, "Workflow {WorkflowId} failed.", key);
 
-        return PersistAndPublishAsync(
-            result.State with { Status = status, Timestamp = DateTimeOffset.UtcNow }, ct);
-    }
+		return PersistAndPublishAsync(
+			result.State with { Status = status, Timestamp = DateTimeOffset.UtcNow }, ct);
+	}
 
-    private async Task PersistAndPublishAsync(WorkflowSnapshot state, CancellationToken ct)
-    {
-        await workflowsRepository.UpdateStatusAsync(state.WorkflowId, state.Status, ct).ConfigureAwait(false);
-        eventBus.Publish(state);
-    }
+	private async Task PersistAndPublishAsync(WorkflowSnapshot state, CancellationToken ct)
+	{
+		await workflowsRepository.UpdateStatusAsync(state.WorkflowId, state.Status, ct).ConfigureAwait(false);
+		eventBus.Publish(state);
+	}
 }

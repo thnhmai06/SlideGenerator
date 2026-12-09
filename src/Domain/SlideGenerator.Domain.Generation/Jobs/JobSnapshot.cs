@@ -38,15 +38,15 @@ namespace SlideGenerator.Domain.Generation.Jobs;
 ///     progress (Runs' <c>ProgressBar</c>) falls back to indeterminate when this is <see langword="null" />.
 /// </param>
 public sealed record JobSnapshot(
-    string WorkflowId,
-    int JobId,
-    JobStatus JobStatus,
-    JobPhase Phase,
-    int CurrentIndex,
-    JobSpecification Specification,
-    DateTimeOffset Timestamp,
-    int? TotalRows = null)
+	string WorkflowId,
+	int JobId,
+	JobStatus JobStatus,
+	JobPhase Phase,
+	int CurrentIndex,
+	JobSpecification Specification,
+	DateTimeOffset Timestamp,
+	int? TotalRows = null)
 {
-    /// <summary>Gets the output file path this job writes to — a convenience shortcut onto <see cref="Specification" />.</summary>
-    public string OutputPath => Specification.OutputPath;
+	/// <summary>Gets the output file path this job writes to — a convenience shortcut onto <see cref="Specification" />.</summary>
+	public string OutputPath => Specification.OutputPath;
 }

@@ -17,12 +17,12 @@ namespace SlideGenerator.Application.Workflows;
 /// <summary>A workflow's terminal outcome, as decided solely by <see cref="IWorkflowEngine{TKey,TState}" />.</summary>
 public enum WorkflowOutcome : byte
 {
-    /// <summary><see cref="IWorkflowRunner{TState}.RunAsync" /> returned normally.</summary>
-    Completed,
+	/// <summary><see cref="IWorkflowRunner{TState}.RunAsync" /> returned normally.</summary>
+	Completed,
 
-    /// <summary>The workflow was stopped (or the engine was shut down) before it completed.</summary>
-    Cancelled,
+	/// <summary>The workflow was stopped (or the engine was shut down) before it completed.</summary>
+	Cancelled,
 
-    /// <summary><see cref="IWorkflowRunner{TState}.RunAsync" /> threw an exception other than cancellation.</summary>
-    Faulted
+	/// <summary><see cref="IWorkflowRunner{TState}.RunAsync" /> threw an exception other than cancellation.</summary>
+	Faulted
 }

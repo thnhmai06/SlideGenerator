@@ -13,8 +13,6 @@
  */
 
 using SyncfusionParagraph = Syncfusion.Presentation.IParagraph;
-
-
 using Paragraph = SlideGenerator.Domain.Documents.Presentations.Paragraph;
 using TextPart = SlideGenerator.Domain.Documents.Presentations.TextPart;
 
@@ -22,39 +20,39 @@ namespace SlideGenerator.Infrastructure.Documents.Presentations;
 
 internal class SfParagraph(SyncfusionParagraph core) : Paragraph
 {
-    internal readonly SyncfusionParagraph Core = core;
-    public override IEnumerable<TextPart> TextParts => Core.TextParts.Select(tp => new SfTextPart(tp));
-    public override int TextPartsCount => Core.TextParts.Count;
+	internal readonly SyncfusionParagraph Core = core;
+	public override IEnumerable<TextPart> TextParts => Core.TextParts.Select(tp => new SfTextPart(tp));
+	public override int TextPartsCount => Core.TextParts.Count;
 
-    public override TextPart AddTextPart(TextPart textPart)
-    {
-        var coreTextPart = Core.AddTextPart(textPart.Text);
+	public override TextPart AddTextPart(TextPart textPart)
+	{
+		var coreTextPart = Core.AddTextPart(textPart.Text);
 
-        if (textPart is SfTextPart sfTextPart)
-        {
-            var sourceFont = sfTextPart.Core.Font;
-            var targetFont = coreTextPart.Font;
+		if (textPart is SfTextPart sfTextPart)
+		{
+			var sourceFont = sfTextPart.Core.Font;
+			var targetFont = coreTextPart.Font;
 
-            targetFont.CapsType = sourceFont.CapsType;
-            targetFont.Color = sourceFont.Color;
-            targetFont.Bold = sourceFont.Bold;
-            targetFont.Italic = sourceFont.Italic;
-            targetFont.Subscript = sourceFont.Subscript;
-            targetFont.Superscript = sourceFont.Superscript;
-            targetFont.FontName = sourceFont.FontName;
-            targetFont.FontSize = sourceFont.FontSize;
-            targetFont.StrikeType = sourceFont.StrikeType;
-            targetFont.Underline = sourceFont.Underline;
-            targetFont.LanguageID = sourceFont.LanguageID;
-            if (sourceFont.HighlightColor.A != 0)
-                targetFont.HighlightColor = sourceFont.HighlightColor;
-        }
+			targetFont.CapsType = sourceFont.CapsType;
+			targetFont.Color = sourceFont.Color;
+			targetFont.Bold = sourceFont.Bold;
+			targetFont.Italic = sourceFont.Italic;
+			targetFont.Subscript = sourceFont.Subscript;
+			targetFont.Superscript = sourceFont.Superscript;
+			targetFont.FontName = sourceFont.FontName;
+			targetFont.FontSize = sourceFont.FontSize;
+			targetFont.StrikeType = sourceFont.StrikeType;
+			targetFont.Underline = sourceFont.Underline;
+			targetFont.LanguageID = sourceFont.LanguageID;
+			if (sourceFont.HighlightColor.A != 0)
+				targetFont.HighlightColor = sourceFont.HighlightColor;
+		}
 
-        return new SfTextPart(coreTextPart);
-    }
+		return new SfTextPart(coreTextPart);
+	}
 
-    public override void RemoveAt(int index)
-    {
-        Core.TextParts.RemoveAt(index);
-    }
+	public override void RemoveAt(int index)
+	{
+		Core.TextParts.RemoveAt(index);
+	}
 }

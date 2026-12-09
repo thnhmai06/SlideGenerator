@@ -22,59 +22,68 @@ namespace SlideGenerator.Infrastructure.Recipes.Persistence;
 /// <summary>The <c>Recipes</c> table of the shared database.</summary>
 internal sealed class RecipesDbContext(DbContextOptions<RecipesDbContext> options) : DbContext(options)
 {
-    private const string HistoryTable = "__EFMigrationsHistory_Recipes";
+	private const string HistoryTable = "__EFMigrationsHistory_Recipes";
 
-    /// <summary>Gets the recipe rows.</summary>
-    public DbSet<RecipeRow> Recipes => Set<RecipeRow>();
+	/// <summary>Gets the recipe rows.</summary>
+	public DbSet<RecipeRow> Recipes => Set<RecipeRow>();
 
-    /// <summary>Returns the options that open <paramref name="builder" />'s database.</summary>
-    public static DbContextOptions<RecipesDbContext> OptionsFor(SqliteConnectionStringBuilder builder) =>
-        new DbContextOptionsBuilder<RecipesDbContext>()
-            .UseSqlite(builder.ConnectionString, o => o.MigrationsHistoryTable(HistoryTable)).Options;
+	/// <summary>Returns the options that open <paramref name="builder" />'s database.</summary>
+	public static DbContextOptions<RecipesDbContext> OptionsFor(SqliteConnectionStringBuilder builder)
+	{
+		return new DbContextOptionsBuilder<RecipesDbContext>()
+			.UseSqlite(builder.ConnectionString, o => o.MigrationsHistoryTable(HistoryTable)).Options;
+	}
 
-    /// <summary>Creates a context factory over <paramref name="builder" />'s database.</summary>
-    public static IDbContextFactory<RecipesDbContext> CreateFactory(SqliteConnectionStringBuilder builder) =>
-        new Factory(OptionsFor(builder));
+	/// <summary>Creates a context factory over <paramref name="builder" />'s database.</summary>
+	public static IDbContextFactory<RecipesDbContext> CreateFactory(SqliteConnectionStringBuilder builder)
+	{
+		return new Factory(OptionsFor(builder));
+	}
 
-    /// <summary>Applies the module's migrations to <paramref name="builder" />'s database.</summary>
-    public static void Migrate(SqliteConnectionStringBuilder builder)
-    {
-        using var context = new RecipesDbContext(OptionsFor(builder));
-        DatabaseMigrator.Migrate(context, HistoryTable);
-    }
+	/// <summary>Applies the module's migrations to <paramref name="builder" />'s database.</summary>
+	public static void Migrate(SqliteConnectionStringBuilder builder)
+	{
+		using var context = new RecipesDbContext(OptionsFor(builder));
+		DatabaseMigrator.Migrate(context, HistoryTable);
+	}
 
-    /// <inheritdoc />
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
-    {
-        modelBuilder.Entity<RecipeRow>(e =>
-        {
-            e.ToTable("Recipes");
-            e.HasKey(r => r.Id);
-            e.Property(r => r.Id).ValueGeneratedOnAdd();
-            e.Property(r => r.CreatedTimestamp).HasDefaultValueSql("(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))");
-            e.Property(r => r.UpdatedTimestamp).HasDefaultValueSql("(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))");
-        });
-    }
+	/// <inheritdoc />
+	protected override void OnModelCreating(ModelBuilder modelBuilder)
+	{
+		modelBuilder.Entity<RecipeRow>(e =>
+		{
+			e.ToTable("Recipes");
+			e.HasKey(r => r.Id);
+			e.Property(r => r.Id).ValueGeneratedOnAdd();
+			e.Property(r => r.CreatedTimestamp).HasDefaultValueSql("(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))");
+			e.Property(r => r.UpdatedTimestamp).HasDefaultValueSql("(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))");
+		});
+	}
 
-    private sealed class Factory(DbContextOptions<RecipesDbContext> options) : IDbContextFactory<RecipesDbContext>
-    {
-        public RecipesDbContext CreateDbContext() => new(options);
-    }
+	private sealed class Factory(DbContextOptions<RecipesDbContext> options) : IDbContextFactory<RecipesDbContext>
+	{
+		public RecipesDbContext CreateDbContext()
+		{
+			return new RecipesDbContext(options);
+		}
+	}
 
-    /// <summary>Lets <c>dotnet ef</c> create the context without the application's wiring.</summary>
-    internal sealed class DesignTimeFactory : IDesignTimeDbContextFactory<RecipesDbContext>
-    {
-        public RecipesDbContext CreateDbContext(string[] args) =>
-            new(OptionsFor(new SqliteConnectionStringBuilder { DataSource = "design.db" }));
-    }
+	/// <summary>Lets <c>dotnet ef</c> create the context without the application's wiring.</summary>
+	internal sealed class DesignTimeFactory : IDesignTimeDbContextFactory<RecipesDbContext>
+	{
+		public RecipesDbContext CreateDbContext(string[] args)
+		{
+			return new RecipesDbContext(OptionsFor(new SqliteConnectionStringBuilder { DataSource = "design.db" }));
+		}
+	}
 }
 
 /// <summary>One <c>Recipes</c> row; the recipe is JSON text and timestamps are UTC text.</summary>
 internal sealed class RecipeRow
 {
-    public int Id { get; set; }
-    public string Name { get; set; } = "";
-    public string Recipe { get; set; } = "";
-    public string CreatedTimestamp { get; set; } = "";
-    public string UpdatedTimestamp { get; set; } = "";
+	public int Id { get; set; }
+	public string Name { get; set; } = "";
+	public string Recipe { get; set; } = "";
+	public string CreatedTimestamp { get; set; } = "";
+	public string UpdatedTimestamp { get; set; } = "";
 }

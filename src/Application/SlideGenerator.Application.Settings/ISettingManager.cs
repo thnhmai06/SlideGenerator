@@ -12,9 +12,8 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using Microsoft.Extensions.Logging;
-
 using SlideGenerator.Domain.Settings;
+
 namespace SlideGenerator.Application.Settings;
 
 /// <summary>
@@ -22,10 +21,10 @@ namespace SlideGenerator.Application.Settings;
 /// </summary>
 public interface ISettingProvider
 {
-    /// <summary>
-    ///     Gets the current active <see cref="Setting" /> configuration.
-    /// </summary>
-    public Setting Current { get; }
+	/// <summary>
+	///     Gets the current active <see cref="Setting" /> configuration.
+	/// </summary>
+	public Setting Current { get; }
 }
 
 /// <summary>
@@ -34,18 +33,18 @@ public interface ISettingProvider
 /// </summary>
 public interface ISettingManager : ISettingProvider
 {
-    /// <summary>Loads settings from the persisted YAML file into memory.</summary>
-    /// <returns><see langword="true" /> if the file existed and was loaded; <see langword="false" /> if defaults were used.</returns>
-    Task<bool> Load();
+	/// <summary>Loads settings from the persisted YAML file into memory.</summary>
+	/// <returns><see langword="true" /> if the file existed and was loaded; <see langword="false" /> if defaults were used.</returns>
+	Task<bool> Load();
 
-    /// <summary>Persists the current in-memory settings to disk.</summary>
-    Task Save();
+	/// <summary>Persists the current in-memory settings to disk.</summary>
+	Task Save();
 
-    /// <summary>Resets all settings to factory defaults and persists them to disk.</summary>
-    Task ResetToDefaults();
+	/// <summary>Resets all settings to factory defaults and persists them to disk.</summary>
+	Task ResetToDefaults();
 
-    /// <summary>
-    ///     Replaces the current settings with <paramref name="newSetting" /> and persists them to disk.
-    /// </summary>
-    Task Update(Setting newSetting);
+	/// <summary>
+	///     Replaces the current settings with <paramref name="newSetting" /> and persists them to disk.
+	/// </summary>
+	Task Update(Setting newSetting);
 }

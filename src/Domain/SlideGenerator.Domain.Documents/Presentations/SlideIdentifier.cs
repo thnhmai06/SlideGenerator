@@ -21,8 +21,8 @@ namespace SlideGenerator.Domain.Documents.Presentations;
 /// <param name="SlideIndex">The 1-based index of the slide. Guaranteed to be at least 1.</param>
 public readonly record struct SlideIdentifier(int SlideIndex)
 {
-    /// <summary>
-    ///     Gets the 1-based index of the slide. Guaranteed to be at least 1.
-    /// </summary>
-    public int SlideIndex { get; init; } = Math.Max(1, SlideIndex);
+	/// <summary>
+	///     Gets the 1-based index of the slide. Guaranteed to be at least 1.
+	/// </summary>
+	public int SlideIndex { get; init; } = Math.Max(1, SlideIndex);
 }

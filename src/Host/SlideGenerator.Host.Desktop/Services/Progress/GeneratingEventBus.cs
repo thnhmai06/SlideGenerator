@@ -24,30 +24,30 @@ namespace SlideGenerator.Host.Desktop.Services.Progress;
 /// </summary>
 internal sealed class GeneratingEventBus : IEventBus
 {
-    /// <summary>Publishes a <see cref="WorkflowSnapshot" /> to all current subscribers. Safe to call from any thread.</summary>
-    public void Publish(WorkflowSnapshot workflow)
-    {
-        OnWorkflowProgress?.Invoke(workflow);
-    }
+	/// <summary>Publishes a <see cref="WorkflowSnapshot" /> to all current subscribers. Safe to call from any thread.</summary>
+	public void Publish(WorkflowSnapshot workflow)
+	{
+		OnWorkflowProgress?.Invoke(workflow);
+	}
 
-    /// <summary>Publishes a <see cref="JobSnapshot" /> to all current subscribers. Safe to call from any thread.</summary>
-    public void Publish(JobSnapshot job)
-    {
-        OnJobProgress?.Invoke(job);
-    }
+	/// <summary>Publishes a <see cref="JobSnapshot" /> to all current subscribers. Safe to call from any thread.</summary>
+	public void Publish(JobSnapshot job)
+	{
+		OnJobProgress?.Invoke(job);
+	}
 
-    /// <summary>Publishes a <see cref="RowProgress" /> to all current subscribers. Safe to call from any thread.</summary>
-    public void Publish(RowProgress progress)
-    {
-        OnRowProgress?.Invoke(progress);
-    }
+	/// <summary>Publishes a <see cref="RowProgress" /> to all current subscribers. Safe to call from any thread.</summary>
+	public void Publish(RowProgress progress)
+	{
+		OnRowProgress?.Invoke(progress);
+	}
 
-    /// <summary>Raised whenever a workflow-scoped event occurs. Subscribe before the first workflow starts.</summary>
-    public event Action<WorkflowSnapshot>? OnWorkflowProgress;
+	/// <summary>Raised whenever a workflow-scoped event occurs. Subscribe before the first workflow starts.</summary>
+	public event Action<WorkflowSnapshot>? OnWorkflowProgress;
 
-    /// <summary>Raised whenever a job-scoped progress event occurs. Subscribe before the first workflow starts.</summary>
-    public event Action<JobSnapshot>? OnJobProgress;
+	/// <summary>Raised whenever a job-scoped progress event occurs. Subscribe before the first workflow starts.</summary>
+	public event Action<JobSnapshot>? OnJobProgress;
 
-    /// <summary>Raised whenever a row-scoped progress event occurs. Subscribe before the first workflow starts.</summary>
-    public event Action<RowProgress>? OnRowProgress;
+	/// <summary>Raised whenever a row-scoped progress event occurs. Subscribe before the first workflow starts.</summary>
+	public event Action<RowProgress>? OnRowProgress;
 }

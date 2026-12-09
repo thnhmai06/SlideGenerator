@@ -13,11 +13,10 @@
  */
 
 using Microsoft.Extensions.Logging;
-
 using SlideGenerator.Application.Generation.Progress;
+using SlideGenerator.Application.Logging;
 using SlideGenerator.Application.Workflows;
 using SlideGenerator.Domain.Generation.Workflows;
-using SlideGenerator.Application.Logging;
 
 namespace SlideGenerator.Application.Generation.Workflows;
 
@@ -28,7 +27,7 @@ namespace SlideGenerator.Application.Generation.Workflows;
 /// </summary>
 internal interface IScopedLoggerContext
 {
-    ILogger Logger { get; }
+	ILogger Logger { get; }
 }
 
 /// <summary>
@@ -38,62 +37,62 @@ internal interface IScopedLoggerContext
 ///     an event, never inspects the outcome.
 /// </summary>
 internal sealed class LoggingWorkflowRunner(
-    string logPath,
-    IWorkflowRunner<WorkflowSnapshot> inner,
-    IFileLoggerFactory fileLoggerFactory,
-    ILogNotifier logNotifier) : IWorkflowRunner<WorkflowSnapshot>
+	string logPath,
+	IWorkflowRunner<WorkflowSnapshot> inner,
+	IFileLoggerFactory fileLoggerFactory,
+	ILogNotifier logNotifier) : IWorkflowRunner<WorkflowSnapshot>
 {
-    private static readonly string[] ScopePropertyNames = ["WorkflowId", "JobId", "RowIndex"];
+	private static readonly string[] ScopePropertyNames = ["WorkflowId", "JobId", "RowIndex"];
 
-    /// <inheritdoc />
-    public async Task<WorkflowSnapshot> RunAsync(
-        WorkflowSnapshot state, IWorkflowContext<WorkflowSnapshot> context, CancellationToken ct)
-    {
-        using var loggerFactory = fileLoggerFactory.CreateFile(logPath, ScopePropertyNames, notification =>
-            logNotifier.Publish(new LogEntry
-            {
-                Timestamp = notification.Timestamp,
-                Path = notification.Location,
-                Level = ToLevelAbbreviation(notification.Level),
-                Info = notification.Message
-            }));
-        var workflowLogger = loggerFactory.CreateLogger(nameof(SlideGenerationWorkflow));
+	/// <inheritdoc />
+	public async Task<WorkflowSnapshot> RunAsync(
+		WorkflowSnapshot state, IWorkflowContext<WorkflowSnapshot> context, CancellationToken ct)
+	{
+		using var loggerFactory = fileLoggerFactory.CreateFile(logPath, ScopePropertyNames, notification =>
+			logNotifier.Publish(new LogEntry
+			{
+				Timestamp = notification.Timestamp,
+				Path = notification.Location,
+				Level = ToLevelAbbreviation(notification.Level),
+				Info = notification.Message
+			}));
+		var workflowLogger = loggerFactory.CreateLogger(nameof(SlideGenerationWorkflow));
 
-        using var workflowScope = workflowLogger.BeginScope(new Dictionary<string, object> { ["WorkflowId"] = state.WorkflowId });
+		using var workflowScope = workflowLogger.BeginScope(new Dictionary<string, object>
+			{ ["WorkflowId"] = state.WorkflowId });
 
-        return await inner.RunAsync(state, new ScopedContext(context, workflowLogger), ct).ConfigureAwait(false);
-    }
+		return await inner.RunAsync(state, new ScopedContext(context, workflowLogger), ct).ConfigureAwait(false);
+	}
 
-    private static string ToLevelAbbreviation(LogLevel level)
-    {
-        return level switch
-        {
-            LogLevel.Trace => "VRB",
-            LogLevel.Debug => "DBG",
-            LogLevel.Information => "INF",
-            LogLevel.Warning => "WRN",
-            LogLevel.Error => "ERR",
-            LogLevel.Critical => "FTL",
-            _ => "???"
-        };
-    }
+	private static string ToLevelAbbreviation(LogLevel level)
+	{
+		return level switch
+		{
+			LogLevel.Trace => "VRB",
+			LogLevel.Debug => "DBG",
+			LogLevel.Information => "INF",
+			LogLevel.Warning => "WRN",
+			LogLevel.Error => "ERR",
+			LogLevel.Critical => "FTL",
+			_ => "???"
+		};
+	}
 
-    /// <summary>Forwards everything to <paramref name="inner" /> unchanged, only adding <see cref="Logger" />.</summary>
-    private sealed class ScopedContext(IWorkflowContext<WorkflowSnapshot> inner, ILogger logger)
-        : IWorkflowContext<WorkflowSnapshot>, IScopedLoggerContext
-    {
-        public bool IsResume => inner.IsResume;
+	/// <summary>Forwards everything to <paramref name="inner" /> unchanged, only adding <see cref="Logger" />.</summary>
+	private sealed class ScopedContext(IWorkflowContext<WorkflowSnapshot> inner, ILogger logger)
+		: IWorkflowContext<WorkflowSnapshot>, IScopedLoggerContext
+	{
+		public ILogger Logger { get; } = logger;
+		public bool IsResume => inner.IsResume;
 
-        public Task ReportAsync(WorkflowSnapshot state, bool durable = false, CancellationToken ct = default)
-        {
-            return inner.ReportAsync(state, durable, ct);
-        }
+		public Task ReportAsync(WorkflowSnapshot state, bool durable = false, CancellationToken ct = default)
+		{
+			return inner.ReportAsync(state, durable, ct);
+		}
 
-        public Task CheckpointAsync(CancellationToken ct)
-        {
-            return inner.CheckpointAsync(ct);
-        }
-
-        public ILogger Logger { get; } = logger;
-    }
+		public Task CheckpointAsync(CancellationToken ct)
+		{
+			return inner.CheckpointAsync(ct);
+		}
+	}
 }

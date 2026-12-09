@@ -25,20 +25,20 @@ namespace SlideGenerator.Host.Desktop.Converters;
 /// </summary>
 public sealed class BindingSummaryConverter : IValueConverter
 {
-    /// <summary>Gets the shared instance — this converter has no state, so one instance serves the whole app.</summary>
-    public static readonly BindingSummaryConverter Instance = new();
+	/// <summary>Gets the shared instance — this converter has no state, so one instance serves the whole app.</summary>
+	public static readonly BindingSummaryConverter Instance = new();
 
-    /// <inheritdoc />
-    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-    {
-        if (value is not (int assigned, int suggested, int needsSelection, int unassigned)) return null;
-        return string.Format(LocalizationService.Instance["recipeEditor.bindingSummary"],
-            assigned, suggested, needsSelection, unassigned);
-    }
+	/// <inheritdoc />
+	public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+	{
+		if (value is not (int assigned, int suggested, int needsSelection, int unassigned)) return null;
+		return string.Format(LocalizationService.Instance["recipeEditor.bindingSummary"],
+			assigned, suggested, needsSelection, unassigned);
+	}
 
-    /// <inheritdoc />
-    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
-    {
-        throw new NotSupportedException();
-    }
+	/// <inheritdoc />
+	public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+	{
+		throw new NotSupportedException();
+	}
 }

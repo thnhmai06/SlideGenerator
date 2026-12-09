@@ -13,22 +13,20 @@
  */
 
 using Microsoft.Extensions.DependencyInjection;
+using SlideGenerator.Application.Generation.Progress;
 using SlideGenerator.Host.Desktop.Features.About.Services;
 using SlideGenerator.Host.Desktop.Features.About.ViewModels;
-using SlideGenerator.Host.Desktop.Features.Recipes.ViewModels;
 using SlideGenerator.Host.Desktop.Features.RecipeEditor.Services;
 using SlideGenerator.Host.Desktop.Features.RecipeEditor.ViewModels;
+using SlideGenerator.Host.Desktop.Features.Recipes.ViewModels;
 using SlideGenerator.Host.Desktop.Features.Runs.ViewModels;
 using SlideGenerator.Host.Desktop.Features.Settings.ViewModels;
+using SlideGenerator.Host.Desktop.Services.Appearance;
 using SlideGenerator.Host.Desktop.Services.Dialogs;
 using SlideGenerator.Host.Desktop.Services.Localization;
 using SlideGenerator.Host.Desktop.Services.Progress;
 using SlideGenerator.Host.Desktop.Services.Theme;
 using SlideGenerator.Host.Desktop.Shell;
-
-using SlideGenerator.Application.Generation.Progress;
-
-using SlideGenerator.Host.Desktop.Services.Appearance;
 
 namespace SlideGenerator.Host.Desktop;
 
@@ -40,41 +38,41 @@ namespace SlideGenerator.Host.Desktop;
 /// </summary>
 public static class Registration
 {
-    /// <summary>Adds every Desktop-host service to the DI container.</summary>
-    /// <param name="services">The service collection to add services to.</param>
-    /// <returns>The updated service collection.</returns>
-    public static IServiceCollection AddDesktopServices(this IServiceCollection services)
-    {
-        services.AddSingleton<GeneratingEventBus>();
-        services.AddSingleton<IEventBus>(sp => sp.GetRequiredService<GeneratingEventBus>());
+	/// <summary>Adds every Desktop-host service to the DI container.</summary>
+	/// <param name="services">The service collection to add services to.</param>
+	/// <returns>The updated service collection.</returns>
+	public static IServiceCollection AddDesktopServices(this IServiceCollection services)
+	{
+		services.AddSingleton<GeneratingEventBus>();
+		services.AddSingleton<IEventBus>(sp => sp.GetRequiredService<GeneratingEventBus>());
 
-        services.AddSingleton<LogNotifier>();
-        services.AddSingleton<ILogNotifier>(sp => sp.GetRequiredService<LogNotifier>());
+		services.AddSingleton<LogNotifier>();
+		services.AddSingleton<ILogNotifier>(sp => sp.GetRequiredService<LogNotifier>());
 
-        services.AddSingleton<IProgressHub, ProgressHub>();
-        services.AddSingleton<ILocalizationService, LocalizationService>();
-        services.AddSingleton<IAppearanceStore, AppearanceStore>();
-        services.AddSingleton<IThemeService, ThemeService>();
-        services.AddSingleton<IDialogService, DialogService>();
-        services.AddSingleton<IFilePicker, FilePicker>();
+		services.AddSingleton<IProgressHub, ProgressHub>();
+		services.AddSingleton<ILocalizationService, LocalizationService>();
+		services.AddSingleton<IAppearanceStore, AppearanceStore>();
+		services.AddSingleton<IThemeService, ThemeService>();
+		services.AddSingleton<IDialogService, DialogService>();
+		services.AddSingleton<IFilePicker, FilePicker>();
 
-        services.AddSingleton<MainWindowViewModel>();
-        services.AddSingleton<SplashViewModel>();
-        services.AddSingleton<ShellViewModel>();
-        services.AddSingleton<RunsViewModel>();
-        services.AddSingleton<RecipesViewModel>();
-        services.AddSingleton<SettingsViewModel>();
-        services.AddSingleton<IAboutDataService, AboutDataService>();
-        services.AddSingleton<AboutViewModel>();
-        // Transient — a fresh instance per Run dialog invocation, unlike page ViewModels which are cached.
-        services.AddTransient<RunDialogViewModel>();
+		services.AddSingleton<MainWindowViewModel>();
+		services.AddSingleton<SplashViewModel>();
+		services.AddSingleton<ShellViewModel>();
+		services.AddSingleton<RunsViewModel>();
+		services.AddSingleton<RecipesViewModel>();
+		services.AddSingleton<SettingsViewModel>();
+		services.AddSingleton<IAboutDataService, AboutDataService>();
+		services.AddSingleton<AboutViewModel>();
+		// Transient — a fresh instance per Run dialog invocation, unlike page ViewModels which are cached.
+		services.AddTransient<RunDialogViewModel>();
 
-        services.AddSingleton<ISummaryCache, SummaryCache>();
-        // Transient — a fresh instance per editor session, same reasoning as RunDialogViewModel.
-        services.AddTransient<RecipeEditorViewModel>();
-        // Transient — a fresh instance per template-picker invocation, same reasoning as RunDialogViewModel.
-        services.AddTransient<TemplatePickerViewModel>();
+		services.AddSingleton<ISummaryCache, SummaryCache>();
+		// Transient — a fresh instance per editor session, same reasoning as RunDialogViewModel.
+		services.AddTransient<RecipeEditorViewModel>();
+		// Transient — a fresh instance per template-picker invocation, same reasoning as RunDialogViewModel.
+		services.AddTransient<TemplatePickerViewModel>();
 
-        return services;
-    }
+		return services;
+	}
 }

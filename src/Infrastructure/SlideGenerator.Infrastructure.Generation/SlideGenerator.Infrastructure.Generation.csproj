@@ -1,44 +1,44 @@
 <Project Sdk="Microsoft.NET.Sdk">
-    <PropertyGroup>
-        <TargetFramework>net11.0</TargetFramework>
-        <ImplicitUsings>enable</ImplicitUsings>
-        <Nullable>enable</Nullable>
-        <IsPackable>false</IsPackable>
-    </PropertyGroup>
-    <ItemGroup>
-        <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1"/>
-        <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.1"/>
-        <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1" PrivateAssets="all"/>
-        <PackageReference Include="Microsoft.Extensions.Http" Version="11.0.1"/>
-        <PackageReference Include="Serilog" Version="4.4.2"/>
-        <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.1"/>
-    </ItemGroup>
-    <ItemGroup>
-        <ProjectReference Include="..\..\Application\SlideGenerator.Application.Cloud\SlideGenerator.Application.Cloud.csproj"/>
-        <ProjectReference Include="..\..\Application\SlideGenerator.Application.Documents\SlideGenerator.Application.Documents.csproj"/>
-        <ProjectReference Include="..\..\Application\SlideGenerator.Application.Generation\SlideGenerator.Application.Generation.csproj"/>
-        <ProjectReference Include="..\..\Application\SlideGenerator.Application.Images\SlideGenerator.Application.Images.csproj"/>
-        <ProjectReference Include="..\..\Application\SlideGenerator.Application.Recipes\SlideGenerator.Application.Recipes.csproj"/>
-        <ProjectReference Include="..\..\Application\SlideGenerator.Application.Settings\SlideGenerator.Application.Settings.csproj"/>
-        <ProjectReference Include="..\..\Application\SlideGenerator.Application.Workflows\SlideGenerator.Application.Workflows.csproj"/>
-        <ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Documents\SlideGenerator.Domain.Documents.csproj"/>
-        <ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Generation\SlideGenerator.Domain.Generation.csproj"/>
-        <ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Images\SlideGenerator.Domain.Images.csproj"/>
-        <ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Recipes\SlideGenerator.Domain.Recipes.csproj"/>
-        <ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Settings\SlideGenerator.Domain.Settings.csproj"/>
-        <ProjectReference Include="..\SlideGenerator.Infrastructure.Shared\SlideGenerator.Infrastructure.Shared.csproj"/>
-        <ProjectReference Include="..\SlideGenerator.Infrastructure.Persistence\SlideGenerator.Infrastructure.Persistence.csproj"/>
-        <ProjectReference Include="..\..\SlideGenerator.Shared\SlideGenerator.Shared.csproj"/>
-    </ItemGroup>
-    <ItemGroup>
-        <InternalsVisibleTo Include="SlideGenerator.Application.Generation"/>
-        <InternalsVisibleTo Include="SlideGenerator.Application.Generation.Tests"/>
-        <InternalsVisibleTo Include="SlideGenerator.Domain.Generation"/>
-        <InternalsVisibleTo Include="SlideGenerator.Domain.Generation.Tests"/>
-        <InternalsVisibleTo Include="SlideGenerator.Host.Desktop"/>
-        <InternalsVisibleTo Include="SlideGenerator.Host.Desktop.Tests"/>
-        <InternalsVisibleTo Include="SlideGenerator.Infrastructure.Generation.Tests"/>
-        <InternalsVisibleTo Include="SlideGenerator.Infrastructure.Persistence"/>
-        <InternalsVisibleTo Include="SlideGenerator.Infrastructure.Persistence.Tests"/>
-    </ItemGroup>
+	<PropertyGroup>
+		<TargetFramework>net11.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<IsPackable>false</IsPackable>
+	</PropertyGroup>
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1"/>
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.1"/>
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1" PrivateAssets="all"/>
+		<PackageReference Include="Microsoft.Extensions.Http" Version="11.0.1"/>
+		<PackageReference Include="Serilog" Version="4.4.2"/>
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.1"/>
+	</ItemGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\..\Application\SlideGenerator.Application.Cloud\SlideGenerator.Application.Cloud.csproj"/>
+		<ProjectReference Include="..\..\Application\SlideGenerator.Application.Documents\SlideGenerator.Application.Documents.csproj"/>
+		<ProjectReference Include="..\..\Application\SlideGenerator.Application.Generation\SlideGenerator.Application.Generation.csproj"/>
+		<ProjectReference Include="..\..\Application\SlideGenerator.Application.Images\SlideGenerator.Application.Images.csproj"/>
+		<ProjectReference Include="..\..\Application\SlideGenerator.Application.Recipes\SlideGenerator.Application.Recipes.csproj"/>
+		<ProjectReference Include="..\..\Application\SlideGenerator.Application.Settings\SlideGenerator.Application.Settings.csproj"/>
+		<ProjectReference Include="..\..\Application\SlideGenerator.Application.Workflows\SlideGenerator.Application.Workflows.csproj"/>
+		<ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Documents\SlideGenerator.Domain.Documents.csproj"/>
+		<ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Generation\SlideGenerator.Domain.Generation.csproj"/>
+		<ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Images\SlideGenerator.Domain.Images.csproj"/>
+		<ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Recipes\SlideGenerator.Domain.Recipes.csproj"/>
+		<ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Settings\SlideGenerator.Domain.Settings.csproj"/>
+		<ProjectReference Include="..\SlideGenerator.Infrastructure.Shared\SlideGenerator.Infrastructure.Shared.csproj"/>
+		<ProjectReference Include="..\SlideGenerator.Infrastructure.Persistence\SlideGenerator.Infrastructure.Persistence.csproj"/>
+		<ProjectReference Include="..\..\SlideGenerator.Shared\SlideGenerator.Shared.csproj"/>
+	</ItemGroup>
+	<ItemGroup>
+		<InternalsVisibleTo Include="SlideGenerator.Application.Generation"/>
+		<InternalsVisibleTo Include="SlideGenerator.Application.Generation.Tests"/>
+		<InternalsVisibleTo Include="SlideGenerator.Domain.Generation"/>
+		<InternalsVisibleTo Include="SlideGenerator.Domain.Generation.Tests"/>
+		<InternalsVisibleTo Include="SlideGenerator.Host.Desktop"/>
+		<InternalsVisibleTo Include="SlideGenerator.Host.Desktop.Tests"/>
+		<InternalsVisibleTo Include="SlideGenerator.Infrastructure.Generation.Tests"/>
+		<InternalsVisibleTo Include="SlideGenerator.Infrastructure.Persistence"/>
+		<InternalsVisibleTo Include="SlideGenerator.Infrastructure.Persistence.Tests"/>
+	</ItemGroup>
 </Project>

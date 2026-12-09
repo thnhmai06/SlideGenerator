@@ -13,13 +13,11 @@
  */
 
 using FluentAssertions;
-using Xunit;
-
 using SlideGenerator.Application.Summaries.Workbooks;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Recipes;
-
 using SlideGenerator.Host.Desktop.Features.RecipeEditor.ViewModels;
+using Xunit;
 
 namespace SlideGenerator.Host.Desktop.Tests;
 
@@ -31,53 +29,53 @@ namespace SlideGenerator.Host.Desktop.Tests;
 /// </summary>
 public sealed class WorksheetSourceRowViewModelTests
 {
-    private static readonly WorkbookIdentifier Workbook = new("data.xlsx");
-    private static readonly WorksheetIdentifier Worksheet = new("Sheet1");
+	private static readonly WorkbookIdentifier Workbook = new("data.xlsx");
+	private static readonly WorksheetIdentifier Worksheet = new("Sheet1");
 
-    [Fact]
-    public void Constructor_NullUsedColumns_AllCheckboxesStartChecked()
-    {
-        var summary = new WorksheetSummary(Workbook, Worksheet, 10, new WorksheetPreview(["A", "B"], []));
-        var source = new WorksheetSource(Workbook, Worksheet);
+	[Fact]
+	public void Constructor_NullUsedColumns_AllCheckboxesStartChecked()
+	{
+		var summary = new WorksheetSummary(Workbook, Worksheet, 10, new WorksheetPreview(["A", "B"], []));
+		var source = new WorksheetSource(Workbook, Worksheet);
 
-        var row = new WorksheetSourceRowViewModel(summary, source);
+		var row = new WorksheetSourceRowViewModel(summary, source);
 
-        row.Columns.Should().OnlyContain(c => c.IsChecked);
-    }
+		row.Columns.Should().OnlyContain(c => c.IsChecked);
+	}
 
-    [Fact]
-    public void ToWorksheetSource_AllCheckboxesChecked_CollapsesToNullUsedColumns()
-    {
-        var summary = new WorksheetSummary(Workbook, Worksheet, 10, new WorksheetPreview(["A", "B"], []));
-        var source = new WorksheetSource(Workbook, Worksheet, new HashSet<ColumnIdentifier> { new("A") });
-        var row = new WorksheetSourceRowViewModel(summary, source);
+	[Fact]
+	public void ToWorksheetSource_AllCheckboxesChecked_CollapsesToNullUsedColumns()
+	{
+		var summary = new WorksheetSummary(Workbook, Worksheet, 10, new WorksheetPreview(["A", "B"], []));
+		var source = new WorksheetSource(Workbook, Worksheet, new HashSet<ColumnIdentifier> { new("A") });
+		var row = new WorksheetSourceRowViewModel(summary, source);
 
-        row.Columns.Single(c => c.Name == "B").IsChecked = true; // user checks the remaining column too
+		row.Columns.Single(c => c.Name == "B").IsChecked = true; // user checks the remaining column too
 
-        row.ToWorksheetSource().UsedColumns.Should().BeNull();
-    }
+		row.ToWorksheetSource().UsedColumns.Should().BeNull();
+	}
 
-    [Fact]
-    public void ToWorksheetSource_SomeCheckboxesUnchecked_ProjectsOnlyCheckedColumns()
-    {
-        var summary = new WorksheetSummary(Workbook, Worksheet, 10, new WorksheetPreview(["A", "B"], []));
-        var source = new WorksheetSource(Workbook, Worksheet);
-        var row = new WorksheetSourceRowViewModel(summary, source);
+	[Fact]
+	public void ToWorksheetSource_SomeCheckboxesUnchecked_ProjectsOnlyCheckedColumns()
+	{
+		var summary = new WorksheetSummary(Workbook, Worksheet, 10, new WorksheetPreview(["A", "B"], []));
+		var source = new WorksheetSource(Workbook, Worksheet);
+		var row = new WorksheetSourceRowViewModel(summary, source);
 
-        row.Columns.Single(c => c.Name == "B").IsChecked = false;
+		row.Columns.Single(c => c.Name == "B").IsChecked = false;
 
-        row.ToWorksheetSource().UsedColumns.Should().BeEquivalentTo(new HashSet<ColumnIdentifier> { new("A") });
-    }
+		row.ToWorksheetSource().UsedColumns.Should().BeEquivalentTo(new HashSet<ColumnIdentifier> { new("A") });
+	}
 
-    [Fact]
-    public void RoundTrip_RowFilter_DelegatesToRowFilterEditorViewModel()
-    {
-        var summary = new WorksheetSummary(Workbook, Worksheet, 10, new WorksheetPreview(["A"], []));
-        var original = new IndexRangeFilter(2, 8);
-        var source = new WorksheetSource(Workbook, Worksheet, RowFilter: original);
+	[Fact]
+	public void RoundTrip_RowFilter_DelegatesToRowFilterEditorViewModel()
+	{
+		var summary = new WorksheetSummary(Workbook, Worksheet, 10, new WorksheetPreview(["A"], []));
+		var original = new IndexRangeFilter(2, 8);
+		var source = new WorksheetSource(Workbook, Worksheet, RowFilter: original);
 
-        var row = new WorksheetSourceRowViewModel(summary, source);
+		var row = new WorksheetSourceRowViewModel(summary, source);
 
-        row.ToWorksheetSource().RowFilter.Should().Be(original);
-    }
+		row.ToWorksheetSource().RowFilter.Should().Be(original);
+	}
 }

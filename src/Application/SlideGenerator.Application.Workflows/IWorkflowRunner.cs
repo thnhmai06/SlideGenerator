@@ -20,11 +20,11 @@ namespace SlideGenerator.Application.Workflows;
 /// </summary>
 public interface IWorkflowRunner<TState>
 {
-    /// <summary>
-    ///     Runs the workflow to completion, or until <paramref name="ct" /> is cancelled. Implementations should
-    ///     call <see cref="IWorkflowContext{TState}.CheckpointAsync" /> between logical steps (never mid-step) to
-    ///     honor pause, and <see cref="IWorkflowContext{TState}.ReportAsync" /> to publish intermediate progress.
-    /// </summary>
-    /// <returns>The final state, once the workflow has fully completed.</returns>
-    Task<TState> RunAsync(TState state, IWorkflowContext<TState> context, CancellationToken ct);
+	/// <summary>
+	///     Runs the workflow to completion, or until <paramref name="ct" /> is cancelled. Implementations should
+	///     call <see cref="IWorkflowContext{TState}.CheckpointAsync" /> between logical steps (never mid-step) to
+	///     honor pause, and <see cref="IWorkflowContext{TState}.ReportAsync" /> to publish intermediate progress.
+	/// </summary>
+	/// <returns>The final state, once the workflow has fully completed.</returns>
+	Task<TState> RunAsync(TState state, IWorkflowContext<TState> context, CancellationToken ct);
 }

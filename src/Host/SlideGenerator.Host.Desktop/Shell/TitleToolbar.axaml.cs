@@ -30,36 +30,36 @@ namespace SlideGenerator.Host.Desktop.Shell;
 /// </summary>
 public sealed partial class TitleToolbar : UserControl
 {
-    /// <summary>Constructs the toolbar and loads its XAML.</summary>
-    public TitleToolbar()
-    {
-        InitializeComponent();
-    }
+	/// <summary>Constructs the toolbar and loads its XAML.</summary>
+	public TitleToolbar()
+	{
+		InitializeComponent();
+	}
 
-    private Window? OwnerWindow => TopLevel.GetTopLevel(this) as Window;
+	private Window? OwnerWindow => TopLevel.GetTopLevel(this) as Window;
 
-    private void OnThemeToggleClick(object? sender, RoutedEventArgs e)
-    {
-        if (sender is not Control button || DataContext is not ShellViewModel viewModel) return;
-        var window = OwnerWindow;
-        var center = new Point(button.Bounds.Width / 2, button.Bounds.Height / 2);
-        var origin = window is not null ? button.TranslatePoint(center, window) : null;
-        _ = viewModel.ToggleThemeAsync(origin);
-    }
+	private void OnThemeToggleClick(object? sender, RoutedEventArgs e)
+	{
+		if (sender is not Control button || DataContext is not ShellViewModel viewModel) return;
+		var window = OwnerWindow;
+		var center = new Point(button.Bounds.Width / 2, button.Bounds.Height / 2);
+		var origin = window is not null ? button.TranslatePoint(center, window) : null;
+		_ = viewModel.ToggleThemeAsync(origin);
+	}
 
-    private void OnMinimizeClick(object? sender, RoutedEventArgs e)
-    {
-        if (OwnerWindow is { } window) window.WindowState = WindowState.Minimized;
-    }
+	private void OnMinimizeClick(object? sender, RoutedEventArgs e)
+	{
+		if (OwnerWindow is { } window) window.WindowState = WindowState.Minimized;
+	}
 
-    private void OnMaximizeClick(object? sender, RoutedEventArgs e)
-    {
-        if (OwnerWindow is not { } window) return;
-        window.WindowState = window.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
-    }
+	private void OnMaximizeClick(object? sender, RoutedEventArgs e)
+	{
+		if (OwnerWindow is not { } window) return;
+		window.WindowState = window.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+	}
 
-    private void OnCloseClick(object? sender, RoutedEventArgs e)
-    {
-        OwnerWindow?.Close();
-    }
+	private void OnCloseClick(object? sender, RoutedEventArgs e)
+	{
+		OwnerWindow?.Close();
+	}
 }

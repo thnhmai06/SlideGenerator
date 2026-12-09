@@ -14,6 +14,7 @@
 
 using System.Drawing;
 using Avalonia;
+using Size = Avalonia.Size;
 
 namespace SlideGenerator.Host.Desktop.Features.RecipeEditor.Models;
 
@@ -26,26 +27,26 @@ namespace SlideGenerator.Host.Desktop.Features.RecipeEditor.Models;
 /// </summary>
 public static class SlideCanvasGeometry
 {
-    /// <summary>
-    ///     Scales <paramref name="shapeBounds" /> from slide pixel space into canvas-relative coordinates,
-    ///     assuming the slide preview is drawn into <paramref name="canvasSize" /> with uniform-contain
-    ///     (aspect-preserving, letterboxed) scaling.
-    /// </summary>
-    public static Rect ScaleBounds(SizeF slideSize, global::Avalonia.Size canvasSize, RectangleF shapeBounds)
-    {
-        if (slideSize.Width <= 0 || slideSize.Height <= 0 || canvasSize.Width <= 0 || canvasSize.Height <= 0)
-            return default;
+	/// <summary>
+	///     Scales <paramref name="shapeBounds" /> from slide pixel space into canvas-relative coordinates,
+	///     assuming the slide preview is drawn into <paramref name="canvasSize" /> with uniform-contain
+	///     (aspect-preserving, letterboxed) scaling.
+	/// </summary>
+	public static Rect ScaleBounds(SizeF slideSize, Size canvasSize, RectangleF shapeBounds)
+	{
+		if (slideSize.Width <= 0 || slideSize.Height <= 0 || canvasSize.Width <= 0 || canvasSize.Height <= 0)
+			return default;
 
-        var scale = Math.Min(canvasSize.Width / slideSize.Width, canvasSize.Height / slideSize.Height);
-        var renderedWidth = slideSize.Width * scale;
-        var renderedHeight = slideSize.Height * scale;
-        var offsetX = (canvasSize.Width - renderedWidth) / 2.0;
-        var offsetY = (canvasSize.Height - renderedHeight) / 2.0;
+		var scale = Math.Min(canvasSize.Width / slideSize.Width, canvasSize.Height / slideSize.Height);
+		var renderedWidth = slideSize.Width * scale;
+		var renderedHeight = slideSize.Height * scale;
+		var offsetX = (canvasSize.Width - renderedWidth) / 2.0;
+		var offsetY = (canvasSize.Height - renderedHeight) / 2.0;
 
-        return new Rect(
-            offsetX + shapeBounds.X * scale,
-            offsetY + shapeBounds.Y * scale,
-            shapeBounds.Width * scale,
-            shapeBounds.Height * scale);
-    }
+		return new Rect(
+			offsetX + shapeBounds.X * scale,
+			offsetY + shapeBounds.Y * scale,
+			shapeBounds.Width * scale,
+			shapeBounds.Height * scale);
+	}
 }

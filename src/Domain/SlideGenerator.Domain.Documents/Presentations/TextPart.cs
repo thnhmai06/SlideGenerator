@@ -17,19 +17,19 @@ namespace SlideGenerator.Domain.Documents.Presentations;
 /// <summary>A run of text inside a paragraph, as a reader sees it.</summary>
 public abstract class ReadOnlyTextPart
 {
-    /// <summary>Gets the text of the run.</summary>
-    public string Text => ReadOnlyText;
+	/// <summary>Gets the text of the run.</summary>
+	public string Text => ReadOnlyText;
 
-    /// <summary>Gets the text to expose through <see cref="Text" />.</summary>
-    protected abstract string ReadOnlyText { get; }
+	/// <summary>Gets the text to expose through <see cref="Text" />.</summary>
+	protected abstract string ReadOnlyText { get; }
 }
 
 /// <summary>A run of text inside a paragraph whose text can be replaced.</summary>
 public abstract class TextPart : ReadOnlyTextPart
 {
-    /// <summary>Gets or sets the text of the run.</summary>
-    public new abstract string Text { get; set; }
+	/// <summary>Gets or sets the text of the run.</summary>
+	public new abstract string Text { get; set; }
 
-    /// <inheritdoc />
-    protected sealed override string ReadOnlyText => Text;
+	/// <inheritdoc />
+	protected sealed override string ReadOnlyText => Text;
 }

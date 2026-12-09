@@ -13,19 +13,20 @@
  */
 
 using Avalonia.Media.Imaging;
-
 using SlideGenerator.Application.Summaries.Presentations;
 
 namespace SlideGenerator.Host.Desktop.Features.RecipeEditor.Models;
 
-/// <summary>One slide row in the template picker (P4.4 "add mapping") — pre-converts <see cref="SlideSummary.Preview" />
+/// <summary>
+///     One slide row in the template picker (P4.4 "add mapping") — pre-converts <see cref="SlideSummary.Preview" />
 ///     to a <see cref="Bitmap" /> once, matching how <c>SlideCanvasViewModel</c> already does the byte[]-to-Bitmap
-///     conversion at the ViewModel layer rather than via an XAML converter.</summary>
+///     conversion at the ViewModel layer rather than via an XAML converter.
+/// </summary>
 public sealed class TemplateSlideRow(SlideSummary slide, Bitmap? preview)
 {
-    /// <summary>Gets the underlying slide summary.</summary>
-    public SlideSummary Slide { get; } = slide;
+	/// <summary>Gets the underlying slide summary.</summary>
+	public SlideSummary Slide { get; } = slide;
 
-    /// <summary>Gets the decoded preview bitmap, or <see langword="null" /> if the slide has no preview.</summary>
-    public Bitmap? Preview { get; } = preview;
+	/// <summary>Gets the decoded preview bitmap, or <see langword="null" /> if the slide has no preview.</summary>
+	public Bitmap? Preview { get; } = preview;
 }

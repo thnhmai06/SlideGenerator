@@ -17,28 +17,28 @@ namespace SlideGenerator.Domain.Documents.Presentations;
 /// <summary>A paragraph of a shape, as a reader sees it.</summary>
 public abstract class ReadOnlyParagraph
 {
-    /// <summary>Gets the text runs of the paragraph.</summary>
-    public IEnumerable<ReadOnlyTextPart> TextParts => ReadOnlyTextParts;
+	/// <summary>Gets the text runs of the paragraph.</summary>
+	public IEnumerable<ReadOnlyTextPart> TextParts => ReadOnlyTextParts;
 
-    /// <summary>Gets the number of text runs.</summary>
-    public abstract int TextPartsCount { get; }
+	/// <summary>Gets the number of text runs.</summary>
+	public abstract int TextPartsCount { get; }
 
-    /// <summary>Gets the runs to expose through <see cref="TextParts" />.</summary>
-    protected abstract IEnumerable<ReadOnlyTextPart> ReadOnlyTextParts { get; }
+	/// <summary>Gets the runs to expose through <see cref="TextParts" />.</summary>
+	protected abstract IEnumerable<ReadOnlyTextPart> ReadOnlyTextParts { get; }
 }
 
 /// <summary>A paragraph of a shape whose text runs can be added and removed.</summary>
 public abstract class Paragraph : ReadOnlyParagraph
 {
-    /// <summary>Gets the text runs of the paragraph.</summary>
-    public new abstract IEnumerable<TextPart> TextParts { get; }
+	/// <summary>Gets the text runs of the paragraph.</summary>
+	public new abstract IEnumerable<TextPart> TextParts { get; }
 
-    /// <inheritdoc />
-    protected sealed override IEnumerable<ReadOnlyTextPart> ReadOnlyTextParts => TextParts;
+	/// <inheritdoc />
+	protected sealed override IEnumerable<ReadOnlyTextPart> ReadOnlyTextParts => TextParts;
 
-    /// <summary>Appends a copy of <paramref name="textPart" />'s formatting as a new run and returns it.</summary>
-    public abstract TextPart AddTextPart(TextPart textPart);
+	/// <summary>Appends a copy of <paramref name="textPart" />'s formatting as a new run and returns it.</summary>
+	public abstract TextPart AddTextPart(TextPart textPart);
 
-    /// <summary>Removes the run at <paramref name="index" />.</summary>
-    public abstract void RemoveAt(int index);
+	/// <summary>Removes the run at <paramref name="index" />.</summary>
+	public abstract void RemoveAt(int index);
 }

@@ -12,11 +12,9 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Domain.Documents.Presentations;
 using Syncfusion.Presentation;
 using SyncfusionPresentation = Syncfusion.Presentation.IPresentation;
-
-using SlideGenerator.Domain.Documents.Presentations;
-
 using Presentation = SlideGenerator.Domain.Documents.Presentations.Presentation;
 using Slide = SlideGenerator.Domain.Documents.Presentations.Slide;
 
@@ -26,68 +24,68 @@ namespace SlideGenerator.Infrastructure.Documents.Presentations;
 ///     Wraps a Syncfusion Presentation and its FileStream for proper disposal and saving.
 /// </summary>
 internal sealed class SfPresentation(
-    SyncfusionPresentation core,
-    PresentationIdentifier identifier,
-    FileStream? fileStream = null) : Presentation
+	SyncfusionPresentation core,
+	PresentationIdentifier identifier,
+	FileStream? fileStream = null) : Presentation
 {
-    public override IEnumerable<Slide> Slides
-    {
-        get { return core.Slides.Select(slide => new SfSlide(slide)); }
-    }
+	public override IEnumerable<Slide> Slides
+	{
+		get { return core.Slides.Select(slide => new SfSlide(slide)); }
+	}
 
-    public override PresentationIdentifier Identifier { get; } = identifier;
+	public override PresentationIdentifier Identifier { get; } = identifier;
 
-    public override int SlidesCount => core.Slides.Count;
+	public override int SlidesCount => core.Slides.Count;
 
-    public override bool IsWriteProtected => core.IsWriteProtected;
+	public override bool IsWriteProtected => core.IsWriteProtected;
 
-    /// <summary>
-    ///     Disposes of the presentation and any underlying file streams.
-    /// </summary>
-    public override void Dispose()
-    {
-        core.Dispose();
-        fileStream?.Dispose();
-    }
+	/// <summary>
+	///     Disposes of the presentation and any underlying file streams.
+	/// </summary>
+	public override void Dispose()
+	{
+		core.Dispose();
+		fileStream?.Dispose();
+	}
 
-    public override void RemoveSlideAt(int index)
-    {
-        core.Slides.RemoveAt(index);
-    }
+	public override void RemoveSlideAt(int index)
+	{
+		core.Slides.RemoveAt(index);
+	}
 
-    public override void AddSlide(ReadOnlySlide slide)
-    {
-        core.Slides.Add(((SfSlide)slide).Core, PasteOptions.SourceFormatting);
-    }
+	public override void AddSlide(ReadOnlySlide slide)
+	{
+		core.Slides.Add(((SfSlide)slide).Core, PasteOptions.SourceFormatting);
+	}
 
-    public override void RemoveEncryption()
-    {
-        core.RemoveEncryption();
-    }
+	public override void RemoveEncryption()
+	{
+		core.RemoveEncryption();
+	}
 
-    public override void RemoveWriteProtection()
-    {
-        core.RemoveWriteProtection();
-    }
+	public override void RemoveWriteProtection()
+	{
+		core.RemoveWriteProtection();
+	}
 
-    internal void Save(string path)
-    {
-        core.Save(path);
-    }
+	internal void Save(string path)
+	{
+		core.Save(path);
+	}
 
-    internal void Save(Stream stream)
-    {
-        core.Save(stream);
-    }
+	internal void Save(Stream stream)
+	{
+		core.Save(stream);
+	}
 
-    /// <summary>
-    ///     Saves the presentation to its original location.
-    /// </summary>
-    internal void Save()
-    {
-        if (fileStream == null)
-            core.Save(Identifier.PresentationPath);
-        else
-            core.Save(fileStream);
-    }
+	/// <summary>
+	///     Saves the presentation to its original location.
+	/// </summary>
+	internal void Save()
+	{
+		if (fileStream == null)
+			core.Save(Identifier.PresentationPath);
+		else
+			core.Save(fileStream);
+	}
 }

@@ -37,13 +37,13 @@ namespace SlideGenerator.Domain.Generation.Jobs;
 ///     request at spawn time.
 /// </param>
 public sealed record JobSpecification(
-    string WorkbookPath,
-    string WorksheetName,
-    IReadOnlySet<ColumnIdentifier>? UsedColumns,
-    RowFilter? RowFilter,
-    string TemplatePresentationPath,
-    int TemplateSlideIndex,
-    IReadOnlyList<TextInstruction> TextInstructions,
-    IReadOnlyList<ImageInstruction> ImageInstructions,
-    string OutputPath,
-    bool AllowLocalPaths = false);
+	string WorkbookPath,
+	string WorksheetName,
+	IReadOnlySet<ColumnIdentifier>? UsedColumns,
+	RowFilter? RowFilter,
+	string TemplatePresentationPath,
+	int TemplateSlideIndex,
+	IReadOnlyList<TextInstruction> TextInstructions,
+	IReadOnlyList<ImageInstruction> ImageInstructions,
+	string OutputPath,
+	bool AllowLocalPaths = false);

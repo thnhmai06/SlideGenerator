@@ -12,14 +12,13 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Domain.Generation.Requests;
 namespace SlideGenerator.Application.Generation.Progress;
 
 /// <summary>Identifies the processing status of a single data row.</summary>
 public enum RowStatus
 {
-    Waiting,
-    Processing,
-    Done,
-    Error
+	Waiting,
+	Processing,
+	Done,
+	Error
 }

@@ -13,7 +13,6 @@
  */
 
 using SlideGenerator.Application.Storage;
-using SlideGenerator.Domain.Generation.Requests;
 
 namespace SlideGenerator.Application.Generation.Jobs;
 
@@ -22,14 +21,14 @@ namespace SlideGenerator.Application.Generation.Jobs;
 /// </summary>
 internal enum ImageSourceKind
 {
-    /// <summary>The value is not a usable image source and must never reach the network or the file system.</summary>
-    Ignored,
+	/// <summary>The value is not a usable image source and must never reach the network or the file system.</summary>
+	Ignored,
 
-    /// <summary>The value names an existing local file, accepted only because the request allows local paths.</summary>
-    LocalFile,
+	/// <summary>The value names an existing local file, accepted only because the request allows local paths.</summary>
+	LocalFile,
 
-    /// <summary>The value is an absolute <c>http</c>/<c>https</c> URL that may be inspected and downloaded.</summary>
-    Url
+	/// <summary>The value is an absolute <c>http</c>/<c>https</c> URL that may be inspected and downloaded.</summary>
+	Url
 }
 
 /// <summary>
@@ -46,38 +45,41 @@ internal enum ImageSourceKind
 /// </remarks>
 internal static class ImageSourcePolicy
 {
-    /// <summary>
-    ///     Classifies <paramref name="source" /> in order: blank values are <see cref="ImageSourceKind.Ignored" />;
-    ///     an existing local file is <see cref="ImageSourceKind.LocalFile" /> only when
-    ///     <paramref name="allowLocalPaths" /> is <see langword="true" /> (otherwise it falls through and is
-    ///     ignored); a network URL is <see cref="ImageSourceKind.Url" /> with the parsed <paramref name="url" />;
-    ///     everything else is <see cref="ImageSourceKind.Ignored" />.
-    /// </summary>
-    /// <param name="files">The file system consulted for local paths.</param>
-    /// <param name="source">The raw cell value.</param>
-    /// <param name="allowLocalPaths">Whether the request permits cell values that name existing local files.</param>
-    /// <param name="url">The parsed URL when the result is <see cref="ImageSourceKind.Url" />; otherwise <see langword="null" />.</param>
-    /// <returns>What the value is allowed to mean.</returns>
-    public static ImageSourceKind Classify(IFileStore files, string? source, bool allowLocalPaths, out Uri? url)
-    {
-        url = null;
-        if (string.IsNullOrWhiteSpace(source)) return ImageSourceKind.Ignored;
+	/// <summary>
+	///     Classifies <paramref name="source" /> in order: blank values are <see cref="ImageSourceKind.Ignored" />;
+	///     an existing local file is <see cref="ImageSourceKind.LocalFile" /> only when
+	///     <paramref name="allowLocalPaths" /> is <see langword="true" /> (otherwise it falls through and is
+	///     ignored); a network URL is <see cref="ImageSourceKind.Url" /> with the parsed <paramref name="url" />;
+	///     everything else is <see cref="ImageSourceKind.Ignored" />.
+	/// </summary>
+	/// <param name="files">The file system consulted for local paths.</param>
+	/// <param name="source">The raw cell value.</param>
+	/// <param name="allowLocalPaths">Whether the request permits cell values that name existing local files.</param>
+	/// <param name="url">
+	///     The parsed URL when the result is <see cref="ImageSourceKind.Url" />; otherwise
+	///     <see langword="null" />.
+	/// </param>
+	/// <returns>What the value is allowed to mean.</returns>
+	public static ImageSourceKind Classify(IFileStore files, string? source, bool allowLocalPaths, out Uri? url)
+	{
+		url = null;
+		if (string.IsNullOrWhiteSpace(source)) return ImageSourceKind.Ignored;
 
-        if (allowLocalPaths && files.FileExists(source)) return ImageSourceKind.LocalFile;
+		if (allowLocalPaths && files.FileExists(source)) return ImageSourceKind.LocalFile;
 
-        var value = source.Trim();
-        if (!value.Contains("://", StringComparison.Ordinal)) value = "https://" + value;
+		var value = source.Trim();
+		if (!value.Contains("://", StringComparison.Ordinal)) value = "https://" + value;
 
-        if (!Uri.TryCreate(value, UriKind.Absolute, out var uri)) return ImageSourceKind.Ignored;
-        if (uri.Scheme is not ("http" or "https")) return ImageSourceKind.Ignored;
+		if (!Uri.TryCreate(value, UriKind.Absolute, out var uri)) return ImageSourceKind.Ignored;
+		if (uri.Scheme is not ("http" or "https")) return ImageSourceKind.Ignored;
 
-        var hostType = Uri.CheckHostName(uri.Host);
-        if (hostType is not (UriHostNameType.Dns or UriHostNameType.IPv4 or UriHostNameType.IPv6))
-            return ImageSourceKind.Ignored;
-        if (hostType == UriHostNameType.Dns && !uri.Host.Contains('.', StringComparison.Ordinal))
-            return ImageSourceKind.Ignored;
+		var hostType = Uri.CheckHostName(uri.Host);
+		if (hostType is not (UriHostNameType.Dns or UriHostNameType.IPv4 or UriHostNameType.IPv6))
+			return ImageSourceKind.Ignored;
+		if (hostType == UriHostNameType.Dns && !uri.Host.Contains('.', StringComparison.Ordinal))
+			return ImageSourceKind.Ignored;
 
-        url = uri;
-        return ImageSourceKind.Url;
-    }
+		url = uri;
+		return ImageSourceKind.Url;
+	}
 }

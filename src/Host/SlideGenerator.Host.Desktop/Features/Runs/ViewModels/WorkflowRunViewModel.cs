@@ -17,14 +17,13 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using SlideGenerator.Host.Desktop.Services.Dialogs;
-using SlideGenerator.Host.Desktop.Services.Localization;
-
 using SlideGenerator.Application.Generation;
 using SlideGenerator.Application.Generation.Progress;
 using SlideGenerator.Domain.Generation.Jobs;
 using SlideGenerator.Domain.Generation.Requests;
 using SlideGenerator.Domain.Generation.Workflows;
+using SlideGenerator.Host.Desktop.Services.Dialogs;
+using SlideGenerator.Host.Desktop.Services.Localization;
 
 namespace SlideGenerator.Host.Desktop.Features.Runs.ViewModels;
 
@@ -35,151 +34,152 @@ namespace SlideGenerator.Host.Desktop.Features.Runs.ViewModels;
 /// </summary>
 public sealed partial class WorkflowRunViewModel : ObservableObject
 {
-    private readonly IDialogService _dialogService;
-    private readonly IService _service;
+	private readonly IDialogService _dialogService;
+	private readonly IService _service;
+	[ObservableProperty] private DateTimeOffset? _completedAt;
+	[ObservableProperty] private DateTimeOffset _createdAt;
+	[ObservableProperty] private bool _isLoadingLogs;
 
-    /// <summary>Gets the id grouping every job of this request.</summary>
-    public string WorkflowId { get; }
+	// Pause acts on the whole workflow without touching job rows, so it is tracked separately from the jobs.
+	private bool _isWorkflowPaused;
+	[ObservableProperty] private ObservableCollection<LogEntry> _logs = [];
 
-    /// <summary>Gets the recipe id this request was generated from — <see langword="null" /> for requests predating recipes.</summary>
-    public int RecipeId { get; }
+	[ObservableProperty] private string _name;
+	[ObservableProperty] private WorkflowPhase? _phase;
+	[ObservableProperty] private RequestStatus _status;
 
-    [ObservableProperty] private string _name;
-    [ObservableProperty] private RequestStatus _status;
-    [ObservableProperty] private WorkflowPhase? _phase;
-    [ObservableProperty] private DateTimeOffset _createdAt;
-    [ObservableProperty] private DateTimeOffset? _completedAt;
-    [ObservableProperty] private ObservableCollection<LogEntry> _logs = [];
-    [ObservableProperty] private bool _isLoadingLogs;
+	/// <summary>Constructs a row from an initial <see cref="Summary" /> fetched at load time.</summary>
+	public WorkflowRunViewModel(string workflowId, Summary summary, IService service, IDialogService dialogService)
+	{
+		WorkflowId = workflowId;
+		_service = service;
+		_dialogService = dialogService;
+		RecipeId = summary.Request.RecipeId;
+		_name = summary.Request.Name;
+		_status = summary.Status;
+		_isWorkflowPaused = summary.Status == RequestStatus.Paused;
+		_phase = summary.Phase;
+		_createdAt = summary.CreatedAt;
+		_completedAt = summary.CompletedAt;
+		foreach (var (jobId, jobSummary) in summary.Jobs) Jobs.Add(new JobRunViewModel(jobId, jobSummary));
+	}
 
-    // Pause acts on the whole workflow without touching job rows, so it is tracked separately from the jobs.
-    private bool _isWorkflowPaused;
+	/// <summary>Gets the id grouping every job of this request.</summary>
+	public string WorkflowId { get; }
 
-    /// <summary>Gets every job of this request, keyed by job id order.</summary>
-    public ObservableCollection<JobRunViewModel> Jobs { get; } = [];
+	/// <summary>Gets the recipe id this request was generated from — <see langword="null" /> for requests predating recipes.</summary>
+	public int RecipeId { get; }
 
-    /// <summary>Constructs a row from an initial <see cref="Summary" /> fetched at load time.</summary>
-    public WorkflowRunViewModel(string workflowId, Summary summary, IService service, IDialogService dialogService)
-    {
-        WorkflowId = workflowId;
-        _service = service;
-        _dialogService = dialogService;
-        RecipeId = summary.Request.RecipeId;
-        _name = summary.Request.Name;
-        _status = summary.Status;
-        _isWorkflowPaused = summary.Status == RequestStatus.Paused;
-        _phase = summary.Phase;
-        _createdAt = summary.CreatedAt;
-        _completedAt = summary.CompletedAt;
-        foreach (var (jobId, jobSummary) in summary.Jobs) Jobs.Add(new JobRunViewModel(jobId, jobSummary));
-    }
+	/// <summary>Gets every job of this request, keyed by job id order.</summary>
+	public ObservableCollection<JobRunViewModel> Jobs { get; } = [];
 
-    /// <summary>Patches this row's job at <paramref name="snapshot" />'s <c>JobId</c> from a live update.</summary>
-    public void ApplyLiveJobUpdate(JobSnapshot snapshot)
-    {
-        var job = Jobs.FirstOrDefault(j => j.JobId == snapshot.JobId);
-        job?.ApplyLiveUpdate(snapshot);
-        Status = DeriveDisplayStatus();
-        if (Status is not (RequestStatus.Running or RequestStatus.Paused)) CompletedAt ??= snapshot.Timestamp;
-    }
+	/// <summary>Patches this row's job at <paramref name="snapshot" />'s <c>JobId</c> from a live update.</summary>
+	public void ApplyLiveJobUpdate(JobSnapshot snapshot)
+	{
+		var job = Jobs.FirstOrDefault(j => j.JobId == snapshot.JobId);
+		job?.ApplyLiveUpdate(snapshot);
+		Status = DeriveDisplayStatus();
+		if (Status is not (RequestStatus.Running or RequestStatus.Paused)) CompletedAt ??= snapshot.Timestamp;
+	}
 
-    /// <summary>Records the workflow-level pause flag from <paramref name="snapshot" /> and re-derives the display status.</summary>
-    public void ApplyLiveWorkflowUpdate(WorkflowSnapshot snapshot)
-    {
-        _isWorkflowPaused = snapshot.Status == JobStatus.Paused;
-        Status = DeriveDisplayStatus();
-    }
+	/// <summary>Records the workflow-level pause flag from <paramref name="snapshot" /> and re-derives the display status.</summary>
+	public void ApplyLiveWorkflowUpdate(WorkflowSnapshot snapshot)
+	{
+		_isWorkflowPaused = snapshot.Status == JobStatus.Paused;
+		Status = DeriveDisplayStatus();
+	}
 
-    /// <summary>Patches this row's job at <paramref name="row" />'s <c>JobId</c> with a live row-activity update.</summary>
-    public void ApplyLiveRowUpdate(RowProgress row)
-    {
-        Jobs.FirstOrDefault(j => j.JobId == row.JobId)?.ApplyLiveRowUpdate(row);
-    }
+	/// <summary>Patches this row's job at <paramref name="row" />'s <c>JobId</c> with a live row-activity update.</summary>
+	public void ApplyLiveRowUpdate(RowProgress row)
+	{
+		Jobs.FirstOrDefault(j => j.JobId == row.JobId)?.ApplyLiveRowUpdate(row);
+	}
 
-    private RequestStatus DeriveDisplayStatus()
-    {
-        return RequestStatusRules.Derive([.. Jobs.Select(j => j.JobStatus)], _isWorkflowPaused);
-    }
+	private RequestStatus DeriveDisplayStatus()
+	{
+		return RequestStatusRules.Derive([.. Jobs.Select(j => j.JobStatus)], _isWorkflowPaused);
+	}
 
-    /// <summary>Loads this request's log entries (never fetched at list time — see <c>includeLogs</c>).</summary>
-    public async Task LoadLogsAsync()
-    {
-        if (IsLoadingLogs || Logs.Count > 0) return;
-        IsLoadingLogs = true;
-        try
-        {
-            var summaries = Status is RequestStatus.Running or RequestStatus.Paused
-                ? await _service.ListActiveAsync().ConfigureAwait(true)
-                : await _service.ListCompletedAsync().ConfigureAwait(true);
-            if (summaries.TryGetValue(WorkflowId, out var summary))
-                Logs = new ObservableCollection<LogEntry>(summary.Logs.Concat(summary.Jobs.Values.SelectMany(j => j.Logs))
-                    .OrderBy(e => e.Timestamp));
-        }
-        finally
-        {
-            IsLoadingLogs = false;
-        }
-    }
+	/// <summary>Loads this request's log entries (never fetched at list time — see <c>includeLogs</c>).</summary>
+	public async Task LoadLogsAsync()
+	{
+		if (IsLoadingLogs || Logs.Count > 0) return;
+		IsLoadingLogs = true;
+		try
+		{
+			var summaries = Status is RequestStatus.Running or RequestStatus.Paused
+				? await _service.ListActiveAsync().ConfigureAwait(true)
+				: await _service.ListCompletedAsync().ConfigureAwait(true);
+			if (summaries.TryGetValue(WorkflowId, out var summary))
+				Logs = new ObservableCollection<LogEntry>(summary.Logs
+					.Concat(summary.Jobs.Values.SelectMany(j => j.Logs))
+					.OrderBy(e => e.Timestamp));
+		}
+		finally
+		{
+			IsLoadingLogs = false;
+		}
+	}
 
-    [RelayCommand(CanExecute = nameof(CanPause))]
-    private async Task PauseAsync()
-    {
-        await _service.PauseAsync(WorkflowId).ConfigureAwait(true);
-    }
+	[RelayCommand(CanExecute = nameof(CanPause))]
+	private async Task PauseAsync()
+	{
+		await _service.PauseAsync(WorkflowId).ConfigureAwait(true);
+	}
 
-    private bool CanPause()
-    {
-        return Status == RequestStatus.Running;
-    }
+	private bool CanPause()
+	{
+		return Status == RequestStatus.Running;
+	}
 
-    [RelayCommand(CanExecute = nameof(CanResume))]
-    private async Task ResumeAsync()
-    {
-        await _service.ResumeAsync(WorkflowId).ConfigureAwait(true);
-    }
+	[RelayCommand(CanExecute = nameof(CanResume))]
+	private async Task ResumeAsync()
+	{
+		await _service.ResumeAsync(WorkflowId).ConfigureAwait(true);
+	}
 
-    private bool CanResume()
-    {
-        return Status == RequestStatus.Paused;
-    }
+	private bool CanResume()
+	{
+		return Status == RequestStatus.Paused;
+	}
 
-    [RelayCommand(CanExecute = nameof(CanStop))]
-    private async Task StopAsync()
-    {
-        await _service.StopAsync(WorkflowId).ConfigureAwait(true);
-    }
+	[RelayCommand(CanExecute = nameof(CanStop))]
+	private async Task StopAsync()
+	{
+		await _service.StopAsync(WorkflowId).ConfigureAwait(true);
+	}
 
-    private bool CanStop()
-    {
-        return Status is RequestStatus.Running or RequestStatus.Paused;
-    }
+	private bool CanStop()
+	{
+		return Status is RequestStatus.Running or RequestStatus.Paused;
+	}
 
-    [RelayCommand]
-    private async Task DeleteAsync()
-    {
-        var confirmed = await _dialogService
-            .ConfirmAsync(LocalizationService.Instance["runs.delete.title"],
-                string.Format(LocalizationService.Instance["runs.delete.message"], Name),
-                LocalizationService.Instance["runs.delete.confirm"], LocalizationService.Instance["runs.delete.cancel"],
-                danger: true)
-            .ConfigureAwait(true);
-        if (confirmed) await _service.DeleteAsync(WorkflowId).ConfigureAwait(true);
-    }
+	[RelayCommand]
+	private async Task DeleteAsync()
+	{
+		var confirmed = await _dialogService
+			.ConfirmAsync(LocalizationService.Instance["runs.delete.title"],
+				string.Format(LocalizationService.Instance["runs.delete.message"], Name),
+				LocalizationService.Instance["runs.delete.confirm"], LocalizationService.Instance["runs.delete.cancel"],
+				true)
+			.ConfigureAwait(true);
+		if (confirmed) await _service.DeleteAsync(WorkflowId).ConfigureAwait(true);
+	}
 
-    [RelayCommand]
-    private void OpenFolder()
-    {
-        var job = Jobs.FirstOrDefault();
-        if (job is null) return;
-        var folder = Path.GetDirectoryName(job.OutputPath);
-        if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder)) return;
+	[RelayCommand]
+	private void OpenFolder()
+	{
+		var job = Jobs.FirstOrDefault();
+		if (job is null) return;
+		var folder = Path.GetDirectoryName(job.OutputPath);
+		if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder)) return;
 
-        var startInfo = RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
-            ? new ProcessStartInfo("explorer.exe", $"\"{folder}\"")
-            : RuntimeInformation.IsOSPlatform(OSPlatform.OSX)
-                ? new ProcessStartInfo("open", $"\"{folder}\"")
-                : new ProcessStartInfo("xdg-open", $"\"{folder}\"");
-        startInfo.UseShellExecute = false;
-        Process.Start(startInfo);
-    }
+		var startInfo = RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
+			? new ProcessStartInfo("explorer.exe", $"\"{folder}\"")
+			: RuntimeInformation.IsOSPlatform(OSPlatform.OSX)
+				? new ProcessStartInfo("open", $"\"{folder}\"")
+				: new ProcessStartInfo("xdg-open", $"\"{folder}\"");
+		startInfo.UseShellExecute = false;
+		Process.Start(startInfo);
+	}
 }

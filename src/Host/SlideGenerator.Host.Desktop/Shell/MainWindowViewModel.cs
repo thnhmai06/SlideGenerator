@@ -12,12 +12,10 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
+using SlideGenerator.Domain.Generation.Jobs;
 using SlideGenerator.Host.Desktop.Services.Localization;
 using SlideGenerator.Host.Desktop.Services.Progress;
-
-using SlideGenerator.Domain.Generation.Jobs;
 
 namespace SlideGenerator.Host.Desktop.Shell;
 
@@ -32,32 +30,32 @@ namespace SlideGenerator.Host.Desktop.Shell;
 /// </summary>
 public sealed partial class MainWindowViewModel : ObservableObject
 {
-    private const string BaseTitle = "SlideGenerator";
+	private const string BaseTitle = "SlideGenerator";
 
-    private readonly ILocalizationService _localizationService;
+	private readonly ILocalizationService _localizationService;
 
-    [ObservableProperty] private ObservableObject? _currentContent;
-    [ObservableProperty] private string _windowTitle = BaseTitle;
+	[ObservableProperty] private ObservableObject? _currentContent;
+	[ObservableProperty] private string _windowTitle = BaseTitle;
 
-    /// <summary>Constructs the VM and starts tracking <paramref name="progressHub" />'s jobs for the window title.</summary>
-    /// <param name="progressHub">Source of truth for how many jobs are currently active.</param>
-    /// <param name="localizationService">Localizes the "N job(s) running" suffix; re-applied on language change.</param>
-    public MainWindowViewModel(IProgressHub progressHub, ILocalizationService localizationService)
-    {
-        _localizationService = localizationService;
-        progressHub.Jobs.CollectionChanged += (_, _) => UpdateWindowTitle(progressHub.Jobs.Count(IsActive));
-        localizationService.PropertyChanged += (_, _) => UpdateWindowTitle(progressHub.Jobs.Count(IsActive));
-    }
+	/// <summary>Constructs the VM and starts tracking <paramref name="progressHub" />'s jobs for the window title.</summary>
+	/// <param name="progressHub">Source of truth for how many jobs are currently active.</param>
+	/// <param name="localizationService">Localizes the "N job(s) running" suffix; re-applied on language change.</param>
+	public MainWindowViewModel(IProgressHub progressHub, ILocalizationService localizationService)
+	{
+		_localizationService = localizationService;
+		progressHub.Jobs.CollectionChanged += (_, _) => UpdateWindowTitle(progressHub.Jobs.Count(IsActive));
+		localizationService.PropertyChanged += (_, _) => UpdateWindowTitle(progressHub.Jobs.Count(IsActive));
+	}
 
-    private static bool IsActive(JobSnapshot job)
-    {
-        return job.JobStatus is JobStatus.Pending or JobStatus.Running;
-    }
+	private static bool IsActive(JobSnapshot job)
+	{
+		return job.JobStatus is JobStatus.Pending or JobStatus.Running;
+	}
 
-    private void UpdateWindowTitle(int activeCount)
-    {
-        WindowTitle = activeCount > 0
-            ? BaseTitle + string.Format(_localizationService["shell.activeJobsTitleSuffix"], activeCount)
-            : BaseTitle;
-    }
+	private void UpdateWindowTitle(int activeCount)
+	{
+		WindowTitle = activeCount > 0
+			? BaseTitle + string.Format(_localizationService["shell.activeJobsTitleSuffix"], activeCount)
+			: BaseTitle;
+	}
 }

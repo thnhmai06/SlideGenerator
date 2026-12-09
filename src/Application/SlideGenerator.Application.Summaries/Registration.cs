@@ -21,14 +21,14 @@ namespace SlideGenerator.Application.Summaries;
 /// </summary>
 public static class Registration
 {
-    /// <summary>
-    ///     Adds summarization services to the service collection.
-    /// </summary>
-    /// <param name="services">The service collection to add services to.</param>
-    /// <returns>The updated service collection.</returns>
-    public static IServiceCollection AddSummarizationServices(this IServiceCollection services)
-    {
-        services.AddSingleton<ISummarizationService, SummarizationService>();
-        return services;
-    }
+	/// <summary>
+	///     Adds summarization services to the service collection.
+	/// </summary>
+	/// <param name="services">The service collection to add services to.</param>
+	/// <returns>The updated service collection.</returns>
+	public static IServiceCollection AddSummarizationServices(this IServiceCollection services)
+	{
+		services.AddSingleton<ISummarizationService, SummarizationService>();
+		return services;
+	}
 }

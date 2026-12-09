@@ -15,14 +15,9 @@
 using Avalonia.Headless;
 using FluentAssertions;
 using NSubstitute;
-using Xunit;
-
-using SlideGenerator.Domain.Settings;
-using SlideGenerator.Host.Desktop;
-using SlideGenerator.Infrastructure.Settings;
-
 using SlideGenerator.Host.Desktop.Services.Appearance;
 using SlideGenerator.Host.Desktop.Services.Theme;
+using Xunit;
 
 namespace SlideGenerator.Host.Desktop.Tests;
 
@@ -38,32 +33,32 @@ namespace SlideGenerator.Host.Desktop.Tests;
 /// </summary>
 public sealed class ThemeServiceTests
 {
-    private static readonly HeadlessUnitTestSession Session = HeadlessTestSession.Instance;
+	private static readonly HeadlessUnitTestSession Session = HeadlessTestSession.Instance;
 
-    [Fact]
-    public Task ApplyFromSettings_ReducedMotionToggled_ZeroesAndRestoresMotionTokens()
-    {
-        return Session.Dispatch(() =>
-        {
-            var store = Substitute.For<IAppearanceStore>();
-            var reduced = new AppearanceSetting { ReducedMotion = true };
-            var normal = new AppearanceSetting { ReducedMotion = false };
-            store.Current.Returns(reduced);
-            var themeService = new ThemeService(store);
+	[Fact]
+	public Task ApplyFromSettings_ReducedMotionToggled_ZeroesAndRestoresMotionTokens()
+	{
+		return Session.Dispatch(() =>
+		{
+			var store = Substitute.For<IAppearanceStore>();
+			var reduced = new AppearanceSetting { ReducedMotion = true };
+			var normal = new AppearanceSetting { ReducedMotion = false };
+			store.Current.Returns(reduced);
+			var themeService = new ThemeService(store);
 
-            themeService.ApplyFromSettings();
+			themeService.ApplyFromSettings();
 
-            var app = Avalonia.Application.Current!;
-            app.Resources["MotionMicro"].Should().Be(TimeSpan.Zero);
-            app.Resources["MotionUi"].Should().Be(TimeSpan.Zero);
-            app.Resources["MotionBrand"].Should().Be(TimeSpan.Zero);
+			var app = Avalonia.Application.Current!;
+			app.Resources["MotionMicro"].Should().Be(TimeSpan.Zero);
+			app.Resources["MotionUi"].Should().Be(TimeSpan.Zero);
+			app.Resources["MotionBrand"].Should().Be(TimeSpan.Zero);
 
-            store.Current.Returns(normal);
-            themeService.ApplyFromSettings();
+			store.Current.Returns(normal);
+			themeService.ApplyFromSettings();
 
-            app.Resources["MotionMicro"].Should().NotBe(TimeSpan.Zero);
-            app.Resources["MotionUi"].Should().NotBe(TimeSpan.Zero);
-            app.Resources["MotionBrand"].Should().NotBe(TimeSpan.Zero);
-        }, CancellationToken.None);
-    }
+			app.Resources["MotionMicro"].Should().NotBe(TimeSpan.Zero);
+			app.Resources["MotionUi"].Should().NotBe(TimeSpan.Zero);
+			app.Resources["MotionBrand"].Should().NotBe(TimeSpan.Zero);
+		}, CancellationToken.None);
+	}
 }

@@ -15,7 +15,6 @@
 using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
 using Avalonia.Threading;
-
 using SlideGenerator.Application.Generation;
 using SlideGenerator.Application.Generation.Progress;
 using SlideGenerator.Domain.Generation.Jobs;
@@ -46,108 +45,111 @@ namespace SlideGenerator.Host.Desktop.Services.Progress;
 /// </remarks>
 public interface IProgressHub
 {
-    /// <summary>Gets the current snapshot of every job seen so far, updated on the UI thread every ~250ms.</summary>
-    ObservableCollection<JobSnapshot> Jobs { get; }
+	/// <summary>Gets the current snapshot of every job seen so far, updated on the UI thread every ~250ms.</summary>
+	ObservableCollection<JobSnapshot> Jobs { get; }
 
-    /// <summary>Gets the most recent progress per <c>(WorkflowId, JobId, RowIndex)</c>, updated on the UI thread.</summary>
-    ObservableCollection<RowProgress> Rows { get; }
+	/// <summary>Gets the most recent progress per <c>(WorkflowId, JobId, RowIndex)</c>, updated on the UI thread.</summary>
+	ObservableCollection<RowProgress> Rows { get; }
 
-    /// <summary>Gets every log line seen so far, in arrival order, updated on the UI thread.</summary>
-    ObservableCollection<LogEntry> Logs { get; }
+	/// <summary>Gets every log line seen so far, in arrival order, updated on the UI thread.</summary>
+	ObservableCollection<LogEntry> Logs { get; }
 
-    /// <summary>
-    ///     Gets the latest state of every workflow seen so far (a workflow's own lifecycle, e.g. paused), updated on
-    ///     the UI thread every ~250ms.
-    /// </summary>
-    ObservableCollection<WorkflowSnapshot> Workflows { get; }
+	/// <summary>
+	///     Gets the latest state of every workflow seen so far (a workflow's own lifecycle, e.g. paused), updated on
+	///     the UI thread every ~250ms.
+	/// </summary>
+	ObservableCollection<WorkflowSnapshot> Workflows { get; }
 }
 
 /// <inheritdoc cref="IProgressHub" />
 internal sealed class ProgressHub : IProgressHub, IDisposable
 {
-    private static readonly TimeSpan DrainInterval = TimeSpan.FromMilliseconds(250);
+	private static readonly TimeSpan DrainInterval = TimeSpan.FromMilliseconds(250);
+	private readonly ConcurrentDictionary<(string WorkflowId, int JobId), JobSnapshot> _dirtyJobs = new();
+	private readonly ConcurrentDictionary<(string WorkflowId, int JobId, int RowIndex), RowProgress> _dirtyRows = new();
 
-    private readonly ConcurrentDictionary<string, WorkflowSnapshot> _dirtyWorkflows = new();
-    private readonly ConcurrentDictionary<(string WorkflowId, int JobId), JobSnapshot> _dirtyJobs = new();
-    private readonly ConcurrentDictionary<(string WorkflowId, int JobId, int RowIndex), RowProgress> _dirtyRows = new();
-    private readonly ConcurrentQueue<LogEntry> _pendingLogs = new();
-    private readonly DispatcherTimer _timer;
+	private readonly ConcurrentDictionary<string, WorkflowSnapshot> _dirtyWorkflows = new();
+	private readonly ConcurrentQueue<LogEntry> _pendingLogs = new();
+	private readonly DispatcherTimer _timer;
 
-    /// <summary>
-    ///     Subscribes to <paramref name="eventBus" />/<paramref name="logNotifier" /> and starts the drain
-    ///     timer. The concrete types (not <see cref="IEventBus" />/<see cref="ILogNotifier" />) are required
-    ///     because the C# events this class subscribes to are declared on the concrete classes, not the
-    ///     publish-only interfaces <c>SlideGenerator.Generator</c> depends on.
-    /// </summary>
-    public ProgressHub(GeneratingEventBus eventBus, LogNotifier logNotifier)
-    {
-        eventBus.OnJobProgress += job => _dirtyJobs[(job.WorkflowId, job.JobId)] = job;
-        eventBus.OnRowProgress += row => _dirtyRows[(row.WorkflowId, row.JobId, row.RowIndex)] = row;
-        eventBus.OnWorkflowProgress += workflow => _dirtyWorkflows[workflow.WorkflowId] = workflow;
-        logNotifier.OnLogEntry += entry => _pendingLogs.Enqueue(entry);
+	/// <summary>
+	///     Subscribes to <paramref name="eventBus" />/<paramref name="logNotifier" /> and starts the drain
+	///     timer. The concrete types (not <see cref="IEventBus" />/<see cref="ILogNotifier" />) are required
+	///     because the C# events this class subscribes to are declared on the concrete classes, not the
+	///     publish-only interfaces <c>SlideGenerator.Generator</c> depends on.
+	/// </summary>
+	public ProgressHub(GeneratingEventBus eventBus, LogNotifier logNotifier)
+	{
+		eventBus.OnJobProgress += job => _dirtyJobs[(job.WorkflowId, job.JobId)] = job;
+		eventBus.OnRowProgress += row => _dirtyRows[(row.WorkflowId, row.JobId, row.RowIndex)] = row;
+		eventBus.OnWorkflowProgress += workflow => _dirtyWorkflows[workflow.WorkflowId] = workflow;
+		logNotifier.OnLogEntry += entry => _pendingLogs.Enqueue(entry);
 
-        _timer = new DispatcherTimer { Interval = DrainInterval };
-        _timer.Tick += (_, _) => Drain();
-        _timer.Start();
-    }
+		_timer = new DispatcherTimer { Interval = DrainInterval };
+		_timer.Tick += (_, _) => Drain();
+		_timer.Start();
+	}
 
-    /// <inheritdoc />
-    public ObservableCollection<JobSnapshot> Jobs { get; } = [];
+	/// <summary>Stops the drain timer. Safe to call multiple times.</summary>
+	public void Dispose()
+	{
+		_timer.Stop();
+	}
 
-    /// <inheritdoc />
-    public ObservableCollection<RowProgress> Rows { get; } = [];
+	/// <inheritdoc />
+	public ObservableCollection<JobSnapshot> Jobs { get; } = [];
 
-    /// <inheritdoc />
-    public ObservableCollection<LogEntry> Logs { get; } = [];
+	/// <inheritdoc />
+	public ObservableCollection<RowProgress> Rows { get; } = [];
 
-    /// <inheritdoc />
-    public ObservableCollection<WorkflowSnapshot> Workflows { get; } = [];
+	/// <inheritdoc />
+	public ObservableCollection<LogEntry> Logs { get; } = [];
 
-    /// <summary>Stops the drain timer. Safe to call multiple times.</summary>
-    public void Dispose()
-    {
-        _timer.Stop();
-    }
+	/// <inheritdoc />
+	public ObservableCollection<WorkflowSnapshot> Workflows { get; } = [];
 
-    /// <summary>Drains coalesced batches into the observable collections. Internal so tests can call it
-    ///     directly instead of waiting on the real timer tick.</summary>
-    internal void Drain()
-    {
-        if (!_dirtyWorkflows.IsEmpty)
-        {
-            var batch = _dirtyWorkflows.Values;
-            foreach (var workflow in batch) UpsertByKey(Workflows, workflow, w => w.WorkflowId == workflow.WorkflowId);
-            _dirtyWorkflows.Clear();
-        }
+	/// <summary>
+	///     Drains coalesced batches into the observable collections. Internal so tests can call it
+	///     directly instead of waiting on the real timer tick.
+	/// </summary>
+	internal void Drain()
+	{
+		if (!_dirtyWorkflows.IsEmpty)
+		{
+			var batch = _dirtyWorkflows.Values;
+			foreach (var workflow in batch) UpsertByKey(Workflows, workflow, w => w.WorkflowId == workflow.WorkflowId);
+			_dirtyWorkflows.Clear();
+		}
 
-        if (!_dirtyJobs.IsEmpty)
-        {
-            var batch = _dirtyJobs.Values;
-            foreach (var job in batch) UpsertByKey(Jobs, job, j => j.WorkflowId == job.WorkflowId && j.JobId == job.JobId);
-            _dirtyJobs.Clear();
-        }
+		if (!_dirtyJobs.IsEmpty)
+		{
+			var batch = _dirtyJobs.Values;
+			foreach (var job in batch)
+				UpsertByKey(Jobs, job, j => j.WorkflowId == job.WorkflowId && j.JobId == job.JobId);
+			_dirtyJobs.Clear();
+		}
 
-        if (!_dirtyRows.IsEmpty)
-        {
-            var batch = _dirtyRows.Values;
-            foreach (var row in batch)
-                UpsertByKey(Rows, row,
-                    r => r.WorkflowId == row.WorkflowId && r.JobId == row.JobId && r.RowIndex == row.RowIndex);
-            _dirtyRows.Clear();
-        }
+		if (!_dirtyRows.IsEmpty)
+		{
+			var batch = _dirtyRows.Values;
+			foreach (var row in batch)
+				UpsertByKey(Rows, row,
+					r => r.WorkflowId == row.WorkflowId && r.JobId == row.JobId && r.RowIndex == row.RowIndex);
+			_dirtyRows.Clear();
+		}
 
-        while (_pendingLogs.TryDequeue(out var log)) Logs.Add(log);
-    }
+		while (_pendingLogs.TryDequeue(out var log)) Logs.Add(log);
+	}
 
-    private static void UpsertByKey<T>(ObservableCollection<T> collection, T value, Func<T, bool> isSameKey)
-    {
-        for (var i = 0; i < collection.Count; i++)
-            if (isSameKey(collection[i]))
-            {
-                collection[i] = value;
-                return;
-            }
+	private static void UpsertByKey<T>(ObservableCollection<T> collection, T value, Func<T, bool> isSameKey)
+	{
+		for (var i = 0; i < collection.Count; i++)
+			if (isSameKey(collection[i]))
+			{
+				collection[i] = value;
+				return;
+			}
 
-        collection.Add(value);
-    }
+		collection.Add(value);
+	}
 }

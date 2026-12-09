@@ -27,18 +27,18 @@ namespace SlideGenerator.Host.Desktop.Converters;
 /// </summary>
 public sealed class LocalizedTextConverter : IValueConverter
 {
-    /// <summary>Gets the shared instance — this converter has no state, so one instance serves the whole app.</summary>
-    public static readonly LocalizedTextConverter Instance = new();
+	/// <summary>Gets the shared instance — this converter has no state, so one instance serves the whole app.</summary>
+	public static readonly LocalizedTextConverter Instance = new();
 
-    /// <inheritdoc />
-    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-    {
-        return parameter is string key ? LocalizationService.Instance[key] : null;
-    }
+	/// <inheritdoc />
+	public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+	{
+		return parameter is string key ? LocalizationService.Instance[key] : null;
+	}
 
-    /// <inheritdoc />
-    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
-    {
-        throw new NotSupportedException();
-    }
+	/// <inheritdoc />
+	public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+	{
+		throw new NotSupportedException();
+	}
 }

@@ -15,9 +15,7 @@
 using Microsoft.Extensions.Logging;
 using Serilog;
 using Serilog.Extensions.Logging;
-
 using SlideGenerator.Application.Logging;
-using SlideGenerator.Infrastructure.Shared.Logging;
 using SlideGenerator.Infrastructure.Shared.Logging.Formats;
 
 namespace SlideGenerator.Infrastructure.Shared.Logging.FileLogging;
@@ -27,25 +25,26 @@ namespace SlideGenerator.Infrastructure.Shared.Logging.FileLogging;
 ///     Each factory owns a dedicated Serilog file sink; callers obtain named
 ///     <see cref="Microsoft.Extensions.Logging.ILogger" />
 ///     instances via <see cref="ILoggerFactory.CreateLogger" />.
-///     Every <see cref="CreateFile" /> call builds its logger from a fresh <see cref="LoggerConfiguration" /> supplied by the configuration factory, so one instance can serve any number of log files.
+///     Every <see cref="CreateFile" /> call builds its logger from a fresh <see cref="LoggerConfiguration" /> supplied by
+///     the configuration factory, so one instance can serve any number of log files.
 /// </summary>
 internal sealed class SerilogFileLoggerFactory(Func<LoggerConfiguration> createConfiguration) : IFileLoggerFactory
 {
-    /// <inheritdoc />
-    public ILoggerFactory CreateFile(
-        string filePath, IReadOnlyList<string>? scopePropertyNames = null, Action<LogNotification>? onLogEvent = null)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+	/// <inheritdoc />
+	public ILoggerFactory CreateFile(
+		string filePath, IReadOnlyList<string>? scopePropertyNames = null, Action<LogNotification>? onLogEvent = null)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
 
-        var directory = Path.GetDirectoryName(Path.GetFullPath(filePath));
-        if (!string.IsNullOrWhiteSpace(directory)) Directory.CreateDirectory(directory);
+		var directory = Path.GetDirectoryName(Path.GetFullPath(filePath));
+		if (!string.IsNullOrWhiteSpace(directory)) Directory.CreateDirectory(directory);
 
-        var scope = scopePropertyNames ?? [];
-        // A LoggerConfiguration builds one logger only and every WriteTo adds a sink to it, so each file needs a fresh one.
-        var loggerConfig = createConfiguration().WriteTo.File(new FileLogFormatter(scope), filePath);
-        if (onLogEvent != null)
-            loggerConfig = loggerConfig.WriteTo.Sink(new ScopeNotifyingSink(scope, onLogEvent));
+		var scope = scopePropertyNames ?? [];
+		// A LoggerConfiguration builds one logger only and every WriteTo adds a sink to it, so each file needs a fresh one.
+		var loggerConfig = createConfiguration().WriteTo.File(new FileLogFormatter(scope), filePath);
+		if (onLogEvent != null)
+			loggerConfig = loggerConfig.WriteTo.Sink(new ScopeNotifyingSink(scope, onLogEvent));
 
-        return new SerilogLoggerFactory(loggerConfig.CreateLogger(), true);
-    }
+		return new SerilogLoggerFactory(loggerConfig.CreateLogger(), true);
+	}
 }

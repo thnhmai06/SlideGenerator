@@ -15,84 +15,91 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using SlideGenerator.Host.Desktop.Features.RecipeEditor.ViewModels;
-
 using SlideGenerator.Domain.Images.Cropping;
+using SlideGenerator.Host.Desktop.Features.RecipeEditor.ViewModels;
 
 namespace SlideGenerator.Host.Desktop.Features.RecipeEditor.Views;
 
-/// <summary>View for <see cref="RecipeEditorViewModel" /> — assembles the mapping navigator, canvas, and
-///     text/source panels built in P4.1-P4.3 into one page.</summary>
+/// <summary>
+///     View for <see cref="RecipeEditorViewModel" /> — assembles the mapping navigator, canvas, and
+///     text/source panels built in P4.1-P4.3 into one page.
+/// </summary>
 public sealed partial class RecipeEditorView : UserControl
 {
-    /// <summary>Constructs the view and loads its XAML.</summary>
-    public RecipeEditorView()
-    {
-        InitializeComponent();
-    }
+	/// <summary>Constructs the view and loads its XAML.</summary>
+	public RecipeEditorView()
+	{
+		InitializeComponent();
+	}
 
-    private void OnNavigatorSelectionChanged(object? sender, SelectionChangedEventArgs e)
-    {
-        if (e.AddedItems.Count == 0) return;
-        if (e.AddedItems[0] is not MappingEditSession session) return;
-        if (DataContext is not RecipeEditorViewModel vm) return;
+	private void OnNavigatorSelectionChanged(object? sender, SelectionChangedEventArgs e)
+	{
+		if (e.AddedItems.Count == 0) return;
+		if (e.AddedItems[0] is not MappingEditSession session) return;
+		if (DataContext is not RecipeEditorViewModel vm) return;
 
-        vm.SelectSessionCommand.Execute(session);
-    }
+		vm.SelectSessionCommand.Execute(session);
+	}
 
-    private void OnMoveUpClick(object? sender, RoutedEventArgs e)
-    {
-        if (sender is StyledElement { DataContext: MappingEditSession session } && DataContext is RecipeEditorViewModel vm)
-            vm.MoveMappingUpCommand.Execute(session);
-    }
+	private void OnMoveUpClick(object? sender, RoutedEventArgs e)
+	{
+		if (sender is StyledElement { DataContext: MappingEditSession session } &&
+		    DataContext is RecipeEditorViewModel vm)
+			vm.MoveMappingUpCommand.Execute(session);
+	}
 
-    private void OnMoveDownClick(object? sender, RoutedEventArgs e)
-    {
-        if (sender is StyledElement { DataContext: MappingEditSession session } && DataContext is RecipeEditorViewModel vm)
-            vm.MoveMappingDownCommand.Execute(session);
-    }
+	private void OnMoveDownClick(object? sender, RoutedEventArgs e)
+	{
+		if (sender is StyledElement { DataContext: MappingEditSession session } &&
+		    DataContext is RecipeEditorViewModel vm)
+			vm.MoveMappingDownCommand.Execute(session);
+	}
 
-    private void OnRemoveMappingClick(object? sender, RoutedEventArgs e)
-    {
-        if (sender is StyledElement { DataContext: MappingEditSession session } && DataContext is RecipeEditorViewModel vm)
-            vm.RemoveMappingCommand.Execute(session);
-    }
+	private void OnRemoveMappingClick(object? sender, RoutedEventArgs e)
+	{
+		if (sender is StyledElement { DataContext: MappingEditSession session } &&
+		    DataContext is RecipeEditorViewModel vm)
+			vm.RemoveMappingCommand.Execute(session);
+	}
 
-    private void OnRoiMoveUpClick(object? sender, RoutedEventArgs e)
-    {
-        if (sender is StyledElement { DataContext: RoiOption option } && InspectorPanel.DataContext is ShapeOverlayViewModel overlay &&
-            DataContext is RecipeEditorViewModel vm)
-        {
-            overlay.MoveRoiUpCommand.Execute(option);
-            vm.NotifyEdited();
-        }
-    }
+	private void OnRoiMoveUpClick(object? sender, RoutedEventArgs e)
+	{
+		if (sender is StyledElement { DataContext: RoiOption option } &&
+		    InspectorPanel.DataContext is ShapeOverlayViewModel overlay &&
+		    DataContext is RecipeEditorViewModel vm)
+		{
+			overlay.MoveRoiUpCommand.Execute(option);
+			vm.NotifyEdited();
+		}
+	}
 
-    private void OnRoiMoveDownClick(object? sender, RoutedEventArgs e)
-    {
-        if (sender is StyledElement { DataContext: RoiOption option } && InspectorPanel.DataContext is ShapeOverlayViewModel overlay &&
-            DataContext is RecipeEditorViewModel vm)
-        {
-            overlay.MoveRoiDownCommand.Execute(option);
-            vm.NotifyEdited();
-        }
-    }
+	private void OnRoiMoveDownClick(object? sender, RoutedEventArgs e)
+	{
+		if (sender is StyledElement { DataContext: RoiOption option } &&
+		    InspectorPanel.DataContext is ShapeOverlayViewModel overlay &&
+		    DataContext is RecipeEditorViewModel vm)
+		{
+			overlay.MoveRoiDownCommand.Execute(option);
+			vm.NotifyEdited();
+		}
+	}
 
-    private void OnRoiRemoveClick(object? sender, RoutedEventArgs e)
-    {
-        if (sender is StyledElement { DataContext: RoiOption option } && InspectorPanel.DataContext is ShapeOverlayViewModel overlay &&
-            DataContext is RecipeEditorViewModel vm)
-        {
-            overlay.RemoveRoiCommand.Execute(option);
-            vm.NotifyEdited();
-        }
-    }
+	private void OnRoiRemoveClick(object? sender, RoutedEventArgs e)
+	{
+		if (sender is StyledElement { DataContext: RoiOption option } &&
+		    InspectorPanel.DataContext is ShapeOverlayViewModel overlay &&
+		    DataContext is RecipeEditorViewModel vm)
+		{
+			overlay.RemoveRoiCommand.Execute(option);
+			vm.NotifyEdited();
+		}
+	}
 
-    private void OnPickFallbackImageClick(object? sender, RoutedEventArgs e)
-    {
-        if (DataContext is not RecipeEditorViewModel vm) return;
-        if (InspectorPanel.DataContext is not ShapeOverlayViewModel overlay) return;
+	private void OnPickFallbackImageClick(object? sender, RoutedEventArgs e)
+	{
+		if (DataContext is not RecipeEditorViewModel vm) return;
+		if (InspectorPanel.DataContext is not ShapeOverlayViewModel overlay) return;
 
-        vm.PickFallbackImageCommand.Execute(overlay);
-    }
+		vm.PickFallbackImageCommand.Execute(overlay);
+	}
 }

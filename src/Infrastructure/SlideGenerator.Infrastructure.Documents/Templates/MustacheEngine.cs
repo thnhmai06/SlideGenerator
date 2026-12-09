@@ -15,10 +15,9 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
+using SlideGenerator.Application.Documents.Templates;
 using Stubble.Core;
 using Stubble.Core.Builders;
-
-using SlideGenerator.Application.Documents.Templates;
 
 namespace SlideGenerator.Infrastructure.Documents.Templates;
 
@@ -45,166 +44,166 @@ namespace SlideGenerator.Infrastructure.Documents.Templates;
 /// </remarks>
 internal sealed partial class MustacheEngine(ILogger<MustacheEngine>? logger = null) : ITemplateEngine
 {
-    private static readonly StubbleVisitorRenderer Renderer = new StubbleBuilder()
-        .Configure(settings => settings.SetEncodingFunction(value => value))
-        .Build();
+	private static readonly StubbleVisitorRenderer Renderer = new StubbleBuilder()
+		.Configure(settings => settings.SetEncodingFunction(value => value))
+		.Build();
 
-    // Regex to find mustache tags: {{key}}, {{{key}}}, {{#key}}, {{^key}}, {{/key}}, {{>key}}
-    private static readonly Regex TagRegex = TagPattern();
+	// Regex to find mustache tags: {{key}}, {{{key}}}, {{#key}}, {{^key}}, {{/key}}, {{>key}}
+	private static readonly Regex TagRegex = TagPattern();
 
-    /// <inheritdoc />
-    public HashSet<string> ScanPlaceholders(string templateText)
-    {
-        if (string.IsNullOrWhiteSpace(templateText)) return [];
+	/// <inheritdoc />
+	public HashSet<string> ScanPlaceholders(string templateText)
+	{
+		if (string.IsNullOrWhiteSpace(templateText)) return [];
 
-        logger?.LogDebug("Scanning template text for mustache placeholders");
+		logger?.LogDebug("Scanning template text for mustache placeholders");
 
-        var matches = TagRegex.Matches(templateText);
-        var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		var matches = TagRegex.Matches(templateText);
+		var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (Match match in matches)
-        {
-            var rawKey = match.Groups[1].Value.Trim();
-            if (rawKey.StartsWith('!') || rawKey.StartsWith('/')) continue;
+		foreach (Match match in matches)
+		{
+			var rawKey = match.Groups[1].Value.Trim();
+			if (rawKey.StartsWith('!') || rawKey.StartsWith('/')) continue;
 
-            // Normalize key: handles #, ^, &, >, and nested property access like key.prop
-            var key = rawKey.TrimStart('#', '^', '&', '>', ' ').Split('.')[0];
-            if (!string.IsNullOrWhiteSpace(key)) keys.Add(key);
-        }
+			// Normalize key: handles #, ^, &, >, and nested property access like key.prop
+			var key = rawKey.TrimStart('#', '^', '&', '>', ' ').Split('.')[0];
+			if (!string.IsNullOrWhiteSpace(key)) keys.Add(key);
+		}
 
-        if (keys.Count > 0)
-            logger?.LogDebug("Found {Count} unique placeholders in template text: {Keys}",
-                keys.Count, string.Join(", ", keys));
+		if (keys.Count > 0)
+			logger?.LogDebug("Found {Count} unique placeholders in template text: {Keys}",
+				keys.Count, string.Join(", ", keys));
 
-        return keys;
-    }
+		return keys;
+	}
 
-    /// <inheritdoc />
-    public string Render(string templateText, IReadOnlyDictionary<string, string> resolvedValue)
-    {
-        if (string.IsNullOrWhiteSpace(templateText) || resolvedValue.Count == 0)
-            return templateText;
+	/// <inheritdoc />
+	public string Render(string templateText, IReadOnlyDictionary<string, string> resolvedValue)
+	{
+		if (string.IsNullOrWhiteSpace(templateText) || resolvedValue.Count == 0)
+			return templateText;
 
-        logger?.LogDebug("Attempting text replacement with {Count} values", resolvedValue.Count);
+		logger?.LogDebug("Attempting text replacement with {Count} values", resolvedValue.Count);
 
-        // 1. Identify keys used in complex contexts (sections, property access)
-        var complexKeys = GetComplexKeys(templateText);
+		// 1. Identify keys used in complex contexts (sections, property access)
+		var complexKeys = GetComplexKeys(templateText);
 
-        // 2. Smart Parse instructions into a data dictionary
-        var data = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
-        foreach (var kvp in resolvedValue)
-        {
-            var isComplex = complexKeys.Contains(kvp.Key);
-            data[kvp.Key] = SmartParse(kvp.Value, isComplex);
-        }
+		// 2. Smart Parse instructions into a data dictionary
+		var data = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+		foreach (var kvp in resolvedValue)
+		{
+			var isComplex = complexKeys.Contains(kvp.Key);
+			data[kvp.Key] = SmartParse(kvp.Value, isComplex);
+		}
 
-        // 3. Render the template
-        var rendered = Renderer.Render(templateText, data);
+		// 3. Render the template
+		var rendered = Renderer.Render(templateText, data);
 
-        logger?.LogDebug(rendered == templateText
-            ? "Rendering produced no changes"
-            : "Successfully rendered template text");
+		logger?.LogDebug(rendered == templateText
+			? "Rendering produced no changes"
+			: "Successfully rendered template text");
 
-        return rendered;
-    }
+		return rendered;
+	}
 
-    /// <summary>
-    ///     Identifies keys used in complex Mustache contexts (sections or property access).
-    /// </summary>
-    /// <remarks>
-    ///     Complex keys are those used with:
-    ///     - Section tags: {{#key}} or {{^key}}
-    ///     - Property access: {{obj.prop}}
-    ///     These keys need to be parsed into objects or arrays rather than simple strings.
-    /// </remarks>
-    private static HashSet<string> GetComplexKeys(string template)
-    {
-        var complexKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var matches = TagRegex.Matches(template);
-        foreach (Match match in matches)
-        {
-            var raw = match.Groups[1].Value.Trim();
-            if (raw.StartsWith('#') || raw.StartsWith('^'))
-                complexKeys.Add(raw.TrimStart('#', '^', ' ').Split('.')[0]);
-            else if (raw.Contains('.'))
-                complexKeys.Add(raw.Split('.')[0]);
-        }
+	/// <summary>
+	///     Identifies keys used in complex Mustache contexts (sections or property access).
+	/// </summary>
+	/// <remarks>
+	///     Complex keys are those used with:
+	///     - Section tags: {{#key}} or {{^key}}
+	///     - Property access: {{obj.prop}}
+	///     These keys need to be parsed into objects or arrays rather than simple strings.
+	/// </remarks>
+	private static HashSet<string> GetComplexKeys(string template)
+	{
+		var complexKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		var matches = TagRegex.Matches(template);
+		foreach (Match match in matches)
+		{
+			var raw = match.Groups[1].Value.Trim();
+			if (raw.StartsWith('#') || raw.StartsWith('^'))
+				complexKeys.Add(raw.TrimStart('#', '^', ' ').Split('.')[0]);
+			else if (raw.Contains('.'))
+				complexKeys.Add(raw.Split('.')[0]);
+		}
 
-        return complexKeys;
-    }
+		return complexKeys;
+	}
 
-    /// <summary>
-    ///     Intelligently parses a string value into the appropriate CLR type based on format and context.
-    /// </summary>
-    /// <param name="value">The string value to parse.</param>
-    /// <param name="isComplex">Whether this value is used in complex contexts (affects parsing strategy).</param>
-    /// <returns>
-    ///     Parsed value as the appropriate type:
-    ///     - Excel array ({v1, v2}) → List of string
-    ///     - JSON object or array → Dictionary of string, object or List of object
-    ///     - Comma-separated (complex only) → List of string
-    ///     - Other → Original string value
-    /// </returns>
-    private static object SmartParse(string value, bool isComplex)
-    {
-        if (string.IsNullOrWhiteSpace(value)) return value;
-        var trimmed = value.Trim();
+	/// <summary>
+	///     Intelligently parses a string value into the appropriate CLR type based on format and context.
+	/// </summary>
+	/// <param name="value">The string value to parse.</param>
+	/// <param name="isComplex">Whether this value is used in complex contexts (affects parsing strategy).</param>
+	/// <returns>
+	///     Parsed value as the appropriate type:
+	///     - Excel array ({v1, v2}) → List of string
+	///     - JSON object or array → Dictionary of string, object or List of object
+	///     - Comma-separated (complex only) → List of string
+	///     - Other → Original string value
+	/// </returns>
+	private static object SmartParse(string value, bool isComplex)
+	{
+		if (string.IsNullOrWhiteSpace(value)) return value;
+		var trimmed = value.Trim();
 
-        // 1. Excel Array Check: {v1, v2} and NO :
-        if (trimmed.StartsWith('{') && trimmed.EndsWith('}') && trimmed.Contains(',') && !trimmed.Contains(':'))
-        {
-            var inner = trimmed.Substring(1, trimmed.Length - 2);
-            return inner.Split(',')
-                .Select(s => s.Trim().Trim('"'))
-                .ToList();
-        }
+		// 1. Excel Array Check: {v1, v2} and NO :
+		if (trimmed.StartsWith('{') && trimmed.EndsWith('}') && trimmed.Contains(',') && !trimmed.Contains(':'))
+		{
+			var inner = trimmed.Substring(1, trimmed.Length - 2);
+			return inner.Split(',')
+				.Select(s => s.Trim().Trim('"'))
+				.ToList();
+		}
 
-        // 2. JSON Check: {} with : or []
-        if ((trimmed.StartsWith('{') && trimmed.Contains(':')) || trimmed.StartsWith('['))
-            try
-            {
-                using var doc = JsonDocument.Parse(trimmed);
-                return JsonToNative(doc.RootElement);
-            }
-            catch
-            {
-                // Not valid JSON, fall through
-            }
+		// 2. JSON Check: {} with : or []
+		if ((trimmed.StartsWith('{') && trimmed.Contains(':')) || trimmed.StartsWith('['))
+			try
+			{
+				using var doc = JsonDocument.Parse(trimmed);
+				return JsonToNative(doc.RootElement);
+			}
+			catch
+			{
+				// Not valid JSON, fall through
+			}
 
-        // 3. Comma-Separated Array Check (Context-dependent)
-        if (isComplex && trimmed.Contains(',') && !trimmed.Contains(':'))
-            return trimmed.Split(',')
-                .Select(s => s.Trim())
-                .ToList();
+		// 3. Comma-Separated Array Check (Context-dependent)
+		if (isComplex && trimmed.Contains(',') && !trimmed.Contains(':'))
+			return trimmed.Split(',')
+				.Select(s => s.Trim())
+				.ToList();
 
-        return value;
-    }
+		return value;
+	}
 
-    /// <summary>
-    ///     Converts a JsonElement recursively into native CLR types.
-    /// </summary>
-    private static object JsonToNative(JsonElement element)
-    {
-        switch (element.ValueKind)
-        {
-            case JsonValueKind.Object:
-                var dict = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
-                foreach (var prop in element.EnumerateObject())
-                    dict[prop.Name] = JsonToNative(prop.Value);
-                return dict;
-            case JsonValueKind.Array:
-                var list = element.EnumerateArray().Select(JsonToNative).ToList();
-                return list;
-            case JsonValueKind.String: return element.GetString() ?? string.Empty;
-            case JsonValueKind.Number: return element.GetRawText();
-            case JsonValueKind.True: return true;
-            case JsonValueKind.False: return false;
-            case JsonValueKind.Null: return string.Empty;
-            case JsonValueKind.Undefined:
-            default: return element.GetRawText();
-        }
-    }
+	/// <summary>
+	///     Converts a JsonElement recursively into native CLR types.
+	/// </summary>
+	private static object JsonToNative(JsonElement element)
+	{
+		switch (element.ValueKind)
+		{
+			case JsonValueKind.Object:
+				var dict = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+				foreach (var prop in element.EnumerateObject())
+					dict[prop.Name] = JsonToNative(prop.Value);
+				return dict;
+			case JsonValueKind.Array:
+				var list = element.EnumerateArray().Select(JsonToNative).ToList();
+				return list;
+			case JsonValueKind.String: return element.GetString() ?? string.Empty;
+			case JsonValueKind.Number: return element.GetRawText();
+			case JsonValueKind.True: return true;
+			case JsonValueKind.False: return false;
+			case JsonValueKind.Null: return string.Empty;
+			case JsonValueKind.Undefined:
+			default: return element.GetRawText();
+		}
+	}
 
-    [GeneratedRegex(@"\{\{\{?([#\^/&!>]?\s*[\w\.\-]+)\s*\}?\}\}", RegexOptions.Compiled)]
-    private static partial Regex TagPattern();
+	[GeneratedRegex(@"\{\{\{?([#\^/&!>]?\s*[\w\.\-]+)\s*\}?\}\}", RegexOptions.Compiled)]
+	private static partial Regex TagPattern();
 }

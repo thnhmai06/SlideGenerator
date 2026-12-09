@@ -23,18 +23,18 @@ namespace SlideGenerator.Application.Workflows;
 /// </summary>
 public interface IWorkflowObserver<in TKey, TState>
 {
-    /// <summary>
-    ///     A workflow reported progress — including the "starting execution" tick published before the runner
-    ///     starts, which is always <paramref name="durable" /> = <see langword="true" />.
-    /// </summary>
-    Task OnProgressAsync(TKey key, TState state, bool durable, CancellationToken ct);
+	/// <summary>
+	///     A workflow reported progress — including the "starting execution" tick published before the runner
+	///     starts, which is always <paramref name="durable" /> = <see langword="true" />.
+	/// </summary>
+	Task OnProgressAsync(TKey key, TState state, bool durable, CancellationToken ct);
 
-    /// <summary>A running workflow was paused.</summary>
-    Task OnPausedAsync(TKey key, TState state, CancellationToken ct);
+	/// <summary>A running workflow was paused.</summary>
+	Task OnPausedAsync(TKey key, TState state, CancellationToken ct);
 
-    /// <summary>A paused workflow was resumed.</summary>
-    Task OnResumedAsync(TKey key, TState state, CancellationToken ct);
+	/// <summary>A paused workflow was resumed.</summary>
+	Task OnResumedAsync(TKey key, TState state, CancellationToken ct);
 
-    /// <summary>A workflow reached a terminal outcome (Completed/Cancelled/Faulted).</summary>
-    Task OnTerminalAsync(TKey key, WorkflowTerminalResult<TState> result, CancellationToken ct);
+	/// <summary>A workflow reached a terminal outcome (Completed/Cancelled/Faulted).</summary>
+	Task OnTerminalAsync(TKey key, WorkflowTerminalResult<TState> result, CancellationToken ct);
 }

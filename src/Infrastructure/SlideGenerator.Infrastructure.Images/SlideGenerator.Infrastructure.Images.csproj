@@ -1,110 +1,110 @@
 <Project Sdk="Microsoft.NET.Sdk">
-    <PropertyGroup>
-        <TargetFramework>net11.0</TargetFramework>
-        <ImplicitUsings>enable</ImplicitUsings>
-        <Nullable>enable</Nullable>
-        <IsPackable>false</IsPackable>
-    </PropertyGroup>
-    <ItemGroup>
-        <PackageReference Include="Microsoft.Extensions.Logging" Version="11.0.1"/>
-        <PackageReference Include="OpenCvSharp4" Version="4.13.0.20260602"/>
-        <PackageReference Include="NetVips" Version="3.2.0"/>
-        <PackageReference Remove="StyleCop.Analyzers"/>
-    </ItemGroup>
+	<PropertyGroup>
+		<TargetFramework>net11.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<IsPackable>false</IsPackable>
+	</PropertyGroup>
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.Logging" Version="11.0.1"/>
+		<PackageReference Include="OpenCvSharp4" Version="4.13.0.20260602"/>
+		<PackageReference Include="NetVips" Version="3.2.0"/>
+		<PackageReference Remove="StyleCop.Analyzers"/>
+	</ItemGroup>
 
-    <!-- OpenCvSharp4 platform natives -->
-    <ItemGroup Condition="'$(RuntimeIdentifier)' == 'win-x64'
+	<!-- OpenCvSharp4 platform natives -->
+	<ItemGroup Condition="'$(RuntimeIdentifier)' == 'win-x64'
     or ('$(RuntimeIdentifier)' == ''
         and $([MSBuild]::IsOSPlatform('Windows'))
         and '$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'X64')">
-        <PackageReference Include="SlideGenerator.OpenCvSharp4.runtime.win-x64" Version="4.13.0.20260602-f07f793"/>
-    </ItemGroup>
-    <ItemGroup Condition="'$(RuntimeIdentifier)' == 'win-arm64'
+		<PackageReference Include="SlideGenerator.OpenCvSharp4.runtime.win-x64" Version="4.13.0.20260602-f07f793"/>
+	</ItemGroup>
+	<ItemGroup Condition="'$(RuntimeIdentifier)' == 'win-arm64'
     or ('$(RuntimeIdentifier)' == ''
         and $([MSBuild]::IsOSPlatform('Windows'))
         and '$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'Arm64')">
-        <PackageReference Include="SlideGenerator.OpenCvSharp4.runtime.win-arm64" Version="4.13.0.20260602-f07f793"/>
-    </ItemGroup>
-    <ItemGroup Condition="'$(RuntimeIdentifier)' == 'linux-x64'
+		<PackageReference Include="SlideGenerator.OpenCvSharp4.runtime.win-arm64" Version="4.13.0.20260602-f07f793"/>
+	</ItemGroup>
+	<ItemGroup Condition="'$(RuntimeIdentifier)' == 'linux-x64'
     or ('$(RuntimeIdentifier)' == ''
         and $([MSBuild]::IsOSPlatform('Linux'))
         and '$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'X64')">
-        <PackageReference Include="SlideGenerator.OpenCvSharp4.runtime.linux-x64" Version="4.13.0.20260602-f07f793"/>
-    </ItemGroup>
-    <ItemGroup Condition="'$(RuntimeIdentifier)' == 'linux-arm64'
+		<PackageReference Include="SlideGenerator.OpenCvSharp4.runtime.linux-x64" Version="4.13.0.20260602-f07f793"/>
+	</ItemGroup>
+	<ItemGroup Condition="'$(RuntimeIdentifier)' == 'linux-arm64'
     or ('$(RuntimeIdentifier)' == ''
         and $([MSBuild]::IsOSPlatform('Linux'))
         and '$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'Arm64')">
-        <PackageReference Include="SlideGenerator.OpenCvSharp4.runtime.linux-arm64" Version="4.13.0.20260602-f07f793"/>
-    </ItemGroup>
-    <ItemGroup Condition="'$(RuntimeIdentifier)' == 'osx-x64'
+		<PackageReference Include="SlideGenerator.OpenCvSharp4.runtime.linux-arm64" Version="4.13.0.20260602-f07f793"/>
+	</ItemGroup>
+	<ItemGroup Condition="'$(RuntimeIdentifier)' == 'osx-x64'
     or ('$(RuntimeIdentifier)' == ''
         and $([MSBuild]::IsOSPlatform('OSX'))
         and '$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'X64')">
-        <PackageReference Include="SlideGenerator.OpenCvSharp4.runtime.osx-x64" Version="4.13.0.20260602-f07f793"/>
-    </ItemGroup>
-    <ItemGroup Condition="'$(RuntimeIdentifier)' == 'osx-arm64'
+		<PackageReference Include="SlideGenerator.OpenCvSharp4.runtime.osx-x64" Version="4.13.0.20260602-f07f793"/>
+	</ItemGroup>
+	<ItemGroup Condition="'$(RuntimeIdentifier)' == 'osx-arm64'
     or ('$(RuntimeIdentifier)' == ''
         and $([MSBuild]::IsOSPlatform('OSX'))
         and '$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'Arm64')">
-        <PackageReference Include="SlideGenerator.OpenCvSharp4.runtime.osx-arm64" Version="4.13.0.20260602-f07f793"/>
-    </ItemGroup>
+		<PackageReference Include="SlideGenerator.OpenCvSharp4.runtime.osx-arm64" Version="4.13.0.20260602-f07f793"/>
+	</ItemGroup>
 
-    <!-- NetVips platform natives -->
-    <ItemGroup Condition="'$(RuntimeIdentifier)' == 'win-x64'
+	<!-- NetVips platform natives -->
+	<ItemGroup Condition="'$(RuntimeIdentifier)' == 'win-x64'
     or ('$(RuntimeIdentifier)' == ''
         and $([MSBuild]::IsOSPlatform('Windows'))
         and '$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'X64')">
-        <PackageReference Include="NetVips.Native.win-x64" Version="8.18.5"/>
-    </ItemGroup>
-    <ItemGroup Condition="'$(RuntimeIdentifier)' == 'win-arm64'
+		<PackageReference Include="NetVips.Native.win-x64" Version="8.18.5"/>
+	</ItemGroup>
+	<ItemGroup Condition="'$(RuntimeIdentifier)' == 'win-arm64'
     or ('$(RuntimeIdentifier)' == ''
         and $([MSBuild]::IsOSPlatform('Windows'))
         and '$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'Arm64')">
-        <PackageReference Include="NetVips.Native.win-arm64" Version="8.18.5"/>
-    </ItemGroup>
-    <ItemGroup Condition="'$(RuntimeIdentifier)' == 'linux-x64'
+		<PackageReference Include="NetVips.Native.win-arm64" Version="8.18.5"/>
+	</ItemGroup>
+	<ItemGroup Condition="'$(RuntimeIdentifier)' == 'linux-x64'
     or ('$(RuntimeIdentifier)' == ''
         and $([MSBuild]::IsOSPlatform('Linux'))
         and '$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'X64')">
-        <PackageReference Include="NetVips.Native.linux-x64" Version="8.18.8"/>
-    </ItemGroup>
-    <ItemGroup Condition="'$(RuntimeIdentifier)' == 'linux-arm64'
+		<PackageReference Include="NetVips.Native.linux-x64" Version="8.18.8"/>
+	</ItemGroup>
+	<ItemGroup Condition="'$(RuntimeIdentifier)' == 'linux-arm64'
     or ('$(RuntimeIdentifier)' == ''
         and $([MSBuild]::IsOSPlatform('Linux'))
         and '$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'Arm64')">
-        <PackageReference Include="NetVips.Native.linux-arm64" Version="8.18.5"/>
-    </ItemGroup>
-    <ItemGroup Condition="'$(RuntimeIdentifier)' == 'osx-x64'
+		<PackageReference Include="NetVips.Native.linux-arm64" Version="8.18.5"/>
+	</ItemGroup>
+	<ItemGroup Condition="'$(RuntimeIdentifier)' == 'osx-x64'
     or ('$(RuntimeIdentifier)' == ''
         and $([MSBuild]::IsOSPlatform('OSX'))
         and '$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'X64')">
-        <PackageReference Include="NetVips.Native.osx-x64" Version="8.18.5"/>
-    </ItemGroup>
-    <ItemGroup Condition="'$(RuntimeIdentifier)' == 'osx-arm64'
+		<PackageReference Include="NetVips.Native.osx-x64" Version="8.18.5"/>
+	</ItemGroup>
+	<ItemGroup Condition="'$(RuntimeIdentifier)' == 'osx-arm64'
     or ('$(RuntimeIdentifier)' == ''
         and $([MSBuild]::IsOSPlatform('OSX'))
         and '$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'Arm64')">
-        <PackageReference Include="NetVips.Native.osx-arm64" Version="8.18.5"/>
-    </ItemGroup>
+		<PackageReference Include="NetVips.Native.osx-arm64" Version="8.18.5"/>
+	</ItemGroup>
 
-    <ItemGroup>
-        <None Update="ML/YuNet.onnx" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Always"/>
-    </ItemGroup>
+	<ItemGroup>
+		<None Update="ML/YuNet.onnx" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Always"/>
+	</ItemGroup>
 
-    <ItemGroup>
-        <ProjectReference Include="..\..\Application\SlideGenerator.Application.Images\SlideGenerator.Application.Images.csproj"/>
-        <ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Images\SlideGenerator.Domain.Images.csproj"/>
-        <ProjectReference Include="..\..\SlideGenerator.Shared\SlideGenerator.Shared.csproj"/>
-    </ItemGroup>
-    <ItemGroup>
-        <InternalsVisibleTo Include="SlideGenerator.Application.Images"/>
-        <InternalsVisibleTo Include="SlideGenerator.Application.Images.Tests"/>
-        <InternalsVisibleTo Include="SlideGenerator.Domain.Images"/>
-        <InternalsVisibleTo Include="SlideGenerator.Domain.Images.Tests"/>
-        <InternalsVisibleTo Include="SlideGenerator.Host.Desktop"/>
-        <InternalsVisibleTo Include="SlideGenerator.Host.Desktop.Tests"/>
-        <InternalsVisibleTo Include="SlideGenerator.Infrastructure.Images.Tests"/>
-        <InternalsVisibleTo Include="SlideGenerator.Infrastructure.Persistence"/>
-    </ItemGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\..\Application\SlideGenerator.Application.Images\SlideGenerator.Application.Images.csproj"/>
+		<ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Images\SlideGenerator.Domain.Images.csproj"/>
+		<ProjectReference Include="..\..\SlideGenerator.Shared\SlideGenerator.Shared.csproj"/>
+	</ItemGroup>
+	<ItemGroup>
+		<InternalsVisibleTo Include="SlideGenerator.Application.Images"/>
+		<InternalsVisibleTo Include="SlideGenerator.Application.Images.Tests"/>
+		<InternalsVisibleTo Include="SlideGenerator.Domain.Images"/>
+		<InternalsVisibleTo Include="SlideGenerator.Domain.Images.Tests"/>
+		<InternalsVisibleTo Include="SlideGenerator.Host.Desktop"/>
+		<InternalsVisibleTo Include="SlideGenerator.Host.Desktop.Tests"/>
+		<InternalsVisibleTo Include="SlideGenerator.Infrastructure.Images.Tests"/>
+		<InternalsVisibleTo Include="SlideGenerator.Infrastructure.Persistence"/>
+	</ItemGroup>
 </Project>

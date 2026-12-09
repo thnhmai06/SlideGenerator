@@ -1,47 +1,47 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
-    <PropertyGroup>
-        <TargetFramework>net11.0</TargetFramework>
-        <ImplicitUsings>enable</ImplicitUsings>
-        <Nullable>enable</Nullable>
-        <IsPackable>false</IsPackable>
-        <IsTestProject>true</IsTestProject>
-    </PropertyGroup>
-    <ItemGroup>
-        <PackageReference Remove="StyleCop.Analyzers"/>
-        <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
-        <PackageReference Include="xunit.v3" Version="4.0.0" />
-        <PackageReference Include="xunit.runner.visualstudio" Version="4.0.0">
-            <PrivateAssets>all</PrivateAssets>
-            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-        </PackageReference>
-        <PackageReference Include="Microsoft.Testing.Extensions.TrxReport" Version="2.5.3" PrivateAssets="all"/>
-        <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1"/>
-        <PackageReference Include="NSubstitute" Version="6.2.0"/>
-        <PackageReference Include="FluentAssertions" Version="8.11.0"/>
-        <PackageReference Remove="coverlet.collector" />
-    </ItemGroup>
+	<PropertyGroup>
+		<TargetFramework>net11.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<IsPackable>false</IsPackable>
+		<IsTestProject>true</IsTestProject>
+	</PropertyGroup>
+	<ItemGroup>
+		<PackageReference Remove="StyleCop.Analyzers"/>
+		<PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0"/>
+		<PackageReference Include="xunit.v3" Version="4.0.0"/>
+		<PackageReference Include="xunit.runner.visualstudio" Version="4.0.0">
+			<PrivateAssets>all</PrivateAssets>
+			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		</PackageReference>
+		<PackageReference Include="Microsoft.Testing.Extensions.TrxReport" Version="2.5.3" PrivateAssets="all"/>
+		<PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1"/>
+		<PackageReference Include="NSubstitute" Version="6.2.0"/>
+		<PackageReference Include="FluentAssertions" Version="8.11.0"/>
+		<PackageReference Remove="coverlet.collector"/>
+	</ItemGroup>
 
-    <ItemGroup>
-        <PackageReference Include="Syncfusion.XlsIO.NET" Version="35.2.17" />
-        <PackageReference Include="Syncfusion.Presentation.NET" Version="35.2.17" />
-        <PackageReference Include="Syncfusion.PresentationRenderer.NET" Version="35.2.17" />
-        <PackageReference Include="CsvHelper" Version="33.1.0"/>
-    </ItemGroup>
+	<ItemGroup>
+		<PackageReference Include="Syncfusion.XlsIO.NET" Version="35.2.17"/>
+		<PackageReference Include="Syncfusion.Presentation.NET" Version="35.2.17"/>
+		<PackageReference Include="Syncfusion.PresentationRenderer.NET" Version="35.2.17"/>
+		<PackageReference Include="CsvHelper" Version="33.1.0"/>
+	</ItemGroup>
 
-    <ItemGroup>
-        <None Include="..\..\fixtures\data\Template.pptx">
-            <Link>fixtures\data\Template.pptx</Link>
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </None>
-        <None Include="..\..\fixtures\data\Data.csv">
-            <Link>fixtures\data\Data.csv</Link>
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </None>
-    </ItemGroup>
-    <ItemGroup>
-        <ProjectReference Include="..\..\..\src\Application\SlideGenerator.Application.Documents\SlideGenerator.Application.Documents.csproj"/>
-        <ProjectReference Include="..\..\..\src\Domain\SlideGenerator.Domain.Documents\SlideGenerator.Domain.Documents.csproj"/>
-        <ProjectReference Include="..\..\..\src\Infrastructure\SlideGenerator.Infrastructure.Documents\SlideGenerator.Infrastructure.Documents.csproj"/>
-        <ProjectReference Include="..\..\..\src\SlideGenerator.Shared\SlideGenerator.Shared.csproj"/>
-    </ItemGroup>
+	<ItemGroup>
+		<None Include="..\..\fixtures\data\Template.pptx">
+			<Link>fixtures\data\Template.pptx</Link>
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
+		<None Include="..\..\fixtures\data\Data.csv">
+			<Link>fixtures\data\Data.csv</Link>
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
+	</ItemGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\Application\SlideGenerator.Application.Documents\SlideGenerator.Application.Documents.csproj"/>
+		<ProjectReference Include="..\..\..\src\Domain\SlideGenerator.Domain.Documents\SlideGenerator.Domain.Documents.csproj"/>
+		<ProjectReference Include="..\..\..\src\Infrastructure\SlideGenerator.Infrastructure.Documents\SlideGenerator.Infrastructure.Documents.csproj"/>
+		<ProjectReference Include="..\..\..\src\SlideGenerator.Shared\SlideGenerator.Shared.csproj"/>
+	</ItemGroup>
 </Project>

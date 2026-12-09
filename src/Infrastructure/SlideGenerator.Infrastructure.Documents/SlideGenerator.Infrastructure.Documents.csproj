@@ -1,37 +1,37 @@
 <Project Sdk="Microsoft.NET.Sdk">
-    <PropertyGroup>
-        <TargetFramework>net11.0</TargetFramework>
-        <ImplicitUsings>enable</ImplicitUsings>
-        <Nullable>enable</Nullable>
-        <IsPackable>false</IsPackable>
-        <AssemblyName>SlideGenerator.Infrastructure.Documents</AssemblyName>
-        <RootNamespace>SlideGenerator.Infrastructure.Documents</RootNamespace>
-    </PropertyGroup>
+	<PropertyGroup>
+		<TargetFramework>net11.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<IsPackable>false</IsPackable>
+		<AssemblyName>SlideGenerator.Infrastructure.Documents</AssemblyName>
+		<RootNamespace>SlideGenerator.Infrastructure.Documents</RootNamespace>
+	</PropertyGroup>
 
-    <ItemGroup>
-        <PackageReference Include="Obfuscar" Version="3.0.2">
-            <PrivateAssets>all</PrivateAssets>
-            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-            <GeneratePathProperty>true</GeneratePathProperty>
-        </PackageReference>
-        <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.1"/>
-        <PackageReference Include="Microsoft.Extensions.Logging" Version="11.0.1"/>
-        <PackageReference Include="Syncfusion.XlsIO.NET" Version="35.2.17" />
-        <PackageReference Include="Syncfusion.Presentation.NET" Version="35.2.17" />
-        <PackageReference Include="Syncfusion.PresentationRenderer.NET" Version="35.2.17" />
-        <PackageReference Include="Stubble.Core" Version="1.10.8"/>
-        <PackageReference Remove="StyleCop.Analyzers"/>
-    </ItemGroup>
+	<ItemGroup>
+		<PackageReference Include="Obfuscar" Version="3.0.2">
+			<PrivateAssets>all</PrivateAssets>
+			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+			<GeneratePathProperty>true</GeneratePathProperty>
+		</PackageReference>
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.1"/>
+		<PackageReference Include="Microsoft.Extensions.Logging" Version="11.0.1"/>
+		<PackageReference Include="Syncfusion.XlsIO.NET" Version="35.2.17"/>
+		<PackageReference Include="Syncfusion.Presentation.NET" Version="35.2.17"/>
+		<PackageReference Include="Syncfusion.PresentationRenderer.NET" Version="35.2.17"/>
+		<PackageReference Include="Stubble.Core" Version="1.10.8"/>
+		<PackageReference Remove="StyleCop.Analyzers"/>
+	</ItemGroup>
 
-    <UsingTask TaskName="ReadDotEnvKey" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
-        <ParameterGroup>
-            <EnvFile ParameterType="System.String" Required="true"/>
-            <Key ParameterType="System.String" Required="true"/>
-            <Value ParameterType="System.String" Output="true"/>
-        </ParameterGroup>
-        <Task>
-            <Using Namespace="System.IO"/>
-            <Code Type="Fragment" Language="cs"><![CDATA[
+	<UsingTask TaskName="ReadDotEnvKey" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+		<ParameterGroup>
+			<EnvFile ParameterType="System.String" Required="true"/>
+			<Key ParameterType="System.String" Required="true"/>
+			<Value ParameterType="System.String" Output="true"/>
+		</ParameterGroup>
+		<Task>
+			<Using Namespace="System.IO"/>
+			<Code Type="Fragment" Language="cs"><![CDATA[
                 Value = string.Empty;
                 if (!File.Exists(EnvFile)) return true;
                 foreach (var line in File.ReadAllLines(EnvFile))
@@ -53,20 +53,20 @@
                 }
                 return true;
             ]]></Code>
-        </Task>
-    </UsingTask>
+		</Task>
+	</UsingTask>
 
-    <UsingTask TaskName="GenerateXorLicense" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
-        <ParameterGroup>
-            <LicenseKey ParameterType="System.String" Required="true"/>
-            <OutputFile ParameterType="System.String" Required="true"/>
-        </ParameterGroup>
-        <Task>
-            <Using Namespace="System.IO"/>
-            <Using Namespace="System.Text"/>
-            <Using Namespace="System.Linq"/>
-            <Using Namespace="System.Security.Cryptography"/>
-            <Code Type="Fragment" Language="cs"><![CDATA[
+	<UsingTask TaskName="GenerateXorLicense" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+		<ParameterGroup>
+			<LicenseKey ParameterType="System.String" Required="true"/>
+			<OutputFile ParameterType="System.String" Required="true"/>
+		</ParameterGroup>
+		<Task>
+			<Using Namespace="System.IO"/>
+			<Using Namespace="System.Text"/>
+			<Using Namespace="System.Linq"/>
+			<Using Namespace="System.Security.Cryptography"/>
+			<Code Type="Fragment" Language="cs"><![CDATA[
                 byte[] seedBytes =
                 [
                     0x59, 0x6F, 0x75, 0x20, 0x73, 0x65, 0x65, 0x6D, 0x20, 0x74, 0x6F, 0x20, 0x62, 0x65, 0x20, 0x70,
@@ -120,20 +120,20 @@ internal static class SyncfusionLicense
                 File.WriteAllText(OutputFile, code, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
                 return true;
             ]]></Code>
-        </Task>
-    </UsingTask>
+		</Task>
+	</UsingTask>
 
-    <UsingTask TaskName="WriteObfuscarConfig" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
-        <ParameterGroup>
-            <InPath ParameterType="System.String" Required="true"/>
-            <OutPath ParameterType="System.String" Required="true"/>
-            <AssemblyFileName ParameterType="System.String" Required="true"/>
-            <OutputFile ParameterType="System.String" Required="true"/>
-        </ParameterGroup>
-        <Task>
-            <Using Namespace="System.IO"/>
-            <Using Namespace="System.Text"/>
-            <Code Type="Fragment" Language="cs"><![CDATA[
+	<UsingTask TaskName="WriteObfuscarConfig" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+		<ParameterGroup>
+			<InPath ParameterType="System.String" Required="true"/>
+			<OutPath ParameterType="System.String" Required="true"/>
+			<AssemblyFileName ParameterType="System.String" Required="true"/>
+			<OutputFile ParameterType="System.String" Required="true"/>
+		</ParameterGroup>
+		<Task>
+			<Using Namespace="System.IO"/>
+			<Using Namespace="System.Text"/>
+			<Code Type="Fragment" Language="cs"><![CDATA[
                 string assemblyPath = Path.Combine(InPath, AssemblyFileName);
                 string xml = string.Format(
                     "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n" +
@@ -150,59 +150,59 @@ internal static class SyncfusionLicense
                 File.WriteAllText(OutputFile, xml, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
                 return true;
             ]]></Code>
-        </Task>
-    </UsingTask>
+		</Task>
+	</UsingTask>
 
-    <Target Name="GenerateLicenseKey" BeforeTargets="BeforeBuild;CoreCompile">
-        <!-- Try loading from .env file first (overrides system env var) -->
-        <ReadDotEnvKey EnvFile="$(MSBuildProjectDirectory)\..\..\..\.env" Key="SYNCFUSION_LICENSE_KEY">
-            <Output TaskParameter="Value" PropertyName="DotEnvSyncfusionKey"/>
-        </ReadDotEnvKey>
-        <PropertyGroup>
-            <SyncfusionKey Condition="'$(DotEnvSyncfusionKey)' != ''">$(DotEnvSyncfusionKey)</SyncfusionKey>
-            <SyncfusionKey Condition="'$(SyncfusionKey)' == ''">$(SYNCFUSION_LICENSE_KEY)</SyncfusionKey>
-            <SyncfusionKey Condition="'$(SyncfusionKey)' == ''">empty</SyncfusionKey>
-            <LicenseGenOutput>$(IntermediateOutputPath)SyncfusionLicense.g.cs</LicenseGenOutput>
-        </PropertyGroup>
-        <MakeDir Directories="$(IntermediateOutputPath)"/>
-        <GenerateXorLicense LicenseKey="$(SyncfusionKey)" OutputFile="$(LicenseGenOutput)"/>
-        <ItemGroup>
-            <Compile Include="$(LicenseGenOutput)"/>
-        </ItemGroup>
-        <Message Importance="high" Text="SyncfusionLicense.g.cs (XOR-encoded) generated."/>
-    </Target>
+	<Target Name="GenerateLicenseKey" BeforeTargets="BeforeBuild;CoreCompile">
+		<!-- Try loading from .env file first (overrides system env var) -->
+		<ReadDotEnvKey EnvFile="$(MSBuildProjectDirectory)\..\..\..\.env" Key="SYNCFUSION_LICENSE_KEY">
+			<Output TaskParameter="Value" PropertyName="DotEnvSyncfusionKey"/>
+		</ReadDotEnvKey>
+		<PropertyGroup>
+			<SyncfusionKey Condition="'$(DotEnvSyncfusionKey)' != ''">$(DotEnvSyncfusionKey)</SyncfusionKey>
+			<SyncfusionKey Condition="'$(SyncfusionKey)' == ''">$(SYNCFUSION_LICENSE_KEY)</SyncfusionKey>
+			<SyncfusionKey Condition="'$(SyncfusionKey)' == ''">empty</SyncfusionKey>
+			<LicenseGenOutput>$(IntermediateOutputPath)SyncfusionLicense.g.cs</LicenseGenOutput>
+		</PropertyGroup>
+		<MakeDir Directories="$(IntermediateOutputPath)"/>
+		<GenerateXorLicense LicenseKey="$(SyncfusionKey)" OutputFile="$(LicenseGenOutput)"/>
+		<ItemGroup>
+			<Compile Include="$(LicenseGenOutput)"/>
+		</ItemGroup>
+		<Message Importance="high" Text="SyncfusionLicense.g.cs (XOR-encoded) generated."/>
+	</Target>
 
-    <Target Name="ObfuscateAssembly" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
-        <PropertyGroup>
-            <_ObfuscarExe>$(PkgObfuscar)\tools\Obfuscar.Console.exe</_ObfuscarExe>
-            <_ObfuscarIn>$(MSBuildProjectDirectory)\bin\$(Configuration)\$(TargetFramework)\</_ObfuscarIn>
-            <_ObfuscarOut>$(MSBuildProjectDirectory)\bin\$(Configuration)\$(TargetFramework)\obfuscated\</_ObfuscarOut>
-            <_ObfuscarConfig>$(IntermediateOutputPath)obfuscar.xml</_ObfuscarConfig>
-        </PropertyGroup>
-        <WriteObfuscarConfig
-                InPath="$(_ObfuscarIn)"
-                OutPath="$(_ObfuscarOut)"
-                AssemblyFileName="$(AssemblyName).dll"
-                OutputFile="$(_ObfuscarConfig)"/>
-        <MakeDir Directories="$(_ObfuscarOut)"/>
-        <Exec Command="&quot;$(_ObfuscarExe)&quot; &quot;$(_ObfuscarConfig)&quot;"/>
-        <Copy SourceFiles="$(_ObfuscarOut)$(AssemblyName).dll"
-              DestinationFiles="$(_ObfuscarIn)$(AssemblyName).dll"/>
-        <Message Importance="high" Text="Obfuscation complete: $(AssemblyName).dll replaced."/>
-    </Target>
-    <ItemGroup>
-        <ProjectReference Include="..\..\Application\SlideGenerator.Application.Documents\SlideGenerator.Application.Documents.csproj"/>
-        <ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Documents\SlideGenerator.Domain.Documents.csproj"/>
-        <ProjectReference Include="..\..\SlideGenerator.Shared\SlideGenerator.Shared.csproj"/>
-    </ItemGroup>
-    <ItemGroup>
-        <InternalsVisibleTo Include="SlideGenerator.Application.Documents"/>
-        <InternalsVisibleTo Include="SlideGenerator.Application.Documents.Tests"/>
-        <InternalsVisibleTo Include="SlideGenerator.Domain.Documents"/>
-        <InternalsVisibleTo Include="SlideGenerator.Domain.Documents.Tests"/>
-        <InternalsVisibleTo Include="SlideGenerator.Host.Desktop"/>
-        <InternalsVisibleTo Include="SlideGenerator.Host.Desktop.Tests"/>
-        <InternalsVisibleTo Include="SlideGenerator.Infrastructure.Documents.Tests"/>
-        <InternalsVisibleTo Include="SlideGenerator.Infrastructure.Persistence"/>
-    </ItemGroup>
+	<Target Name="ObfuscateAssembly" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
+		<PropertyGroup>
+			<_ObfuscarExe>$(PkgObfuscar)\tools\Obfuscar.Console.exe</_ObfuscarExe>
+			<_ObfuscarIn>$(MSBuildProjectDirectory)\bin\$(Configuration)\$(TargetFramework)\</_ObfuscarIn>
+			<_ObfuscarOut>$(MSBuildProjectDirectory)\bin\$(Configuration)\$(TargetFramework)\obfuscated\</_ObfuscarOut>
+			<_ObfuscarConfig>$(IntermediateOutputPath)obfuscar.xml</_ObfuscarConfig>
+		</PropertyGroup>
+		<WriteObfuscarConfig
+			InPath="$(_ObfuscarIn)"
+			OutPath="$(_ObfuscarOut)"
+			AssemblyFileName="$(AssemblyName).dll"
+			OutputFile="$(_ObfuscarConfig)"/>
+		<MakeDir Directories="$(_ObfuscarOut)"/>
+		<Exec Command="&quot;$(_ObfuscarExe)&quot; &quot;$(_ObfuscarConfig)&quot;"/>
+		<Copy SourceFiles="$(_ObfuscarOut)$(AssemblyName).dll"
+			  DestinationFiles="$(_ObfuscarIn)$(AssemblyName).dll"/>
+		<Message Importance="high" Text="Obfuscation complete: $(AssemblyName).dll replaced."/>
+	</Target>
+	<ItemGroup>
+		<ProjectReference Include="..\..\Application\SlideGenerator.Application.Documents\SlideGenerator.Application.Documents.csproj"/>
+		<ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Documents\SlideGenerator.Domain.Documents.csproj"/>
+		<ProjectReference Include="..\..\SlideGenerator.Shared\SlideGenerator.Shared.csproj"/>
+	</ItemGroup>
+	<ItemGroup>
+		<InternalsVisibleTo Include="SlideGenerator.Application.Documents"/>
+		<InternalsVisibleTo Include="SlideGenerator.Application.Documents.Tests"/>
+		<InternalsVisibleTo Include="SlideGenerator.Domain.Documents"/>
+		<InternalsVisibleTo Include="SlideGenerator.Domain.Documents.Tests"/>
+		<InternalsVisibleTo Include="SlideGenerator.Host.Desktop"/>
+		<InternalsVisibleTo Include="SlideGenerator.Host.Desktop.Tests"/>
+		<InternalsVisibleTo Include="SlideGenerator.Infrastructure.Documents.Tests"/>
+		<InternalsVisibleTo Include="SlideGenerator.Infrastructure.Persistence"/>
+	</ItemGroup>
 </Project>

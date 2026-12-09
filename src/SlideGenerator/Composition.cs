@@ -33,32 +33,32 @@ namespace SlideGenerator;
 /// <summary>Wires every module's Application and Infrastructure services into the container.</summary>
 internal static class Composition
 {
-    public static void Compose(IServiceCollection services)
-    {
-        Log.Information("Registering Foundation services...");
-        services.AddTransient(sp =>
-        {
-            var cfg = sp.GetRequiredService<IConfiguration>();
-            var level = cfg.GetValue("Logging:Workflow:MinimumLevel", LogEventLevel.Information);
-            return new LoggerConfiguration()
-                .MinimumLevel.Is(level)
-                .Enrich.FromLogContext()
-                .Enrich.WithExceptionDetails();
-        });
-        services.AddLoggingServices();
-        services.AddStorageServices();
-        services.AddSettingsServices();
-        services.AddCloudServices();
+	public static void Compose(IServiceCollection services)
+	{
+		Log.Information("Registering Foundation services...");
+		services.AddTransient(sp =>
+		{
+			var cfg = sp.GetRequiredService<IConfiguration>();
+			var level = cfg.GetValue("Logging:Workflow:MinimumLevel", LogEventLevel.Information);
+			return new LoggerConfiguration()
+				.MinimumLevel.Is(level)
+				.Enrich.FromLogContext()
+				.Enrich.WithExceptionDetails();
+		});
+		services.AddLoggingServices();
+		services.AddStorageServices();
+		services.AddSettingsServices();
+		services.AddCloudServices();
 
-        Log.Information("Registering Domain services...");
-        services.AddDocumentServices();
-        services.AddImageServices();
-        services.AddRecipeServices();
-        services.AddSummarizationServices();
+		Log.Information("Registering Domain services...");
+		services.AddDocumentServices();
+		services.AddImageServices();
+		services.AddRecipeServices();
+		services.AddSummarizationServices();
 
-        Log.Information("Registering Application services...");
-        services.AddGenerationApplication();
-        services.AddGenerationInfrastructure();
-        services.AddDesktopServices();
-    }
+		Log.Information("Registering Application services...");
+		services.AddGenerationApplication();
+		services.AddGenerationInfrastructure();
+		services.AddDesktopServices();
+	}
 }

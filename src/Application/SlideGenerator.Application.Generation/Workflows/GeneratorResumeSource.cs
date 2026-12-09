@@ -14,10 +14,10 @@
 
 using SlideGenerator.Application.Generation.Persistence;
 using SlideGenerator.Application.Generation.Progress;
+using SlideGenerator.Application.Logging;
 using SlideGenerator.Application.Workflows;
 using SlideGenerator.Domain.Generation.Jobs;
 using SlideGenerator.Domain.Generation.Workflows;
-using SlideGenerator.Application.Logging;
 
 namespace SlideGenerator.Application.Generation.Workflows;
 
@@ -28,25 +28,26 @@ namespace SlideGenerator.Application.Generation.Workflows;
 ///     Each workflow's own unfinished jobs are re-read by <see cref="SlideGenerationWorkflow" /> when it runs.
 /// </summary>
 internal sealed class GeneratorResumeSource(
-    IWorkflowsRepository workflowsRepository,
-    SlideGenerationWorkflow slideGenerationWorkflow,
-    IFileLoggerFactory fileLoggerFactory,
-    ILogNotifier logNotifier) : IWorkflowResumeSource<string, WorkflowSnapshot>
+	IWorkflowsRepository workflowsRepository,
+	SlideGenerationWorkflow slideGenerationWorkflow,
+	IFileLoggerFactory fileLoggerFactory,
+	ILogNotifier logNotifier) : IWorkflowResumeSource<string, WorkflowSnapshot>
 {
-    /// <inheritdoc />
-    public async Task<IReadOnlyList<PendingWorkflow<string, WorkflowSnapshot>>> GetPendingWorkflowsAsync(
-        CancellationToken ct)
-    {
-        var nonTerminal = await workflowsRepository.GetNonTerminalAsync(ct).ConfigureAwait(false);
-        var result = new List<PendingWorkflow<string, WorkflowSnapshot>>(nonTerminal.Count);
-        foreach (var record in nonTerminal)
-        {
-            // A workflow that was Paused before the crash resumes as plain Running — there is no persisted "why".
-            var state = new WorkflowSnapshot(record.WorkflowId, JobStatus.Running, DateTimeOffset.UtcNow);
-            var runner = new LoggingWorkflowRunner(record.LogPath, slideGenerationWorkflow, fileLoggerFactory, logNotifier);
-            result.Add(new PendingWorkflow<string, WorkflowSnapshot>(record.WorkflowId, state, runner));
-        }
+	/// <inheritdoc />
+	public async Task<IReadOnlyList<PendingWorkflow<string, WorkflowSnapshot>>> GetPendingWorkflowsAsync(
+		CancellationToken ct)
+	{
+		var nonTerminal = await workflowsRepository.GetNonTerminalAsync(ct).ConfigureAwait(false);
+		var result = new List<PendingWorkflow<string, WorkflowSnapshot>>(nonTerminal.Count);
+		foreach (var record in nonTerminal)
+		{
+			// A workflow that was Paused before the crash resumes as plain Running — there is no persisted "why".
+			var state = new WorkflowSnapshot(record.WorkflowId, JobStatus.Running, DateTimeOffset.UtcNow);
+			var runner =
+				new LoggingWorkflowRunner(record.LogPath, slideGenerationWorkflow, fileLoggerFactory, logNotifier);
+			result.Add(new PendingWorkflow<string, WorkflowSnapshot>(record.WorkflowId, state, runner));
+		}
 
-        return result;
-    }
+		return result;
+	}
 }

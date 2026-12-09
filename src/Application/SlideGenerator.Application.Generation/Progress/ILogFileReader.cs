@@ -12,10 +12,6 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using System.Text.RegularExpressions;
-
-using SlideGenerator.Application.Generation;
-using SlideGenerator.Domain.Generation.Requests;
 namespace SlideGenerator.Application.Generation.Progress;
 
 /// <summary>
@@ -26,10 +22,10 @@ namespace SlideGenerator.Application.Generation.Progress;
 /// </summary>
 public interface ILogFileReader
 {
-    /// <summary>
-    ///     Reads every parseable line of <paramref name="logPath" /> into a <see cref="LogEntry" />. Lines
-    ///     that don't match the expected <c>FileLogFormatter</c> shape (e.g. exception stack trace
-    ///     continuation lines) are skipped. Returns an empty list if the file doesn't exist.
-    /// </summary>
-    IReadOnlyList<LogEntry> ReadAll(string logPath);
+	/// <summary>
+	///     Reads every parseable line of <paramref name="logPath" /> into a <see cref="LogEntry" />. Lines
+	///     that don't match the expected <c>FileLogFormatter</c> shape (e.g. exception stack trace
+	///     continuation lines) are skipped. Returns an empty list if the file doesn't exist.
+	/// </summary>
+	IReadOnlyList<LogEntry> ReadAll(string logPath);
 }

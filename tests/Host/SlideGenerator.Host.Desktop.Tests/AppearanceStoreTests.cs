@@ -25,48 +25,51 @@ namespace SlideGenerator.Host.Desktop.Tests;
 /// </summary>
 public sealed class AppearanceStoreTests : IDisposable
 {
-    private readonly string _path = Path.Combine(Path.GetTempPath(), $"appearance-{Guid.NewGuid():N}.json");
+	private readonly string _path = Path.Combine(Path.GetTempPath(), $"appearance-{Guid.NewGuid():N}.json");
 
-    /// <summary>Removes the temporary file.</summary>
-    public void Dispose()
-    {
-        if (File.Exists(_path)) File.Delete(_path);
-    }
+	/// <summary>Removes the temporary file.</summary>
+	public void Dispose()
+	{
+		if (File.Exists(_path)) File.Delete(_path);
+	}
 
-    private AppearanceStore Create() => new(NullLogger<AppearanceStore>.Instance, _path);
+	private AppearanceStore Create()
+	{
+		return new AppearanceStore(NullLogger<AppearanceStore>.Instance, _path);
+	}
 
-    /// <summary>Update then Load on a fresh store returns the same appearance.</summary>
-    [Fact]
-    public async Task Update_ThenLoadOnNewStore_RoundTrips()
-    {
-        var saved = new AppearanceSetting { Theme = ThemeMode.Dark, Language = "vi", ReducedMotion = true };
-        await Create().Update(saved);
+	/// <summary>Update then Load on a fresh store returns the same appearance.</summary>
+	[Fact]
+	public async Task Update_ThenLoadOnNewStore_RoundTrips()
+	{
+		var saved = new AppearanceSetting { Theme = ThemeMode.Dark, Language = "vi", ReducedMotion = true };
+		await Create().Update(saved);
 
-        var loaded = Create();
-        await loaded.Load();
+		var loaded = Create();
+		await loaded.Load();
 
-        loaded.Current.Should().Be(saved);
-    }
+		loaded.Current.Should().Be(saved);
+	}
 
-    /// <summary>A corrupt file falls back to the defaults.</summary>
-    [Fact]
-    public async Task Load_CorruptFile_KeepsDefaults()
-    {
-        await File.WriteAllTextAsync(_path, "{ not json");
+	/// <summary>A corrupt file falls back to the defaults.</summary>
+	[Fact]
+	public async Task Load_CorruptFile_KeepsDefaults()
+	{
+		await File.WriteAllTextAsync(_path, "{ not json");
 
-        var store = Create();
-        await store.Load();
+		var store = Create();
+		await store.Load();
 
-        store.Current.Should().Be(new AppearanceSetting());
-    }
+		store.Current.Should().Be(new AppearanceSetting());
+	}
 
-    /// <summary>A missing file keeps the defaults.</summary>
-    [Fact]
-    public async Task Load_MissingFile_KeepsDefaults()
-    {
-        var store = Create();
-        await store.Load();
+	/// <summary>A missing file keeps the defaults.</summary>
+	[Fact]
+	public async Task Load_MissingFile_KeepsDefaults()
+	{
+		var store = Create();
+		await store.Load();
 
-        store.Current.Should().Be(new AppearanceSetting());
-    }
+		store.Current.Should().Be(new AppearanceSetting());
+	}
 }

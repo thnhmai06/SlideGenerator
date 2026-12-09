@@ -4,171 +4,175 @@
              xmlns:models="clr-namespace:SlideGenerator.Host.Desktop.Features.Runs.Models"
              xmlns:conv="clr-namespace:SlideGenerator.Host.Desktop.Converters"
              xmlns:loc="clr-namespace:SlideGenerator.Host.Desktop.Services.Localization"
-             xmlns:jobs="clr-namespace:SlideGenerator.Domain.Generation.Jobs;assembly=SlideGenerator.Domain.Generation"
              xmlns:gen="clr-namespace:SlideGenerator.Application.Generation;assembly=SlideGenerator.Application.Generation"
              xmlns:prog="clr-namespace:SlideGenerator.Application.Generation.Progress;assembly=SlideGenerator.Application.Generation"
              x:Class="SlideGenerator.Host.Desktop.Features.Runs.Views.RunsView"
              x:DataType="vm:RunsViewModel">
-    <Grid RowDefinitions="Auto,*" Background="{DynamicResource SurfaceBackgroundBrush}">
-        <!-- Header: filter chips + search -->
-        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="{StaticResource PaddingPage}">
-            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="{StaticResource Space2}">
-                <ToggleButton Classes="chip" Content="{loc:Tr runs.filter.all}"
-                              IsChecked="{Binding Filter, Converter={x:Static conv:EnumEqualsConverter.Instance}, ConverterParameter={x:Static models:RunStatusFilter.All}}"/>
-                <ToggleButton Classes="chip" Content="{loc:Tr runs.filter.running}"
-                              IsChecked="{Binding Filter, Converter={x:Static conv:EnumEqualsConverter.Instance}, ConverterParameter={x:Static models:RunStatusFilter.Running}}"/>
-                <ToggleButton Classes="chip" Content="{loc:Tr runs.filter.paused}"
-                              IsChecked="{Binding Filter, Converter={x:Static conv:EnumEqualsConverter.Instance}, ConverterParameter={x:Static models:RunStatusFilter.Paused}}"/>
-                <ToggleButton Classes="chip" Content="{loc:Tr runs.filter.done}"
-                              IsChecked="{Binding Filter, Converter={x:Static conv:EnumEqualsConverter.Instance}, ConverterParameter={x:Static models:RunStatusFilter.Done}}"/>
-                <ToggleButton Classes="chip" Content="{loc:Tr runs.filter.failed}"
-                              IsChecked="{Binding Filter, Converter={x:Static conv:EnumEqualsConverter.Instance}, ConverterParameter={x:Static models:RunStatusFilter.Failed}}"/>
-                <ToggleButton Classes="chip" Content="{loc:Tr runs.filter.cancelled}"
-                              IsChecked="{Binding Filter, Converter={x:Static conv:EnumEqualsConverter.Instance}, ConverterParameter={x:Static models:RunStatusFilter.Cancelled}}"/>
-            </StackPanel>
-            <TextBox Grid.Column="1" Width="200" PlaceholderText="{loc:Tr runs.searchPlaceholder}" Text="{Binding SearchText}"/>
-        </Grid>
+	<Grid RowDefinitions="Auto,*" Background="{DynamicResource SurfaceBackgroundBrush}">
+		<!-- Header: filter chips + search -->
+		<Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="{StaticResource PaddingPage}">
+			<StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="{StaticResource Space2}">
+				<ToggleButton Classes="chip" Content="{loc:Tr runs.filter.all}"
+				              IsChecked="{Binding Filter, Converter={x:Static conv:EnumEqualsConverter.Instance}, ConverterParameter={x:Static models:RunStatusFilter.All}}" />
+				<ToggleButton Classes="chip" Content="{loc:Tr runs.filter.running}"
+				              IsChecked="{Binding Filter, Converter={x:Static conv:EnumEqualsConverter.Instance}, ConverterParameter={x:Static models:RunStatusFilter.Running}}" />
+				<ToggleButton Classes="chip" Content="{loc:Tr runs.filter.paused}"
+				              IsChecked="{Binding Filter, Converter={x:Static conv:EnumEqualsConverter.Instance}, ConverterParameter={x:Static models:RunStatusFilter.Paused}}" />
+				<ToggleButton Classes="chip" Content="{loc:Tr runs.filter.done}"
+				              IsChecked="{Binding Filter, Converter={x:Static conv:EnumEqualsConverter.Instance}, ConverterParameter={x:Static models:RunStatusFilter.Done}}" />
+				<ToggleButton Classes="chip" Content="{loc:Tr runs.filter.failed}"
+				              IsChecked="{Binding Filter, Converter={x:Static conv:EnumEqualsConverter.Instance}, ConverterParameter={x:Static models:RunStatusFilter.Failed}}" />
+				<ToggleButton Classes="chip" Content="{loc:Tr runs.filter.cancelled}"
+				              IsChecked="{Binding Filter, Converter={x:Static conv:EnumEqualsConverter.Instance}, ConverterParameter={x:Static models:RunStatusFilter.Cancelled}}" />
+			</StackPanel>
+			<TextBox Grid.Column="1" Width="200" PlaceholderText="{loc:Tr runs.searchPlaceholder}" Text="{Binding SearchText}" />
+		</Grid>
 
-        <!-- Body -->
-        <Grid Grid.Row="1" ColumnDefinitions="320,*">
-            <!-- Master list -->
-            <Border Grid.Column="0" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,1,0">
-                <Grid>
-                    <!-- Empty state -->
-                    <StackPanel IsVisible="{Binding !HasResults}" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                Spacing="{StaticResource Space2}" Margin="24">
-                        <TextBlock Classes="h2" Text="{loc:Tr runs.empty.title}" HorizontalAlignment="Center"/>
-                        <TextBlock Classes="muted body" Text="{loc:Tr runs.empty.body}" HorizontalAlignment="Center"
-                                   TextWrapping="Wrap" TextAlignment="Center"/>
-                    </StackPanel>
+		<!-- Body -->
+		<Grid Grid.Row="1" ColumnDefinitions="320,*">
+			<!-- Master list -->
+			<Border Grid.Column="0" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,1,0">
+				<Grid>
+					<!-- Empty state -->
+					<StackPanel IsVisible="{Binding !HasResults}" HorizontalAlignment="Center" VerticalAlignment="Center"
+					            Spacing="{StaticResource Space2}" Margin="24">
+						<TextBlock Classes="h2" Text="{loc:Tr runs.empty.title}" HorizontalAlignment="Center" />
+						<TextBlock Classes="muted body" Text="{loc:Tr runs.empty.body}" HorizontalAlignment="Center"
+						           TextWrapping="Wrap" TextAlignment="Center" />
+					</StackPanel>
 
-                    <ListBox ItemsSource="{Binding FilteredRequests}" SelectedItem="{Binding SelectedRequest}">
-                        <ListBox.KeyBindings>
-                            <KeyBinding Gesture="Delete" Command="{Binding SelectedRequest.DeleteCommand}"/>
-                        </ListBox.KeyBindings>
-                        <ListBox.ItemTemplate>
-                            <DataTemplate x:DataType="vm:WorkflowRunViewModel">
-                                <Border Classes="hairline-row">
-                                    <StackPanel Spacing="{StaticResource Space1}">
-                                        <TextBlock Classes="body" Text="{Binding Name}" FontWeight="SemiBold"/>
-                                        <TextBlock Classes="muted" FontSize="{StaticResource FontSizeSm}">
-                                            <Run Text="{Binding Jobs.Count}"/>
-                                            <Run Text="{loc:Tr runs.jobSeparator}"/>
-                                            <Run>
-                                                <Run.Text>
-                                                    <MultiBinding Converter="{x:Static conv:EnumLocalizedTextConverter.Instance}" ConverterParameter="requestStatus">
-                                                        <Binding Path="Status"/>
-                                                        <Binding Path="Revision" Source="{x:Static loc:LocalizationService.Instance}"/>
-                                                    </MultiBinding>
-                                                </Run.Text>
-                                            </Run>
-                                        </TextBlock>
-                                    </StackPanel>
-                                </Border>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
-                </Grid>
-            </Border>
+					<ListBox ItemsSource="{Binding FilteredRequests}" SelectedItem="{Binding SelectedRequest}">
+						<ListBox.KeyBindings>
+							<KeyBinding Gesture="Delete" Command="{Binding SelectedRequest.DeleteCommand}" />
+						</ListBox.KeyBindings>
+						<ListBox.ItemTemplate>
+							<DataTemplate x:DataType="vm:WorkflowRunViewModel">
+								<Border Classes="hairline-row">
+									<StackPanel Spacing="{StaticResource Space1}">
+										<TextBlock Classes="body" Text="{Binding Name}" FontWeight="SemiBold" />
+										<TextBlock Classes="muted" FontSize="{StaticResource FontSizeSm}">
+											<Run Text="{Binding Jobs.Count}" />
+											<Run Text="{loc:Tr runs.jobSeparator}" />
+											<Run>
+												<Run.Text>
+													<MultiBinding Converter="{x:Static conv:EnumLocalizedTextConverter.Instance}"
+													              ConverterParameter="requestStatus">
+														<Binding Path="Status" />
+														<Binding Path="Revision" Source="{x:Static loc:LocalizationService.Instance}" />
+													</MultiBinding>
+												</Run.Text>
+											</Run>
+										</TextBlock>
+									</StackPanel>
+								</Border>
+							</DataTemplate>
+						</ListBox.ItemTemplate>
+					</ListBox>
+				</Grid>
+			</Border>
 
-            <!-- Detail -->
-            <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto" IsVisible="{Binding SelectedRequest, Converter={x:Static ObjectConverters.IsNotNull}}">
-                <StackPanel Grid.Row="0" Margin="{StaticResource PaddingPanel}" Spacing="{StaticResource Space2}">
-                    <TextBlock Classes="h2" Text="{Binding SelectedRequest.Name}"/>
-                    <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
-                        <Button Content="{loc:Tr runs.pause}" Command="{Binding SelectedRequest.PauseCommand}"/>
-                        <Button Content="{loc:Tr runs.resume}" Command="{Binding SelectedRequest.ResumeCommand}"/>
-                        <Button Content="{loc:Tr runs.stop}" Command="{Binding SelectedRequest.StopCommand}"/>
-                        <Button Content="{loc:Tr runs.openFolder}" Command="{Binding SelectedRequest.OpenFolderCommand}"/>
-                        <Button Content="{loc:Tr runs.delete}" Command="{Binding SelectedRequest.DeleteCommand}"/>
-                    </StackPanel>
-                </StackPanel>
+			<!-- Detail -->
+			<Grid Grid.Column="1" RowDefinitions="Auto,*,Auto"
+			      IsVisible="{Binding SelectedRequest, Converter={x:Static ObjectConverters.IsNotNull}}">
+				<StackPanel Grid.Row="0" Margin="{StaticResource PaddingPanel}" Spacing="{StaticResource Space2}">
+					<TextBlock Classes="h2" Text="{Binding SelectedRequest.Name}" />
+					<StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
+						<Button Content="{loc:Tr runs.pause}" Command="{Binding SelectedRequest.PauseCommand}" />
+						<Button Content="{loc:Tr runs.resume}" Command="{Binding SelectedRequest.ResumeCommand}" />
+						<Button Content="{loc:Tr runs.stop}" Command="{Binding SelectedRequest.StopCommand}" />
+						<Button Content="{loc:Tr runs.openFolder}" Command="{Binding SelectedRequest.OpenFolderCommand}" />
+						<Button Content="{loc:Tr runs.delete}" Command="{Binding SelectedRequest.DeleteCommand}" />
+					</StackPanel>
+				</StackPanel>
 
-                <ScrollViewer Grid.Row="1">
-                    <ItemsControl ItemsSource="{Binding SelectedRequest.Jobs}" Margin="{StaticResource PaddingPanel}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:JobRunViewModel">
-                                <Border Classes="hairline-row">
-                                    <Grid ColumnDefinitions="80,*,Auto" ColumnSpacing="{StaticResource Space3}">
-                                        <ProgressBar Grid.Column="0" Height="4" VerticalAlignment="Center"
-                                                     IsIndeterminate="{Binding TotalRows, Converter={x:Static ObjectConverters.IsNull}}"
-                                                     Minimum="0" Maximum="{Binding TotalRows}" Value="{Binding CurrentIndex}"/>
-                                        <StackPanel Grid.Column="1">
-                                            <TextBlock Classes="body">
-                                                <Run>
-                                                    <Run.Text>
-                                                        <MultiBinding Converter="{x:Static conv:EnumLocalizedTextConverter.Instance}" ConverterParameter="jobPhase">
-                                                            <Binding Path="Phase"/>
-                                                            <Binding Path="Revision" Source="{x:Static loc:LocalizationService.Instance}"/>
-                                                        </MultiBinding>
-                                                    </Run.Text>
-                                                </Run>
-                                                <Run Text="{loc:Tr runs.rowSeparator}"/>
-                                                <Run Text="{Binding CurrentIndex}"/>
-                                            </TextBlock>
-                                            <TextBlock Classes="mono muted" Text="{Binding OutputPath}"/>
-                                            <!-- Live activity line (plan §5.4) — hidden while no image-editing sub-stage is
+				<ScrollViewer Grid.Row="1">
+					<ItemsControl ItemsSource="{Binding SelectedRequest.Jobs}" Margin="{StaticResource PaddingPanel}">
+						<ItemsControl.ItemTemplate>
+							<DataTemplate x:DataType="vm:JobRunViewModel">
+								<Border Classes="hairline-row">
+									<Grid ColumnDefinitions="80,*,Auto" ColumnSpacing="{StaticResource Space3}">
+										<ProgressBar Grid.Column="0" Height="4" VerticalAlignment="Center"
+										             IsIndeterminate="{Binding TotalRows, Converter={x:Static ObjectConverters.IsNull}}"
+										             Minimum="0" Maximum="{Binding TotalRows}" Value="{Binding CurrentIndex}" />
+										<StackPanel Grid.Column="1">
+											<TextBlock Classes="body">
+												<Run>
+													<Run.Text>
+														<MultiBinding Converter="{x:Static conv:EnumLocalizedTextConverter.Instance}"
+														              ConverterParameter="jobPhase">
+															<Binding Path="Phase" />
+															<Binding Path="Revision" Source="{x:Static loc:LocalizationService.Instance}" />
+														</MultiBinding>
+													</Run.Text>
+												</Run>
+												<Run Text="{loc:Tr runs.rowSeparator}" />
+												<Run Text="{Binding CurrentIndex}" />
+											</TextBlock>
+											<TextBlock Classes="mono muted" Text="{Binding OutputPath}" />
+											<!-- Live activity line (plan §5.4) — hidden while no image-editing sub-stage is
                                                  in progress (RowStage.None, e.g. during text-filling or between rows) -->
-                                            <TextBlock Classes="mono muted" FontSize="{StaticResource FontSizeXs}"
-                                                       IsVisible="{Binding CurrentActivityStage, Converter={x:Static conv:EnumNotEqualsConverter.Instance}, ConverterParameter={x:Static prog:RowStage.None}}">
-                                                <Run>
-                                                    <Run.Text>
-                                                        <MultiBinding Converter="{x:Static conv:EnumLocalizedTextConverter.Instance}" ConverterParameter="rowStage">
-                                                            <Binding Path="CurrentActivityStage"/>
-                                                            <Binding Path="Revision" Source="{x:Static loc:LocalizationService.Instance}"/>
-                                                        </MultiBinding>
-                                                    </Run.Text>
-                                                </Run>
-                                                <Run Text="{loc:Tr runs.activitySeparator}"/>
-                                                <Run Text="{Binding CurrentActivityNote}"/>
-                                            </TextBlock>
-                                        </StackPanel>
-                                        <TextBlock Grid.Column="2" Classes="muted" VerticalAlignment="Center">
-                                            <TextBlock.Text>
-                                                <MultiBinding Converter="{x:Static conv:EnumLocalizedTextConverter.Instance}" ConverterParameter="jobStatus">
-                                                    <Binding Path="JobStatus"/>
-                                                    <Binding Path="Revision" Source="{x:Static loc:LocalizationService.Instance}"/>
-                                                </MultiBinding>
-                                            </TextBlock.Text>
-                                        </TextBlock>
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </ScrollViewer>
+											<TextBlock Classes="mono muted" FontSize="{StaticResource FontSizeXs}"
+											           IsVisible="{Binding CurrentActivityStage, Converter={x:Static conv:EnumNotEqualsConverter.Instance}, ConverterParameter={x:Static prog:RowStage.None}}">
+												<Run>
+													<Run.Text>
+														<MultiBinding Converter="{x:Static conv:EnumLocalizedTextConverter.Instance}"
+														              ConverterParameter="rowStage">
+															<Binding Path="CurrentActivityStage" />
+															<Binding Path="Revision" Source="{x:Static loc:LocalizationService.Instance}" />
+														</MultiBinding>
+													</Run.Text>
+												</Run>
+												<Run Text="{loc:Tr runs.activitySeparator}" />
+												<Run Text="{Binding CurrentActivityNote}" />
+											</TextBlock>
+										</StackPanel>
+										<TextBlock Grid.Column="2" Classes="muted" VerticalAlignment="Center">
+											<TextBlock.Text>
+												<MultiBinding Converter="{x:Static conv:EnumLocalizedTextConverter.Instance}"
+												              ConverterParameter="jobStatus">
+													<Binding Path="JobStatus" />
+													<Binding Path="Revision" Source="{x:Static loc:LocalizationService.Instance}" />
+												</MultiBinding>
+											</TextBlock.Text>
+										</TextBlock>
+									</Grid>
+								</Border>
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
+				</ScrollViewer>
 
-                <Border Grid.Row="2" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0"
-                        MaxHeight="240">
-                <Grid RowDefinitions="Auto,*">
-                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="{StaticResource PaddingPanel}">
-                        <TextBlock Grid.Column="0" Classes="label" Text="{loc:Tr runs.logsHeader}"/>
-                        <Button Grid.Column="1" Classes="Tertiary" Content="{loc:Tr runs.copyLogs}" Click="OnCopyLogsClick"/>
-                    </Grid>
-                    <ScrollViewer Grid.Row="1" x:Name="LogScroll">
-                        <ItemsControl x:Name="LogItems" ItemsSource="{Binding SelectedRequest.Logs}"
-                                      Margin="{StaticResource PaddingPanel}" LayoutUpdated="OnLogItemsLayoutUpdated">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="gen:LogEntry">
-                                    <TextBlock Classes="mono" FontSize="{StaticResource FontSizeXs}"
-                                               Foreground="{Binding Level, Converter={x:Static conv:LogLevelBrushConverter.Instance}}">
-                                        <Run Text="{Binding Timestamp}"/>
-                                        <Run Text=" "/>
-                                        <Run Text="{Binding Level}"/>
-                                        <Run Text=" "/>
-                                        <Run Text="{Binding Info}"/>
-                                    </TextBlock>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </ScrollViewer>
-                </Grid>
-                </Border>
-            </Grid>
+				<Border Grid.Row="2" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0"
+				        MaxHeight="240">
+					<Grid RowDefinitions="Auto,*">
+						<Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="{StaticResource PaddingPanel}">
+							<TextBlock Grid.Column="0" Classes="label" Text="{loc:Tr runs.logsHeader}" />
+							<Button Grid.Column="1" Classes="Tertiary" Content="{loc:Tr runs.copyLogs}" Click="OnCopyLogsClick" />
+						</Grid>
+						<ScrollViewer Grid.Row="1" x:Name="LogScroll">
+							<ItemsControl x:Name="LogItems" ItemsSource="{Binding SelectedRequest.Logs}"
+							              Margin="{StaticResource PaddingPanel}" LayoutUpdated="OnLogItemsLayoutUpdated">
+								<ItemsControl.ItemTemplate>
+									<DataTemplate x:DataType="gen:LogEntry">
+										<TextBlock Classes="mono" FontSize="{StaticResource FontSizeXs}"
+										           Foreground="{Binding Level, Converter={x:Static conv:LogLevelBrushConverter.Instance}}">
+											<Run Text="{Binding Timestamp}" />
+											<Run Text=" " />
+											<Run Text="{Binding Level}" />
+											<Run Text=" " />
+											<Run Text="{Binding Info}" />
+										</TextBlock>
+									</DataTemplate>
+								</ItemsControl.ItemTemplate>
+							</ItemsControl>
+						</ScrollViewer>
+					</Grid>
+				</Border>
+			</Grid>
 
-            <TextBlock Grid.Column="1" Classes="muted body" Text="{loc:Tr runs.noSelectionHint}"
-                       HorizontalAlignment="Center" VerticalAlignment="Center"
-                       IsVisible="{Binding SelectedRequest, Converter={x:Static ObjectConverters.IsNull}}"/>
-        </Grid>
-    </Grid>
+			<TextBlock Grid.Column="1" Classes="muted body" Text="{loc:Tr runs.noSelectionHint}"
+			           HorizontalAlignment="Center" VerticalAlignment="Center"
+			           IsVisible="{Binding SelectedRequest, Converter={x:Static ObjectConverters.IsNull}}" />
+		</Grid>
+	</Grid>
 </UserControl>

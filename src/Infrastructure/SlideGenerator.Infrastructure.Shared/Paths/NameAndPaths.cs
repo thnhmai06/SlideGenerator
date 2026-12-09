@@ -21,175 +21,174 @@ namespace SlideGenerator.Infrastructure.Shared.Paths;
 /// </summary>
 public static class NameAndPaths
 {
-    /// <summary>
-    ///     Gets the base path for application-local data (executable directory).
-    /// </summary>
-    public static string BasePath => Path.GetFullPath(AppDomain.CurrentDomain.BaseDirectory);
-
-    /// <summary>
-    ///     Gets the base path for user-specific application data.
-    ///     Returns <see cref="BasePath" /> when running in portable mode.
-    /// </summary>
-    private static string UserPath =>
-        Portable
-            ? BasePath
-            : Path.GetFullPath(Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), // %LOCALAPPDATA%
-                Application.Name));
-
-    ///<summary>
-    ///     Gets whether the application was built in portable mode (<c>-p:Portable=true</c> at build time).
-    ///     When <see langword="true" />, all user data is stored relative to the executable directory.
-    /// </summary>
-    public const bool Portable =
+	/// <summary>
+	///     Gets whether the application was built in portable mode (<c>-p:Portable=true</c> at build time).
+	///     When <see langword="true" />, all user data is stored relative to the executable directory.
+	/// </summary>
+	public const bool Portable =
 #if PORTABLE
         true;
 #else
-        false;
+		false;
 #endif
+	/// <summary>
+	///     Gets the base path for application-local data (executable directory).
+	/// </summary>
+	public static string BasePath => Path.GetFullPath(AppDomain.CurrentDomain.BaseDirectory);
 
-    /// <summary>
-    ///     Ensures that all required application directories (data, logs, assets) exist on the disk.
-    /// </summary>
-    public static void InitializeDirectories()
-    {
-        Directory.CreateDirectory(UserPath);
+	/// <summary>
+	///     Gets the base path for user-specific application data.
+	///     Returns <see cref="BasePath" /> when running in portable mode.
+	/// </summary>
+	private static string UserPath =>
+		Portable
+			? BasePath
+			: Path.GetFullPath(Path.Combine(
+				Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), // %LOCALAPPDATA%
+				Application.Name));
 
-        // Logs
-        Directory.CreateDirectory(LogsFolder.SystemPath);
-        Directory.CreateDirectory(LogsFolder.WorkflowPath);
+	/// <summary>
+	///     Ensures that all required application directories (data, logs, assets) exist on the disk.
+	/// </summary>
+	public static void InitializeDirectories()
+	{
+		Directory.CreateDirectory(UserPath);
 
-        // Temp (shared download cache)
-        Directory.CreateDirectory(TempFolder.RootPath);
+		// Logs
+		Directory.CreateDirectory(LogsFolder.SystemPath);
+		Directory.CreateDirectory(LogsFolder.WorkflowPath);
 
-        // Data
-        Directory.CreateDirectory(DataFolder.FolderPath);
+		// Temp (shared download cache)
+		Directory.CreateDirectory(TempFolder.RootPath);
 
-        // Imported recipe resources
-        Directory.CreateDirectory(ImportedFolder.WorkbooksPath);
-        Directory.CreateDirectory(ImportedFolder.PresentationsPath);
-        Directory.CreateDirectory(ImportedFolder.ImagesPath);
-    }
+		// Data
+		Directory.CreateDirectory(DataFolder.FolderPath);
 
-    /// <summary>
-    ///     Provides metadata and identification constants for the application.
-    /// </summary>
-    public static class Application
-    {
-        /// <summary>The official application name.</summary>
-        public const string Name = "SlideGenerator";
-    }
+		// Imported recipe resources
+		Directory.CreateDirectory(ImportedFolder.WorkbooksPath);
+		Directory.CreateDirectory(ImportedFolder.PresentationsPath);
+		Directory.CreateDirectory(ImportedFolder.ImagesPath);
+	}
 
-    /// <summary>
-    ///     Provides naming conventions for application instance locking mechanisms.
-    /// </summary>
-    public static class AppLocker
-    {
-        /// <summary>
-        ///     Gets the name of the system-wide mutex used for single-instance detection.
-        /// </summary>
-        public const string MutexName = $"{Application.Name}-Instance";
+	/// <summary>
+	///     Provides metadata and identification constants for the application.
+	/// </summary>
+	public static class Application
+	{
+		/// <summary>The official application name.</summary>
+		public const string Name = "SlideGenerator";
+	}
 
-        /// <summary>
-        ///     Gets the path to the single-instance PID lock file.
-        /// </summary>
-        public static string PidPath => Path.Combine(UserPath, "Instance.pid");
-    }
+	/// <summary>
+	///     Provides naming conventions for application instance locking mechanisms.
+	/// </summary>
+	public static class AppLocker
+	{
+		/// <summary>
+		///     Gets the name of the system-wide mutex used for single-instance detection.
+		/// </summary>
+		public const string MutexName = $"{Application.Name}-Instance";
 
-    /// <summary>
-    ///     Provides predefined folder paths for storing system and workflow logs.
-    /// </summary>
-    public static class LogsFolder
-    {
-        /// <summary>
-        ///     Represents the path to the folder designated for storing system logs.
-        /// </summary>
-        public static string SystemPath => Path.Combine(UserPath, "Logs", "System");
+		/// <summary>
+		///     Gets the path to the single-instance PID lock file.
+		/// </summary>
+		public static string PidPath => Path.Combine(UserPath, "Instance.pid");
+	}
 
-        /// <summary>
-        ///     Represents the predefined folder path for storing workflow logs.
-        /// </summary>
-        public static string WorkflowPath => Path.Combine(UserPath, "Logs", "Workflows");
-    }
+	/// <summary>
+	///     Provides predefined folder paths for storing system and workflow logs.
+	/// </summary>
+	public static class LogsFolder
+	{
+		/// <summary>
+		///     Represents the path to the folder designated for storing system logs.
+		/// </summary>
+		public static string SystemPath => Path.Combine(UserPath, "Logs", "System");
 
-    /// <summary>
-    ///     Provides the shared, app-wide temp directory used to cache downloaded images that are
-    ///     reused across multiple rows/jobs before being deleted once no longer referenced.
-    /// </summary>
-    public static class TempFolder
-    {
-        /// <summary>
-        ///     Gets the root directory (under the OS temp folder) where cached downloads are stored.
-        /// </summary>
-        public static string RootPath => Path.Combine(Path.GetTempPath(), Application.Name);
-    }
+		/// <summary>
+		///     Represents the predefined folder path for storing workflow logs.
+		/// </summary>
+		public static string WorkflowPath => Path.Combine(UserPath, "Logs", "Workflows");
+	}
 
-    /// <summary>
-    ///     Provides the destination folders <c>IRecipePackageService.ImportAsync</c> extracts a <c>.recipe</c>
-    ///     package's workbook/presentation resources into.
-    /// </summary>
-    public static class ImportedFolder
-    {
-        /// <summary>Gets the folder imported workbook files are extracted into.</summary>
-        public static string WorkbooksPath => Path.Combine(UserPath, "Imported", "Workbooks");
+	/// <summary>
+	///     Provides the shared, app-wide temp directory used to cache downloaded images that are
+	///     reused across multiple rows/jobs before being deleted once no longer referenced.
+	/// </summary>
+	public static class TempFolder
+	{
+		/// <summary>
+		///     Gets the root directory (under the OS temp folder) where cached downloads are stored.
+		/// </summary>
+		public static string RootPath => Path.Combine(Path.GetTempPath(), Application.Name);
+	}
 
-        /// <summary>Gets the folder imported presentation files are extracted into.</summary>
-        public static string PresentationsPath => Path.Combine(UserPath, "Imported", "Presentations");
+	/// <summary>
+	///     Provides the destination folders <c>IRecipePackageService.ImportAsync</c> extracts a <c>.recipe</c>
+	///     package's workbook/presentation resources into.
+	/// </summary>
+	public static class ImportedFolder
+	{
+		/// <summary>Gets the folder imported workbook files are extracted into.</summary>
+		public static string WorkbooksPath => Path.Combine(UserPath, "Imported", "Workbooks");
 
-        /// <summary>Gets the folder imported fallback image files are extracted into.</summary>
-        public static string ImagesPath => Path.Combine(UserPath, "Imported", "Images");
-    }
+		/// <summary>Gets the folder imported presentation files are extracted into.</summary>
+		public static string PresentationsPath => Path.Combine(UserPath, "Imported", "Presentations");
 
-    /// <summary>
-    ///     Provides predefined folder paths and connection settings for application data storage.
-    /// </summary>
-    public static class DataFolder
-    {
-        /// <summary>
-        ///     Gets the root directory path for application data files.
-        /// </summary>
-        public static string FolderPath => Path.Combine(UserPath, "Data");
+		/// <summary>Gets the folder imported fallback image files are extracted into.</summary>
+		public static string ImagesPath => Path.Combine(UserPath, "Imported", "Images");
+	}
 
-        /// <summary>
-        ///     Contains naming rules for the single shared SQLite database (<c>Recipes</c>/<c>Workflows</c>/
-        ///     <c>Jobs</c> tables) — replaces the old per-purpose <c>Workflows.db</c>/<c>Recipes.db</c>/
-        ///     <c>Cache.db</c>/<c>Studio.db</c> split.
-        /// </summary>
-        public static class DataFile
-        {
-            private const string FileName = "Data";
+	/// <summary>
+	///     Provides predefined folder paths and connection settings for application data storage.
+	/// </summary>
+	public static class DataFolder
+	{
+		/// <summary>
+		///     Gets the root directory path for application data files.
+		/// </summary>
+		public static string FolderPath => Path.Combine(UserPath, "Data");
 
-            /// <summary>
-            ///     Gets the SQLite connection string for the shared database.
-            /// </summary>
-            public static readonly string ConnectionString =
-                new SqliteConnectionStringBuilder { DataSource = FilePath }.ConnectionString;
+		/// <summary>
+		///     Contains naming rules for the single shared SQLite database (<c>Recipes</c>/<c>Workflows</c>/
+		///     <c>Jobs</c> tables) — replaces the old per-purpose <c>Workflows.db</c>/<c>Recipes.db</c>/
+		///     <c>Cache.db</c>/<c>Studio.db</c> split.
+		/// </summary>
+		public static class DataFile
+		{
+			private const string FileName = "Data";
 
-            /// <summary>
-            ///     Gets the full path to the shared SQLite database.
-            /// </summary>
-            public static string FilePath => Path.Combine(FolderPath, $"{FileName}.db");
-        }
+			/// <summary>
+			///     Gets the SQLite connection string for the shared database.
+			/// </summary>
+			public static readonly string ConnectionString =
+				new SqliteConnectionStringBuilder { DataSource = FilePath }.ConnectionString;
 
-        /// <summary>
-        ///     Contains naming rules for the general application settings file.
-        /// </summary>
-        public static class SettingsFile
-        {
-            /// <summary>
-            ///     The default base filename for the settings file.
-            /// </summary>
-            private const string FileName = "UserSettings";
+			/// <summary>
+			///     Gets the full path to the shared SQLite database.
+			/// </summary>
+			public static string FilePath => Path.Combine(FolderPath, $"{FileName}.db");
+		}
 
-            /// <summary>
-            ///     Calculates the full file path for the settings file with the specified extension.
-            /// </summary>
-            /// <param name="ext">The file extension to append.</param>
-            /// <returns>The complete path to the settings file.</returns>
-            public static string GetFilePath(string ext)
-            {
-                return Path.Combine(FolderPath, $"{FileName}{ext}");
-            }
-        }
-    }
+		/// <summary>
+		///     Contains naming rules for the general application settings file.
+		/// </summary>
+		public static class SettingsFile
+		{
+			/// <summary>
+			///     The default base filename for the settings file.
+			/// </summary>
+			private const string FileName = "UserSettings";
+
+			/// <summary>
+			///     Calculates the full file path for the settings file with the specified extension.
+			/// </summary>
+			/// <param name="ext">The file extension to append.</param>
+			/// <returns>The complete path to the settings file.</returns>
+			public static string GetFilePath(string ext)
+			{
+				return Path.Combine(FolderPath, $"{FileName}{ext}");
+			}
+		}
+	}
 }

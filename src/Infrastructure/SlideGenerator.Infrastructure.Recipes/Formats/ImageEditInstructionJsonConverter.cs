@@ -26,37 +26,38 @@ namespace SlideGenerator.Infrastructure.Recipes.Formats;
 /// </summary>
 internal sealed class ImageEditInstructionJsonConverter : JsonConverter<ImageEditInstruction>
 {
-    private static readonly string[] InstructionOrder =
-        ["placeholders", "shapes", "columns", "imageEditInstruction", "fallbackImagePath"];
+	private static readonly string[] InstructionOrder =
+		["placeholders", "shapes", "columns", "imageEditInstruction", "fallbackImagePath"];
 
-    /// <inheritdoc />
-    public override bool HandleNull => true;
+	/// <inheritdoc />
+	public override bool HandleNull => true;
 
-    /// <inheritdoc />
-    public override ImageEditInstruction Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
-    {
-        if (reader.TokenType == JsonTokenType.Null) return default;
-        var raw = JsonSerializer.Deserialize<Raw>(ref reader, options);
-        return new ImageEditInstruction(raw?.RoiOptions ?? []);
-    }
+	/// <inheritdoc />
+	public override ImageEditInstruction Read(ref Utf8JsonReader reader, Type typeToConvert,
+		JsonSerializerOptions options)
+	{
+		if (reader.TokenType == JsonTokenType.Null) return default;
+		var raw = JsonSerializer.Deserialize<Raw>(ref reader, options);
+		return new ImageEditInstruction(raw?.RoiOptions ?? []);
+	}
 
-    /// <inheritdoc />
-    public override void Write(Utf8JsonWriter writer, ImageEditInstruction value, JsonSerializerOptions options)
-    {
-        JsonSerializer.Serialize(writer, new Raw(value.RoiOptions), options);
-    }
+	/// <inheritdoc />
+	public override void Write(Utf8JsonWriter writer, ImageEditInstruction value, JsonSerializerOptions options)
+	{
+		JsonSerializer.Serialize(writer, new Raw(value.RoiOptions), options);
+	}
 
-    /// <summary>
-    ///     Type-info modifier that writes an <see cref="Instruction" />'s properties in the order of its
-    ///     constructor, as the stored shape has always been, instead of the base class first.
-    /// </summary>
-    internal static void OrderInstruction(JsonTypeInfo info)
-    {
-        if (!typeof(Instruction).IsAssignableFrom(info.Type)) return;
-        foreach (var property in info.Properties)
-            property.Order = Array.FindIndex(InstructionOrder,
-                name => string.Equals(name, property.Name, StringComparison.OrdinalIgnoreCase));
-    }
+	/// <summary>
+	///     Type-info modifier that writes an <see cref="Instruction" />'s properties in the order of its
+	///     constructor, as the stored shape has always been, instead of the base class first.
+	/// </summary>
+	internal static void OrderInstruction(JsonTypeInfo info)
+	{
+		if (!typeof(Instruction).IsAssignableFrom(info.Type)) return;
+		foreach (var property in info.Properties)
+			property.Order = Array.FindIndex(InstructionOrder,
+				name => string.Equals(name, property.Name, StringComparison.OrdinalIgnoreCase));
+	}
 
-    private sealed record Raw(IReadOnlyList<RoiOption>? RoiOptions);
+	private sealed record Raw(IReadOnlyList<RoiOption>? RoiOptions);
 }

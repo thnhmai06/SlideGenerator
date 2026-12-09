@@ -14,9 +14,8 @@
 
 using System.Globalization;
 using Avalonia.Data.Converters;
-using SlideGenerator.Host.Desktop.Services.Localization;
-
 using SlideGenerator.Domain.Images.Cropping;
+using SlideGenerator.Host.Desktop.Services.Localization;
 
 namespace SlideGenerator.Host.Desktop.Converters;
 
@@ -31,23 +30,27 @@ namespace SlideGenerator.Host.Desktop.Converters;
 /// </summary>
 public sealed class RoiDescriptionConverter : IMultiValueConverter
 {
-    /// <summary>Gets the shared instance — this converter has no state, so one instance serves the whole app.</summary>
-    public static readonly RoiDescriptionConverter Instance = new();
+	/// <summary>Gets the shared instance — this converter has no state, so one instance serves the whole app.</summary>
+	public static readonly RoiDescriptionConverter Instance = new();
 
-    /// <inheritdoc />
-    public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture)
-    {
-        var loc = LocalizationService.Instance;
-        return values.Count > 0 ? values[0] switch
-        {
-            AnchorOption a => $"{loc["enums.roiMode.anchor"]}: {loc[$"enums.anchorType.{Camel(a.Type.ToString())}"]}",
-            InterestOption i => $"{loc["enums.roiMode.interest"]}: {loc[$"enums.interestType.{Camel(i.Type.ToString())}"]}",
-            _ => ""
-        } : "";
-    }
+	/// <inheritdoc />
+	public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture)
+	{
+		var loc = LocalizationService.Instance;
+		return values.Count > 0
+			? values[0] switch
+			{
+				AnchorOption a =>
+					$"{loc["enums.roiMode.anchor"]}: {loc[$"enums.anchorType.{Camel(a.Type.ToString())}"]}",
+				InterestOption i =>
+					$"{loc["enums.roiMode.interest"]}: {loc[$"enums.interestType.{Camel(i.Type.ToString())}"]}",
+				_ => ""
+			}
+			: "";
+	}
 
-    private static string Camel(string name)
-    {
-        return char.ToLowerInvariant(name[0]) + name[1..];
-    }
+	private static string Camel(string name)
+	{
+		return char.ToLowerInvariant(name[0]) + name[1..];
+	}
 }

@@ -21,15 +21,15 @@ namespace SlideGenerator.Host.Desktop.Shell;
 /// </summary>
 public enum ShellDestination
 {
-    /// <summary>Recipe list and editor.</summary>
-    Recipes,
+	/// <summary>Recipe list and editor.</summary>
+	Recipes,
 
-    /// <summary>Active and completed generation requests.</summary>
-    Runs,
+	/// <summary>Active and completed generation requests.</summary>
+	Runs,
 
-    /// <summary>Appearance, performance, and network settings.</summary>
-    Settings,
+	/// <summary>Appearance, performance, and network settings.</summary>
+	Settings,
 
-    /// <summary>Product info, update check, developers, supporters (blueprint §5.7 — placeholder until P6).</summary>
-    About
+	/// <summary>Product info, update check, developers, supporters (blueprint §5.7 — placeholder until P6).</summary>
+	About
 }

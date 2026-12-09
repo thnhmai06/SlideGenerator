@@ -15,12 +15,10 @@
 using System.Globalization;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
-
 using SlideGenerator.Application.Recipes;
+using SlideGenerator.Domain.Recipes;
 using SlideGenerator.Infrastructure.Recipes.Formats;
 using SlideGenerator.Infrastructure.Recipes.Packaging;
-
-using SlideGenerator.Domain.Recipes;
 
 namespace SlideGenerator.Infrastructure.Recipes.Persistence;
 
@@ -31,100 +29,100 @@ namespace SlideGenerator.Infrastructure.Recipes.Persistence;
 /// </summary>
 internal sealed class SqliteRecipeRepository(IDbContextFactory<RecipesDbContext> factory) : IRecipeRepository
 {
-    /// <inheritdoc />
-    public async Task<IRecipeMetadata> AddAsync(RecipeInput input, CancellationToken ct = default)
-    {
-        var now = DbFormatUtc(DateTimeOffset.UtcNow);
-        await using var db = await factory.CreateDbContextAsync(ct).ConfigureAwait(false);
-        var row = new RecipeRow
-        {
-            Name = input.Name,
-            Recipe = JsonSerializer.Serialize(input.Recipe, RecipePackageFormat.Data.Recipe.Format),
-            CreatedTimestamp = now,
-            UpdatedTimestamp = now
-        };
-        db.Recipes.Add(row);
-        await db.SaveChangesAsync(ct).ConfigureAwait(false);
-        var ts = DateTimeOffset.Parse(now, CultureInfo.InvariantCulture,
-            DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal);
-        return new RecipeEntry(row.Id, input.Name, input.Recipe, ts, ts);
-    }
+	/// <inheritdoc />
+	public async Task<IRecipeMetadata> AddAsync(RecipeInput input, CancellationToken ct = default)
+	{
+		var now = DbFormatUtc(DateTimeOffset.UtcNow);
+		await using var db = await factory.CreateDbContextAsync(ct).ConfigureAwait(false);
+		var row = new RecipeRow
+		{
+			Name = input.Name,
+			Recipe = JsonSerializer.Serialize(input.Recipe, RecipePackageFormat.Data.Recipe.Format),
+			CreatedTimestamp = now,
+			UpdatedTimestamp = now
+		};
+		db.Recipes.Add(row);
+		await db.SaveChangesAsync(ct).ConfigureAwait(false);
+		var ts = DateTimeOffset.Parse(now, CultureInfo.InvariantCulture,
+			DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal);
+		return new RecipeEntry(row.Id, input.Name, input.Recipe, ts, ts);
+	}
 
-    /// <inheritdoc />
-    public async Task<RecipeEntry?> GetAsync(int id, CancellationToken ct = default)
-    {
-        await using var db = await factory.CreateDbContextAsync(ct).ConfigureAwait(false);
-        var row = await db.Recipes.AsNoTracking().SingleOrDefaultAsync(r => r.Id == id, ct).ConfigureAwait(false);
-        return row is null ? null : DbReadEntry(row);
-    }
+	/// <inheritdoc />
+	public async Task<RecipeEntry?> GetAsync(int id, CancellationToken ct = default)
+	{
+		await using var db = await factory.CreateDbContextAsync(ct).ConfigureAwait(false);
+		var row = await db.Recipes.AsNoTracking().SingleOrDefaultAsync(r => r.Id == id, ct).ConfigureAwait(false);
+		return row is null ? null : DbReadEntry(row);
+	}
 
-    /// <inheritdoc />
-    public async Task<IReadOnlyList<IRecipeMetadata>> ListAsync(CancellationToken ct = default)
-    {
-        await using var db = await factory.CreateDbContextAsync(ct).ConfigureAwait(false);
-        var rows = await db.Recipes.AsNoTracking()
-            .OrderByDescending(r => r.UpdatedTimestamp).ThenByDescending(r => r.CreatedTimestamp)
-            .ThenByDescending(r => r.Id).ToListAsync(ct).ConfigureAwait(false);
-        return [.. rows.Select(DbReadEntry)];
-    }
+	/// <inheritdoc />
+	public async Task<IReadOnlyList<IRecipeMetadata>> ListAsync(CancellationToken ct = default)
+	{
+		await using var db = await factory.CreateDbContextAsync(ct).ConfigureAwait(false);
+		var rows = await db.Recipes.AsNoTracking()
+			.OrderByDescending(r => r.UpdatedTimestamp).ThenByDescending(r => r.CreatedTimestamp)
+			.ThenByDescending(r => r.Id).ToListAsync(ct).ConfigureAwait(false);
+		return [.. rows.Select(DbReadEntry)];
+	}
 
-    /// <inheritdoc />
-    public async Task<IRecipeMetadata> UpdateAsync(int id, RecipeInput input, CancellationToken ct = default)
-    {
-        var now = DbFormatUtc(DateTimeOffset.UtcNow);
-        var json = JsonSerializer.Serialize(input.Recipe, RecipePackageFormat.Data.Recipe.Format);
-        await using var db = await factory.CreateDbContextAsync(ct).ConfigureAwait(false);
-        var affected = await db.Recipes.Where(r => r.Id == id).ExecuteUpdateAsync(u => u
-            .SetProperty(r => r.Name, input.Name)
-            .SetProperty(r => r.Recipe, json)
-            .SetProperty(r => r.UpdatedTimestamp, now), ct).ConfigureAwait(false);
-        if (affected == 0) throw new InvalidOperationException($"Recipe {id} not found.");
-        return await GetAsync(id, ct).ConfigureAwait(false)
-               ?? throw new InvalidOperationException($"Recipe {id} not found.");
-    }
+	/// <inheritdoc />
+	public async Task<IRecipeMetadata> UpdateAsync(int id, RecipeInput input, CancellationToken ct = default)
+	{
+		var now = DbFormatUtc(DateTimeOffset.UtcNow);
+		var json = JsonSerializer.Serialize(input.Recipe, RecipePackageFormat.Data.Recipe.Format);
+		await using var db = await factory.CreateDbContextAsync(ct).ConfigureAwait(false);
+		var affected = await db.Recipes.Where(r => r.Id == id).ExecuteUpdateAsync(u => u
+			.SetProperty(r => r.Name, input.Name)
+			.SetProperty(r => r.Recipe, json)
+			.SetProperty(r => r.UpdatedTimestamp, now), ct).ConfigureAwait(false);
+		if (affected == 0) throw new InvalidOperationException($"Recipe {id} not found.");
+		return await GetAsync(id, ct).ConfigureAwait(false)
+		       ?? throw new InvalidOperationException($"Recipe {id} not found.");
+	}
 
-    /// <inheritdoc />
-    public async Task<bool> DeleteAsync(int id, CancellationToken ct = default)
-    {
-        await using var db = await factory.CreateDbContextAsync(ct).ConfigureAwait(false);
-        return await db.Recipes.Where(r => r.Id == id).ExecuteDeleteAsync(ct).ConfigureAwait(false) > 0;
-    }
+	/// <inheritdoc />
+	public async Task<bool> DeleteAsync(int id, CancellationToken ct = default)
+	{
+		await using var db = await factory.CreateDbContextAsync(ct).ConfigureAwait(false);
+		return await db.Recipes.Where(r => r.Id == id).ExecuteDeleteAsync(ct).ConfigureAwait(false) > 0;
+	}
 
-    #region Helpers
+	#region Helpers
 
-    private static string DbFormatUtc(DateTimeOffset value)
-    {
-        return value.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ss.fffZ",
-            CultureInfo.InvariantCulture);
-    }
+	private static string DbFormatUtc(DateTimeOffset value)
+	{
+		return value.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ss.fffZ",
+			CultureInfo.InvariantCulture);
+	}
 
-    private static RecipeEntry DbReadEntry(RecipeRow row)
-    {
-        Recipe graph;
-        try
-        {
-            graph = JsonSerializer.Deserialize<Recipe>(row.Recipe, RecipePackageFormat.Data.Recipe.Format) ??
-                    new Recipe([]);
-        }
-        catch (JsonException)
-        {
-            graph = new Recipe([]);
-        }
+	private static RecipeEntry DbReadEntry(RecipeRow row)
+	{
+		Recipe graph;
+		try
+		{
+			graph = JsonSerializer.Deserialize<Recipe>(row.Recipe, RecipePackageFormat.Data.Recipe.Format) ??
+			        new Recipe([]);
+		}
+		catch (JsonException)
+		{
+			graph = new Recipe([]);
+		}
 
-        // A row whose JSON omits collections reads back with empty ones, never null.
-        graph = graph.Normalized();
+		// A row whose JSON omits collections reads back with empty ones, never null.
+		graph = graph.Normalized();
 
-        return new RecipeEntry(
-            row.Id,
-            row.Name,
-            graph,
-            DateTimeOffset.Parse(row.CreatedTimestamp,
-                CultureInfo.InvariantCulture,
-                DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal),
-            DateTimeOffset.Parse(row.UpdatedTimestamp,
-                CultureInfo.InvariantCulture,
-                DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal));
-    }
+		return new RecipeEntry(
+			row.Id,
+			row.Name,
+			graph,
+			DateTimeOffset.Parse(row.CreatedTimestamp,
+				CultureInfo.InvariantCulture,
+				DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal),
+			DateTimeOffset.Parse(row.UpdatedTimestamp,
+				CultureInfo.InvariantCulture,
+				DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal));
+	}
 
-    #endregion
+	#endregion
 }

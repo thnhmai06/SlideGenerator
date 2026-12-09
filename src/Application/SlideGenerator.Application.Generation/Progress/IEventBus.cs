@@ -14,6 +14,7 @@
 
 using SlideGenerator.Domain.Generation.Jobs;
 using SlideGenerator.Domain.Generation.Workflows;
+
 namespace SlideGenerator.Application.Generation.Progress;
 
 /// <summary>
@@ -33,12 +34,12 @@ namespace SlideGenerator.Application.Generation.Progress;
 /// </remarks>
 public interface IEventBus
 {
-    /// <summary>Publishes a <see cref="WorkflowSnapshot" /> event to all registered observers.</summary>
-    void Publish(WorkflowSnapshot workflow);
+	/// <summary>Publishes a <see cref="WorkflowSnapshot" /> event to all registered observers.</summary>
+	void Publish(WorkflowSnapshot workflow);
 
-    /// <summary>Publishes a <see cref="JobSnapshot" /> event to all registered observers.</summary>
-    void Publish(JobSnapshot job);
+	/// <summary>Publishes a <see cref="JobSnapshot" /> event to all registered observers.</summary>
+	void Publish(JobSnapshot job);
 
-    /// <summary>Publishes a <see cref="RowProgress" /> event to all registered observers.</summary>
-    void Publish(RowProgress progress);
+	/// <summary>Publishes a <see cref="RowProgress" /> event to all registered observers.</summary>
+	void Publish(RowProgress progress);
 }

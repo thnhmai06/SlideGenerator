@@ -20,9 +20,9 @@ namespace SlideGenerator.Infrastructure.Generation;
 /// <summary>The per-user folders of the application as <see cref="IWorkspace" />.</summary>
 internal sealed class AppWorkspace : IWorkspace
 {
-    /// <inheritdoc />
-    public string TempRoot => NameAndPaths.TempFolder.RootPath;
+	/// <inheritdoc />
+	public string TempRoot => NameAndPaths.TempFolder.RootPath;
 
-    /// <inheritdoc />
-    public string WorkflowLogFolder => NameAndPaths.LogsFolder.WorkflowPath;
+	/// <inheritdoc />
+	public string WorkflowLogFolder => NameAndPaths.LogsFolder.WorkflowPath;
 }

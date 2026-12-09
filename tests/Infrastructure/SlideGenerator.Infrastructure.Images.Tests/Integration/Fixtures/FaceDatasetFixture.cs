@@ -15,8 +15,6 @@
 using System.Text.Json;
 using Xunit;
 
-using SlideGenerator.Infrastructure.Images.Tests.Integration;
-
 namespace SlideGenerator.Infrastructure.Images.Tests.Integration.Fixtures;
 
 /// <summary>
@@ -49,263 +47,263 @@ namespace SlideGenerator.Infrastructure.Images.Tests.Integration.Fixtures;
 /// </remarks>
 public sealed class FaceDatasetFixture : IAsyncLifetime
 {
-    #region Constants
+	#region Constants
 
-    /// <summary>Target number of male single-portrait images (CelebA-HQ).</summary>
-    public const int SingleMaleTarget = 15;
+	/// <summary>Target number of male single-portrait images (CelebA-HQ).</summary>
+	public const int SingleMaleTarget = 15;
 
-    /// <summary>Target number of female single-portrait images (CelebA-HQ).</summary>
-    public const int SingleFemaleTarget = 15;
+	/// <summary>Target number of female single-portrait images (CelebA-HQ).</summary>
+	public const int SingleFemaleTarget = 15;
 
-    /// <summary>Target number of group images — 2 to <see cref="GroupMaxFaces" /> faces (WIDER FACE).</summary>
-    public const int GroupTarget = 15;
+	/// <summary>Target number of group images — 2 to <see cref="GroupMaxFaces" /> faces (WIDER FACE).</summary>
+	public const int GroupTarget = 15;
 
-    /// <summary>Target number of crowd images — more than <see cref="GroupMaxFaces" /> faces (WIDER FACE).</summary>
-    public const int CrowdTarget = 5;
+	/// <summary>Target number of crowd images — more than <see cref="GroupMaxFaces" /> faces (WIDER FACE).</summary>
+	public const int CrowdTarget = 5;
 
-    private const int GroupMinFaces = 2;
-    private const int GroupMaxFaces = 15;
+	private const int GroupMinFaces = 2;
+	private const int GroupMaxFaces = 15;
 
-    private const string CelebaDataset = "eurecom-ds%2Fceleba-hq";
-    private const string CelebaSplit = "train";
-    private const int MaleAttributeIndex = 20;
-    private const int CelebaMaxScanRows = 2000;
+	private const string CelebaDataset = "eurecom-ds%2Fceleba-hq";
+	private const string CelebaSplit = "train";
+	private const int MaleAttributeIndex = 20;
+	private const int CelebaMaxScanRows = 2000;
 
-    private const string WiderFaceDataset = "NekoJojo%2Fmodified_wider_face_val";
-    private const string WiderFaceSplit = "validation";
-    private const int WiderFaceTotalRows = 3200;
+	private const string WiderFaceDataset = "NekoJojo%2Fmodified_wider_face_val";
+	private const string WiderFaceSplit = "validation";
+	private const int WiderFaceTotalRows = 3200;
 
-    private const int BatchSize = 50;
+	private const int BatchSize = 50;
 
-    #endregion
+	#endregion
 
-    #region Directories
+	#region Directories
 
-    private static readonly string FixturesRoot = ResolveFixturesRoot();
+	private static readonly string FixturesRoot = ResolveFixturesRoot();
 
-    /// <summary>
-    ///     Walks up from the test output directory to the repository root and returns the source-tree
-    ///     <c>tests/fixtures/faces</c> folder, so downloaded images persist across runs and are shared
-    ///     with other test projects (e.g. <c>SlideGenerator.Generator.Tests</c> copies
-    ///     <c>faces/single/f_0.jpg</c> from here). Falls back to an output-local folder when the source
-    ///     tree cannot be located.
-    /// </summary>
-    private static string ResolveFixturesRoot()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null)
-        {
-            var fixtures = Path.Combine(dir.FullName, "tests", "fixtures");
-            if (Directory.Exists(fixtures))
-                return Path.GetFullPath(Path.Combine(fixtures, "faces"));
+	/// <summary>
+	///     Walks up from the test output directory to the repository root and returns the source-tree
+	///     <c>tests/fixtures/faces</c> folder, so downloaded images persist across runs and are shared
+	///     with other test projects (e.g. <c>SlideGenerator.Generator.Tests</c> copies
+	///     <c>faces/single/f_0.jpg</c> from here). Falls back to an output-local folder when the source
+	///     tree cannot be located.
+	/// </summary>
+	private static string ResolveFixturesRoot()
+	{
+		var dir = new DirectoryInfo(AppContext.BaseDirectory);
+		while (dir is not null)
+		{
+			var fixtures = Path.Combine(dir.FullName, "tests", "fixtures");
+			if (Directory.Exists(fixtures))
+				return Path.GetFullPath(Path.Combine(fixtures, "faces"));
 
-            dir = dir.Parent;
-        }
+			dir = dir.Parent;
+		}
 
-        return Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "fixtures", "faces"));
-    }
+		return Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "fixtures", "faces"));
+	}
 
-    /// <summary>Local directory for single-portrait images.</summary>
-    public string SingleDir { get; } = Path.Combine(FixturesRoot, "single");
+	/// <summary>Local directory for single-portrait images.</summary>
+	public string SingleDir { get; } = Path.Combine(FixturesRoot, "single");
 
-    /// <summary>Local directory for group images (2–15 faces).</summary>
-    public string GroupDir { get; } = Path.Combine(FixturesRoot, "group");
+	/// <summary>Local directory for group images (2–15 faces).</summary>
+	public string GroupDir { get; } = Path.Combine(FixturesRoot, "group");
 
-    /// <summary>Local directory for crowd images (16+ faces).</summary>
-    public string CrowdDir { get; } = Path.Combine(FixturesRoot, "crowd");
+	/// <summary>Local directory for crowd images (16+ faces).</summary>
+	public string CrowdDir { get; } = Path.Combine(FixturesRoot, "crowd");
 
-    #endregion
+	#endregion
 
-    #region IAsyncLifetime
+	#region IAsyncLifetime
 
-    /// <inheritdoc />
-    public async ValueTask InitializeAsync()
-    {
-        Directory.CreateDirectory(SingleDir);
-        Directory.CreateDirectory(GroupDir);
-        Directory.CreateDirectory(CrowdDir);
+	/// <inheritdoc />
+	public async ValueTask InitializeAsync()
+	{
+		Directory.CreateDirectory(SingleDir);
+		Directory.CreateDirectory(GroupDir);
+		Directory.CreateDirectory(CrowdDir);
 
-        using var http = new HttpClient();
-        http.Timeout = TimeSpan.FromSeconds(30);
+		using var http = new HttpClient();
+		http.Timeout = TimeSpan.FromSeconds(30);
 
-        try
-        {
-            await EnsureSingleAsync(http).ConfigureAwait(false);
-        }
-        catch
-        {
-            /* network unavailable — continue with cached images */
-        }
+		try
+		{
+			await EnsureSingleAsync(http).ConfigureAwait(false);
+		}
+		catch
+		{
+			/* network unavailable — continue with cached images */
+		}
 
-        try
-        {
-            await EnsureGroupCrowdAsync(http).ConfigureAwait(false);
-        }
-        catch
-        {
-            /* network unavailable — continue with cached images */
-        }
-    }
+		try
+		{
+			await EnsureGroupCrowdAsync(http).ConfigureAwait(false);
+		}
+		catch
+		{
+			/* network unavailable — continue with cached images */
+		}
+	}
 
-    /// <inheritdoc />
-    public ValueTask DisposeAsync()
-    {
-        return ValueTask.CompletedTask;
-    }
+	/// <inheritdoc />
+	public ValueTask DisposeAsync()
+	{
+		return ValueTask.CompletedTask;
+	}
 
-    #endregion
+	#endregion
 
-    #region Public accessors
+	#region Public accessors
 
-    /// <summary>Returns all cached single-portrait paths.</summary>
-    public string[] GetSingleImages()
-    {
-        return Directory.GetFiles(SingleDir, "*.jpg");
-    }
+	/// <summary>Returns all cached single-portrait paths.</summary>
+	public string[] GetSingleImages()
+	{
+		return Directory.GetFiles(SingleDir, "*.jpg");
+	}
 
-    /// <summary>Returns all cached group image paths.</summary>
-    public string[] GetGroupImages()
-    {
-        return Directory.GetFiles(GroupDir, "*.jpg");
-    }
+	/// <summary>Returns all cached group image paths.</summary>
+	public string[] GetGroupImages()
+	{
+		return Directory.GetFiles(GroupDir, "*.jpg");
+	}
 
-    /// <summary>Returns all cached crowd image paths.</summary>
-    public string[] GetCrowdImages()
-    {
-        return Directory.GetFiles(CrowdDir, "*.jpg");
-    }
+	/// <summary>Returns all cached crowd image paths.</summary>
+	public string[] GetCrowdImages()
+	{
+		return Directory.GetFiles(CrowdDir, "*.jpg");
+	}
 
-    #endregion
+	#endregion
 
-    #region Download helpers
+	#region Download helpers
 
-    private async Task EnsureSingleAsync(HttpClient http)
-    {
-        var neededMale = SingleMaleTarget - Directory.GetFiles(SingleDir, "m_*.jpg").Length;
-        var neededFemale = SingleFemaleTarget - Directory.GetFiles(SingleDir, "f_*.jpg").Length;
-        if (neededMale <= 0 && neededFemale <= 0) return;
+	private async Task EnsureSingleAsync(HttpClient http)
+	{
+		var neededMale = SingleMaleTarget - Directory.GetFiles(SingleDir, "m_*.jpg").Length;
+		var neededFemale = SingleFemaleTarget - Directory.GetFiles(SingleDir, "f_*.jpg").Length;
+		if (neededMale <= 0 && neededFemale <= 0) return;
 
-        for (var offset = 0; offset < CelebaMaxScanRows && (neededMale > 0 || neededFemale > 0); offset += BatchSize)
-        {
-            var url = BuildRowsUrl(CelebaDataset, CelebaSplit, offset, BatchSize);
-            string json;
-            try
-            {
-                json = await http.GetStringAsync(url).ConfigureAwait(false);
-            }
-            catch
-            {
-                break;
-            }
+		for (var offset = 0; offset < CelebaMaxScanRows && (neededMale > 0 || neededFemale > 0); offset += BatchSize)
+		{
+			var url = BuildRowsUrl(CelebaDataset, CelebaSplit, offset, BatchSize);
+			string json;
+			try
+			{
+				json = await http.GetStringAsync(url).ConfigureAwait(false);
+			}
+			catch
+			{
+				break;
+			}
 
-            using var doc = JsonDocument.Parse(json);
-            foreach (var entry in doc.RootElement.GetProperty("rows").EnumerateArray())
-            {
-                (neededMale, neededFemale) = await ProcessCelebaRowAsync(http, entry, neededMale, neededFemale)
-                    .ConfigureAwait(false);
-                if (neededMale <= 0 && neededFemale <= 0) break;
-            }
-        }
-    }
+			using var doc = JsonDocument.Parse(json);
+			foreach (var entry in doc.RootElement.GetProperty("rows").EnumerateArray())
+			{
+				(neededMale, neededFemale) = await ProcessCelebaRowAsync(http, entry, neededMale, neededFemale)
+					.ConfigureAwait(false);
+				if (neededMale <= 0 && neededFemale <= 0) break;
+			}
+		}
+	}
 
-    private async Task EnsureGroupCrowdAsync(HttpClient http)
-    {
-        var neededGroup = GroupTarget - Directory.GetFiles(GroupDir, "*.jpg").Length;
-        var neededCrowd = CrowdTarget - Directory.GetFiles(CrowdDir, "*.jpg").Length;
-        if (neededGroup <= 0 && neededCrowd <= 0) return;
+	private async Task EnsureGroupCrowdAsync(HttpClient http)
+	{
+		var neededGroup = GroupTarget - Directory.GetFiles(GroupDir, "*.jpg").Length;
+		var neededCrowd = CrowdTarget - Directory.GetFiles(CrowdDir, "*.jpg").Length;
+		if (neededGroup <= 0 && neededCrowd <= 0) return;
 
-        for (var offset = 0; offset < WiderFaceTotalRows && (neededGroup > 0 || neededCrowd > 0); offset += BatchSize)
-        {
-            var url = BuildRowsUrl(WiderFaceDataset, WiderFaceSplit, offset, BatchSize);
-            string json;
-            try
-            {
-                json = await http.GetStringAsync(url).ConfigureAwait(false);
-            }
-            catch
-            {
-                break;
-            }
+		for (var offset = 0; offset < WiderFaceTotalRows && (neededGroup > 0 || neededCrowd > 0); offset += BatchSize)
+		{
+			var url = BuildRowsUrl(WiderFaceDataset, WiderFaceSplit, offset, BatchSize);
+			string json;
+			try
+			{
+				json = await http.GetStringAsync(url).ConfigureAwait(false);
+			}
+			catch
+			{
+				break;
+			}
 
-            using var doc = JsonDocument.Parse(json);
-            foreach (var entry in doc.RootElement.GetProperty("rows").EnumerateArray())
-            {
-                (neededGroup, neededCrowd) = await ProcessWiderFaceRowAsync(http, entry, neededGroup, neededCrowd)
-                    .ConfigureAwait(false);
-                if (neededGroup <= 0 && neededCrowd <= 0) break;
-            }
-        }
-    }
+			using var doc = JsonDocument.Parse(json);
+			foreach (var entry in doc.RootElement.GetProperty("rows").EnumerateArray())
+			{
+				(neededGroup, neededCrowd) = await ProcessWiderFaceRowAsync(http, entry, neededGroup, neededCrowd)
+					.ConfigureAwait(false);
+				if (neededGroup <= 0 && neededCrowd <= 0) break;
+			}
+		}
+	}
 
-    private async Task<(int neededMale, int neededFemale)> ProcessCelebaRowAsync(
-        HttpClient http, JsonElement entry, int neededMale, int neededFemale)
-    {
-        var rowIdx = entry.GetProperty("row_idx").GetInt32();
-        var row = entry.GetProperty("row");
-        var src = row.GetProperty("image").GetProperty("src").GetString()!;
-        var attrs = row.GetProperty("attributes");
-        var isMale = attrs[MaleAttributeIndex].GetInt32() == 1;
+	private async Task<(int neededMale, int neededFemale)> ProcessCelebaRowAsync(
+		HttpClient http, JsonElement entry, int neededMale, int neededFemale)
+	{
+		var rowIdx = entry.GetProperty("row_idx").GetInt32();
+		var row = entry.GetProperty("row");
+		var src = row.GetProperty("image").GetProperty("src").GetString()!;
+		var attrs = row.GetProperty("attributes");
+		var isMale = attrs[MaleAttributeIndex].GetInt32() == 1;
 
-        if (isMale && neededMale > 0)
-        {
-            var dest = Path.Combine(SingleDir, $"m_{rowIdx}.jpg");
-            if (!File.Exists(dest) && await TryDownloadAsync(http, src, dest).ConfigureAwait(false))
-                neededMale--;
-        }
-        else if (!isMale && neededFemale > 0)
-        {
-            var dest = Path.Combine(SingleDir, $"f_{rowIdx}.jpg");
-            if (!File.Exists(dest) && await TryDownloadAsync(http, src, dest).ConfigureAwait(false))
-                neededFemale--;
-        }
+		if (isMale && neededMale > 0)
+		{
+			var dest = Path.Combine(SingleDir, $"m_{rowIdx}.jpg");
+			if (!File.Exists(dest) && await TryDownloadAsync(http, src, dest).ConfigureAwait(false))
+				neededMale--;
+		}
+		else if (!isMale && neededFemale > 0)
+		{
+			var dest = Path.Combine(SingleDir, $"f_{rowIdx}.jpg");
+			if (!File.Exists(dest) && await TryDownloadAsync(http, src, dest).ConfigureAwait(false))
+				neededFemale--;
+		}
 
-        return (neededMale, neededFemale);
-    }
+		return (neededMale, neededFemale);
+	}
 
-    private async Task<(int neededGroup, int neededCrowd)> ProcessWiderFaceRowAsync(
-        HttpClient http, JsonElement entry, int neededGroup, int neededCrowd)
-    {
-        var rowIdx = entry.GetProperty("row_idx").GetInt32();
-        var row = entry.GetProperty("row");
-        var src = row.GetProperty("image").GetProperty("src").GetString()!;
-        var faceCount = row.GetProperty("valid_length").GetInt32();
+	private async Task<(int neededGroup, int neededCrowd)> ProcessWiderFaceRowAsync(
+		HttpClient http, JsonElement entry, int neededGroup, int neededCrowd)
+	{
+		var rowIdx = entry.GetProperty("row_idx").GetInt32();
+		var row = entry.GetProperty("row");
+		var src = row.GetProperty("image").GetProperty("src").GetString()!;
+		var faceCount = row.GetProperty("valid_length").GetInt32();
 
-        if (faceCount is >= GroupMinFaces and <= GroupMaxFaces && neededGroup > 0)
-        {
-            var dest = Path.Combine(GroupDir, $"g{faceCount:D3}f_{rowIdx}.jpg");
-            if (!File.Exists(dest) && await TryDownloadAsync(http, src, dest).ConfigureAwait(false))
-                neededGroup--;
-        }
-        else if (faceCount > GroupMaxFaces && neededCrowd > 0)
-        {
-            var dest = Path.Combine(CrowdDir, $"c{faceCount:D3}f_{rowIdx}.jpg");
-            if (!File.Exists(dest) && await TryDownloadAsync(http, src, dest).ConfigureAwait(false))
-                neededCrowd--;
-        }
+		if (faceCount is >= GroupMinFaces and <= GroupMaxFaces && neededGroup > 0)
+		{
+			var dest = Path.Combine(GroupDir, $"g{faceCount:D3}f_{rowIdx}.jpg");
+			if (!File.Exists(dest) && await TryDownloadAsync(http, src, dest).ConfigureAwait(false))
+				neededGroup--;
+		}
+		else if (faceCount > GroupMaxFaces && neededCrowd > 0)
+		{
+			var dest = Path.Combine(CrowdDir, $"c{faceCount:D3}f_{rowIdx}.jpg");
+			if (!File.Exists(dest) && await TryDownloadAsync(http, src, dest).ConfigureAwait(false))
+				neededCrowd--;
+		}
 
-        return (neededGroup, neededCrowd);
-    }
+		return (neededGroup, neededCrowd);
+	}
 
-    private static string BuildRowsUrl(string dataset, string split, int offset, int length)
-    {
-        return $"https://datasets-server.huggingface.co/rows" +
-               $"?dataset={dataset}&config=default&split={split}" +
-               $"&offset={offset}&length={length}";
-    }
+	private static string BuildRowsUrl(string dataset, string split, int offset, int length)
+	{
+		return $"https://datasets-server.huggingface.co/rows" +
+		       $"?dataset={dataset}&config=default&split={split}" +
+		       $"&offset={offset}&length={length}";
+	}
 
-    private static async Task<bool> TryDownloadAsync(HttpClient http, string url, string dest)
-    {
-        try
-        {
-            var bytes = await http.GetByteArrayAsync(url).ConfigureAwait(false);
-            await File.WriteAllBytesAsync(dest, bytes).ConfigureAwait(false);
-            return true;
-        }
-        catch
-        {
-            return false;
-        }
-    }
+	private static async Task<bool> TryDownloadAsync(HttpClient http, string url, string dest)
+	{
+		try
+		{
+			var bytes = await http.GetByteArrayAsync(url).ConfigureAwait(false);
+			await File.WriteAllBytesAsync(dest, bytes).ConfigureAwait(false);
+			return true;
+		}
+		catch
+		{
+			return false;
+		}
+	}
 
-    #endregion
+	#endregion
 }

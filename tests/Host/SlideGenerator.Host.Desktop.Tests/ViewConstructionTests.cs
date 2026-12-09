@@ -16,8 +16,6 @@ using System.Collections.ObjectModel;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using NSubstitute;
-using Xunit;
-
 using SlideGenerator.Application.Generation;
 using SlideGenerator.Application.Generation.Progress;
 using SlideGenerator.Application.Recipes;
@@ -25,28 +23,23 @@ using SlideGenerator.Application.Settings;
 using SlideGenerator.Domain.Generation.Jobs;
 using SlideGenerator.Domain.Generation.Workflows;
 using SlideGenerator.Domain.Settings;
-using SlideGenerator.Infrastructure.Generation.Progress;
-using SlideGenerator.Infrastructure.Recipes.Packaging;
-using SlideGenerator.Infrastructure.Recipes.Persistence;
-using SlideGenerator.Infrastructure.Settings;
-
 using SlideGenerator.Host.Desktop.Features.About.Models;
 using SlideGenerator.Host.Desktop.Features.About.Services;
 using SlideGenerator.Host.Desktop.Features.About.ViewModels;
 using SlideGenerator.Host.Desktop.Features.About.Views;
+using SlideGenerator.Host.Desktop.Features.RecipeEditor.Services;
 using SlideGenerator.Host.Desktop.Features.Recipes.ViewModels;
 using SlideGenerator.Host.Desktop.Features.Recipes.Views;
-using SlideGenerator.Host.Desktop.Features.RecipeEditor.Services;
 using SlideGenerator.Host.Desktop.Features.Runs.ViewModels;
 using SlideGenerator.Host.Desktop.Features.Runs.Views;
 using SlideGenerator.Host.Desktop.Features.Settings.ViewModels;
 using SlideGenerator.Host.Desktop.Features.Settings.Views;
+using SlideGenerator.Host.Desktop.Services.Appearance;
 using SlideGenerator.Host.Desktop.Services.Dialogs;
 using SlideGenerator.Host.Desktop.Services.Localization;
 using SlideGenerator.Host.Desktop.Services.Progress;
 using SlideGenerator.Host.Desktop.Services.Theme;
-
-using SlideGenerator.Host.Desktop.Services.Appearance;
+using Xunit;
 
 namespace SlideGenerator.Host.Desktop.Tests;
 
@@ -76,76 +69,78 @@ namespace SlideGenerator.Host.Desktop.Tests;
 /// </summary>
 public sealed class ViewConstructionTests
 {
-    private static readonly HeadlessUnitTestSession Session = HeadlessTestSession.Instance;
+	private static readonly HeadlessUnitTestSession Session = HeadlessTestSession.Instance;
 
-    [Fact]
-    public Task RecipesView_ConstructsAndShows_WithoutThrowing()
-    {
-        return Session.Dispatch(() =>
-        {
-            var repository = Substitute.For<IRecipeRepository>();
-            repository.ListAsync(Arg.Any<CancellationToken>()).Returns(new List<IRecipeMetadata>());
-            var vm = new RecipesViewModel(repository, Substitute.For<IRecipePackageService>(), Substitute.For<IService>(),
-                Substitute.For<IDialogService>(), Substitute.For<IFilePicker>(), Substitute.For<IServiceProvider>(),
-                Substitute.For<ISummaryCache>());
+	[Fact]
+	public Task RecipesView_ConstructsAndShows_WithoutThrowing()
+	{
+		return Session.Dispatch(() =>
+		{
+			var repository = Substitute.For<IRecipeRepository>();
+			repository.ListAsync(Arg.Any<CancellationToken>()).Returns(new List<IRecipeMetadata>());
+			var vm = new RecipesViewModel(repository, Substitute.For<IRecipePackageService>(),
+				Substitute.For<IService>(),
+				Substitute.For<IDialogService>(), Substitute.For<IFilePicker>(), Substitute.For<IServiceProvider>(),
+				Substitute.For<ISummaryCache>());
 
-            var window = new Window { Content = new RecipesView { DataContext = vm } };
-            window.Show();
-        }, CancellationToken.None);
-    }
+			var window = new Window { Content = new RecipesView { DataContext = vm } };
+			window.Show();
+		}, CancellationToken.None);
+	}
 
-    [Fact]
-    public Task RunsView_ConstructsAndShows_WithoutThrowing()
-    {
-        return Session.Dispatch(() =>
-        {
-            var progressHub = Substitute.For<IProgressHub>();
-            progressHub.Workflows.Returns(new ObservableCollection<WorkflowSnapshot>());
-            progressHub.Jobs.Returns(new ObservableCollection<JobSnapshot>());
-            progressHub.Rows.Returns(new ObservableCollection<RowProgress>());
-            progressHub.Logs.Returns(new ObservableCollection<LogEntry>());
-            var service = Substitute.For<IService>();
-            service.ListActiveAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>())
-                .Returns(new Dictionary<string, Summary>());
-            service.ListCompletedAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>())
-                .Returns(new Dictionary<string, Summary>());
-            var vm = new RunsViewModel(service, progressHub, Substitute.For<IDialogService>());
+	[Fact]
+	public Task RunsView_ConstructsAndShows_WithoutThrowing()
+	{
+		return Session.Dispatch(() =>
+		{
+			var progressHub = Substitute.For<IProgressHub>();
+			progressHub.Workflows.Returns(new ObservableCollection<WorkflowSnapshot>());
+			progressHub.Jobs.Returns(new ObservableCollection<JobSnapshot>());
+			progressHub.Rows.Returns(new ObservableCollection<RowProgress>());
+			progressHub.Logs.Returns(new ObservableCollection<LogEntry>());
+			var service = Substitute.For<IService>();
+			service.ListActiveAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>())
+				.Returns(new Dictionary<string, Summary>());
+			service.ListCompletedAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>())
+				.Returns(new Dictionary<string, Summary>());
+			var vm = new RunsViewModel(service, progressHub, Substitute.For<IDialogService>());
 
-            var window = new Window { Content = new RunsView { DataContext = vm } };
-            window.Show();
-        }, CancellationToken.None);
-    }
+			var window = new Window { Content = new RunsView { DataContext = vm } };
+			window.Show();
+		}, CancellationToken.None);
+	}
 
-    [Fact]
-    public Task SettingsView_ConstructsAndShows_WithoutThrowing()
-    {
-        return Session.Dispatch(() =>
-        {
-            var manager = Substitute.For<ISettingManager>();
-            manager.Current.Returns(new Setting());
-            var appearance = Substitute.For<IAppearanceStore>();
-            appearance.Current.Returns(new AppearanceSetting());
-            var vm = new SettingsViewModel(manager, appearance, Substitute.For<IThemeService>(), Substitute.For<ILocalizationService>());
+	[Fact]
+	public Task SettingsView_ConstructsAndShows_WithoutThrowing()
+	{
+		return Session.Dispatch(() =>
+		{
+			var manager = Substitute.For<ISettingManager>();
+			manager.Current.Returns(new Setting());
+			var appearance = Substitute.For<IAppearanceStore>();
+			appearance.Current.Returns(new AppearanceSetting());
+			var vm = new SettingsViewModel(manager, appearance, Substitute.For<IThemeService>(),
+				Substitute.For<ILocalizationService>());
 
-            var window = new Window { Content = new SettingsView { DataContext = vm } };
-            window.Show();
-        }, CancellationToken.None);
-    }
+			var window = new Window { Content = new SettingsView { DataContext = vm } };
+			window.Show();
+		}, CancellationToken.None);
+	}
 
-    [Fact]
-    public Task AboutView_ConstructsAndShows_WithoutThrowing()
-    {
-        return Session.Dispatch(() =>
-        {
-            var dataService = Substitute.For<IAboutDataService>();
-            dataService.GetContributorsAsync(Arg.Any<CancellationToken>())
-                .Returns((IReadOnlyList<Contributor>)new List<Contributor>());
-            dataService.GetSupportersAsync(Arg.Any<CancellationToken>())
-                .Returns((IReadOnlyList<Supporter>)new List<Supporter>());
-            var vm = new AboutViewModel(dataService);
+	[Fact]
+	public Task AboutView_ConstructsAndShows_WithoutThrowing()
+	{
+		return Session.Dispatch(() =>
+		{
+			var dataService = Substitute.For<IAboutDataService>();
+			dataService.GetContributorsAsync(Arg.Any<CancellationToken>())
+				.Returns(new List<Contributor>());
+			dataService.GetSupportersAsync(Arg.Any<CancellationToken>())
+				.Returns(new List<Supporter>());
+			var vm = new AboutViewModel(dataService);
 
-            var window = new Window { Content = new AboutView { DataContext = vm } };
-            window.Show();
-        }, CancellationToken.None);
-    }
+			var window = new Window { Content = new AboutView { DataContext = vm } };
+			window.Show();
+		}, CancellationToken.None);
+	}
 }

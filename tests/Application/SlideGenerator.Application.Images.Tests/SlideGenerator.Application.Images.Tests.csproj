@@ -1,37 +1,37 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
-    <PropertyGroup>
-        <TargetFramework>net11.0</TargetFramework>
-        <ImplicitUsings>enable</ImplicitUsings>
-        <Nullable>enable</Nullable>
-        <IsPackable>false</IsPackable>
-        <IsTestProject>true</IsTestProject>
-    </PropertyGroup>
-    <ItemGroup>
-        <PackageReference Remove="StyleCop.Analyzers"/>
-        <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
-        <PackageReference Include="xunit.v3" Version="4.0.0" />
-        <PackageReference Include="xunit.runner.visualstudio" Version="4.0.0">
-            <PrivateAssets>all</PrivateAssets>
-            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-        </PackageReference>
-        <PackageReference Include="Microsoft.Testing.Extensions.TrxReport" Version="2.5.3" PrivateAssets="all"/>
-        <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1"/>
-        <PackageReference Include="NSubstitute" Version="6.2.0"/>
-        <PackageReference Include="FluentAssertions" Version="8.11.0"/>
-        <PackageReference Include="OpenCvSharp4" Version="4.13.0.20260602"/>
-        <PackageReference Include="NetVips" Version="3.2.0"/>
-        <PackageReference Remove="coverlet.collector" />
-    </ItemGroup>
-    <ItemGroup>
-        <Content Include="../../../src/Infrastructure/SlideGenerator.Infrastructure.Images/ML/YuNet.onnx">
-            <Link>ML/YuNet.onnx</Link>
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </Content>
-    </ItemGroup>
-    <ItemGroup>
-        <ProjectReference Include="..\..\..\src\Application\SlideGenerator.Application.Images\SlideGenerator.Application.Images.csproj"/>
-        <ProjectReference Include="..\..\..\src\Domain\SlideGenerator.Domain.Images\SlideGenerator.Domain.Images.csproj"/>
-        <ProjectReference Include="..\..\..\src\Infrastructure\SlideGenerator.Infrastructure.Images\SlideGenerator.Infrastructure.Images.csproj"/>
-        <ProjectReference Include="..\..\..\src\SlideGenerator.Shared\SlideGenerator.Shared.csproj"/>
-    </ItemGroup>
+	<PropertyGroup>
+		<TargetFramework>net11.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<IsPackable>false</IsPackable>
+		<IsTestProject>true</IsTestProject>
+	</PropertyGroup>
+	<ItemGroup>
+		<PackageReference Remove="StyleCop.Analyzers"/>
+		<PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0"/>
+		<PackageReference Include="xunit.v3" Version="4.0.0"/>
+		<PackageReference Include="xunit.runner.visualstudio" Version="4.0.0">
+			<PrivateAssets>all</PrivateAssets>
+			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		</PackageReference>
+		<PackageReference Include="Microsoft.Testing.Extensions.TrxReport" Version="2.5.3" PrivateAssets="all"/>
+		<PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1"/>
+		<PackageReference Include="NSubstitute" Version="6.2.0"/>
+		<PackageReference Include="FluentAssertions" Version="8.11.0"/>
+		<PackageReference Include="OpenCvSharp4" Version="4.13.0.20260602"/>
+		<PackageReference Include="NetVips" Version="3.2.0"/>
+		<PackageReference Remove="coverlet.collector"/>
+	</ItemGroup>
+	<ItemGroup>
+		<Content Include="../../../src/Infrastructure/SlideGenerator.Infrastructure.Images/ML/YuNet.onnx">
+			<Link>ML/YuNet.onnx</Link>
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</Content>
+	</ItemGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\Application\SlideGenerator.Application.Images\SlideGenerator.Application.Images.csproj"/>
+		<ProjectReference Include="..\..\..\src\Domain\SlideGenerator.Domain.Images\SlideGenerator.Domain.Images.csproj"/>
+		<ProjectReference Include="..\..\..\src\Infrastructure\SlideGenerator.Infrastructure.Images\SlideGenerator.Infrastructure.Images.csproj"/>
+		<ProjectReference Include="..\..\..\src\SlideGenerator.Shared\SlideGenerator.Shared.csproj"/>
+	</ItemGroup>
 </Project>

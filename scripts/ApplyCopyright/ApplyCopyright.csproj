@@ -1,17 +1,17 @@
 <Project Sdk="Microsoft.NET.Sdk">
-    <PropertyGroup>
-        <OutputType>Exe</OutputType>
-        <TargetFramework>net11.0</TargetFramework>
-        <ImplicitUsings>enable</ImplicitUsings>
-        <Nullable>enable</Nullable>
-        <AssemblyName>ApplyCopyright</AssemblyName>
-        <RootNamespace>ApplyCopyright</RootNamespace>
-        <IsPackable>false</IsPackable>
-    </PropertyGroup>
-    <ItemGroup>
-        <EmbeddedResource Include="Copyright.txt"/>
-    </ItemGroup>
-    <ItemGroup>
-        <PackageReference Update="StyleCop.Analyzers" Version="1.1.118"/>
-    </ItemGroup>
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+		<TargetFramework>net11.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<AssemblyName>ApplyCopyright</AssemblyName>
+		<RootNamespace>ApplyCopyright</RootNamespace>
+		<IsPackable>false</IsPackable>
+	</PropertyGroup>
+	<ItemGroup>
+		<EmbeddedResource Include="Copyright.txt"/>
+	</ItemGroup>
+	<ItemGroup>
+		<PackageReference Update="StyleCop.Analyzers" Version="1.1.118"/>
+	</ItemGroup>
 </Project>

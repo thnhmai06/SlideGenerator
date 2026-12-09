@@ -23,22 +23,22 @@ namespace SlideGenerator.Infrastructure.Cloud.Resolvers;
 /// </summary>
 internal abstract class CloudResolver
 {
-    /// <summary>
-    ///     Returns <see langword="true" /> when this module can handle <paramref name="uri" />.
-    /// </summary>
-    public abstract bool IsResolvable(Uri uri);
+	/// <summary>
+	///     Returns <see langword="true" /> when this module can handle <paramref name="uri" />.
+	/// </summary>
+	public abstract bool IsResolvable(Uri uri);
 
-    /// <summary>
-    ///     Resolves <paramref name="uri" /> to a direct download URI, or returns
-    ///     <see langword="null" /> when no downloadable resource can be found
-    ///     (e.g., permission denied, empty folder, non-existent file).
-    ///     Callers must verify support via <see cref="IsResolvable" /> before calling this method.
-    /// </summary>
-    /// <exception cref="ArgumentException">
-    ///     Thrown when <paramref name="uri" /> is not supported by this module.
-    /// </exception>
-    public abstract Task<Uri?> ResolveAsync(
-        Uri uri,
-        HttpClient httpClient,
-        CancellationToken cancellationToken = default);
+	/// <summary>
+	///     Resolves <paramref name="uri" /> to a direct download URI, or returns
+	///     <see langword="null" /> when no downloadable resource can be found
+	///     (e.g., permission denied, empty folder, non-existent file).
+	///     Callers must verify support via <see cref="IsResolvable" /> before calling this method.
+	/// </summary>
+	/// <exception cref="ArgumentException">
+	///     Thrown when <paramref name="uri" /> is not supported by this module.
+	/// </exception>
+	public abstract Task<Uri?> ResolveAsync(
+		Uri uri,
+		HttpClient httpClient,
+		CancellationToken cancellationToken = default);
 }

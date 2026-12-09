@@ -13,6 +13,7 @@
  */
 
 using SlideGenerator.Application.Images.Loading;
+
 namespace SlideGenerator.Application.Images.FaceDetection;
 
 /// <summary>
@@ -20,8 +21,8 @@ namespace SlideGenerator.Application.Images.FaceDetection;
 /// </summary>
 public interface IFaceDetector : IDisposable
 {
-    /// <summary>
-    ///     Detects faces in the specified image.
-    /// </summary>
-    public Task<IReadOnlyList<Face>> DetectAsync(IImage image);
+	/// <summary>
+	///     Detects faces in the specified image.
+	/// </summary>
+	public Task<IReadOnlyList<Face>> DetectAsync(IImage image);
 }

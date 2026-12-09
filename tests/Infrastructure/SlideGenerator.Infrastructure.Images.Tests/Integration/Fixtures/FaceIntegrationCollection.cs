@@ -14,8 +14,6 @@
 
 using Xunit;
 
-using SlideGenerator.Infrastructure.Images.Tests.Integration;
-
 namespace SlideGenerator.Infrastructure.Images.Tests.Integration.Fixtures;
 
 /// <summary>
@@ -26,4 +24,4 @@ namespace SlideGenerator.Infrastructure.Images.Tests.Integration.Fixtures;
 /// </summary>
 [CollectionDefinition("FaceIntegration")]
 public sealed class FaceIntegrationCollection
-    : ICollectionFixture<FaceDatasetFixture>, ICollectionFixture<ImageServiceFixture>;
+	: ICollectionFixture<FaceDatasetFixture>, ICollectionFixture<ImageServiceFixture>;

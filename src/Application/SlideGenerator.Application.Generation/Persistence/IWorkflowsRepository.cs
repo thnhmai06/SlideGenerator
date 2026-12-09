@@ -12,9 +12,8 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Application.Generation;
-using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Generation.Jobs;
+
 namespace SlideGenerator.Application.Generation.Persistence;
 
 /// <summary>
@@ -24,21 +23,21 @@ namespace SlideGenerator.Application.Generation.Persistence;
 /// </summary>
 public interface IWorkflowsRepository
 {
-    /// <summary>Inserts a new workflow row.</summary>
-    Task CreateAsync(WorkflowRecord record, CancellationToken ct = default);
+	/// <summary>Inserts a new workflow row.</summary>
+	Task CreateAsync(WorkflowRecord record, CancellationToken ct = default);
 
-    /// <summary>Gets the workflow row for <paramref name="workflowId" />, or <see langword="null" /> if absent.</summary>
-    Task<WorkflowRecord?> GetAsync(string workflowId, CancellationToken ct = default);
+	/// <summary>Gets the workflow row for <paramref name="workflowId" />, or <see langword="null" /> if absent.</summary>
+	Task<WorkflowRecord?> GetAsync(string workflowId, CancellationToken ct = default);
 
-    /// <summary>
-    ///     Gets every workflow still <see cref="JobStatus.Pending" />, <see cref="JobStatus.Running" /> or
-    ///     <see cref="JobStatus.Paused" /> — at startup, by definition crash leftovers to resume.
-    /// </summary>
-    Task<IReadOnlyList<WorkflowRecord>> GetNonTerminalAsync(CancellationToken ct = default);
+	/// <summary>
+	///     Gets every workflow still <see cref="JobStatus.Pending" />, <see cref="JobStatus.Running" /> or
+	///     <see cref="JobStatus.Paused" /> — at startup, by definition crash leftovers to resume.
+	/// </summary>
+	Task<IReadOnlyList<WorkflowRecord>> GetNonTerminalAsync(CancellationToken ct = default);
 
-    /// <summary>Updates the lifecycle status of <paramref name="workflowId" />.</summary>
-    Task UpdateStatusAsync(string workflowId, JobStatus status, CancellationToken ct = default);
+	/// <summary>Updates the lifecycle status of <paramref name="workflowId" />.</summary>
+	Task UpdateStatusAsync(string workflowId, JobStatus status, CancellationToken ct = default);
 
-    /// <summary>Deletes the workflow row for <paramref name="workflowId" />.</summary>
-    Task DeleteAsync(string workflowId, CancellationToken ct = default);
+	/// <summary>Deletes the workflow row for <paramref name="workflowId" />.</summary>
+	Task DeleteAsync(string workflowId, CancellationToken ct = default);
 }

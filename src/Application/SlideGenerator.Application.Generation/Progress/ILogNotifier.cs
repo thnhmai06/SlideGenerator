@@ -12,7 +12,6 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Domain.Generation.Requests;
 namespace SlideGenerator.Application.Generation.Progress;
 
 /// <summary>
@@ -22,11 +21,12 @@ namespace SlideGenerator.Application.Generation.Progress;
 ///     <para>
 ///         This interface is owned by the <c>Generator</c> module (the publisher — <c>LoggingWorkflowRunner</c>
 ///         wires it into <c>IFileLoggerFactory.CreateFile</c>'s callback). The concrete implementation
-///         lives in <c>SlideGenerator.Desktop</c> and raises an event for the UI, mirroring <see cref="IEventBus" />'s <c>dep-interface-ownership</c> pattern.
+///         lives in <c>SlideGenerator.Desktop</c> and raises an event for the UI, mirroring <see cref="IEventBus" />'s
+///         <c>dep-interface-ownership</c> pattern.
 ///     </para>
 /// </remarks>
 public interface ILogNotifier
 {
-    /// <summary>Publishes a single scoped log line. Safe to call from any thread.</summary>
-    void Publish(LogEntry entry);
+	/// <summary>Publishes a single scoped log line. Safe to call from any thread.</summary>
+	void Publish(LogEntry entry);
 }

@@ -12,7 +12,6 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Infrastructure.Images.FaceDetection;
 using SlideGenerator.Shared;
 
 namespace SlideGenerator.Host.Desktop.Features.RecipeEditor.Models;
@@ -25,39 +24,41 @@ namespace SlideGenerator.Host.Desktop.Features.RecipeEditor.Models;
 /// </summary>
 public static class BindingMatcher
 {
-    /// <summary>Suggests a binding for each placeholder against the given column names.</summary>
-    /// <param name="placeholders">Template placeholder tags (e.g. "Name" from "{{Name}}").</param>
-    /// <param name="columns">Worksheet column header names.</param>
-    public static IReadOnlyList<BindingCandidate> Match(IReadOnlyList<string> placeholders, IReadOnlyList<string> columns)
-    {
-        return placeholders.Select(placeholder => MatchOne(placeholder, columns)).ToList();
-    }
+	/// <summary>Suggests a binding for each placeholder against the given column names.</summary>
+	/// <param name="placeholders">Template placeholder tags (e.g. "Name" from "{{Name}}").</param>
+	/// <param name="columns">Worksheet column header names.</param>
+	public static IReadOnlyList<BindingCandidate> Match(IReadOnlyList<string> placeholders,
+		IReadOnlyList<string> columns)
+	{
+		return placeholders.Select(placeholder => MatchOne(placeholder, columns)).ToList();
+	}
 
-    private static BindingCandidate MatchOne(string placeholder, IReadOnlyList<string> columns)
-    {
-        var normalizedPlaceholder = TextNormalization.NormalizeForMatching(placeholder);
+	private static BindingCandidate MatchOne(string placeholder, IReadOnlyList<string> columns)
+	{
+		var normalizedPlaceholder = TextNormalization.NormalizeForMatching(placeholder);
 
-        var topTier = columns.Where(c => TextNormalization.NormalizeForMatching(c) == normalizedPlaceholder).ToList();
-        if (topTier.Count == 1)
-        {
-            var column = topTier[0];
-            var confidence = column == placeholder ? BindingConfidence.Exact : BindingConfidence.Normalized;
-            return new BindingCandidate(placeholder, confidence, column, []);
-        }
+		var topTier = columns.Where(c => TextNormalization.NormalizeForMatching(c) == normalizedPlaceholder).ToList();
+		if (topTier.Count == 1)
+		{
+			var column = topTier[0];
+			var confidence = column == placeholder ? BindingConfidence.Exact : BindingConfidence.Normalized;
+			return new BindingCandidate(placeholder, confidence, column, []);
+		}
 
-        if (topTier.Count >= 2)
-            return new BindingCandidate(placeholder, BindingConfidence.Ambiguous, null, topTier);
+		if (topTier.Count >= 2)
+			return new BindingCandidate(placeholder, BindingConfidence.Ambiguous, null, topTier);
 
-        var partial = columns.Where(c => IsPartialMatch(TextNormalization.NormalizeForMatching(c), normalizedPlaceholder)).ToList();
-        return partial.Count > 0
-            ? new BindingCandidate(placeholder, BindingConfidence.Ambiguous, null, partial)
-            : new BindingCandidate(placeholder, BindingConfidence.None, null, []);
-    }
+		var partial = columns
+			.Where(c => IsPartialMatch(TextNormalization.NormalizeForMatching(c), normalizedPlaceholder)).ToList();
+		return partial.Count > 0
+			? new BindingCandidate(placeholder, BindingConfidence.Ambiguous, null, partial)
+			: new BindingCandidate(placeholder, BindingConfidence.None, null, []);
+	}
 
-    private static bool IsPartialMatch(string normalizedColumn, string normalizedPlaceholder)
-    {
-        if (normalizedColumn.Length == 0 || normalizedPlaceholder.Length == 0) return false;
-        return normalizedColumn.Contains(normalizedPlaceholder, StringComparison.Ordinal) ||
-               normalizedPlaceholder.Contains(normalizedColumn, StringComparison.Ordinal);
-    }
+	private static bool IsPartialMatch(string normalizedColumn, string normalizedPlaceholder)
+	{
+		if (normalizedColumn.Length == 0 || normalizedPlaceholder.Length == 0) return false;
+		return normalizedColumn.Contains(normalizedPlaceholder, StringComparison.Ordinal) ||
+		       normalizedPlaceholder.Contains(normalizedColumn, StringComparison.Ordinal);
+	}
 }

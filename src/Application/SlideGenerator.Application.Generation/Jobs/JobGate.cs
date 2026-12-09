@@ -12,8 +12,6 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Domain.Generation.Requests;
-
 namespace SlideGenerator.Application.Generation.Jobs;
 
 /// <summary>
@@ -30,37 +28,37 @@ namespace SlideGenerator.Application.Generation.Jobs;
 /// <param name="maxConcurrentJobs">Supplies the current limit; values below 1 are treated as 1.</param>
 internal sealed class JobGate(Func<int> maxConcurrentJobs)
 {
-    private readonly Lock _lock = new();
-    private int _currentLimit;
-    private SemaphoreSlim? _semaphore;
+	private readonly Lock _lock = new();
+	private int _currentLimit;
+	private SemaphoreSlim? _semaphore;
 
-    /// <summary>Waits for a free slot and returns the lease that gives it back when disposed.</summary>
-    public async Task<IDisposable> AcquireAsync(CancellationToken ct)
-    {
-        SemaphoreSlim semaphore;
-        lock (_lock)
-        {
-            var limit = Math.Max(1, maxConcurrentJobs());
-            if (_semaphore is null || limit != _currentLimit)
-            {
-                _currentLimit = limit;
-                _semaphore = new SemaphoreSlim(limit, limit);
-            }
+	/// <summary>Waits for a free slot and returns the lease that gives it back when disposed.</summary>
+	public async Task<IDisposable> AcquireAsync(CancellationToken ct)
+	{
+		SemaphoreSlim semaphore;
+		lock (_lock)
+		{
+			var limit = Math.Max(1, maxConcurrentJobs());
+			if (_semaphore is null || limit != _currentLimit)
+			{
+				_currentLimit = limit;
+				_semaphore = new SemaphoreSlim(limit, limit);
+			}
 
-            semaphore = _semaphore;
-        }
+			semaphore = _semaphore;
+		}
 
-        await semaphore.WaitAsync(ct).ConfigureAwait(false);
-        return new Lease(semaphore);
-    }
+		await semaphore.WaitAsync(ct).ConfigureAwait(false);
+		return new Lease(semaphore);
+	}
 
-    private sealed class Lease(SemaphoreSlim semaphore) : IDisposable
-    {
-        private int _released;
+	private sealed class Lease(SemaphoreSlim semaphore) : IDisposable
+	{
+		private int _released;
 
-        public void Dispose()
-        {
-            if (Interlocked.Exchange(ref _released, 1) == 0) semaphore.Release();
-        }
-    }
+		public void Dispose()
+		{
+			if (Interlocked.Exchange(ref _released, 1) == 0) semaphore.Release();
+		}
+	}
 }

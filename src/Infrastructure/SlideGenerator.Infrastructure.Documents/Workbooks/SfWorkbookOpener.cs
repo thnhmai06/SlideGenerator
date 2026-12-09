@@ -12,12 +12,9 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using Syncfusion.XlsIO;
-
 using SlideGenerator.Application.Documents.Workbooks;
 using SlideGenerator.Domain.Documents.Workbooks;
-using SlideGenerator.Shared;
-
+using Syncfusion.XlsIO;
 using Workbook = SlideGenerator.Domain.Documents.Workbooks.Workbook;
 
 namespace SlideGenerator.Infrastructure.Documents.Workbooks;
@@ -29,118 +26,118 @@ namespace SlideGenerator.Infrastructure.Documents.Workbooks;
 /// </summary>
 internal sealed class SfWorkbookOpener : IWorkbookOpener
 {
-    /// <inheritdoc />
-    public async Task<Workbook> OpenWorkbookAsync(WorkbookIdentifier identifier, CancellationToken ct = default)
-    {
-        while (true)
-        {
-            ct.ThrowIfCancellationRequested();
-            try
-            {
-                return CreateWorkbookInstance(identifier);
-            }
-            catch (IOException ex) when (FileAccessHelper.IsFileLockedException(ex))
-            {
-                _ = ex;
-            }
+	/// <inheritdoc />
+	public async Task<Workbook> OpenWorkbookAsync(WorkbookIdentifier identifier, CancellationToken ct = default)
+	{
+		while (true)
+		{
+			ct.ThrowIfCancellationRequested();
+			try
+			{
+				return CreateWorkbookInstance(identifier);
+			}
+			catch (IOException ex) when (FileAccessHelper.IsFileLockedException(ex))
+			{
+				_ = ex;
+			}
 
-            await FileAccessHelper.WaitForFileChangeAsync(identifier.BookPath, ct).ConfigureAwait(false);
-        }
-    }
+			await FileAccessHelper.WaitForFileChangeAsync(identifier.BookPath, ct).ConfigureAwait(false);
+		}
+	}
 
-    /// <inheritdoc />
-    public async Task<ReadOnlyWorkbook> OpenWorkbookReadOnlyAsync(WorkbookIdentifier identifier,
-        CancellationToken ct = default)
-    {
-        while (true)
-        {
-            ct.ThrowIfCancellationRequested();
-            try
-            {
-                return CreateWorkbookReadOnlyInstance(identifier);
-            }
-            catch (IOException ex) when (FileAccessHelper.IsFileLockedException(ex))
-            {
-                _ = ex;
-            }
+	/// <inheritdoc />
+	public async Task<ReadOnlyWorkbook> OpenWorkbookReadOnlyAsync(WorkbookIdentifier identifier,
+		CancellationToken ct = default)
+	{
+		while (true)
+		{
+			ct.ThrowIfCancellationRequested();
+			try
+			{
+				return CreateWorkbookReadOnlyInstance(identifier);
+			}
+			catch (IOException ex) when (FileAccessHelper.IsFileLockedException(ex))
+			{
+				_ = ex;
+			}
 
-            await FileAccessHelper.WaitForFileChangeAsync(identifier.BookPath, ct).ConfigureAwait(false);
-        }
-    }
+			await FileAccessHelper.WaitForFileChangeAsync(identifier.BookPath, ct).ConfigureAwait(false);
+		}
+	}
 
-    private SfWorkbook CreateWorkbookInstance(WorkbookIdentifier identifier)
-    {
-        // One engine per workbook: ExcelEngine's workbook collection is not thread-safe.
-        var engine = new ExcelEngine();
-        try
-        {
-            Syncfusion.XlsIO.IWorkbook workbook;
+	private SfWorkbook CreateWorkbookInstance(WorkbookIdentifier identifier)
+	{
+		// One engine per workbook: ExcelEngine's workbook collection is not thread-safe.
+		var engine = new ExcelEngine();
+		try
+		{
+			IWorkbook workbook;
 
-            switch (identifier.GetBookType())
-            {
-                case WorkbookType.Csv:
-                case WorkbookType.Tsv:
-                    workbook = engine.Excel.Workbooks.Open(identifier.BookPath, identifier.Separator);
-                    break;
+			switch (identifier.GetBookType())
+			{
+				case WorkbookType.Csv:
+				case WorkbookType.Tsv:
+					workbook = engine.Excel.Workbooks.Open(identifier.BookPath, identifier.Separator);
+					break;
 
-                case WorkbookType.Xls:
-                case WorkbookType.Xlsx:
-                case WorkbookType.Xltx:
-                case WorkbookType.Ods:
-                default:
-                    workbook = engine.Excel.Workbooks.Open(
-                        identifier.BookPath, ExcelParseOptions.Default,
-                        false, identifier.BookPassword);
-                    break;
-            }
+				case WorkbookType.Xls:
+				case WorkbookType.Xlsx:
+				case WorkbookType.Xltx:
+				case WorkbookType.Ods:
+				default:
+					workbook = engine.Excel.Workbooks.Open(
+						identifier.BookPath, ExcelParseOptions.Default,
+						false, identifier.BookPassword);
+					break;
+			}
 
-            return new SfWorkbook(workbook, engine, identifier);
-        }
-        catch
-        {
-            engine.Dispose();
-            throw;
-        }
-    }
+			return new SfWorkbook(workbook, engine, identifier);
+		}
+		catch
+		{
+			engine.Dispose();
+			throw;
+		}
+	}
 
-    private SfWorkbook CreateWorkbookReadOnlyInstance(WorkbookIdentifier identifier)
-    {
-        // One engine per workbook: ExcelEngine's workbook collection is not thread-safe.
-        var engine = new ExcelEngine();
-        FileStream? fileStream = null;
+	private SfWorkbook CreateWorkbookReadOnlyInstance(WorkbookIdentifier identifier)
+	{
+		// One engine per workbook: ExcelEngine's workbook collection is not thread-safe.
+		var engine = new ExcelEngine();
+		FileStream? fileStream = null;
 
-        try
-        {
-            Syncfusion.XlsIO.IWorkbook workbook;
+		try
+		{
+			IWorkbook workbook;
 
-            switch (identifier.GetBookType())
-            {
-                case WorkbookType.Csv:
-                case WorkbookType.Tsv:
-                    fileStream = new FileStream(
-                        identifier.BookPath, FileMode.Open,
-                        FileAccess.Read, FileShare.ReadWrite);
-                    workbook = engine.Excel.Workbooks.Open(fileStream, identifier.Separator);
-                    break;
+			switch (identifier.GetBookType())
+			{
+				case WorkbookType.Csv:
+				case WorkbookType.Tsv:
+					fileStream = new FileStream(
+						identifier.BookPath, FileMode.Open,
+						FileAccess.Read, FileShare.ReadWrite);
+					workbook = engine.Excel.Workbooks.Open(fileStream, identifier.Separator);
+					break;
 
-                case WorkbookType.Xls:
-                case WorkbookType.Xlsx:
-                case WorkbookType.Xltx:
-                case WorkbookType.Ods:
-                default:
-                    workbook = engine.Excel.Workbooks.Open(
-                        identifier.BookPath, ExcelParseOptions.Default,
-                        true, identifier.BookPassword);
-                    break;
-            }
+				case WorkbookType.Xls:
+				case WorkbookType.Xlsx:
+				case WorkbookType.Xltx:
+				case WorkbookType.Ods:
+				default:
+					workbook = engine.Excel.Workbooks.Open(
+						identifier.BookPath, ExcelParseOptions.Default,
+						true, identifier.BookPassword);
+					break;
+			}
 
-            return new SfWorkbook(workbook, engine, identifier, fileStream);
-        }
-        catch
-        {
-            fileStream?.Dispose();
-            engine.Dispose();
-            throw;
-        }
-    }
+			return new SfWorkbook(workbook, engine, identifier, fileStream);
+		}
+		catch
+		{
+			fileStream?.Dispose();
+			engine.Dispose();
+			throw;
+		}
+	}
 }

@@ -14,7 +14,6 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-
 using SlideGenerator.Application.Settings;
 
 namespace SlideGenerator.Infrastructure.Settings;
@@ -24,16 +23,16 @@ namespace SlideGenerator.Infrastructure.Settings;
 /// </summary>
 public static class Registration
 {
-    /// <summary>
-    ///     Adds settings management and provider services to the service collection.
-    /// </summary>
-    /// <param name="services">The service collection to add the services to.</param>
-    /// <returns>The updated service collection.</returns>
-    public static IServiceCollection AddSettingsServices(this IServiceCollection services)
-    {
-        services.AddSingleton<ISettingManager>(sp => new SettingManager(
-            sp.GetService<ILogger<SettingManager>>()));
-        services.AddSingleton<ISettingProvider>(sp => sp.GetRequiredService<ISettingManager>());
-        return services;
-    }
+	/// <summary>
+	///     Adds settings management and provider services to the service collection.
+	/// </summary>
+	/// <param name="services">The service collection to add the services to.</param>
+	/// <returns>The updated service collection.</returns>
+	public static IServiceCollection AddSettingsServices(this IServiceCollection services)
+	{
+		services.AddSingleton<ISettingManager>(sp => new SettingManager(
+			sp.GetService<ILogger<SettingManager>>()));
+		services.AddSingleton<ISettingProvider>(sp => sp.GetRequiredService<ISettingManager>());
+		return services;
+	}
 }

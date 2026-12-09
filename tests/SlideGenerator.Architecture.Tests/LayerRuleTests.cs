@@ -24,75 +24,79 @@ namespace SlideGenerator.Architecture.Tests;
 /// </summary>
 public sealed class LayerRuleTests
 {
-    private static readonly string[] OuterPackages =
-    [
-        "Serilog", "Syncfusion", "NetVips", "OpenCvSharp", "Microsoft.Data.Sqlite", "Dapper", "dbup",
-        "Avalonia", "Microsoft.EntityFrameworkCore", "System.Text.Json"
-    ];
+	private static readonly string[] OuterPackages =
+	[
+		"Serilog", "Syncfusion", "NetVips", "OpenCvSharp", "Microsoft.Data.Sqlite", "Dapper", "dbup",
+		"Avalonia", "Microsoft.EntityFrameworkCore", "System.Text.Json"
+	];
 
-    private static readonly Project[] Projects = LoadProjects();
+	private static readonly Project[] Projects = LoadProjects();
 
-    /// <summary>Domain projects reference only Domain projects and the shared kernel.</summary>
-    [Fact]
-    public void Domain_ReferencesOnlyDomainAndShared()
-    {
-        Violations("Domain", r => !r.StartsWith("SlideGenerator.Domain.") && r != "SlideGenerator.Shared")
-            .Should().BeEmpty();
-    }
+	/// <summary>Domain projects reference only Domain projects and the shared kernel.</summary>
+	[Fact]
+	public void Domain_ReferencesOnlyDomainAndShared()
+	{
+		Violations("Domain", r => !r.StartsWith("SlideGenerator.Domain.") && r != "SlideGenerator.Shared")
+			.Should().BeEmpty();
+	}
 
-    /// <summary>Application projects never reference Infrastructure or Host projects.</summary>
-    [Fact]
-    public void Application_ReferencesOnlyInnerLayers()
-    {
-        Violations("Application",
-                r => !r.StartsWith("SlideGenerator.Domain.") && !r.StartsWith("SlideGenerator.Application.")
-                                                            && r != "SlideGenerator.Shared")
-            .Should().BeEmpty();
-    }
+	/// <summary>Application projects never reference Infrastructure or Host projects.</summary>
+	[Fact]
+	public void Application_ReferencesOnlyInnerLayers()
+	{
+		Violations("Application",
+				r => !r.StartsWith("SlideGenerator.Domain.") && !r.StartsWith("SlideGenerator.Application.")
+				                                             && r != "SlideGenerator.Shared")
+			.Should().BeEmpty();
+	}
 
-    /// <summary>Infrastructure projects never reference the Host.</summary>
-    [Fact]
-    public void Infrastructure_DoesNotReferenceHost()
-    {
-        Violations("Infrastructure", r => r.StartsWith("SlideGenerator.Host.")).Should().BeEmpty();
-    }
+	/// <summary>Infrastructure projects never reference the Host.</summary>
+	[Fact]
+	public void Infrastructure_DoesNotReferenceHost()
+	{
+		Violations("Infrastructure", r => r.StartsWith("SlideGenerator.Host.")).Should().BeEmpty();
+	}
 
-    /// <summary>Domain and Application stay free of framework and I/O packages.</summary>
-    [Theory]
-    [InlineData("Domain")]
-    [InlineData("Application")]
-    public void InnerLayers_HaveNoOuterPackages(string layer)
-    {
-        var found = Projects.Where(p => p.Layer == layer)
-            .SelectMany(p => p.Packages.Where(pkg => OuterPackages.Any(o =>
-                pkg.StartsWith(o, StringComparison.OrdinalIgnoreCase))).Select(pkg => $"{p.Name} -> {pkg}"));
-        found.Should().BeEmpty();
-    }
+	/// <summary>Domain and Application stay free of framework and I/O packages.</summary>
+	[Theory]
+	[InlineData("Domain")]
+	[InlineData("Application")]
+	public void InnerLayers_HaveNoOuterPackages(string layer)
+	{
+		var found = Projects.Where(p => p.Layer == layer)
+			.SelectMany(p => p.Packages.Where(pkg => OuterPackages.Any(o =>
+				pkg.StartsWith(o, StringComparison.OrdinalIgnoreCase))).Select(pkg => $"{p.Name} -> {pkg}"));
+		found.Should().BeEmpty();
+	}
 
-    private static IEnumerable<string> Violations(string layer, Func<string, bool> forbidden) =>
-        Projects.Where(p => p.Layer == layer)
-            .SelectMany(p => p.References.Where(forbidden).Select(r => $"{p.Name} -> {r}"));
+	private static IEnumerable<string> Violations(string layer, Func<string, bool> forbidden)
+	{
+		return Projects.Where(p => p.Layer == layer)
+			.SelectMany(p => p.References.Where(forbidden).Select(r => $"{p.Name} -> {r}"));
+	}
 
-    private static Project[] LoadProjects()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !dir.GetFiles("SlideGenerator.slnx").Any())
-            dir = dir.Parent;
-        var root = dir?.FullName ?? throw new InvalidOperationException("SlideGenerator.slnx not found");
+	private static Project[] LoadProjects()
+	{
+		var dir = new DirectoryInfo(AppContext.BaseDirectory);
+		while (dir is not null && !dir.GetFiles("SlideGenerator.slnx").Any())
+			dir = dir.Parent;
+		var root = dir?.FullName ?? throw new InvalidOperationException("SlideGenerator.slnx not found");
 
-        return Directory.EnumerateFiles(Path.Combine(root, "src"), "*.csproj", SearchOption.AllDirectories)
-            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"))
-            .Select(f =>
-            {
-                var xml = XDocument.Load(f);
-                var name = Path.GetFileNameWithoutExtension(f);
-                var layer = name.Split('.').ElementAtOrDefault(1) ?? "";
-                return new Project(name, layer,
-                    xml.Descendants("ProjectReference")
-                        .Select(e => Path.GetFileNameWithoutExtension(((string?)e.Attribute("Include") ?? "").Replace('\\', '/'))).ToArray(),
-                    xml.Descendants("PackageReference").Select(e => (string?)e.Attribute("Include") ?? "").ToArray());
-            }).ToArray();
-    }
+		return Directory.EnumerateFiles(Path.Combine(root, "src"), "*.csproj", SearchOption.AllDirectories)
+			.Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"))
+			.Select(f =>
+			{
+				var xml = XDocument.Load(f);
+				var name = Path.GetFileNameWithoutExtension(f);
+				var layer = name.Split('.').ElementAtOrDefault(1) ?? "";
+				return new Project(name, layer,
+					xml.Descendants("ProjectReference")
+						.Select(e =>
+							Path.GetFileNameWithoutExtension(
+								((string?)e.Attribute("Include") ?? "").Replace('\\', '/'))).ToArray(),
+					xml.Descendants("PackageReference").Select(e => (string?)e.Attribute("Include") ?? "").ToArray());
+			}).ToArray();
+	}
 
-    private sealed record Project(string Name, string Layer, string[] References, string[] Packages);
+	private sealed record Project(string Name, string Layer, string[] References, string[] Packages);
 }

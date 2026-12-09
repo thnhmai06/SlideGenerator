@@ -9,7 +9,7 @@
         Background="{DynamicResource SurfaceBackgroundBrush}"
         ExtendClientAreaToDecorationsHint="True"
         WindowDecorations="BorderOnly">
-    <!-- Custom chrome (blueprint §3.1/§6-P0): ExtendClientAreaToDecorationsHint + WindowDecorations="BorderOnly"
+	<!-- Custom chrome (blueprint §3.1/§6-P0): ExtendClientAreaToDecorationsHint + WindowDecorations="BorderOnly"
          is the one config, of the three tried during the P0 spike, where maximize actually fills the work
          area and Win11 Snap Layouts still shows on hovering the maximize-role button — "None" broke maximize
          sizing outright. The title-bar row itself (drag region + caption buttons + nav) lives in ShellView's
@@ -21,6 +21,6 @@
 
          PageTransition is assigned in code-behind (CrossFade.Duration is a plain CLR property, not bindable —
          a XAML-literal Duration would not respect Appearance.ReducedMotion). -->
-    <TransitioningContentControl x:Name="ContentHost" Content="{Binding CurrentContent}"
-                                  HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+	<TransitioningContentControl x:Name="ContentHost" Content="{Binding CurrentContent}"
+	                             HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
 </Window>

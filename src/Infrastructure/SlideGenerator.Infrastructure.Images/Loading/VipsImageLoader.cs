@@ -13,63 +13,62 @@
  */
 
 using System.Diagnostics.CodeAnalysis;
-using NetVipsImage = NetVips.Image;
-
 using SlideGenerator.Application.Images.Loading;
+using NetVipsImage = NetVips.Image;
 
 namespace SlideGenerator.Infrastructure.Images.Loading;
 
 internal sealed class VipsImageLoader : IImageLoader
 {
-    public IImage Open(string path)
-    {
-        return new VipsImage(NetVipsImage.NewFromFile(path));
-    }
+	public IImage Open(string path)
+	{
+		return new VipsImage(NetVipsImage.NewFromFile(path));
+	}
 
-    public IImage Open(byte[] data)
-    {
-        return new VipsImage(NetVipsImage.NewFromBuffer(data));
-    }
+	public IImage Open(byte[] data)
+	{
+		return new VipsImage(NetVipsImage.NewFromBuffer(data));
+	}
 
-    public IImageInfo GetInfo(string path)
-    {
-        using var img = NetVipsImage.NewFromFile(path);
-        return new SizeInfo((uint)img.Width, (uint)img.Height);
-    }
+	public IImageInfo GetInfo(string path)
+	{
+		using var img = NetVipsImage.NewFromFile(path);
+		return new SizeInfo((uint)img.Width, (uint)img.Height);
+	}
 
-    public IImageInfo GetInfo(byte[] data)
-    {
-        using var img = NetVipsImage.NewFromBuffer(data);
-        return new SizeInfo((uint)img.Width, (uint)img.Height);
-    }
+	public IImageInfo GetInfo(byte[] data)
+	{
+		using var img = NetVipsImage.NewFromBuffer(data);
+		return new SizeInfo((uint)img.Width, (uint)img.Height);
+	}
 
-    public bool TryGetInfo(string path, [MaybeNullWhen(false)] out IImageInfo info)
-    {
-        try
-        {
-            info = GetInfo(path);
-            return true;
-        }
-        catch
-        {
-            info = null;
-            return false;
-        }
-    }
+	public bool TryGetInfo(string path, [MaybeNullWhen(false)] out IImageInfo info)
+	{
+		try
+		{
+			info = GetInfo(path);
+			return true;
+		}
+		catch
+		{
+			info = null;
+			return false;
+		}
+	}
 
-    public bool TryGetInfo(byte[] data, [MaybeNullWhen(false)] out IImageInfo info)
-    {
-        try
-        {
-            info = GetInfo(data);
-            return true;
-        }
-        catch
-        {
-            info = null;
-            return false;
-        }
-    }
+	public bool TryGetInfo(byte[] data, [MaybeNullWhen(false)] out IImageInfo info)
+	{
+		try
+		{
+			info = GetInfo(data);
+			return true;
+		}
+		catch
+		{
+			info = null;
+			return false;
+		}
+	}
 
-    private sealed record SizeInfo(uint Width, uint Height) : IImageInfo;
+	private sealed record SizeInfo(uint Width, uint Height) : IImageInfo;
 }

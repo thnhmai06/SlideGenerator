@@ -13,6 +13,7 @@
  */
 
 using System.Globalization;
+using Avalonia.Data;
 using Avalonia.Data.Converters;
 
 namespace SlideGenerator.Host.Desktop.Converters;
@@ -26,37 +27,40 @@ namespace SlideGenerator.Host.Desktop.Converters;
 /// </summary>
 public sealed class EnumEqualsConverter : IValueConverter
 {
-    /// <summary>Gets the shared instance — this converter has no state, so one instance serves the whole app.</summary>
-    public static readonly EnumEqualsConverter Instance = new();
+	/// <summary>Gets the shared instance — this converter has no state, so one instance serves the whole app.</summary>
+	public static readonly EnumEqualsConverter Instance = new();
 
-    /// <inheritdoc />
-    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-    {
-        return value is not null && parameter is not null && value.Equals(parameter);
-    }
+	/// <inheritdoc />
+	public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+	{
+		return value is not null && parameter is not null && value.Equals(parameter);
+	}
 
-    /// <inheritdoc />
-    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
-    {
-        return value is true ? parameter : Avalonia.Data.BindingOperations.DoNothing;
-    }
+	/// <inheritdoc />
+	public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+	{
+		return value is true ? parameter : BindingOperations.DoNothing;
+	}
 }
 
-/// <summary>The negation of <see cref="EnumEqualsConverter" /> — <c>true</c> when the bound value differs from <c>ConverterParameter</c>.</summary>
+/// <summary>
+///     The negation of <see cref="EnumEqualsConverter" /> — <c>true</c> when the bound value differs from
+///     <c>ConverterParameter</c>.
+/// </summary>
 public sealed class EnumNotEqualsConverter : IValueConverter
 {
-    /// <summary>Gets the shared instance — this converter has no state, so one instance serves the whole app.</summary>
-    public static readonly EnumNotEqualsConverter Instance = new();
+	/// <summary>Gets the shared instance — this converter has no state, so one instance serves the whole app.</summary>
+	public static readonly EnumNotEqualsConverter Instance = new();
 
-    /// <inheritdoc />
-    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-    {
-        return value is not null && parameter is not null && !value.Equals(parameter);
-    }
+	/// <inheritdoc />
+	public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+	{
+		return value is not null && parameter is not null && !value.Equals(parameter);
+	}
 
-    /// <inheritdoc />
-    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
-    {
-        throw new NotSupportedException();
-    }
+	/// <inheritdoc />
+	public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+	{
+		throw new NotSupportedException();
+	}
 }

@@ -14,10 +14,8 @@
 
 using System.Xml.Linq;
 using FluentAssertions;
-
-using Xunit;
-
 using SlideGenerator.Domain.Generation.Requests;
+using Xunit;
 
 namespace SlideGenerator.Host.Desktop.Tests;
 
@@ -28,61 +26,64 @@ namespace SlideGenerator.Host.Desktop.Tests;
 /// </summary>
 public sealed class RequestStatusLocalizationTests
 {
-    private static readonly string LocalizationDirectory = FindLocalizationDirectory();
+	private static readonly string LocalizationDirectory = FindLocalizationDirectory();
 
-    private static string FindLocalizationDirectory()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null)
-        {
-            var candidate = Path.Combine(directory.FullName, "src", "Host", "SlideGenerator.Host.Desktop", "Services",
-                "Localization");
-            if (Directory.Exists(candidate)) return candidate;
-            directory = directory.Parent;
-        }
+	private static string FindLocalizationDirectory()
+	{
+		var directory = new DirectoryInfo(AppContext.BaseDirectory);
+		while (directory is not null)
+		{
+			var candidate = Path.Combine(directory.FullName, "src", "Host", "SlideGenerator.Host.Desktop", "Services",
+				"Localization");
+			if (Directory.Exists(candidate)) return candidate;
+			directory = directory.Parent;
+		}
 
-        throw new DirectoryNotFoundException(
-            $"Could not locate the Desktop localization directory above '{AppContext.BaseDirectory}'.");
-    }
+		throw new DirectoryNotFoundException(
+			$"Could not locate the Desktop localization directory above '{AppContext.BaseDirectory}'.");
+	}
 
-    private static IReadOnlyDictionary<string, string> ReadResources(string fileName)
-    {
-        var document = XDocument.Load(Path.Combine(LocalizationDirectory, fileName));
-        return document.Root!
-            .Elements("data")
-            .ToDictionary(
-                data => data.Attribute("name")!.Value,
-                data => data.Element("value")?.Value ?? "");
-    }
+	private static IReadOnlyDictionary<string, string> ReadResources(string fileName)
+	{
+		var document = XDocument.Load(Path.Combine(LocalizationDirectory, fileName));
+		return document.Root!
+			.Elements("data")
+			.ToDictionary(
+				data => data.Attribute("name")!.Value,
+				data => data.Element("value")?.Value ?? "");
+	}
 
-    /// <summary>Every <see cref="RequestStatus" /> member resolves to a non-empty value that is not the key itself, in both cultures.</summary>
-    [Theory]
-    [InlineData("Resources.resx")]
-    [InlineData("Resources.vi.resx")]
-    public void Resources_EveryRequestStatus_HasLocalizedText(string fileName)
-    {
-        var resources = ReadResources(fileName);
+	/// <summary>
+	///     Every <see cref="RequestStatus" /> member resolves to a non-empty value that is not the key itself, in both
+	///     cultures.
+	/// </summary>
+	[Theory]
+	[InlineData("Resources.resx")]
+	[InlineData("Resources.vi.resx")]
+	public void Resources_EveryRequestStatus_HasLocalizedText(string fileName)
+	{
+		var resources = ReadResources(fileName);
 
-        foreach (var status in Enum.GetValues<RequestStatus>())
-        {
-            var camel = char.ToLowerInvariant(status.ToString()[0]) + status.ToString()[1..];
-            var key = $"enums.requestStatus.{camel}";
+		foreach (var status in Enum.GetValues<RequestStatus>())
+		{
+			var camel = char.ToLowerInvariant(status.ToString()[0]) + status.ToString()[1..];
+			var key = $"enums.requestStatus.{camel}";
 
-            resources.Should().ContainKey(key);
-            resources[key].Should().NotBeNullOrWhiteSpace();
-            resources[key].Should().NotBe(key);
-        }
-    }
+			resources.Should().ContainKey(key);
+			resources[key].Should().NotBeNullOrWhiteSpace();
+			resources[key].Should().NotBe(key);
+		}
+	}
 
-    /// <summary>The Runs filter chip label for failed requests is present in both cultures.</summary>
-    [Theory]
-    [InlineData("Resources.resx")]
-    [InlineData("Resources.vi.resx")]
-    public void Resources_FailedFilterLabel_HasLocalizedText(string fileName)
-    {
-        var resources = ReadResources(fileName);
+	/// <summary>The Runs filter chip label for failed requests is present in both cultures.</summary>
+	[Theory]
+	[InlineData("Resources.resx")]
+	[InlineData("Resources.vi.resx")]
+	public void Resources_FailedFilterLabel_HasLocalizedText(string fileName)
+	{
+		var resources = ReadResources(fileName);
 
-        resources.Should().ContainKey("runs.filter.failed");
-        resources["runs.filter.failed"].Should().NotBeNullOrWhiteSpace();
-    }
+		resources.Should().ContainKey("runs.filter.failed");
+		resources["runs.filter.failed"].Should().NotBeNullOrWhiteSpace();
+	}
 }

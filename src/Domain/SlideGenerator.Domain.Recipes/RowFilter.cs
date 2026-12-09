@@ -21,14 +21,14 @@ namespace SlideGenerator.Domain.Recipes;
 /// </summary>
 public enum RowFilterMode : byte
 {
-    /// <summary>All rows participate.</summary>
-    All,
+	/// <summary>All rows participate.</summary>
+	All,
 
-    /// <summary>A contiguous range of rows by 1-based index.</summary>
-    IndexRange,
+	/// <summary>A contiguous range of rows by 1-based index.</summary>
+	IndexRange,
 
-    /// <summary>One block of an evenly divided partition.</summary>
-    PartitionBlock
+	/// <summary>One block of an evenly divided partition.</summary>
+	PartitionBlock
 }
 
 /// <summary>
@@ -40,22 +40,22 @@ public enum RowFilterMode : byte
 [JsonDerivedType(typeof(PartitionBlockFilter), nameof(RowFilterMode.PartitionBlock))]
 public abstract record RowFilter
 {
-    /// <summary>
-    ///     Gets the strategy discriminator — ignored by STJ since the <c>mode</c> discriminator already encodes this
-    ///     value.
-    /// </summary>
-    [JsonIgnore]
-    public abstract RowFilterMode Mode { get; }
+	/// <summary>
+	///     Gets the strategy discriminator — ignored by STJ since the <c>mode</c> discriminator already encodes this
+	///     value.
+	/// </summary>
+	[JsonIgnore]
+	public abstract RowFilterMode Mode { get; }
 
-    /// <summary>
-    ///     Returns the 1-based data row indices selected by this filter.
-    ///     Index 1 is the first data row (absolute row 2 in the worksheet because row 1 is the header).
-    ///     Callers are responsible for converting to absolute worksheet rows by adding 1.
-    /// </summary>
-    /// <param name="dataCount">Total number of data rows (the used-range rows minus the header; never negative).</param>
-    /// <returns>Sequence of 1-based data row indices (≥ 1) in ascending order.</returns>
-    /// <remarks>Never throws: out-of-range or empty selections yield an empty sequence.</remarks>
-    public abstract IEnumerable<int> GetIndices(int dataCount);
+	/// <summary>
+	///     Returns the 1-based data row indices selected by this filter.
+	///     Index 1 is the first data row (absolute row 2 in the worksheet because row 1 is the header).
+	///     Callers are responsible for converting to absolute worksheet rows by adding 1.
+	/// </summary>
+	/// <param name="dataCount">Total number of data rows (the used-range rows minus the header; never negative).</param>
+	/// <returns>Sequence of 1-based data row indices (≥ 1) in ascending order.</returns>
+	/// <remarks>Never throws: out-of-range or empty selections yield an empty sequence.</remarks>
+	public abstract IEnumerable<int> GetIndices(int dataCount);
 }
 
 /// <summary>
@@ -63,15 +63,15 @@ public abstract record RowFilter
 /// </summary>
 public sealed record AllRowFilter : RowFilter
 {
-    /// <inheritdoc />
-    [JsonIgnore]
-    public override RowFilterMode Mode => RowFilterMode.All;
+	/// <inheritdoc />
+	[JsonIgnore]
+	public override RowFilterMode Mode => RowFilterMode.All;
 
-    /// <inheritdoc />
-    public override IEnumerable<int> GetIndices(int dataCount)
-    {
-        return Enumerable.Range(1, Math.Max(dataCount, 0));
-    }
+	/// <inheritdoc />
+	public override IEnumerable<int> GetIndices(int dataCount)
+	{
+		return Enumerable.Range(1, Math.Max(dataCount, 0));
+	}
 }
 
 /// <summary>
@@ -81,21 +81,21 @@ public sealed record AllRowFilter : RowFilter
 /// <param name="End">Inclusive end row (1-based).</param>
 public sealed record IndexRangeFilter(int Start, int End) : RowFilter
 {
-    /// <inheritdoc />
-    [JsonIgnore]
-    public override RowFilterMode Mode => RowFilterMode.IndexRange;
+	/// <inheritdoc />
+	[JsonIgnore]
+	public override RowFilterMode Mode => RowFilterMode.IndexRange;
 
-    /// <inheritdoc />
-    /// <remarks>
-    ///     Bounds are clamped to <c>[1, dataCount]</c>; a range entirely outside the data, an inverted range
-    ///     (<c>Start &gt; End</c>), or an empty worksheet selects nothing.
-    /// </remarks>
-    public override IEnumerable<int> GetIndices(int dataCount)
-    {
-        var start = Math.Max(Start, 1);
-        var end = Math.Min(End, dataCount);
-        return start > end ? [] : Enumerable.Range(start, end - start + 1);
-    }
+	/// <inheritdoc />
+	/// <remarks>
+	///     Bounds are clamped to <c>[1, dataCount]</c>; a range entirely outside the data, an inverted range
+	///     (<c>Start &gt; End</c>), or an empty worksheet selects nothing.
+	/// </remarks>
+	public override IEnumerable<int> GetIndices(int dataCount)
+	{
+		var start = Math.Max(Start, 1);
+		var end = Math.Min(End, dataCount);
+		return start > end ? [] : Enumerable.Range(start, end - start + 1);
+	}
 }
 
 /// <summary>
@@ -113,35 +113,35 @@ public sealed record IndexRangeFilter(int Start, int End) : RowFilter
 /// <param name="PartitionCount">Total number of equal-sized blocks.</param>
 public sealed record PartitionBlockFilter(int PartitionIndex, int PartitionCount) : RowFilter
 {
-    /// <inheritdoc />
-    [JsonIgnore]
-    public override RowFilterMode Mode => RowFilterMode.PartitionBlock;
+	/// <inheritdoc />
+	[JsonIgnore]
+	public override RowFilterMode Mode => RowFilterMode.PartitionBlock;
 
-    /// <summary>
-    ///     Whether the block lies inside the partition: <c>PartitionCount &gt; 0</c> and
-    ///     <c>0 &lt;= PartitionIndex &lt; PartitionCount</c>.
-    /// </summary>
-    [JsonIgnore]
-    public bool IsValid => PartitionCount > 0 && PartitionIndex >= 0 && PartitionIndex < PartitionCount;
+	/// <summary>
+	///     Whether the block lies inside the partition: <c>PartitionCount &gt; 0</c> and
+	///     <c>0 &lt;= PartitionIndex &lt; PartitionCount</c>.
+	/// </summary>
+	[JsonIgnore]
+	public bool IsValid => PartitionCount > 0 && PartitionIndex >= 0 && PartitionIndex < PartitionCount;
 
-    /// <summary>Resolves the inclusive start row (0-based) for the given total row count.</summary>
-    public int GetStart(int totalRows)
-    {
-        return totalRows * PartitionIndex / PartitionCount;
-    }
+	/// <summary>Resolves the inclusive start row (0-based) for the given total row count.</summary>
+	public int GetStart(int totalRows)
+	{
+		return totalRows * PartitionIndex / PartitionCount;
+	}
 
-    /// <summary>Resolves the exclusive end row (0-based) for the given total row count.</summary>
-    public int GetEnd(int totalRows)
-    {
-        return totalRows * (PartitionIndex + 1) / PartitionCount;
-    }
+	/// <summary>Resolves the exclusive end row (0-based) for the given total row count.</summary>
+	public int GetEnd(int totalRows)
+	{
+		return totalRows * (PartitionIndex + 1) / PartitionCount;
+	}
 
-    /// <inheritdoc />
-    /// <remarks>An invalid partition or an empty worksheet selects nothing.</remarks>
-    public override IEnumerable<int> GetIndices(int dataCount)
-    {
-        if (!IsValid || dataCount <= 0) return [];
+	/// <inheritdoc />
+	/// <remarks>An invalid partition or an empty worksheet selects nothing.</remarks>
+	public override IEnumerable<int> GetIndices(int dataCount)
+	{
+		if (!IsValid || dataCount <= 0) return [];
 
-        return Enumerable.Range(GetStart(dataCount) + 1, GetEnd(dataCount) - GetStart(dataCount));
-    }
+		return Enumerable.Range(GetStart(dataCount) + 1, GetEnd(dataCount) - GetStart(dataCount));
+	}
 }

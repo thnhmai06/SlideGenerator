@@ -22,7 +22,9 @@ namespace SlideGenerator.Host.Desktop.Features.About.Models;
 /// </summary>
 public sealed record Contributor(string Login, string AvatarUrl, string ProfileUrl, int Contributions);
 
-/// <summary>One GitHub Sponsor of the repository owner (plan §5.7 "Supporters") — sourced from the
+/// <summary>
+///     One GitHub Sponsor of the repository owner (plan §5.7 "Supporters") — sourced from the
 ///     <c>sponsors.json</c> a scheduled GitHub Action publishes (see <c>.github/workflows/sponsors.yml</c>),
-///     never fabricated.</summary>
+///     never fabricated.
+/// </summary>
 public sealed record Supporter(string Login, string AvatarUrl, string ProfileUrl);

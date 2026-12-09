@@ -17,28 +17,28 @@ namespace SlideGenerator.Domain.Documents.Workbooks;
 /// <summary>A worksheet, as a reader sees it.</summary>
 public abstract class ReadOnlyWorksheet
 {
-    /// <summary>Gets the identifier of the worksheet.</summary>
-    public abstract WorksheetIdentifier Identifier { get; }
+	/// <summary>Gets the identifier of the worksheet.</summary>
+	public abstract WorksheetIdentifier Identifier { get; }
 
-    /// <summary>Gets the name of the worksheet.</summary>
-    public abstract string Name { get; }
+	/// <summary>Gets the name of the worksheet.</summary>
+	public abstract string Name { get; }
 
-    /// <summary>Gets the number of rows in the used range.</summary>
-    public abstract int RowCount { get; }
+	/// <summary>Gets the number of rows in the used range.</summary>
+	public abstract int RowCount { get; }
 
-    /// <summary>Gets the number of columns in the used range.</summary>
-    public abstract int ColumnCount { get; }
+	/// <summary>Gets the number of columns in the used range.</summary>
+	public abstract int ColumnCount { get; }
 
-    /// <summary>Returns the text of the cell at <paramref name="row" />, <paramref name="col" />.</summary>
-    public abstract string GetCell(int row, int col);
+	/// <summary>Returns the text of the cell at <paramref name="row" />, <paramref name="col" />.</summary>
+	public abstract string GetCell(int row, int col);
 
-    /// <summary>Returns the cell texts of the row at <paramref name="rowIndex" />.</summary>
-    public abstract IReadOnlyList<string> GetRow(int rowIndex);
+	/// <summary>Returns the cell texts of the row at <paramref name="rowIndex" />.</summary>
+	public abstract IReadOnlyList<string> GetRow(int rowIndex);
 }
 
 /// <summary>A worksheet whose cells can be changed.</summary>
 public abstract class Worksheet : ReadOnlyWorksheet
 {
-    /// <summary>Sets the text of the cell at <paramref name="row" />, <paramref name="col" />.</summary>
-    public abstract void SetCell(int row, int col, string value);
+	/// <summary>Sets the text of the cell at <paramref name="row" />, <paramref name="col" />.</summary>
+	public abstract void SetCell(int row, int col, string value);
 }

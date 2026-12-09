@@ -14,13 +14,11 @@
 
 using FluentAssertions;
 using NSubstitute;
-using Xunit;
-
 using SlideGenerator.Application.Summaries;
 using SlideGenerator.Application.Summaries.Workbooks;
 using SlideGenerator.Domain.Documents.Workbooks;
-
 using SlideGenerator.Host.Desktop.Features.RecipeEditor.Services;
+using Xunit;
 
 namespace SlideGenerator.Host.Desktop.Tests;
 
@@ -30,84 +28,87 @@ namespace SlideGenerator.Host.Desktop.Tests;
 /// </summary>
 public sealed class SummaryCacheTests
 {
-    /// <summary>Repeat calls against an unchanged file must hit the inner service exactly once.</summary>
-    [Fact]
-    public async Task GetWorkbookAsync_SameFileUnchanged_CallsInnerServiceOnce()
-    {
-        var path = Path.GetTempFileName();
-        try
-        {
-            var inner = Substitute.For<ISummarizationService>();
-            inner.SummarizeWorkbookAsync(Arg.Any<WorkbookIdentifier>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
-                .Returns(new WorkbookSummary(path, "wb", []));
-            var cache = new SummaryCache(inner);
-            var identifier = new WorkbookIdentifier(path);
+	/// <summary>Repeat calls against an unchanged file must hit the inner service exactly once.</summary>
+	[Fact]
+	public async Task GetWorkbookAsync_SameFileUnchanged_CallsInnerServiceOnce()
+	{
+		var path = Path.GetTempFileName();
+		try
+		{
+			var inner = Substitute.For<ISummarizationService>();
+			inner.SummarizeWorkbookAsync(Arg.Any<WorkbookIdentifier>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
+				.Returns(new WorkbookSummary(path, "wb", []));
+			var cache = new SummaryCache(inner);
+			var identifier = new WorkbookIdentifier(path);
 
-            await cache.GetWorkbookAsync(identifier);
-            await cache.GetWorkbookAsync(identifier);
+			await cache.GetWorkbookAsync(identifier);
+			await cache.GetWorkbookAsync(identifier);
 
-            await inner.Received(1).SummarizeWorkbookAsync(Arg.Any<WorkbookIdentifier>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
-        }
-        finally
-        {
-            File.Delete(path);
-        }
-    }
+			await inner.Received(1).SummarizeWorkbookAsync(Arg.Any<WorkbookIdentifier>(), Arg.Any<bool>(),
+				Arg.Any<CancellationToken>());
+		}
+		finally
+		{
+			File.Delete(path);
+		}
+	}
 
-    /// <summary>A changed last-write-time must invalidate the cached entry and re-call the inner service.</summary>
-    [Fact]
-    public async Task GetWorkbookAsync_FileModified_CallsInnerServiceAgain()
-    {
-        var path = Path.GetTempFileName();
-        try
-        {
-            var inner = Substitute.For<ISummarizationService>();
-            inner.SummarizeWorkbookAsync(Arg.Any<WorkbookIdentifier>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
-                .Returns(new WorkbookSummary(path, "wb", []));
-            var cache = new SummaryCache(inner);
-            var identifier = new WorkbookIdentifier(path);
+	/// <summary>A changed last-write-time must invalidate the cached entry and re-call the inner service.</summary>
+	[Fact]
+	public async Task GetWorkbookAsync_FileModified_CallsInnerServiceAgain()
+	{
+		var path = Path.GetTempFileName();
+		try
+		{
+			var inner = Substitute.For<ISummarizationService>();
+			inner.SummarizeWorkbookAsync(Arg.Any<WorkbookIdentifier>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
+				.Returns(new WorkbookSummary(path, "wb", []));
+			var cache = new SummaryCache(inner);
+			var identifier = new WorkbookIdentifier(path);
 
-            await cache.GetWorkbookAsync(identifier);
-            File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddMinutes(1));
-            await cache.GetWorkbookAsync(identifier);
+			await cache.GetWorkbookAsync(identifier);
+			File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddMinutes(1));
+			await cache.GetWorkbookAsync(identifier);
 
-            await inner.Received(2).SummarizeWorkbookAsync(Arg.Any<WorkbookIdentifier>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
-        }
-        finally
-        {
-            File.Delete(path);
-        }
-    }
+			await inner.Received(2).SummarizeWorkbookAsync(Arg.Any<WorkbookIdentifier>(), Arg.Any<bool>(),
+				Arg.Any<CancellationToken>());
+		}
+		finally
+		{
+			File.Delete(path);
+		}
+	}
 
-    /// <summary>
-    ///     A failed call (e.g. the file was locked) must not poison the cache — the same unchanged file must
-    ///     be retried on the next call rather than replaying the same exception forever.
-    /// </summary>
-    [Fact]
-    public async Task GetWorkbookAsync_InnerServiceThrows_RetriesOnNextCall()
-    {
-        var path = Path.GetTempFileName();
-        try
-        {
-            var inner = Substitute.For<ISummarizationService>();
-            inner.SummarizeWorkbookAsync(Arg.Any<WorkbookIdentifier>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
-                .Returns(
-                    Task.FromException<WorkbookSummary>(new IOException("locked")),
-                    Task.FromResult(new WorkbookSummary(path, "wb", [])));
-            var cache = new SummaryCache(inner);
-            var identifier = new WorkbookIdentifier(path);
+	/// <summary>
+	///     A failed call (e.g. the file was locked) must not poison the cache — the same unchanged file must
+	///     be retried on the next call rather than replaying the same exception forever.
+	/// </summary>
+	[Fact]
+	public async Task GetWorkbookAsync_InnerServiceThrows_RetriesOnNextCall()
+	{
+		var path = Path.GetTempFileName();
+		try
+		{
+			var inner = Substitute.For<ISummarizationService>();
+			inner.SummarizeWorkbookAsync(Arg.Any<WorkbookIdentifier>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
+				.Returns(
+					Task.FromException<WorkbookSummary>(new IOException("locked")),
+					Task.FromResult(new WorkbookSummary(path, "wb", [])));
+			var cache = new SummaryCache(inner);
+			var identifier = new WorkbookIdentifier(path);
 
-            var act = () => cache.GetWorkbookAsync(identifier);
-            await act.Should().ThrowAsync<IOException>();
+			var act = () => cache.GetWorkbookAsync(identifier);
+			await act.Should().ThrowAsync<IOException>();
 
-            var result = await cache.GetWorkbookAsync(identifier);
+			var result = await cache.GetWorkbookAsync(identifier);
 
-            result.Name.Should().Be("wb");
-            await inner.Received(2).SummarizeWorkbookAsync(Arg.Any<WorkbookIdentifier>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
-        }
-        finally
-        {
-            File.Delete(path);
-        }
-    }
+			result.Name.Should().Be("wb");
+			await inner.Received(2).SummarizeWorkbookAsync(Arg.Any<WorkbookIdentifier>(), Arg.Any<bool>(),
+				Arg.Any<CancellationToken>());
+		}
+		finally
+		{
+			File.Delete(path);
+		}
+	}
 }

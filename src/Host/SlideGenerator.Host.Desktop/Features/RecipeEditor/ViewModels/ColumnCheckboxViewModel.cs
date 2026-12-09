@@ -19,8 +19,8 @@ namespace SlideGenerator.Host.Desktop.Features.RecipeEditor.ViewModels;
 /// <summary>One worksheet column's checkbox in a <see cref="WorksheetSourceRowViewModel" />'s <c>UsedColumns</c> list.</summary>
 public sealed partial class ColumnCheckboxViewModel(string name, bool isChecked) : ObservableObject
 {
-    /// <summary>Gets the column header name.</summary>
-    public string Name { get; } = name;
+	[ObservableProperty] private bool _isChecked = isChecked;
 
-    [ObservableProperty] private bool _isChecked = isChecked;
+	/// <summary>Gets the column header name.</summary>
+	public string Name { get; } = name;
 }

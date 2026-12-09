@@ -15,6 +15,7 @@
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Serilog;
 
 namespace SlideGenerator.Host.Desktop;
 
@@ -26,31 +27,31 @@ namespace SlideGenerator.Host.Desktop;
 /// </summary>
 public sealed class ViewLocator : IDataTemplate
 {
-    /// <inheritdoc />
-    public Control? Build(object? param)
-    {
-        if (param is null) return null;
+	/// <inheritdoc />
+	public Control? Build(object? param)
+	{
+		if (param is null) return null;
 
-        var viewTypeName = param.GetType().FullName!.Replace("ViewModel", "View", StringComparison.Ordinal);
-        var viewType = Type.GetType(viewTypeName);
-        if (viewType is null) return new TextBlock { Text = $"View not found: {viewTypeName}" };
+		var viewTypeName = param.GetType().FullName!.Replace("ViewModel", "View", StringComparison.Ordinal);
+		var viewType = Type.GetType(viewTypeName);
+		if (viewType is null) return new TextBlock { Text = $"View not found: {viewTypeName}" };
 
-        try
-        {
-            return (Control)Activator.CreateInstance(viewType)!;
-        }
-        catch (Exception ex)
-        {
-            // A template-build failure would otherwise render as blank content with no visible error —
-            // Serilog.Log is the same sink App.axaml.cs writes to, so this shows up in the same log file.
-            Serilog.Log.Error(ex, "ViewLocator failed to construct {ViewType}", viewType);
-            return new TextBlock { Text = $"View construction failed: {viewType}\n{ex.Message}" };
-        }
-    }
+		try
+		{
+			return (Control)Activator.CreateInstance(viewType)!;
+		}
+		catch (Exception ex)
+		{
+			// A template-build failure would otherwise render as blank content with no visible error —
+			// Serilog.Log is the same sink App.axaml.cs writes to, so this shows up in the same log file.
+			Log.Error(ex, "ViewLocator failed to construct {ViewType}", viewType);
+			return new TextBlock { Text = $"View construction failed: {viewType}\n{ex.Message}" };
+		}
+	}
 
-    /// <inheritdoc />
-    public bool Match(object? data)
-    {
-        return data is ObservableObject;
-    }
+	/// <inheritdoc />
+	public bool Match(object? data)
+	{
+		return data is ObservableObject;
+	}
 }

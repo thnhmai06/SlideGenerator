@@ -24,29 +24,29 @@ namespace SlideGenerator.Application.Generation;
 /// <summary>Registers the slide-generation application services into the dependency injection container.</summary>
 public static class Registration
 {
-    extension(IServiceCollection services)
-    {
-        /// <summary>
-        ///     Adds the job gate, the job executor, the slide-generation workflow, the workflow engine and its controller,
-        ///     and the <see cref="IService" /> facade to the service collection.
-        /// </summary>
-        /// <returns>The updated service collection.</returns>
-        public IServiceCollection AddGenerationApplication()
-        {
-            services.AddSingleton(sp =>
-            {
-                var settings = sp.GetRequiredService<ISettingProvider>();
-                return new JobGate(() => (int)settings.Current.Performance.MaxConcurrentJobs);
-            });
-            services.AddSingleton<ImageCacheFactory>();
-            services.AddSingleton<JobExecutor>();
-            services.AddSingleton<SlideGenerationWorkflow>();
-            services.AddSingleton<IWorkflowObserver<string, WorkflowSnapshot>, GeneratorWorkflowObserver>();
-            services.AddSingleton<IWorkflowResumeSource<string, WorkflowSnapshot>, GeneratorResumeSource>();
-            services.AddWorkflowEngine<string, WorkflowSnapshot>();
-            services.AddSingleton<IWorkflowController, WorkflowController>();
-            services.AddSingleton<IService, Service>();
-            return services;
-        }
-    }
+	extension(IServiceCollection services)
+	{
+		/// <summary>
+		///     Adds the job gate, the job executor, the slide-generation workflow, the workflow engine and its controller,
+		///     and the <see cref="IService" /> facade to the service collection.
+		/// </summary>
+		/// <returns>The updated service collection.</returns>
+		public IServiceCollection AddGenerationApplication()
+		{
+			services.AddSingleton(sp =>
+			{
+				var settings = sp.GetRequiredService<ISettingProvider>();
+				return new JobGate(() => (int)settings.Current.Performance.MaxConcurrentJobs);
+			});
+			services.AddSingleton<ImageCacheFactory>();
+			services.AddSingleton<JobExecutor>();
+			services.AddSingleton<SlideGenerationWorkflow>();
+			services.AddSingleton<IWorkflowObserver<string, WorkflowSnapshot>, GeneratorWorkflowObserver>();
+			services.AddSingleton<IWorkflowResumeSource<string, WorkflowSnapshot>, GeneratorResumeSource>();
+			services.AddWorkflowEngine<string, WorkflowSnapshot>();
+			services.AddSingleton<IWorkflowController, WorkflowController>();
+			services.AddSingleton<IService, Service>();
+			return services;
+		}
+	}
 }

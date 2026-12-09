@@ -19,16 +19,16 @@ namespace SlideGenerator.Host.Desktop.Shell;
 /// <summary>The startup lockup animation — see <see cref="SplashViewModel" /> for why it has no state.</summary>
 public sealed partial class SplashView : UserControl
 {
-    /// <summary>Constructs the view, loads its XAML, and arms the entrance animation.</summary>
-    public SplashView()
-    {
-        InitializeComponent();
-        Loaded += OnLoaded;
-    }
+	/// <summary>Constructs the view, loads its XAML, and arms the entrance animation.</summary>
+	public SplashView()
+	{
+		InitializeComponent();
+		Loaded += OnLoaded;
+	}
 
-    private void OnLoaded(object? sender, EventArgs e)
-    {
-        Loaded -= OnLoaded;
-        _ = Lockup.PlayAsync();
-    }
+	private void OnLoaded(object? sender, EventArgs e)
+	{
+		Loaded -= OnLoaded;
+		_ = Lockup.PlayAsync();
+	}
 }

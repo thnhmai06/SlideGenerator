@@ -19,32 +19,32 @@ namespace SlideGenerator.Infrastructure.Documents;
 /// </summary>
 public static class FileAccessHelper
 {
-    /// <summary>
-    ///     Suspends the caller until a <see cref="FileSystemWatcher" /> event fires on
-    ///     <paramref name="filePath" />, indicating the file may have been released.
-    /// </summary>
-    /// <param name="filePath">Absolute path of the file to watch.</param>
-    /// <param name="ct">Token to cancel the wait.</param>
-    public static async Task WaitForFileChangeAsync(string filePath, CancellationToken ct)
-    {
-        var dir = Path.GetDirectoryName(Path.GetFullPath(filePath))!;
-        var file = Path.GetFileName(filePath);
+	/// <summary>
+	///     Suspends the caller until a <see cref="FileSystemWatcher" /> event fires on
+	///     <paramref name="filePath" />, indicating the file may have been released.
+	/// </summary>
+	/// <param name="filePath">Absolute path of the file to watch.</param>
+	/// <param name="ct">Token to cancel the wait.</param>
+	public static async Task WaitForFileChangeAsync(string filePath, CancellationToken ct)
+	{
+		var dir = Path.GetDirectoryName(Path.GetFullPath(filePath))!;
+		var file = Path.GetFileName(filePath);
 
-        var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var watcher = new FileSystemWatcher(dir, file);
-        watcher.NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.Attributes | NotifyFilters.Size;
-        watcher.EnableRaisingEvents = true;
-        watcher.Changed += (_, _) => tcs.TrySetResult(true);
-        watcher.Created += (_, _) => tcs.TrySetResult(true);
-        watcher.Error += (_, e) => tcs.TrySetException(e.GetException());
+		var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+		using var watcher = new FileSystemWatcher(dir, file);
+		watcher.NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.Attributes | NotifyFilters.Size;
+		watcher.EnableRaisingEvents = true;
+		watcher.Changed += (_, _) => tcs.TrySetResult(true);
+		watcher.Created += (_, _) => tcs.TrySetResult(true);
+		watcher.Error += (_, e) => tcs.TrySetException(e.GetException());
 
-        await tcs.Task.WaitAsync(ct).ConfigureAwait(false);
-    }
+		await tcs.Task.WaitAsync(ct).ConfigureAwait(false);
+	}
 
-    /// <summary>Returns <see langword="true" /> if <paramref name="ex" /> represents a Windows file-lock error.</summary>
-    public static bool IsFileLockedException(IOException ex)
-    // 0x80070020 = sharing violation, 0x80070021 = lock violation
-    {
-    return ex.HResult is unchecked((int)0x80070020) or unchecked((int)0x80070021);
-    }
+	/// <summary>Returns <see langword="true" /> if <paramref name="ex" /> represents a Windows file-lock error.</summary>
+	public static bool IsFileLockedException(IOException ex)
+		// 0x80070020 = sharing violation, 0x80070021 = lock violation
+	{
+		return ex.HResult is unchecked((int)0x80070020) or unchecked((int)0x80070021);
+	}
 }

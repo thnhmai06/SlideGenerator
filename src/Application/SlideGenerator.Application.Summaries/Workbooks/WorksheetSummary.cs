@@ -19,7 +19,7 @@ namespace SlideGenerator.Application.Summaries.Workbooks;
 public record WorksheetPreview(IReadOnlyList<string> Headers, IReadOnlyList<IReadOnlyList<string>> Rows);
 
 public sealed record WorksheetSummary(
-    WorkbookIdentifier Workbook,
-    WorksheetIdentifier Worksheet,
-    int Count,
-    WorksheetPreview? Preview = null);
+	WorkbookIdentifier Workbook,
+	WorksheetIdentifier Worksheet,
+	int Count,
+	WorksheetPreview? Preview = null);

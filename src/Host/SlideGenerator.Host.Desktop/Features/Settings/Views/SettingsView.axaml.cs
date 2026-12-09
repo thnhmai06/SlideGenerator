@@ -19,9 +19,9 @@ namespace SlideGenerator.Host.Desktop.Features.Settings.Views;
 /// <summary>View for <see cref="ViewModels.SettingsViewModel" /> — one scrolling page, three groups.</summary>
 public sealed partial class SettingsView : UserControl
 {
-    /// <summary>Constructs the view and loads its XAML.</summary>
-    public SettingsView()
-    {
-        InitializeComponent();
-    }
+	/// <summary>Constructs the view and loads its XAML.</summary>
+	public SettingsView()
+	{
+		InitializeComponent();
+	}
 }

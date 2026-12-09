@@ -1,6 +1,7 @@
 # Clean Architecture migration
 
-Status: **approved 2026-12-09; open decisions resolved with the recommendations**. Rollback point: `0c46b7a2` (develop, before the migration).
+Status: **approved 2026-12-09; open decisions resolved with the recommendations**. Rollback point: `0c46b7a2` (develop,
+before the migration).
 
 This plan moves SlideGenerator from a modular monolith with four loose tiers (Foundation, Domain, Application,
 Host) to Clean Architecture, in which each layer is itself a modular monolith: a layer holds one project per
@@ -9,23 +10,23 @@ codebase. The reference architecture is osuBasil (`/mnt/shared/Development/osuBa
 
 ## Decisions taken in the interview
 
-| Topic | Decision |
-|---|---|
-| Physical layout | One project per layer × module, named `SlideGenerator.{Layer}.{Module}`, in `src/{Layer}/` |
-| Domain | Also split per module (unlike osuBasil, which has one `Basil.Domain`) |
-| Layer meaning | osuBasil: Domain = rules that hold while the app is not running; Application = contracts that need a third party, plus everything implementable from those contracts alone; Infrastructure = implementations of those contracts; Host = presentation |
-| DDD depth | osuBasil style: Domain holds entities, value objects and every rule of one object (state, invariants, transitions, outcome). Synchronous, no repository, no event, no lock, no I/O. Repository ports live in `Application.{Module}/Persistence/` |
-| Mediator | Not adopted. ViewModels call Application service contracts directly |
-| Technical ports | Own Application modules: `Application.Documents`, `Application.Images`, `Application.Cloud` |
-| Persistence | Repository per module in `Infrastructure.{Module}/Persistence/`; shared plumbing and migrations in `Infrastructure.Persistence` |
-| ORM | **EF Core (SQLite provider) replaces DbUp + Dapper**, EF Migrations replace the DbUp script |
-| File I/O | Application creates no file stream: job output and image cache become storage ports implemented in `Infrastructure.Generation` |
-| Host | `SlideGenerator.Host.Desktop` (Avalonia UI library) + `SlideGenerator` (exe, composition root) |
-| Predictable failures | Outcome enums / tuples instead of exceptions |
-| Tests | One test project per source project with logic, mirroring `tests/{Layer}/`, plus `SlideGenerator.Architecture.Tests` |
-| Principles | Whole codebase, not only the moved code |
-| Docs | Rewrite `AGENTS.md` for the new architecture (no `docs/` tree) |
-| Execution | Big-bang on `develop`, subagents per module, after approval of this plan |
+| Topic                | Decision                                                                                                                                                                                                                                             |
+|----------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Physical layout      | One project per layer × module, named `SlideGenerator.{Layer}.{Module}`, in `src/{Layer}/`                                                                                                                                                           |
+| Domain               | Also split per module (unlike osuBasil, which has one `Basil.Domain`)                                                                                                                                                                                |
+| Layer meaning        | osuBasil: Domain = rules that hold while the app is not running; Application = contracts that need a third party, plus everything implementable from those contracts alone; Infrastructure = implementations of those contracts; Host = presentation |
+| DDD depth            | osuBasil style: Domain holds entities, value objects and every rule of one object (state, invariants, transitions, outcome). Synchronous, no repository, no event, no lock, no I/O. Repository ports live in `Application.{Module}/Persistence/`     |
+| Mediator             | Not adopted. ViewModels call Application service contracts directly                                                                                                                                                                                  |
+| Technical ports      | Own Application modules: `Application.Documents`, `Application.Images`, `Application.Cloud`                                                                                                                                                          |
+| Persistence          | Repository per module in `Infrastructure.{Module}/Persistence/`; shared plumbing and migrations in `Infrastructure.Persistence`                                                                                                                      |
+| ORM                  | **EF Core (SQLite provider) replaces DbUp + Dapper**, EF Migrations replace the DbUp script                                                                                                                                                          |
+| File I/O             | Application creates no file stream: job output and image cache become storage ports implemented in `Infrastructure.Generation`                                                                                                                       |
+| Host                 | `SlideGenerator.Host.Desktop` (Avalonia UI library) + `SlideGenerator` (exe, composition root)                                                                                                                                                       |
+| Predictable failures | Outcome enums / tuples instead of exceptions                                                                                                                                                                                                         |
+| Tests                | One test project per source project with logic, mirroring `tests/{Layer}/`, plus `SlideGenerator.Architecture.Tests`                                                                                                                                 |
+| Principles           | Whole codebase, not only the moved code                                                                                                                                                                                                              |
+| Docs                 | Rewrite `AGENTS.md` for the new architecture (no `docs/` tree)                                                                                                                                                                                       |
+| Execution            | Big-bang on `develop`, subagents per module, after approval of this plan                                                                                                                                                                             |
 
 ## Decisions resolved after the interview (recommendations accepted)
 
@@ -34,8 +35,8 @@ codebase. The reference architecture is osuBasil (`/mnt/shared/Development/osuBa
    Application. *Recommendation:* `Application.Workflows` — the engine needs no third party, and the host does
    not own its loop (each run is the consequence of an operation, not a periodic job).
 2. **Outcome enum convention.** osuBasil uses `Denied = 0, Ok = 1` because of privileges; SlideGenerator has no
-   privileges. *Recommendation:* `Ok = 0`, other members from 1, one enum per acted-on object
-   (`WorkflowOutcome` already exists in the engine with another meaning — it is renamed `WorkflowEnd`).
+   privileges. *Recommendation:* `Ok = 0`, other members from 1, one enum per acted-on object (`WorkflowOutcome` already
+   exists in the engine with another meaning — it is renamed `WorkflowEnd`).
 3. **`ImageSourcePolicy`.** `Classify` calls `File.Exists`. *Recommendation:* split the pure classification of a
    cell (URL shape, host rules, "looks like a local path") into `Domain.Generation`, and put the existence check
    behind the job-output storage port.
@@ -111,45 +112,45 @@ Documents and Images; Summaries uses Documents; Generation uses Documents, Image
 `Infrastructure.Persistence` references the Infrastructure projects that own an EF model (Recipes,
 Generation), as in osuBasil; only the root references it.
 
-Each project registers itself with one `Add{Module}Application()` / `Add{Module}Infrastructure()` / 
+Each project registers itself with one `Add{Module}Application()` / `Add{Module}Infrastructure()` /
 `AddDesktopHost()`; that is its only public surface besides its contracts. `InternalsVisibleTo`: an
 Application project grants its own Infrastructure project, the root and the tests of both; an Infrastructure
 project grants the root, `Infrastructure.Persistence` and its tests.
 
 ## File mapping (old → new)
 
-| Old | New |
-|---|---|
-| `Utilities/{Naming,TextNormalization,Sha256,Math}` | `Shared/` (by category, no `Utilities` name) |
-| `Utilities/{FileAccessHelper,Pool}` | `Infrastructure.Shared/` |
-| `Settings/Immutable/NameAndPaths` | `Infrastructure.Shared/Paths/` (Application gets only the paths it needs through ports) |
-| `Settings/Mutable/Setting*` | `Domain.Settings/` |
-| `Settings/Mutable/SettingManager` (interfaces) | `Application.Settings/` ; implementation → `Infrastructure.Settings/` |
-| `Settings/Database/*` (DbUp) | deleted → `Infrastructure.Persistence/` (EF Migrations) |
-| `Cloud/CloudClient` (`ICloudClient`, `ContentInfo`) | `Application.Cloud/Ports/` ; `CloudClient`, `Resolvers/` → `Infrastructure.Cloud/` |
-| `Logging/*` | `Infrastructure.Logging/` ; `LogNotification` contract → `Application.Shared/Progress/` |
-| `Document/*/Identifiers/*` | `Domain.Documents/` |
-| `Document/*/Components/*` (`I*` interfaces) | `Application.Documents/Ports/` ; `Sf*` → `Infrastructure.Documents/` |
-| `Document/*Opener` | interface → `Application.Documents/Ports/` ; `Sf*Opener` → `Infrastructure.Documents/` |
-| `Document/Template/TemplateEngine` | `ITemplateEngine` → `Application.Documents/Ports/` ; `MustacheEngine` → `Infrastructure.Documents/` |
-| `Document/Template/TextComposer` | `Application.Documents/Text/` |
-| `Image/Cropping/RoiOption`, `AnchorType`, `InterestType`, `FaceDetection/Face` | `Domain.Images/` |
-| `Image/Cropping/{SmartCropper,AnchorCropper}` | `Application.Images/Cropping/` |
-| `Image/Cropping/InterestCropper` (libvips), `Loading/*` (Vips), `FaceDetection/{YuNet,YuNetPool}`, `AdapterConversions` | `Infrastructure.Images/` (interfaces → `Application.Images/Ports/`) |
-| `Workflows/Engine/*` | `Application.Workflows/` |
-| `Recipe/Models/*` | `Domain.Recipes/` (JSON attributes removed, see below) |
-| `Recipe/Services/RecipeEntry` | `Application.Recipes/Persistence/` |
-| `Recipe/Services/RecipeRepository` | port → `Application.Recipes/Persistence/` ; EF impl → `Infrastructure.Recipes/Persistence/` |
-| `Recipe/Services/RecipePackageService*`, `Formats/*` | port → `Application.Recipes/Storage/` ; zip impl + JSON format → `Infrastructure.Recipes/Packages/` |
-| `Summarizer/*` | `Application.Summaries/` |
-| `Generator/Jobs/Models/*`, `RequestStatus`, `JobOutput` naming, `ImageSourcePolicy` (pure part) | `Domain.Generation/` |
-| `Generator/{Service,Request,Summary,PartialResult}` | `Application.Generation/Services/` (split by category, see audit) |
-| `Generator/Workflows/*`, `Jobs/{JobExecutor,JobGate}` | `Application.Generation/` (`Serilog.Context` → `ILogger.BeginScope`) |
-| `Generator/Jobs/{ImageCache,PreflightCleanup}` | port → `Application.Generation/Storage/` ; files → `Infrastructure.Generation/Storage/` |
-| `Generator/Persistence/*` | ports → `Application.Generation/Persistence/` ; EF impl + buffering → `Infrastructure.Generation/Persistence/` |
-| `Generator/Progress/LogFileReader` | `Infrastructure.Logging/` (port in `Application.Generation`) |
-| `Desktop/Program.cs`, `Bootstrap/*`, `appsettings.json`, DI in `App.axaml.cs` | `SlideGenerator/` |
-| `Desktop/*` (rest) | `Host.Desktop/` |
+| Old                                                                                                                     | New                                                                                                            |
+|-------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------|
+| `Utilities/{Naming,TextNormalization,Sha256,Math}`                                                                      | `Shared/` (by category, no `Utilities` name)                                                                   |
+| `Utilities/{FileAccessHelper,Pool}`                                                                                     | `Infrastructure.Shared/`                                                                                       |
+| `Settings/Immutable/NameAndPaths`                                                                                       | `Infrastructure.Shared/Paths/` (Application gets only the paths it needs through ports)                        |
+| `Settings/Mutable/Setting*`                                                                                             | `Domain.Settings/`                                                                                             |
+| `Settings/Mutable/SettingManager` (interfaces)                                                                          | `Application.Settings/` ; implementation → `Infrastructure.Settings/`                                          |
+| `Settings/Database/*` (DbUp)                                                                                            | deleted → `Infrastructure.Persistence/` (EF Migrations)                                                        |
+| `Cloud/CloudClient` (`ICloudClient`, `ContentInfo`)                                                                     | `Application.Cloud/Ports/` ; `CloudClient`, `Resolvers/` → `Infrastructure.Cloud/`                             |
+| `Logging/*`                                                                                                             | `Infrastructure.Logging/` ; `LogNotification` contract → `Application.Shared/Progress/`                        |
+| `Document/*/Identifiers/*`                                                                                              | `Domain.Documents/`                                                                                            |
+| `Document/*/Components/*` (`I*` interfaces)                                                                             | `Application.Documents/Ports/` ; `Sf*` → `Infrastructure.Documents/`                                           |
+| `Document/*Opener`                                                                                                      | interface → `Application.Documents/Ports/` ; `Sf*Opener` → `Infrastructure.Documents/`                         |
+| `Document/Template/TemplateEngine`                                                                                      | `ITemplateEngine` → `Application.Documents/Ports/` ; `MustacheEngine` → `Infrastructure.Documents/`            |
+| `Document/Template/TextComposer`                                                                                        | `Application.Documents/Text/`                                                                                  |
+| `Image/Cropping/RoiOption`, `AnchorType`, `InterestType`, `FaceDetection/Face`                                          | `Domain.Images/`                                                                                               |
+| `Image/Cropping/{SmartCropper,AnchorCropper}`                                                                           | `Application.Images/Cropping/`                                                                                 |
+| `Image/Cropping/InterestCropper` (libvips), `Loading/*` (Vips), `FaceDetection/{YuNet,YuNetPool}`, `AdapterConversions` | `Infrastructure.Images/` (interfaces → `Application.Images/Ports/`)                                            |
+| `Workflows/Engine/*`                                                                                                    | `Application.Workflows/`                                                                                       |
+| `Recipe/Models/*`                                                                                                       | `Domain.Recipes/` (JSON attributes removed, see below)                                                         |
+| `Recipe/Services/RecipeEntry`                                                                                           | `Application.Recipes/Persistence/`                                                                             |
+| `Recipe/Services/RecipeRepository`                                                                                      | port → `Application.Recipes/Persistence/` ; EF impl → `Infrastructure.Recipes/Persistence/`                    |
+| `Recipe/Services/RecipePackageService*`, `Formats/*`                                                                    | port → `Application.Recipes/Storage/` ; zip impl + JSON format → `Infrastructure.Recipes/Packages/`            |
+| `Summarizer/*`                                                                                                          | `Application.Summaries/`                                                                                       |
+| `Generator/Jobs/Models/*`, `RequestStatus`, `JobOutput` naming, `ImageSourcePolicy` (pure part)                         | `Domain.Generation/`                                                                                           |
+| `Generator/{Service,Request,Summary,PartialResult}`                                                                     | `Application.Generation/Services/` (split by category, see audit)                                              |
+| `Generator/Workflows/*`, `Jobs/{JobExecutor,JobGate}`                                                                   | `Application.Generation/` (`Serilog.Context` → `ILogger.BeginScope`)                                           |
+| `Generator/Jobs/{ImageCache,PreflightCleanup}`                                                                          | port → `Application.Generation/Storage/` ; files → `Infrastructure.Generation/Storage/`                        |
+| `Generator/Persistence/*`                                                                                               | ports → `Application.Generation/Persistence/` ; EF impl + buffering → `Infrastructure.Generation/Persistence/` |
+| `Generator/Progress/LogFileReader`                                                                                      | `Infrastructure.Logging/` (port in `Application.Generation`)                                                   |
+| `Desktop/Program.cs`, `Bootstrap/*`, `appsettings.json`, DI in `App.axaml.cs`                                           | `SlideGenerator/`                                                                                              |
+| `Desktop/*` (rest)                                                                                                      | `Host.Desktop/`                                                                                                |
 
 ## Build payload that moves with the code
 
@@ -217,8 +218,8 @@ Seeded from what is visible today; each subagent extends the list for its module
   on bad packages; settings validation. → outcome enums/tuples. ViewModels and their tests follow.
 - **Cancellation on writes**: `CreateAsync`, repository writes, `DeleteAsync`, settings save take no `ct`
   unless the business allows a cancel that leaves nothing half done.
-- **Category views instead of a flat facade**: `IService` mixes planning (`Preview`, `Create`), control
-  (`Stop`/`Pause`/`Resume`/`StopAll`/`PauseAll`), listing and deletion → `service.Runs.CreateAsync`,
+- **Category views instead of a flat facade**: `IService` mixes planning (`Preview`, `Create`), control (`Stop`/`Pause`/
+  `Resume`/`StopAll`/`PauseAll`), listing and deletion → `service.Runs.CreateAsync`,
   `service.Runs.PauseAsync`, … grouped by acted-on resource.
 - **Behaviour on the owner**: job/workflow status rules (`RequestStatusRules.Derive`, `DeriveWorkflowPhase`,
   status assignment) move onto the Domain `Workflow`/`Job` types; `GeneratorWorkflowObserver` and
@@ -261,18 +262,18 @@ starts, generates a deck, pauses/resumes and crash-resumes.
 `dotnet test SlideGenerator.slnx` at `0c46b7a2`, Linux x64, 2026-12-09: **730 total, 713 passed, 7 failed,
 10 skipped.**
 
-| Project | Passed | Failed | Skipped |
-|---|---|---|---|
-| Utilities.Tests | 53 | 0 | 0 |
-| Settings.Tests | 7 | 0 | 0 |
-| Logging.Tests | 17 | 0 | 0 |
-| Workflows.Tests | 11 | 0 | 0 |
-| Cloud.Tests | 56 | 2 | 0 |
-| Document.Tests | 75 | 5 | 0 |
-| Image.Tests | 142 | 0 | 0 |
-| Recipe.Tests | 62 | 0 | 0 |
-| Generator.Tests | 152 | 0 | 10 |
-| Desktop.Tests | 138 | 0 | 0 |
+| Project         | Passed | Failed | Skipped |
+|-----------------|--------|--------|---------|
+| Utilities.Tests | 53     | 0      | 0       |
+| Settings.Tests  | 7      | 0      | 0       |
+| Logging.Tests   | 17     | 0      | 0       |
+| Workflows.Tests | 11     | 0      | 0       |
+| Cloud.Tests     | 56     | 2      | 0       |
+| Document.Tests  | 75     | 5      | 0       |
+| Image.Tests     | 142    | 0      | 0       |
+| Recipe.Tests    | 62     | 0      | 0       |
+| Generator.Tests | 152    | 0      | 10      |
+| Desktop.Tests   | 138    | 0      | 0       |
 
 Failures that exist before the migration (not caused by it, not fixed by it unless you ask):
 
@@ -345,7 +346,8 @@ Old `Settings.csproj.DotSettings` was not carried over (Rider-only file, intenti
 
 ## Wave B status (paused by the user, 2026-12-09)
 
-Done and pushed: golden-safe struct conversion of the `*Identifier` types, `ImageEditInstruction` and `PresentationSource`
+Done and pushed: golden-safe struct conversion of the `*Identifier` types, `ImageEditInstruction` and
+`PresentationSource`
 (`readonly record struct`); `Instruction` abstract base of `TextInstruction`/`ImageInstruction`; `System.Text.Json`
 kept out of Domain (converter + property order live in `Infrastructure.Recipes` and `Infrastructure.Generation`);
 `AppearanceSetting` + `ThemeMode` moved to `Host.Desktop` (`IAppearanceStore`, own file `Data/Appearance.json`, an old
@@ -374,7 +376,8 @@ Still open in Wave B (not started):
   tests green on 5 CI runners; `macos-x64` died in Restore (infrastructure), so unverified there. The earlier
   "needs a way to slow a row" note is resolved by this.
 - CI Documents.Tests: 4-5 red on CI (4 `WorksheetUsedRange*` + `GetPreview`) even with the secret; locally with a real
-  key only `GetPreview` fails, so the CI secret is probably not a valid 35.2.17 key (`HasLicense()` only checks non-empty).
+  key only `GetPreview` fails, so the CI secret is probably not a valid 35.2.17 key (`HasLicense()` only checks
+  non-empty).
 - Qodana workflow fails on every push since `0c46b7a2`; not investigated.
 - `tests/SlideGenerator.Architecture.Tests` exists (project-file rules: Domain -> Domain/Shared only, Application ->
   Domain/Application/Shared only, Infrastructure never -> Host, no Serilog/Syncfusion/NetVips/OpenCV/SQLite/Dapper/DbUp/
@@ -417,4 +420,6 @@ Taskfile run project updated; CI enumerates `tests/**` so needed no change; no w
 Deviation: `Host.Desktop` still references Infrastructure projects (`NameAndPaths`, recipe persistence/format types,
 settings and progress types are used by ViewModels). Cutting that needs those types moved behind Application
 contracts; not done. `Metadata`, `UpdateChecker` stay in the Host (About page and `App` use them).
-Smoke run on this Linux box: the exe starts (migrates `Data.db`, adopting the legacy database) and then dies in the SkiaSharp native version check (`libSkiaSharp 119.0` incompatible). The pre-split build (`c85a1592`) dies identically, so it predates Wave D and is a property of this machine.
+Smoke run on this Linux box: the exe starts (migrates `Data.db`, adopting the legacy database) and then dies in the
+SkiaSharp native version check (`libSkiaSharp 119.0` incompatible). The pre-split build (`c85a1592`) dies identically,
+so it predates Wave D and is a property of this machine.

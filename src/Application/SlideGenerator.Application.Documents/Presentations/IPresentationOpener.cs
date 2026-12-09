@@ -22,31 +22,31 @@ namespace SlideGenerator.Application.Documents.Presentations;
 /// </summary>
 public interface IPresentationOpener
 {
-    /// <summary>
-    ///     Opens a presentation in <b>read-write</b> mode asynchronously.
-    ///     If the file is locked by another process, waits for the lock to release via
-    ///     <see cref="System.IO.FileSystemWatcher" /> before retrying.
-    /// </summary>
-    /// <param name="identifier">The presentation to open.</param>
-    /// <param name="ct">Token to cancel the wait.</param>
-    /// <returns>A handle wrapping the opened presentation.</returns>
-    /// <exception cref="System.IO.FileNotFoundException">If the presentation file does not exist.</exception>
-    /// <exception cref="OperationCanceledException">If <paramref name="ct" /> is canceled while waiting.</exception>
-    Task<Presentation> OpenPresentationAsync(PresentationIdentifier identifier,
-        CancellationToken ct = default);
+	/// <summary>
+	///     Opens a presentation in <b>read-write</b> mode asynchronously.
+	///     If the file is locked by another process, waits for the lock to release via
+	///     <see cref="System.IO.FileSystemWatcher" /> before retrying.
+	/// </summary>
+	/// <param name="identifier">The presentation to open.</param>
+	/// <param name="ct">Token to cancel the wait.</param>
+	/// <returns>A handle wrapping the opened presentation.</returns>
+	/// <exception cref="System.IO.FileNotFoundException">If the presentation file does not exist.</exception>
+	/// <exception cref="OperationCanceledException">If <paramref name="ct" /> is canceled while waiting.</exception>
+	Task<Presentation> OpenPresentationAsync(PresentationIdentifier identifier,
+		CancellationToken ct = default);
 
-    /// <summary>
-    ///     Opens a presentation in <b>read</b> mode asynchronously.
-    ///     If the file is locked by another process, waits for the lock to release via
-    ///     <see cref="System.IO.FileSystemWatcher" /> before retrying.
-    /// </summary>
-    /// <param name="identifier">The presentation to open.</param>
-    /// <param name="ct">Token to cancel the wait.</param>
-    /// <returns>A handle wrapping the opened presentation.</returns>
-    /// <exception cref="System.IO.FileNotFoundException">If the presentation file does not exist.</exception>
-    /// <exception cref="OperationCanceledException">If <paramref name="ct" /> is canceled while waiting.</exception>
-    Task<ReadOnlyPresentation> OpenPresentationReadOnlyAsync(PresentationIdentifier identifier,
-        CancellationToken ct = default);
+	/// <summary>
+	///     Opens a presentation in <b>read</b> mode asynchronously.
+	///     If the file is locked by another process, waits for the lock to release via
+	///     <see cref="System.IO.FileSystemWatcher" /> before retrying.
+	/// </summary>
+	/// <param name="identifier">The presentation to open.</param>
+	/// <param name="ct">Token to cancel the wait.</param>
+	/// <returns>A handle wrapping the opened presentation.</returns>
+	/// <exception cref="System.IO.FileNotFoundException">If the presentation file does not exist.</exception>
+	/// <exception cref="OperationCanceledException">If <paramref name="ct" /> is canceled while waiting.</exception>
+	Task<ReadOnlyPresentation> OpenPresentationReadOnlyAsync(PresentationIdentifier identifier,
+		CancellationToken ct = default);
 }
 
 /// <summary>
@@ -54,14 +54,14 @@ public interface IPresentationOpener
 /// </summary>
 public interface IPresentationWriter
 {
-    /// <summary>Saves the presentation back to the file it was opened from.</summary>
-    void Save(Presentation presentation);
+	/// <summary>Saves the presentation back to the file it was opened from.</summary>
+	void Save(Presentation presentation);
 
-    /// <summary>Saves the presentation to <paramref name="path" />.</summary>
-    void Save(Presentation presentation, string path);
+	/// <summary>Saves the presentation to <paramref name="path" />.</summary>
+	void Save(Presentation presentation, string path);
 
-    /// <summary>Saves the presentation to <paramref name="stream" />.</summary>
-    void Save(Presentation presentation, Stream stream);
+	/// <summary>Saves the presentation to <paramref name="stream" />.</summary>
+	void Save(Presentation presentation, Stream stream);
 }
 
 /// <summary>
@@ -69,6 +69,6 @@ public interface IPresentationWriter
 /// </summary>
 public interface ISlideRenderer
 {
-    /// <summary>Returns the PNG bytes of <paramref name="slide" /> rendered at its size.</summary>
-    byte[] GetPreview(ReadOnlySlide slide);
+	/// <summary>Returns the PNG bytes of <paramref name="slide" /> rendered at its size.</summary>
+	byte[] GetPreview(ReadOnlySlide slide);
 }

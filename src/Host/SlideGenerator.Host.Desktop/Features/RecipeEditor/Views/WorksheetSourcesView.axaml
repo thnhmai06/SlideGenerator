@@ -5,63 +5,63 @@
              xmlns:loc="clr-namespace:SlideGenerator.Host.Desktop.Services.Localization"
              x:Class="SlideGenerator.Host.Desktop.Features.RecipeEditor.Views.WorksheetSourcesView"
              x:DataType="vm:WorksheetSourcesViewModel">
-    <StackPanel Spacing="{StaticResource Space2}">
-        <TextBlock Classes="label" Text="{loc:Tr recipeEditor.section.sources}"/>
+	<StackPanel Spacing="{StaticResource Space2}">
+		<TextBlock Classes="label" Text="{loc:Tr recipeEditor.section.sources}" />
 
-        <ItemsControl ItemsSource="{Binding Sources}">
-            <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:WorksheetSourceRowViewModel">
-                    <Border Classes="hairline-row">
-                        <StackPanel Spacing="{StaticResource Space2}">
-                            <Grid ColumnDefinitions="*,Auto">
-                                <TextBlock Grid.Column="0" Classes="body" FontWeight="SemiBold">
-                                    <Run Text="{Binding Worksheet.SheetName}"/>
-                                    <Run Text=" · "/>
-                                    <Run Text="{Binding RowCount}"/>
-                                    <Run Text="{loc:Tr recipeEditor.sources.rowCountSuffix}"/>
-                                </TextBlock>
-                                <Button Grid.Column="1" Content="{loc:Tr recipeEditor.sources.remove}" Click="OnRemoveClick"/>
-                            </Grid>
+		<ItemsControl ItemsSource="{Binding Sources}">
+			<ItemsControl.ItemTemplate>
+				<DataTemplate x:DataType="vm:WorksheetSourceRowViewModel">
+					<Border Classes="hairline-row">
+						<StackPanel Spacing="{StaticResource Space2}">
+							<Grid ColumnDefinitions="*,Auto">
+								<TextBlock Grid.Column="0" Classes="body" FontWeight="SemiBold">
+									<Run Text="{Binding Worksheet.SheetName}" />
+									<Run Text=" · " />
+									<Run Text="{Binding RowCount}" />
+									<Run Text="{loc:Tr recipeEditor.sources.rowCountSuffix}" />
+								</TextBlock>
+								<Button Grid.Column="1" Content="{loc:Tr recipeEditor.sources.remove}" Click="OnRemoveClick" />
+							</Grid>
 
-                            <!-- No GroupName set on purpose — Avalonia groups RadioButtons implicitly by
+							<!-- No GroupName set on purpose — Avalonia groups RadioButtons implicitly by
                                  shared parent panel, so each repeated row's radios stay independent from
                                  every other row's; a literal GroupName here would collide across rows. -->
-                            <ItemsControl ItemsSource="{Binding Columns}">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <WrapPanel/>
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:ColumnCheckboxViewModel">
-                                        <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChecked}" Margin="0,0,12,0"/>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
+							<ItemsControl ItemsSource="{Binding Columns}">
+								<ItemsControl.ItemsPanel>
+									<ItemsPanelTemplate>
+										<WrapPanel />
+									</ItemsPanelTemplate>
+								</ItemsControl.ItemsPanel>
+								<ItemsControl.ItemTemplate>
+									<DataTemplate x:DataType="vm:ColumnCheckboxViewModel">
+										<CheckBox Content="{Binding Name}" IsChecked="{Binding IsChecked}" Margin="0,0,12,0" />
+									</DataTemplate>
+								</ItemsControl.ItemTemplate>
+							</ItemsControl>
 
-                            <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space3}"
-                                        DataContext="{Binding RowFilter}" x:DataType="vm:RowFilterEditorViewModel">
-                                <RadioButton Content="{loc:Tr recipeEditor.sources.filter.all}"
-                                             IsChecked="{Binding Mode, Converter={x:Static conv:EnumEqualsConverter.Instance}, ConverterParameter={x:Static vm:RowFilterEditorMode.All}}"/>
-                                <RadioButton Content="{loc:Tr recipeEditor.sources.filter.indexRange}"
-                                             IsChecked="{Binding Mode, Converter={x:Static conv:EnumEqualsConverter.Instance}, ConverterParameter={x:Static vm:RowFilterEditorMode.IndexRange}}"/>
-                                <NumericUpDown Value="{Binding Start, Mode=TwoWay}" Minimum="1" Width="90"
-                                               IsVisible="{Binding Mode, Converter={x:Static conv:EnumEqualsConverter.Instance}, ConverterParameter={x:Static vm:RowFilterEditorMode.IndexRange}}"/>
-                                <NumericUpDown Value="{Binding End, Mode=TwoWay}" Minimum="1" Width="90"
-                                               IsVisible="{Binding Mode, Converter={x:Static conv:EnumEqualsConverter.Instance}, ConverterParameter={x:Static vm:RowFilterEditorMode.IndexRange}}"/>
-                                <RadioButton Content="{loc:Tr recipeEditor.sources.filter.partitionBlock}"
-                                             IsChecked="{Binding Mode, Converter={x:Static conv:EnumEqualsConverter.Instance}, ConverterParameter={x:Static vm:RowFilterEditorMode.PartitionBlock}}"/>
-                                <NumericUpDown Value="{Binding PartitionIndex, Mode=TwoWay}" Minimum="0" Width="90"
-                                               IsVisible="{Binding Mode, Converter={x:Static conv:EnumEqualsConverter.Instance}, ConverterParameter={x:Static vm:RowFilterEditorMode.PartitionBlock}}"/>
-                                <NumericUpDown Value="{Binding PartitionCount, Mode=TwoWay}" Minimum="1" Width="90"
-                                               IsVisible="{Binding Mode, Converter={x:Static conv:EnumEqualsConverter.Instance}, ConverterParameter={x:Static vm:RowFilterEditorMode.PartitionBlock}}"/>
-                            </StackPanel>
-                        </StackPanel>
-                    </Border>
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
+							<StackPanel Orientation="Horizontal" Spacing="{StaticResource Space3}"
+							            DataContext="{Binding RowFilter}" x:DataType="vm:RowFilterEditorViewModel">
+								<RadioButton Content="{loc:Tr recipeEditor.sources.filter.all}"
+								             IsChecked="{Binding Mode, Converter={x:Static conv:EnumEqualsConverter.Instance}, ConverterParameter={x:Static vm:RowFilterEditorMode.All}}" />
+								<RadioButton Content="{loc:Tr recipeEditor.sources.filter.indexRange}"
+								             IsChecked="{Binding Mode, Converter={x:Static conv:EnumEqualsConverter.Instance}, ConverterParameter={x:Static vm:RowFilterEditorMode.IndexRange}}" />
+								<NumericUpDown Value="{Binding Start, Mode=TwoWay}" Minimum="1" Width="90"
+								               IsVisible="{Binding Mode, Converter={x:Static conv:EnumEqualsConverter.Instance}, ConverterParameter={x:Static vm:RowFilterEditorMode.IndexRange}}" />
+								<NumericUpDown Value="{Binding End, Mode=TwoWay}" Minimum="1" Width="90"
+								               IsVisible="{Binding Mode, Converter={x:Static conv:EnumEqualsConverter.Instance}, ConverterParameter={x:Static vm:RowFilterEditorMode.IndexRange}}" />
+								<RadioButton Content="{loc:Tr recipeEditor.sources.filter.partitionBlock}"
+								             IsChecked="{Binding Mode, Converter={x:Static conv:EnumEqualsConverter.Instance}, ConverterParameter={x:Static vm:RowFilterEditorMode.PartitionBlock}}" />
+								<NumericUpDown Value="{Binding PartitionIndex, Mode=TwoWay}" Minimum="0" Width="90"
+								               IsVisible="{Binding Mode, Converter={x:Static conv:EnumEqualsConverter.Instance}, ConverterParameter={x:Static vm:RowFilterEditorMode.PartitionBlock}}" />
+								<NumericUpDown Value="{Binding PartitionCount, Mode=TwoWay}" Minimum="1" Width="90"
+								               IsVisible="{Binding Mode, Converter={x:Static conv:EnumEqualsConverter.Instance}, ConverterParameter={x:Static vm:RowFilterEditorMode.PartitionBlock}}" />
+							</StackPanel>
+						</StackPanel>
+					</Border>
+				</DataTemplate>
+			</ItemsControl.ItemTemplate>
+		</ItemsControl>
 
-        <Button Content="{loc:Tr recipeEditor.sources.addWorksheet}" Command="{Binding AddCommand}"/>
-    </StackPanel>
+		<Button Content="{loc:Tr recipeEditor.sources.addWorksheet}" Command="{Binding AddCommand}" />
+	</StackPanel>
 </UserControl>

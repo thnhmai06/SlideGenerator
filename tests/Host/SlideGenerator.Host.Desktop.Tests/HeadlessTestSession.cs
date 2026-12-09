@@ -14,7 +14,6 @@
 
 using Avalonia.Headless;
 
-
 namespace SlideGenerator.Host.Desktop.Tests;
 
 /// <summary>
@@ -27,6 +26,6 @@ namespace SlideGenerator.Host.Desktop.Tests;
 /// </summary>
 internal static class HeadlessTestSession
 {
-    /// <summary>Gets the shared session, started once for the whole test assembly.</summary>
-    public static HeadlessUnitTestSession Instance { get; } = HeadlessUnitTestSession.StartNew(typeof(App));
+	/// <summary>Gets the shared session, started once for the whole test assembly.</summary>
+	public static HeadlessUnitTestSession Instance { get; } = HeadlessUnitTestSession.StartNew(typeof(App));
 }

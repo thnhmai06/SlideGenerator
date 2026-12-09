@@ -15,8 +15,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-using SlideGenerator.Infrastructure.Recipes.Persistence;
-
 namespace SlideGenerator.Infrastructure.Recipes.Formats;
 
 /// <summary>
@@ -25,17 +23,17 @@ namespace SlideGenerator.Infrastructure.Recipes.Formats;
 /// </summary>
 internal sealed class ReadOnlySetJsonConverter<T> : JsonConverter<IReadOnlySet<T>>
 {
-    /// <inheritdoc />
-    public override IReadOnlySet<T>? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
-    {
-        return JsonSerializer.Deserialize<HashSet<T>>(ref reader, options);
-    }
+	/// <inheritdoc />
+	public override IReadOnlySet<T>? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+	{
+		return JsonSerializer.Deserialize<HashSet<T>>(ref reader, options);
+	}
 
-    /// <inheritdoc />
-    public override void Write(Utf8JsonWriter writer, IReadOnlySet<T> value, JsonSerializerOptions options)
-    {
-        JsonSerializer.Serialize(writer, value, value.GetType(), options);
-    }
+	/// <inheritdoc />
+	public override void Write(Utf8JsonWriter writer, IReadOnlySet<T> value, JsonSerializerOptions options)
+	{
+		JsonSerializer.Serialize(writer, value, value.GetType(), options);
+	}
 }
 
 /// <summary>
@@ -44,18 +42,18 @@ internal sealed class ReadOnlySetJsonConverter<T> : JsonConverter<IReadOnlySet<T
 /// </summary>
 internal sealed class ReadOnlySetJsonConverterFactory : JsonConverterFactory
 {
-    /// <inheritdoc />
-    public override bool CanConvert(Type typeToConvert)
-    {
-        return typeToConvert.IsGenericType
-               && typeToConvert.GetGenericTypeDefinition() == typeof(IReadOnlySet<>);
-    }
+	/// <inheritdoc />
+	public override bool CanConvert(Type typeToConvert)
+	{
+		return typeToConvert.IsGenericType
+		       && typeToConvert.GetGenericTypeDefinition() == typeof(IReadOnlySet<>);
+	}
 
-    /// <inheritdoc />
-    public override JsonConverter? CreateConverter(Type typeToConvert, JsonSerializerOptions options)
-    {
-        var elementType = typeToConvert.GetGenericArguments()[0];
-        var converterType = typeof(ReadOnlySetJsonConverter<>).MakeGenericType(elementType);
-        return (JsonConverter?)Activator.CreateInstance(converterType);
-    }
+	/// <inheritdoc />
+	public override JsonConverter? CreateConverter(Type typeToConvert, JsonSerializerOptions options)
+	{
+		var elementType = typeToConvert.GetGenericArguments()[0];
+		var converterType = typeof(ReadOnlySetJsonConverter<>).MakeGenericType(elementType);
+		return (JsonConverter?)Activator.CreateInstance(converterType);
+	}
 }

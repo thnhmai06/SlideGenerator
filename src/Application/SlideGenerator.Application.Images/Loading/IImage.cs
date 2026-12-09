@@ -22,15 +22,15 @@ namespace SlideGenerator.Application.Images.Loading;
 /// </summary>
 public interface IImageInfo
 {
-    /// <summary>
-    ///     Gets the width of the image.
-    /// </summary>
-    uint Width { get; }
+	/// <summary>
+	///     Gets the width of the image.
+	/// </summary>
+	uint Width { get; }
 
-    /// <summary>
-    ///     Gets the height of the image.
-    /// </summary>
-    uint Height { get; }
+	/// <summary>
+	///     Gets the height of the image.
+	/// </summary>
+	uint Height { get; }
 }
 
 /// <summary>
@@ -41,32 +41,32 @@ public interface IImageInfo
 /// </remarks>
 public interface IImage : IDisposable, ICloneable
 {
-    IImageInfo Info { get; }
+	IImageInfo Info { get; }
 
-    /// <summary>
-    ///     Returns a new image cropped to the specified region. The original image is not modified.
-    /// </summary>
-    /// <param name="region">The rectangle defining the region to keep.</param>
-    /// <returns>A new <see cref="IImage" /> containing the cropped result.</returns>
-    IImage Crop(Rectangle region);
+	/// <summary>
+	///     Returns a new image cropped to the specified region. The original image is not modified.
+	/// </summary>
+	/// <param name="region">The rectangle defining the region to keep.</param>
+	/// <returns>A new <see cref="IImage" /> containing the cropped result.</returns>
+	IImage Crop(Rectangle region);
 
-    /// <summary>
-    ///     Returns a new image resized to the specified dimensions. The original image is not modified.
-    /// </summary>
-    /// <param name="size">The target size.</param>
-    /// <returns>A new <see cref="IImage" /> containing the resized result.</returns>
-    IImage Resize(Size size);
+	/// <summary>
+	///     Returns a new image resized to the specified dimensions. The original image is not modified.
+	/// </summary>
+	/// <param name="size">The target size.</param>
+	/// <returns>A new <see cref="IImage" /> containing the resized result.</returns>
+	IImage Resize(Size size);
 
-    /// <summary>
-    ///     Writes the image to the specified .png file path asynchronously.
-    /// </summary>
-    /// <param name="path">The target file path.</param>
-    /// <returns>A task representing the asynchronous write operation.</returns>
-    void ToPng(string path);
+	/// <summary>
+	///     Writes the image to the specified .png file path asynchronously.
+	/// </summary>
+	/// <param name="path">The target file path.</param>
+	/// <returns>A task representing the asynchronous write operation.</returns>
+	void ToPng(string path);
 
-    /// <summary>
-    ///     Converts the image to a byte array in PNG format.
-    /// </summary>
-    /// <returns>A byte array containing the image data in PNG format.</returns>
-    byte[] ToPng();
+	/// <summary>
+	///     Converts the image to a byte array in PNG format.
+	/// </summary>
+	/// <returns>A byte array containing the image data in PNG format.</returns>
+	byte[] ToPng();
 }

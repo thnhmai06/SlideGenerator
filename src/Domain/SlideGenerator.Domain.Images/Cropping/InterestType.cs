@@ -20,18 +20,18 @@ namespace SlideGenerator.Domain.Images.Cropping;
 /// </summary>
 public enum InterestType : byte
 {
-    /// <summary>Maximizes the image entropy (texture / detail density).</summary>
-    Entropy,
+	/// <summary>Maximizes the image entropy (texture / detail density).</summary>
+	Entropy,
 
-    /// <summary>Detects salient regions — faces, eyes, and other areas of visual attention.</summary>
-    Attention,
+	/// <summary>Detects salient regions — faces, eyes, and other areas of visual attention.</summary>
+	Attention,
 
-    /// <summary>Crops toward the low (top-left) region of the image.</summary>
-    Low,
+	/// <summary>Crops toward the low (top-left) region of the image.</summary>
+	Low,
 
-    /// <summary>Crops toward the high (bottom-right) region of the image.</summary>
-    High,
+	/// <summary>Crops toward the high (bottom-right) region of the image.</summary>
+	High,
 
-    /// <summary>Attempts to include all interesting content in the crop.</summary>
-    All
+	/// <summary>Attempts to include all interesting content in the crop.</summary>
+	All
 }

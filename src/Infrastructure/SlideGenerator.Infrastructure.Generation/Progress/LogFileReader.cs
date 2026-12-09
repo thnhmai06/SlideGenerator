@@ -14,7 +14,6 @@
 
 using System.Globalization;
 using System.Text.RegularExpressions;
-
 using SlideGenerator.Application.Generation;
 using SlideGenerator.Application.Generation.Progress;
 
@@ -26,37 +25,37 @@ namespace SlideGenerator.Infrastructure.Generation.Progress;
 /// </summary>
 internal sealed partial class LogFileReader : ILogFileReader
 {
-    /// <inheritdoc />
-    public IReadOnlyList<LogEntry> ReadAll(string logPath)
-    {
-        if (!File.Exists(logPath)) return [];
+	/// <inheritdoc />
+	public IReadOnlyList<LogEntry> ReadAll(string logPath)
+	{
+		if (!File.Exists(logPath)) return [];
 
-        var entries = new List<LogEntry>();
-        using var stream = new FileStream(logPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-        using var reader = new StreamReader(stream);
+		var entries = new List<LogEntry>();
+		using var stream = new FileStream(logPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+		using var reader = new StreamReader(stream);
 
-        string? line;
-        while ((line = reader.ReadLine()) != null)
-        {
-            var match = LinePattern().Match(line);
-            if (!match.Success) continue;
+		string? line;
+		while ((line = reader.ReadLine()) != null)
+		{
+			var match = LinePattern().Match(line);
+			if (!match.Success) continue;
 
-            if (!DateTimeOffset.TryParseExact(match.Groups["ts"].Value, "yyyy-MM-dd HH:mm:ss.fff zzz",
-                    CultureInfo.InvariantCulture, DateTimeStyles.None, out var timestamp))
-                continue;
+			if (!DateTimeOffset.TryParseExact(match.Groups["ts"].Value, "yyyy-MM-dd HH:mm:ss.fff zzz",
+				    CultureInfo.InvariantCulture, DateTimeStyles.None, out var timestamp))
+				continue;
 
-            entries.Add(new LogEntry
-            {
-                Timestamp = timestamp,
-                Path = match.Groups["path"].Value,
-                Level = match.Groups["level"].Value,
-                Info = match.Groups["msg"].Value
-            });
-        }
+			entries.Add(new LogEntry
+			{
+				Timestamp = timestamp,
+				Path = match.Groups["path"].Value,
+				Level = match.Groups["level"].Value,
+				Info = match.Groups["msg"].Value
+			});
+		}
 
-        return entries;
-    }
+		return entries;
+	}
 
-    [GeneratedRegex(@"^\[(?<ts>[^\]]+)\] \[(?<logger>[^/\]]*)/(?<path>[^\]]*)\] (?<level>\w{3}): (?<msg>.*)$")]
-    private static partial Regex LinePattern();
+	[GeneratedRegex(@"^\[(?<ts>[^\]]+)\] \[(?<logger>[^/\]]*)/(?<path>[^\]]*)\] (?<level>\w{3}): (?<msg>.*)$")]
+	private static partial Regex LinePattern();
 }

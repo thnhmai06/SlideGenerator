@@ -13,77 +13,79 @@
  */
 
 using FluentAssertions;
-using Xunit;
-
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Recipes;
-
 using SlideGenerator.Host.Desktop.Features.RecipeEditor.Models;
 using SlideGenerator.Host.Desktop.Features.RecipeEditor.ViewModels;
+using Xunit;
 
 namespace SlideGenerator.Host.Desktop.Tests;
 
-/// <summary>Unit tests for <see cref="TextBindingsViewModel" /> — placeholder-row derivation, touch tracking, and save projection.</summary>
+/// <summary>
+///     Unit tests for <see cref="TextBindingsViewModel" /> — placeholder-row derivation, touch tracking, and save
+///     projection.
+/// </summary>
 public sealed class TextBindingsViewModelTests
 {
-    [Fact]
-    public void Load_ExistingInstruction_RowIsAssignedWithSavedColumn()
-    {
-        var instructions = new List<TextInstruction> { new(new HashSet<string> { "Name" }, [new ColumnIdentifier("FullName")]) };
-        var vm = new TextBindingsViewModel();
+	[Fact]
+	public void Load_ExistingInstruction_RowIsAssignedWithSavedColumn()
+	{
+		var instructions = new List<TextInstruction>
+			{ new(new HashSet<string> { "Name" }, [new ColumnIdentifier("FullName")]) };
+		var vm = new TextBindingsViewModel();
 
-        vm.Load(["Name"], instructions, ["FullName"]);
+		vm.Load(["Name"], instructions, ["FullName"]);
 
-        var row = vm.Rows.Should().ContainSingle().Subject;
-        row.Binding.State.Should().Be(BindingDisplayState.Assigned);
-        row.Binding.Column.Should().Be("FullName");
-    }
+		var row = vm.Rows.Should().ContainSingle().Subject;
+		row.Binding.State.Should().Be(BindingDisplayState.Assigned);
+		row.Binding.Column.Should().Be("FullName");
+	}
 
-    [Fact]
-    public void Load_NoExistingInstructionNormalizedMatch_RowIsSuggested()
-    {
-        var vm = new TextBindingsViewModel();
+	[Fact]
+	public void Load_NoExistingInstructionNormalizedMatch_RowIsSuggested()
+	{
+		var vm = new TextBindingsViewModel();
 
-        vm.Load(["HoTen"], [], ["Họ tên"]);
+		vm.Load(["HoTen"], [], ["Họ tên"]);
 
-        vm.Rows.Should().ContainSingle().Which.Binding.State.Should().Be(BindingDisplayState.Suggested);
-    }
+		vm.Rows.Should().ContainSingle().Which.Binding.State.Should().Be(BindingDisplayState.Suggested);
+	}
 
-    [Fact]
-    public void SetColumn_MarksAssignedAndSurvivesReload_AsAssignedNotSuggested()
-    {
-        var vm = new TextBindingsViewModel();
-        vm.Load(["HoTen"], [], ["Họ tên"]);
+	[Fact]
+	public void SetColumn_MarksAssignedAndSurvivesReload_AsAssignedNotSuggested()
+	{
+		var vm = new TextBindingsViewModel();
+		vm.Load(["HoTen"], [], ["Họ tên"]);
 
-        vm.SetColumn(vm.Rows[0], "Họ tên");
+		vm.SetColumn(vm.Rows[0], "Họ tên");
 
-        vm.Rows[0].Binding.State.Should().Be(BindingDisplayState.Assigned);
-        vm.Rows[0].Binding.Column.Should().Be("Họ tên");
-    }
+		vm.Rows[0].Binding.State.Should().Be(BindingDisplayState.Assigned);
+		vm.Rows[0].Binding.Column.Should().Be("Họ tên");
+	}
 
-    [Fact]
-    public void Summary_MixedRows_CountsMatchBindingDisplayResolverSummarize()
-    {
-        var vm = new TextBindingsViewModel();
-        vm.Load(["Exact", "Ambiguous", "None"], [], ["Exact", "Ambiguous", "ambiguous"]);
+	[Fact]
+	public void Summary_MixedRows_CountsMatchBindingDisplayResolverSummarize()
+	{
+		var vm = new TextBindingsViewModel();
+		vm.Load(["Exact", "Ambiguous", "None"], [], ["Exact", "Ambiguous", "ambiguous"]);
 
-        var summary = vm.Summary;
+		var summary = vm.Summary;
 
-        summary.Assigned.Should().Be(1);
-        summary.NeedsSelection.Should().Be(1);
-        summary.Unassigned.Should().Be(1);
-    }
+		summary.Assigned.Should().Be(1);
+		summary.NeedsSelection.Should().Be(1);
+		summary.Unassigned.Should().Be(1);
+	}
 
-    [Fact]
-    public void ToTextInstructions_OnlyIncludesRowsWithAColumn()
-    {
-        var vm = new TextBindingsViewModel();
-        vm.Load(["Assigned", "Unassigned"], [], ["Assigned"]);
+	[Fact]
+	public void ToTextInstructions_OnlyIncludesRowsWithAColumn()
+	{
+		var vm = new TextBindingsViewModel();
+		vm.Load(["Assigned", "Unassigned"], [], ["Assigned"]);
 
-        var result = vm.ToTextInstructions();
+		var result = vm.ToTextInstructions();
 
-        result.Should().ContainSingle();
-        result[0].Placeholders.Should().BeEquivalentTo(["Assigned"]);
-        result[0].Columns.Should().BeEquivalentTo([new ColumnIdentifier("Assigned")]);
-    }
+		result.Should().ContainSingle();
+		result[0].Placeholders.Should().BeEquivalentTo("Assigned");
+		result[0].Columns.Should().BeEquivalentTo([new ColumnIdentifier("Assigned")]);
+	}
 }

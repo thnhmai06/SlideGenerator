@@ -13,7 +13,6 @@
  */
 
 using System.Drawing;
-
 using SlideGenerator.Domain.Documents.Presentations;
 
 namespace SlideGenerator.Application.Summaries.Presentations;

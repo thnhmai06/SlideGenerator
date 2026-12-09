@@ -23,5 +23,5 @@ public sealed record PendingWorkflow<TKey, TState>(TKey Key, TState State, IWork
 /// </summary>
 public interface IWorkflowResumeSource<TKey, TState>
 {
-    Task<IReadOnlyList<PendingWorkflow<TKey, TState>>> GetPendingWorkflowsAsync(CancellationToken ct);
+	Task<IReadOnlyList<PendingWorkflow<TKey, TState>>> GetPendingWorkflowsAsync(CancellationToken ct);
 }

@@ -14,7 +14,6 @@
 
 using SlideGenerator.Application.Generation;
 using SlideGenerator.Application.Generation.Progress;
-using SlideGenerator.Infrastructure.Generation.Progress;
 
 namespace SlideGenerator.Host.Desktop.Services.Progress;
 
@@ -25,12 +24,12 @@ namespace SlideGenerator.Host.Desktop.Services.Progress;
 /// </summary>
 internal sealed class LogNotifier : ILogNotifier
 {
-    /// <summary>Publishes a <see cref="LogEntry" /> to all current subscribers. Safe to call from any thread.</summary>
-    public void Publish(LogEntry entry)
-    {
-        OnLogEntry?.Invoke(entry);
-    }
+	/// <summary>Publishes a <see cref="LogEntry" /> to all current subscribers. Safe to call from any thread.</summary>
+	public void Publish(LogEntry entry)
+	{
+		OnLogEntry?.Invoke(entry);
+	}
 
-    /// <summary>Raised whenever a log line is written through a workflow-scoped file logger.</summary>
-    public event Action<LogEntry>? OnLogEntry;
+	/// <summary>Raised whenever a log line is written through a workflow-scoped file logger.</summary>
+	public event Action<LogEntry>? OnLogEntry;
 }

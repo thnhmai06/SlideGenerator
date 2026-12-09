@@ -13,14 +13,12 @@
  */
 
 using System.Drawing;
-
-using NetVipsEnums = NetVips.Enums;
-using NetVipsImage = NetVips.Image;
-
 using SlideGenerator.Application.Images.Cropping;
 using SlideGenerator.Application.Images.Loading;
 using SlideGenerator.Domain.Images.Cropping;
 using SlideGenerator.Infrastructure.Images.Loading;
+using NetVipsEnums = NetVips.Enums;
+using NetVipsImage = NetVips.Image;
 
 namespace SlideGenerator.Infrastructure.Images.Cropping;
 
@@ -32,21 +30,21 @@ namespace SlideGenerator.Infrastructure.Images.Cropping;
 /// </summary>
 internal sealed class LibvipsInterestCropper : IInterestCropper
 {
-    /// <inheritdoc />
-    public IImage? Crop(IImage image, Size targetSize, InterestType mode)
-    {
-        if (targetSize.Width <= 0 || targetSize.Height <= 0) return null;
+	/// <inheritdoc />
+	public IImage? Crop(IImage image, Size targetSize, InterestType mode)
+	{
+		if (targetSize.Width <= 0 || targetSize.Height <= 0) return null;
 
-        if (image is VipsImage vips)
-        {
-            var result = vips.Native.ThumbnailImage(targetSize.Width, targetSize.Height,
-                crop: mode.ToVips(), size: NetVipsEnums.Size.Both);
-            return new VipsImage(result);
-        }
+		if (image is VipsImage vips)
+		{
+			var result = vips.Native.ThumbnailImage(targetSize.Width, targetSize.Height,
+				crop: mode.ToVips(), size: NetVipsEnums.Size.Both);
+			return new VipsImage(result);
+		}
 
-        var bytes = image.ToPng();
-        var fromBytes = NetVipsImage.ThumbnailBuffer(bytes, targetSize.Width,
-            height: targetSize.Height, crop: mode.ToVips(), size: NetVipsEnums.Size.Both);
-        return new VipsImage(fromBytes);
-    }
+		var bytes = image.ToPng();
+		var fromBytes = NetVipsImage.ThumbnailBuffer(bytes, targetSize.Width,
+			height: targetSize.Height, crop: mode.ToVips(), size: NetVipsEnums.Size.Both);
+		return new VipsImage(fromBytes);
+	}
 }

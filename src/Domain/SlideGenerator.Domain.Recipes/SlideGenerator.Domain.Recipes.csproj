@@ -1,23 +1,23 @@
 <Project Sdk="Microsoft.NET.Sdk">
-    <PropertyGroup>
-        <TargetFramework>net11.0</TargetFramework>
-        <ImplicitUsings>enable</ImplicitUsings>
-        <Nullable>enable</Nullable>
-        <IsPackable>false</IsPackable>
-    </PropertyGroup>
-    <ItemGroup>
-        <ProjectReference Include="..\SlideGenerator.Domain.Documents\SlideGenerator.Domain.Documents.csproj"/>
-        <ProjectReference Include="..\SlideGenerator.Domain.Images\SlideGenerator.Domain.Images.csproj"/>
-        <ProjectReference Include="..\..\SlideGenerator.Shared\SlideGenerator.Shared.csproj"/>
-    </ItemGroup>
-    <ItemGroup>
-        <InternalsVisibleTo Include="SlideGenerator.Application.Recipes"/>
-        <InternalsVisibleTo Include="SlideGenerator.Application.Recipes.Tests"/>
-        <InternalsVisibleTo Include="SlideGenerator.Domain.Recipes.Tests"/>
-        <InternalsVisibleTo Include="SlideGenerator.Host.Desktop"/>
-        <InternalsVisibleTo Include="SlideGenerator.Host.Desktop.Tests"/>
-        <InternalsVisibleTo Include="SlideGenerator.Infrastructure.Persistence"/>
-        <InternalsVisibleTo Include="SlideGenerator.Infrastructure.Recipes"/>
-        <InternalsVisibleTo Include="SlideGenerator.Infrastructure.Recipes.Tests"/>
-    </ItemGroup>
+	<PropertyGroup>
+		<TargetFramework>net11.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<IsPackable>false</IsPackable>
+	</PropertyGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\SlideGenerator.Domain.Documents\SlideGenerator.Domain.Documents.csproj"/>
+		<ProjectReference Include="..\SlideGenerator.Domain.Images\SlideGenerator.Domain.Images.csproj"/>
+		<ProjectReference Include="..\..\SlideGenerator.Shared\SlideGenerator.Shared.csproj"/>
+	</ItemGroup>
+	<ItemGroup>
+		<InternalsVisibleTo Include="SlideGenerator.Application.Recipes"/>
+		<InternalsVisibleTo Include="SlideGenerator.Application.Recipes.Tests"/>
+		<InternalsVisibleTo Include="SlideGenerator.Domain.Recipes.Tests"/>
+		<InternalsVisibleTo Include="SlideGenerator.Host.Desktop"/>
+		<InternalsVisibleTo Include="SlideGenerator.Host.Desktop.Tests"/>
+		<InternalsVisibleTo Include="SlideGenerator.Infrastructure.Persistence"/>
+		<InternalsVisibleTo Include="SlideGenerator.Infrastructure.Recipes"/>
+		<InternalsVisibleTo Include="SlideGenerator.Infrastructure.Recipes.Tests"/>
+	</ItemGroup>
 </Project>

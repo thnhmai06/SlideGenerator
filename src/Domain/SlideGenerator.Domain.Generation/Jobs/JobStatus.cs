@@ -17,11 +17,11 @@ namespace SlideGenerator.Domain.Generation.Jobs;
 /// <summary>Identifies the execution status of a job.</summary>
 public enum JobStatus : byte
 {
-    /// <summary>Spawned but not yet picked up for execution by its workflow.</summary>
-    Pending,
-    Running,
-    Complete,
-    Paused,
-    Cancelled,
-    Error
+	/// <summary>Spawned but not yet picked up for execution by its workflow.</summary>
+	Pending,
+	Running,
+	Complete,
+	Paused,
+	Cancelled,
+	Error
 }

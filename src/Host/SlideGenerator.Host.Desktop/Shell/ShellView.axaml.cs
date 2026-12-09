@@ -20,12 +20,12 @@ namespace SlideGenerator.Host.Desktop.Shell;
 /// <summary>Toolbar + page host for <see cref="ShellViewModel" />.</summary>
 public sealed partial class ShellView : UserControl
 {
-    /// <summary>Constructs the view and loads its XAML.</summary>
-    public ShellView()
-    {
-        InitializeComponent();
+	/// <summary>Constructs the view and loads its XAML.</summary>
+	public ShellView()
+	{
+		InitializeComponent();
 
-        // Built in code, not XAML — see MainWindow's constructor comment for why.
-        PageHost.PageTransition = ThemeService.BuildPageTransition(Avalonia.Application.Current!);
-    }
+		// Built in code, not XAML — see MainWindow's constructor comment for why.
+		PageHost.PageTransition = ThemeService.BuildPageTransition(Avalonia.Application.Current!);
+	}
 }

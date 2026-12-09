@@ -21,12 +21,8 @@ using SlideGenerator.Host.Desktop.Features.About.ViewModels;
 using SlideGenerator.Host.Desktop.Features.Recipes.ViewModels;
 using SlideGenerator.Host.Desktop.Features.Runs.ViewModels;
 using SlideGenerator.Host.Desktop.Features.Settings.ViewModels;
-using SlideGenerator.Host.Desktop.Services.Theme;
-
-using SlideGenerator.Domain.Settings;
-using SlideGenerator.Infrastructure.Settings;
-
 using SlideGenerator.Host.Desktop.Services.Appearance;
+using SlideGenerator.Host.Desktop.Services.Theme;
 
 namespace SlideGenerator.Host.Desktop.Shell;
 
@@ -42,110 +38,111 @@ namespace SlideGenerator.Host.Desktop.Shell;
 /// </summary>
 public sealed partial class ShellViewModel : ObservableObject
 {
-    private readonly Dictionary<ShellDestination, ObservableObject> _pages = new();
-    private readonly IServiceProvider _serviceProvider;
-    private readonly IThemeService _themeService;
-    private readonly IAppearanceStore _appearanceStore;
+	private readonly IAppearanceStore _appearanceStore;
+	private readonly Dictionary<ShellDestination, ObservableObject> _pages = new();
+	private readonly IServiceProvider _serviceProvider;
+	private readonly IThemeService _themeService;
 
-    [ObservableProperty] private ShellDestination _currentDestination;
-    [ObservableProperty] private ObservableObject? _currentPage;
+	[ObservableProperty] private ShellDestination _currentDestination;
+	[ObservableProperty] private ObservableObject? _currentPage;
 
-    /// <summary>Constructs the shell and navigates to <see cref="ShellDestination.Recipes" />.</summary>
-    /// <param name="serviceProvider">Resolves each destination's page ViewModel on first visit.</param>
-    /// <param name="themeService">Applies the next theme when <see cref="ToggleThemeCommand" /> runs.</param>
-    /// <param name="appearanceStore">Reads the current theme mode to compute the next one in the cycle.</param>
-    public ShellViewModel(IServiceProvider serviceProvider, IThemeService themeService, IAppearanceStore appearanceStore)
-    {
-        _serviceProvider = serviceProvider;
-        _themeService = themeService;
-        _appearanceStore = appearanceStore;
-        Navigate(ShellDestination.Recipes);
-    }
+	/// <summary>Constructs the shell and navigates to <see cref="ShellDestination.Recipes" />.</summary>
+	/// <param name="serviceProvider">Resolves each destination's page ViewModel on first visit.</param>
+	/// <param name="themeService">Applies the next theme when <see cref="ToggleThemeCommand" /> runs.</param>
+	/// <param name="appearanceStore">Reads the current theme mode to compute the next one in the cycle.</param>
+	public ShellViewModel(IServiceProvider serviceProvider, IThemeService themeService,
+		IAppearanceStore appearanceStore)
+	{
+		_serviceProvider = serviceProvider;
+		_themeService = themeService;
+		_appearanceStore = appearanceStore;
+		Navigate(ShellDestination.Recipes);
+	}
 
-    /// <summary>Cycles <c>Appearance.Theme</c> System → Light → Dark → System, switching instantly (no reveal).</summary>
-    [RelayCommand]
-    private Task ToggleTheme()
-    {
-        return ToggleThemeAsync(null);
-    }
+	/// <summary>Gets whether <see cref="ShellDestination.Recipes" /> is the active destination.</summary>
+	public bool IsRecipesActive => CurrentDestination == ShellDestination.Recipes;
 
-    /// <summary>
-    ///     Same cycle as <see cref="ToggleThemeCommand" />, but reveals the switch as a circle expanding from
-    ///     <paramref name="origin" /> — <see cref="TitleToolbar" />'s theme button calls this directly (not
-    ///     through the command) since the origin is a view-layer concept (the button's own on-screen position)
-    ///     that doesn't belong on this ViewModel as state.
-    /// </summary>
-    public Task ToggleThemeAsync(Point? origin)
-    {
-        var next = _appearanceStore.Current.Theme switch
-        {
-            ThemeMode.System => ThemeMode.Light,
-            ThemeMode.Light => ThemeMode.Dark,
-            _ => ThemeMode.System
-        };
-        return origin is { } o
-            ? _themeService.SetThemeAnimatedAsync(next, o)
-            : _themeService.SetThemeAsync(next);
-    }
+	/// <summary>Gets whether <see cref="ShellDestination.Runs" /> is the active destination.</summary>
+	public bool IsRunsActive => CurrentDestination == ShellDestination.Runs;
 
-    /// <summary>Gets whether <see cref="ShellDestination.Recipes" /> is the active destination.</summary>
-    public bool IsRecipesActive => CurrentDestination == ShellDestination.Recipes;
+	/// <summary>Gets whether <see cref="ShellDestination.Settings" /> is the active destination.</summary>
+	public bool IsSettingsActive => CurrentDestination == ShellDestination.Settings;
 
-    /// <summary>Gets whether <see cref="ShellDestination.Runs" /> is the active destination.</summary>
-    public bool IsRunsActive => CurrentDestination == ShellDestination.Runs;
+	/// <summary>Gets whether <see cref="ShellDestination.About" /> is the active destination.</summary>
+	public bool IsAboutActive => CurrentDestination == ShellDestination.About;
 
-    /// <summary>Gets whether <see cref="ShellDestination.Settings" /> is the active destination.</summary>
-    public bool IsSettingsActive => CurrentDestination == ShellDestination.Settings;
+	/// <summary>Cycles <c>Appearance.Theme</c> System → Light → Dark → System, switching instantly (no reveal).</summary>
+	[RelayCommand]
+	private Task ToggleTheme()
+	{
+		return ToggleThemeAsync(null);
+	}
 
-    /// <summary>Gets whether <see cref="ShellDestination.About" /> is the active destination.</summary>
-    public bool IsAboutActive => CurrentDestination == ShellDestination.About;
+	/// <summary>
+	///     Same cycle as <see cref="ToggleThemeCommand" />, but reveals the switch as a circle expanding from
+	///     <paramref name="origin" /> — <see cref="TitleToolbar" />'s theme button calls this directly (not
+	///     through the command) since the origin is a view-layer concept (the button's own on-screen position)
+	///     that doesn't belong on this ViewModel as state.
+	/// </summary>
+	public Task ToggleThemeAsync(Point? origin)
+	{
+		var next = _appearanceStore.Current.Theme switch
+		{
+			ThemeMode.System => ThemeMode.Light,
+			ThemeMode.Light => ThemeMode.Dark,
+			_ => ThemeMode.System
+		};
+		return origin is { } o
+			? _themeService.SetThemeAnimatedAsync(next, o)
+			: _themeService.SetThemeAsync(next);
+	}
 
-    [RelayCommand]
-    private void Navigate(ShellDestination destination)
-    {
-        CurrentDestination = destination;
-        if (!_pages.TryGetValue(destination, out var page))
-        {
-            page = ResolvePage(destination);
-            _pages[destination] = page;
-        }
+	[RelayCommand]
+	private void Navigate(ShellDestination destination)
+	{
+		CurrentDestination = destination;
+		if (!_pages.TryGetValue(destination, out var page))
+		{
+			page = ResolvePage(destination);
+			_pages[destination] = page;
+		}
 
-        CurrentPage = page;
-    }
+		CurrentPage = page;
+	}
 
-    partial void OnCurrentDestinationChanged(ShellDestination value)
-    {
-        OnPropertyChanged(nameof(IsRecipesActive));
-        OnPropertyChanged(nameof(IsRunsActive));
-        OnPropertyChanged(nameof(IsSettingsActive));
-        OnPropertyChanged(nameof(IsAboutActive));
-    }
+	partial void OnCurrentDestinationChanged(ShellDestination value)
+	{
+		OnPropertyChanged(nameof(IsRecipesActive));
+		OnPropertyChanged(nameof(IsRunsActive));
+		OnPropertyChanged(nameof(IsSettingsActive));
+		OnPropertyChanged(nameof(IsAboutActive));
+	}
 
-    // Resolved via _serviceProvider since each page's dependencies vary and shouldn't be threaded through
-    // ShellViewModel's own constructor.
-    private ObservableObject ResolvePage(ShellDestination destination)
-    {
-        switch (destination)
-        {
-            case ShellDestination.Runs:
-                return _serviceProvider.GetRequiredService<RunsViewModel>();
-            case ShellDestination.Recipes:
-                var recipes = _serviceProvider.GetRequiredService<RecipesViewModel>();
-                recipes.RunStarted += OnRunStartedFromRecipes;
-                return recipes;
-            case ShellDestination.Settings:
-                return _serviceProvider.GetRequiredService<SettingsViewModel>();
-            case ShellDestination.About:
-                return _serviceProvider.GetRequiredService<AboutViewModel>();
-            default:
-                throw new UnreachableException($"No page ViewModel registered for {destination}.");
-        }
-    }
+	// Resolved via _serviceProvider since each page's dependencies vary and shouldn't be threaded through
+	// ShellViewModel's own constructor.
+	private ObservableObject ResolvePage(ShellDestination destination)
+	{
+		switch (destination)
+		{
+			case ShellDestination.Runs:
+				return _serviceProvider.GetRequiredService<RunsViewModel>();
+			case ShellDestination.Recipes:
+				var recipes = _serviceProvider.GetRequiredService<RecipesViewModel>();
+				recipes.RunStarted += OnRunStartedFromRecipes;
+				return recipes;
+			case ShellDestination.Settings:
+				return _serviceProvider.GetRequiredService<SettingsViewModel>();
+			case ShellDestination.About:
+				return _serviceProvider.GetRequiredService<AboutViewModel>();
+			default:
+				throw new UnreachableException($"No page ViewModel registered for {destination}.");
+		}
+	}
 
-    // After a run starts from Recipes, jump to Runs with the new request preselected (plan §5.1 step 23).
-    private void OnRunStartedFromRecipes(string workflowId)
-    {
-        Navigate(ShellDestination.Runs);
-        if (_pages[ShellDestination.Runs] is RunsViewModel runs) _ = runs.SelectRequestAsync(workflowId);
-    }
+	// After a run starts from Recipes, jump to Runs with the new request preselected (plan §5.1 step 23).
+	private void OnRunStartedFromRecipes(string workflowId)
+	{
+		Navigate(ShellDestination.Runs);
+		if (_pages[ShellDestination.Runs] is RunsViewModel runs) _ = runs.SelectRequestAsync(workflowId);
+	}
 }

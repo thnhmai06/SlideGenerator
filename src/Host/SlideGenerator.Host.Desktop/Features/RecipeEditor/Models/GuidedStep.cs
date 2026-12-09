@@ -22,15 +22,15 @@ namespace SlideGenerator.Host.Desktop.Features.RecipeEditor.Models;
 /// </summary>
 public enum GuidedStep
 {
-    /// <summary>① Pick the template presentation + slide.</summary>
-    Template = 1,
+	/// <summary>① Pick the template presentation + slide.</summary>
+	Template = 1,
 
-    /// <summary>② Pick the workbook + worksheet(s).</summary>
-    Data,
+	/// <summary>② Pick the workbook + worksheet(s).</summary>
+	Data,
 
-    /// <summary>③ Confirm text-placeholder and image-shape bindings.</summary>
-    Binding,
+	/// <summary>③ Confirm text-placeholder and image-shape bindings.</summary>
+	Binding,
 
-    /// <summary>④ Review the job count, then save (optionally + run).</summary>
-    Review
+	/// <summary>④ Review the job count, then save (optionally + run).</summary>
+	Review
 }

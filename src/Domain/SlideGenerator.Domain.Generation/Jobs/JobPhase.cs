@@ -21,28 +21,28 @@ namespace SlideGenerator.Domain.Generation.Jobs;
 /// </summary>
 public enum JobPhase : byte
 {
-    /// <summary>Just get started, didn't do anything.</summary>
-    Queued,
+	/// <summary>Just get started, didn't do anything.</summary>
+	Queued,
 
-    /// <summary>Opening (resume) or creating (fresh) the output presentation file.</summary>
-    CreatingOutput,
+	/// <summary>Opening (resume) or creating (fresh) the output presentation file.</summary>
+	CreatingOutput,
 
-    /// <summary>
-    ///     Per data row: append its slide, fill its text, fill its images.
-    ///     <see cref="JobSnapshot.CurrentIndex" /> is the number of rows whose slide is already saved in the
-    ///     working file.
-    /// </summary>
-    Generating,
+	/// <summary>
+	///     Per data row: append its slide, fill its text, fill its images.
+	///     <see cref="JobSnapshot.CurrentIndex" /> is the number of rows whose slide is already saved in the
+	///     working file.
+	/// </summary>
+	Generating,
 
-    /// <summary>Legacy — no longer emitted; kept so job rows written by earlier builds still parse.</summary>
-    CreatingSlides,
+	/// <summary>Legacy — no longer emitted; kept so job rows written by earlier builds still parse.</summary>
+	CreatingSlides,
 
-    /// <summary>Legacy — no longer emitted; kept so job rows written by earlier builds still parse.</summary>
-    FillingText,
+	/// <summary>Legacy — no longer emitted; kept so job rows written by earlier builds still parse.</summary>
+	FillingText,
 
-    /// <summary>Legacy — no longer emitted; kept so job rows written by earlier builds still parse.</summary>
-    FillingImages,
+	/// <summary>Legacy — no longer emitted; kept so job rows written by earlier builds still parse.</summary>
+	FillingImages,
 
-    /// <summary>Every phase has completed for this job.</summary>
-    Done
+	/// <summary>Every phase has completed for this job.</summary>
+	Done
 }

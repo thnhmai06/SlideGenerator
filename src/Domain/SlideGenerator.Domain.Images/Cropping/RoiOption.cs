@@ -21,11 +21,11 @@ namespace SlideGenerator.Domain.Images.Cropping;
 /// </summary>
 public enum RoiMode : byte
 {
-    /// <summary>Anchor-point-based crop using geometry and optional face detection.</summary>
-    Anchor,
+	/// <summary>Anchor-point-based crop using geometry and optional face detection.</summary>
+	Anchor,
 
-    /// <summary>Content-aware crop using a library-specific interest strategy.</summary>
-    Interest
+	/// <summary>Content-aware crop using a library-specific interest strategy.</summary>
+	Interest
 }
 
 /// <summary>
@@ -34,8 +34,8 @@ public enum RoiMode : byte
 /// </summary>
 public abstract record RoiOption
 {
-    /// <summary>Gets the top-level ROI strategy discriminator.</summary>
-    public abstract RoiMode Mode { get; }
+	/// <summary>Gets the top-level ROI strategy discriminator.</summary>
+	public abstract RoiMode Mode { get; }
 }
 
 /// <summary>
@@ -53,23 +53,23 @@ public abstract record RoiOption
 /// </remarks>
 public sealed record AnchorOption : RoiOption
 {
-    /// <inheritdoc />
-    public override RoiMode Mode => RoiMode.Anchor;
+	/// <inheritdoc />
+	public override RoiMode Mode => RoiMode.Anchor;
 
-    /// <summary>Gets the anchor type that determines the origin and scale.</summary>
-    public AnchorType Type { get; init; } = AnchorType.Image;
+	/// <summary>Gets the anchor type that determines the origin and scale.</summary>
+	public AnchorType Type { get; init; } = AnchorType.Image;
 
-    /// <summary>
-    ///     Gets the offset from the anchor origin, expressed in anchor-type units.
-    ///     Defaults to <c>(0, 0)</c> — the origin itself.
-    /// </summary>
-    public Vector2 Ratio { get; init; } = Vector2.Zero;
+	/// <summary>
+	///     Gets the offset from the anchor origin, expressed in anchor-type units.
+	///     Defaults to <c>(0, 0)</c> — the origin itself.
+	/// </summary>
+	public Vector2 Ratio { get; init; } = Vector2.Zero;
 
-    /// <summary>
-    ///     Gets the pivot point within the crop rectangle where the anchor lands.
-    ///     Defaults to <c>(0.5, 0.5)</c> — the center of the crop.
-    /// </summary>
-    public Vector2 Pivot { get; init; } = new(0.5f, 0.5f);
+	/// <summary>
+	///     Gets the pivot point within the crop rectangle where the anchor lands.
+	///     Defaults to <c>(0.5, 0.5)</c> — the center of the crop.
+	/// </summary>
+	public Vector2 Pivot { get; init; } = new(0.5f, 0.5f);
 }
 
 /// <summary>
@@ -81,9 +81,9 @@ public sealed record AnchorOption : RoiOption
 /// </remarks>
 public sealed record InterestOption : RoiOption
 {
-    /// <inheritdoc />
-    public override RoiMode Mode => RoiMode.Interest;
+	/// <inheritdoc />
+	public override RoiMode Mode => RoiMode.Interest;
 
-    /// <summary>Gets the interest crop strategy.</summary>
-    public InterestType Type { get; init; } = InterestType.Attention;
+	/// <summary>Gets the interest crop strategy.</summary>
+	public InterestType Type { get; init; } = InterestType.Attention;
 }

@@ -19,11 +19,11 @@ namespace SlideGenerator.Application.Generation;
 /// </summary>
 public interface IWorkspace
 {
-    /// <summary>Gets the folder that holds one image-cache folder per workflow.</summary>
-    string TempRoot { get; }
+	/// <summary>Gets the folder that holds one image-cache folder per workflow.</summary>
+	string TempRoot { get; }
 
-    /// <summary>Gets the folder that holds one <c>.log</c> file per workflow.</summary>
-    string WorkflowLogFolder { get; }
+	/// <summary>Gets the folder that holds one <c>.log</c> file per workflow.</summary>
+	string WorkflowLogFolder { get; }
 }
 
 /// <summary>
@@ -31,6 +31,6 @@ public interface IWorkspace
 /// </summary>
 public static class HttpClients
 {
-    /// <summary>The client that downloads images; its handler carries the proxy setting.</summary>
-    public const string Download = "SlideGenerator";
+	/// <summary>The client that downloads images; its handler carries the proxy setting.</summary>
+	public const string Download = "SlideGenerator";
 }

@@ -15,11 +15,10 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using SlideGenerator.Host.Desktop.Services.Dialogs;
-using SlideGenerator.Host.Desktop.Services.Localization;
-
 using SlideGenerator.Application.Generation;
 using SlideGenerator.Domain.Documents.Presentations;
+using SlideGenerator.Host.Desktop.Services.Dialogs;
+using SlideGenerator.Host.Desktop.Services.Localization;
 
 namespace SlideGenerator.Host.Desktop.Features.Recipes.ViewModels;
 
@@ -31,137 +30,137 @@ namespace SlideGenerator.Host.Desktop.Features.Recipes.ViewModels;
 /// </summary>
 public sealed partial class RunDialogViewModel : ObservableObject
 {
-    private readonly IFilePicker _filePicker;
-    private readonly IService _service;
-    private int _recipeId;
+	private readonly IFilePicker _filePicker;
+	private readonly IService _service;
 
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(StartCommand))]
-    private string _name = "";
+	[ObservableProperty] private bool _allowLocalPaths;
+	[ObservableProperty] private string? _errorMessage;
+	[ObservableProperty] private bool _isPreviewLoading;
 
-    [ObservableProperty] private PresentationType _outputType = PresentationType.Pptx;
+	[ObservableProperty] [NotifyCanExecuteChangedFor(nameof(StartCommand))]
+	private string _name = "";
 
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(StartCommand))]
-    private string _saveFolder = "";
+	[ObservableProperty] private PresentationType _outputType = PresentationType.Pptx;
+	private int _recipeId;
 
-    [ObservableProperty] private bool _allowLocalPaths;
-    [ObservableProperty] private bool _showAdvanced;
-    [ObservableProperty] private bool _isPreviewLoading;
-    [ObservableProperty] private string? _errorMessage;
+	[ObservableProperty] [NotifyCanExecuteChangedFor(nameof(StartCommand))]
+	private string _saveFolder = "";
 
-    /// <summary>Gets every job this run would create, with its output path and any conflict.</summary>
-    public ObservableCollection<PlannedJob> PlannedJobs { get; } = [];
+	[ObservableProperty] private bool _showAdvanced;
 
-    /// <summary>Gets the request id created by <see cref="StartCommand" />, once it has run successfully.</summary>
-    public string? CreatedWorkflowId { get; private set; }
+	/// <summary>Constructs the ViewModel; call <see cref="Initialize" /> before showing the dialog.</summary>
+	public RunDialogViewModel(IService service, IFilePicker filePicker)
+	{
+		_service = service;
+		_filePicker = filePicker;
+	}
 
-    /// <summary>Raised when the dialog should close — <see langword="true" /> if a request was created.</summary>
-    public event Action<bool>? RequestClose;
+	/// <summary>Gets every job this run would create, with its output path and any conflict.</summary>
+	public ObservableCollection<PlannedJob> PlannedJobs { get; } = [];
 
-    /// <summary>Constructs the ViewModel; call <see cref="Initialize" /> before showing the dialog.</summary>
-    public RunDialogViewModel(IService service, IFilePicker filePicker)
-    {
-        _service = service;
-        _filePicker = filePicker;
-    }
+	/// <summary>Gets the request id created by <see cref="StartCommand" />, once it has run successfully.</summary>
+	public string? CreatedWorkflowId { get; private set; }
 
-    /// <summary>Sets the recipe this dialog runs and seeds a default name/preview.</summary>
-    public void Initialize(int recipeId, string recipeName)
-    {
-        _recipeId = recipeId;
-        Name = $"{recipeName} {DateTime.Now:yyyy-MM-dd HH-mm}";
-        _ = RefreshPreviewAsync();
-    }
+	/// <summary>
+	///     Gets whether any planned job cannot be created: an input problem or an output-path conflict. An
+	///     overwrite warning does not count.
+	/// </summary>
+	public bool HasBlockedJobs => PlannedJobs.Any(j => j.IsBlocked);
 
-    /// <summary>
-    ///     Gets whether any planned job cannot be created: an input problem or an output-path conflict. An
-    ///     overwrite warning does not count.
-    /// </summary>
-    public bool HasBlockedJobs => PlannedJobs.Any(j => j.IsBlocked);
+	/// <summary>
+	///     Gets whether any planned job would replace an existing file — a warning, Start stays enabled.
+	/// </summary>
+	public bool HasOverwriteWarnings => PlannedJobs.Any(j => j.ConflictKind == ConflictKind.OverwritesExistingFile);
 
-    /// <summary>
-    ///     Gets whether any planned job would replace an existing file — a warning, Start stays enabled.
-    /// </summary>
-    public bool HasOverwriteWarnings => PlannedJobs.Any(j => j.ConflictKind == ConflictKind.OverwritesExistingFile);
+	/// <summary>Raised when the dialog should close — <see langword="true" /> if a request was created.</summary>
+	public event Action<bool>? RequestClose;
 
-    partial void OnOutputTypeChanged(PresentationType value)
-    {
-        _ = RefreshPreviewAsync();
-    }
+	/// <summary>Sets the recipe this dialog runs and seeds a default name/preview.</summary>
+	public void Initialize(int recipeId, string recipeName)
+	{
+		_recipeId = recipeId;
+		Name = $"{recipeName} {DateTime.Now:yyyy-MM-dd HH-mm}";
+		_ = RefreshPreviewAsync();
+	}
 
-    partial void OnSaveFolderChanged(string value)
-    {
-        _ = RefreshPreviewAsync();
-    }
+	partial void OnOutputTypeChanged(PresentationType value)
+	{
+		_ = RefreshPreviewAsync();
+	}
 
-    private async Task RefreshPreviewAsync()
-    {
-        if (string.IsNullOrWhiteSpace(SaveFolder) || string.IsNullOrWhiteSpace(Name))
-        {
-            PlannedJobs.Clear();
-            StartCommand.NotifyCanExecuteChanged();
-            return;
-        }
+	partial void OnSaveFolderChanged(string value)
+	{
+		_ = RefreshPreviewAsync();
+	}
 
-        IsPreviewLoading = true;
-        ErrorMessage = null;
-        try
-        {
-            var request = BuildRequest();
-            var planned = await _service.PreviewAsync(request).ConfigureAwait(true);
-            PlannedJobs.Clear();
-            foreach (var job in planned) PlannedJobs.Add(job);
-        }
-        catch (Exception ex)
-        {
-            ErrorMessage = ex.Message;
-            PlannedJobs.Clear();
-        }
-        finally
-        {
-            IsPreviewLoading = false;
-            OnPropertyChanged(nameof(HasBlockedJobs));
-            OnPropertyChanged(nameof(HasOverwriteWarnings));
-            StartCommand.NotifyCanExecuteChanged();
-        }
-    }
+	private async Task RefreshPreviewAsync()
+	{
+		if (string.IsNullOrWhiteSpace(SaveFolder) || string.IsNullOrWhiteSpace(Name))
+		{
+			PlannedJobs.Clear();
+			StartCommand.NotifyCanExecuteChanged();
+			return;
+		}
 
-    private Request BuildRequest()
-    {
-        return new Request(_recipeId, Name, OutputType, SaveFolder, AllowLocalPaths);
-    }
+		IsPreviewLoading = true;
+		ErrorMessage = null;
+		try
+		{
+			var request = BuildRequest();
+			var planned = await _service.PreviewAsync(request).ConfigureAwait(true);
+			PlannedJobs.Clear();
+			foreach (var job in planned) PlannedJobs.Add(job);
+		}
+		catch (Exception ex)
+		{
+			ErrorMessage = ex.Message;
+			PlannedJobs.Clear();
+		}
+		finally
+		{
+			IsPreviewLoading = false;
+			OnPropertyChanged(nameof(HasBlockedJobs));
+			OnPropertyChanged(nameof(HasOverwriteWarnings));
+			StartCommand.NotifyCanExecuteChanged();
+		}
+	}
 
-    [RelayCommand]
-    private async Task PickFolderAsync()
-    {
-        var folder = await _filePicker.PickFolderAsync(LocalizationService.Instance["runDialog.pickFolderDialogTitle"]).ConfigureAwait(true);
-        if (folder is not null) SaveFolder = folder;
-    }
+	private Request BuildRequest()
+	{
+		return new Request(_recipeId, Name, OutputType, SaveFolder, AllowLocalPaths);
+	}
 
-    private bool CanStart()
-    {
-        return !IsPreviewLoading && PlannedJobs.Count > 0 && !HasBlockedJobs &&
-               !string.IsNullOrWhiteSpace(SaveFolder) && !string.IsNullOrWhiteSpace(Name);
-    }
+	[RelayCommand]
+	private async Task PickFolderAsync()
+	{
+		var folder = await _filePicker.PickFolderAsync(LocalizationService.Instance["runDialog.pickFolderDialogTitle"])
+			.ConfigureAwait(true);
+		if (folder is not null) SaveFolder = folder;
+	}
 
-    [RelayCommand(CanExecute = nameof(CanStart))]
-    private async Task StartAsync()
-    {
-        try
-        {
-            CreatedWorkflowId = await _service.CreateAsync(BuildRequest()).ConfigureAwait(true);
-            RequestClose?.Invoke(true);
-        }
-        catch (Exception ex)
-        {
-            ErrorMessage = ex.Message;
-        }
-    }
+	private bool CanStart()
+	{
+		return !IsPreviewLoading && PlannedJobs.Count > 0 && !HasBlockedJobs &&
+		       !string.IsNullOrWhiteSpace(SaveFolder) && !string.IsNullOrWhiteSpace(Name);
+	}
 
-    [RelayCommand]
-    private void Cancel()
-    {
-        RequestClose?.Invoke(false);
-    }
+	[RelayCommand(CanExecute = nameof(CanStart))]
+	private async Task StartAsync()
+	{
+		try
+		{
+			CreatedWorkflowId = await _service.CreateAsync(BuildRequest()).ConfigureAwait(true);
+			RequestClose?.Invoke(true);
+		}
+		catch (Exception ex)
+		{
+			ErrorMessage = ex.Message;
+		}
+	}
+
+	[RelayCommand]
+	private void Cancel()
+	{
+		RequestClose?.Invoke(false);
+	}
 }

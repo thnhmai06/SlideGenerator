@@ -13,12 +13,9 @@
  */
 
 using FluentAssertions;
-
-using Xunit;
-
-using SlideGenerator.Infrastructure.Cloud;
 using SlideGenerator.Infrastructure.Cloud.Tests.Helpers;
 using SlideGenerator.Infrastructure.Cloud.Tests.Integration.Models;
+using Xunit;
 
 namespace SlideGenerator.Infrastructure.Cloud.Tests.Integration;
 
@@ -36,33 +33,33 @@ namespace SlideGenerator.Infrastructure.Cloud.Tests.Integration;
 [Trait("Category", "Integration")]
 public sealed class CloudResolverIntegrationTests
 {
-    private static readonly HttpClient SharedHttpClient = new(new HttpClientHandler { AllowAutoRedirect = true });
-    private static readonly CloudClient Client = new();
+	private static readonly HttpClient SharedHttpClient = new(new HttpClientHandler { AllowAutoRedirect = true });
+	private static readonly CloudClient Client = new();
 
-    /// <summary>Loads all test cases from <c>Testcases.csv</c>.</summary>
-    public static TheoryData<TestCase> LoadCases()
-    {
-        var data = new TheoryData<TestCase>();
-        foreach (var tc in TestCsvLoader.Load(Path.Combine("fixtures", "data", "Data.csv")))
-            data.Add(tc);
-        return data;
-    }
+	/// <summary>Loads all test cases from <c>Testcases.csv</c>.</summary>
+	public static TheoryData<TestCase> LoadCases()
+	{
+		var data = new TheoryData<TestCase>();
+		foreach (var tc in TestCsvLoader.Load(Path.Combine("fixtures", "data", "Data.csv")))
+			data.Add(tc);
+		return data;
+	}
 
-    /// <summary>
-    ///     Verifies that <see cref="CloudClient.InspectAsync" /> produces a result that matches
-    ///     the <c>ShouldDownload</c> expectation from the CSV for each test case.
-    ///     Cloud module resolution is performed automatically inside <c>InspectAsync</c>.
-    /// </summary>
-    [Theory]
-    [MemberData(nameof(LoadCases))]
-    public async Task Inspect_MatchesShouldDownload(TestCase tc)
-    {
-        var uri = Utilities.TryCreateUri(tc.Url);
-        var info = uri is not null
-            ? await Client.InspectAsync(uri, SharedHttpClient, TestContext.Current.CancellationToken)
-            : null;
+	/// <summary>
+	///     Verifies that <see cref="CloudClient.InspectAsync" /> produces a result that matches
+	///     the <c>ShouldDownload</c> expectation from the CSV for each test case.
+	///     Cloud module resolution is performed automatically inside <c>InspectAsync</c>.
+	/// </summary>
+	[Theory]
+	[MemberData(nameof(LoadCases))]
+	public async Task Inspect_MatchesShouldDownload(TestCase tc)
+	{
+		var uri = Utilities.TryCreateUri(tc.Url);
+		var info = uri is not null
+			? await Client.InspectAsync(uri, SharedHttpClient, TestContext.Current.CancellationToken)
+			: null;
 
-        var actual = info?.IsImage() ?? false;
-        actual.Should().Be(tc.ShouldDownload, tc.ToString());
-    }
+		var actual = info?.IsImage() ?? false;
+		actual.Should().Be(tc.ShouldDownload, tc.ToString());
+	}
 }

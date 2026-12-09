@@ -24,19 +24,19 @@ namespace SlideGenerator.Application.Logging;
 /// </summary>
 public sealed record LogNotification
 {
-    /// <summary>Gets the timestamp when this event was written.</summary>
-    public required DateTimeOffset Timestamp { get; init; }
+	/// <summary>Gets the timestamp when this event was written.</summary>
+	public required DateTimeOffset Timestamp { get; init; }
 
-    /// <summary>
-    ///     Gets the dotted scope path this event was written under, with one segment per scope level —
-    ///     e.g. <c>"&lt;requestId&gt;"</c>, <c>"&lt;requestId&gt;/&lt;jobId&gt;"</c>, or
-    ///     <c>"&lt;requestId&gt;/&lt;jobId&gt;/&lt;rowIndex&gt;"</c>.
-    /// </summary>
-    public required string Location { get; init; }
+	/// <summary>
+	///     Gets the dotted scope path this event was written under, with one segment per scope level —
+	///     e.g. <c>"&lt;requestId&gt;"</c>, <c>"&lt;requestId&gt;/&lt;jobId&gt;"</c>, or
+	///     <c>"&lt;requestId&gt;/&lt;jobId&gt;/&lt;rowIndex&gt;"</c>.
+	/// </summary>
+	public required string Location { get; init; }
 
-    /// <summary>Gets the log level this event was written at.</summary>
-    public required LogLevel Level { get; init; }
+	/// <summary>Gets the log level this event was written at.</summary>
+	public required LogLevel Level { get; init; }
 
-    /// <summary>Gets the rendered log message.</summary>
-    public required string Message { get; init; }
+	/// <summary>Gets the rendered log message.</summary>
+	public required string Message { get; init; }
 }

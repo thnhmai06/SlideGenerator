@@ -14,7 +14,6 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-
 using SlideGenerator.Application.Images.Cropping;
 using SlideGenerator.Application.Images.FaceDetection;
 using SlideGenerator.Application.Images.Loading;
@@ -29,21 +28,21 @@ namespace SlideGenerator.Infrastructure.Images;
 /// </summary>
 public static class Registration
 {
-    extension(IServiceCollection services)
-    {
-        /// <summary>Registers all Image module services.</summary>
-        public IServiceCollection AddImageServices()
-        {
-            services.AddSingleton<IImageLoader, VipsImageLoader>();
-            services.AddSingleton<IInterestCropper, LibvipsInterestCropper>();
-            services.AddSingleton<IAnchorCropper>(sp => new AnchorCropper(
-                sp.GetRequiredService<IFaceDetector>()));
-            services.AddSingleton<ISmartCropper>(sp => new SmartCropper(
-                sp.GetRequiredService<IAnchorCropper>(),
-                sp.GetRequiredService<IInterestCropper>(),
-                sp.GetService<ILogger<SmartCropper>>()));
-            services.AddSingleton<IFaceDetector>(new YuNetPool(() => (uint)Environment.ProcessorCount));
-            return services;
-        }
-    }
+	extension(IServiceCollection services)
+	{
+		/// <summary>Registers all Image module services.</summary>
+		public IServiceCollection AddImageServices()
+		{
+			services.AddSingleton<IImageLoader, VipsImageLoader>();
+			services.AddSingleton<IInterestCropper, LibvipsInterestCropper>();
+			services.AddSingleton<IAnchorCropper>(sp => new AnchorCropper(
+				sp.GetRequiredService<IFaceDetector>()));
+			services.AddSingleton<ISmartCropper>(sp => new SmartCropper(
+				sp.GetRequiredService<IAnchorCropper>(),
+				sp.GetRequiredService<IInterestCropper>(),
+				sp.GetService<ILogger<SmartCropper>>()));
+			services.AddSingleton<IFaceDetector>(new YuNetPool(() => (uint)Environment.ProcessorCount));
+			return services;
+		}
+	}
 }

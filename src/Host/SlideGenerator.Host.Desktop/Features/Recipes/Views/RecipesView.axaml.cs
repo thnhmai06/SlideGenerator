@@ -20,15 +20,15 @@ namespace SlideGenerator.Host.Desktop.Features.Recipes.Views;
 /// <summary>View for <see cref="ViewModels.RecipesViewModel" />.</summary>
 public sealed partial class RecipesView : UserControl
 {
-    /// <summary>Constructs the view and loads its XAML.</summary>
-    public RecipesView()
-    {
-        InitializeComponent();
-        DataContextChanged += OnDataContextChanged;
-    }
+	/// <summary>Constructs the view and loads its XAML.</summary>
+	public RecipesView()
+	{
+		InitializeComponent();
+		DataContextChanged += OnDataContextChanged;
+	}
 
-    private void OnDataContextChanged(object? sender, EventArgs e)
-    {
-        if (DataContext is RecipesViewModel vm) vm.FocusSearchRequested += () => SearchBox.Focus();
-    }
+	private void OnDataContextChanged(object? sender, EventArgs e)
+	{
+		if (DataContext is RecipesViewModel vm) vm.FocusSearchRequested += () => SearchBox.Focus();
+	}
 }

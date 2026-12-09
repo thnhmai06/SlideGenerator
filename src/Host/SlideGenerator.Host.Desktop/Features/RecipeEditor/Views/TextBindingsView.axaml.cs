@@ -20,16 +20,16 @@ namespace SlideGenerator.Host.Desktop.Features.RecipeEditor.Views;
 /// <summary>View for <see cref="TextBindingsViewModel" />.</summary>
 public sealed partial class TextBindingsView : UserControl
 {
-    /// <summary>Constructs the view and loads its XAML.</summary>
-    public TextBindingsView()
-    {
-        InitializeComponent();
-    }
+	/// <summary>Constructs the view and loads its XAML.</summary>
+	public TextBindingsView()
+	{
+		InitializeComponent();
+	}
 
-    private void OnColumnSelectionChanged(object? sender, SelectionChangedEventArgs e)
-    {
-        if (sender is ComboBox { SelectedItem: string column, DataContext: TextBindingRowViewModel row } &&
-            DataContext is TextBindingsViewModel vm)
-            vm.SetColumn(row, column);
-    }
+	private void OnColumnSelectionChanged(object? sender, SelectionChangedEventArgs e)
+	{
+		if (sender is ComboBox { SelectedItem: string column, DataContext: TextBindingRowViewModel row } &&
+		    DataContext is TextBindingsViewModel vm)
+			vm.SetColumn(row, column);
+	}
 }

@@ -12,11 +12,11 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+
 using System.Drawing;
-
-
 using SlideGenerator.Application.Images.Loading;
 using SlideGenerator.Domain.Images.Cropping;
+
 namespace SlideGenerator.Application.Images.Cropping;
 
 /// <summary>
@@ -24,18 +24,18 @@ namespace SlideGenerator.Application.Images.Cropping;
 /// </summary>
 public interface IInterestCropper
 {
-    /// <summary>
-    ///     Crops and resizes <paramref name="image" /> to <paramref name="targetSize" /> using the
-    ///     specified <paramref name="mode" /> to select the region of interest.
-    ///     Returns <see langword="null" /> when <paramref name="targetSize" /> has a zero or
-    ///     negative dimension.
-    /// </summary>
-    /// <param name="image">Source image. Not modified.</param>
-    /// <param name="targetSize">Desired output dimensions.</param>
-    /// <param name="mode">Interest strategy.</param>
-    /// <returns>
-    ///     A new <see cref="IImage" /> cropped to <paramref name="targetSize" />, or
-    ///     <see langword="null" /> for trivial inputs.
-    /// </returns>
-    IImage? Crop(IImage image, Size targetSize, InterestType mode);
+	/// <summary>
+	///     Crops and resizes <paramref name="image" /> to <paramref name="targetSize" /> using the
+	///     specified <paramref name="mode" /> to select the region of interest.
+	///     Returns <see langword="null" /> when <paramref name="targetSize" /> has a zero or
+	///     negative dimension.
+	/// </summary>
+	/// <param name="image">Source image. Not modified.</param>
+	/// <param name="targetSize">Desired output dimensions.</param>
+	/// <param name="mode">Interest strategy.</param>
+	/// <returns>
+	///     A new <see cref="IImage" /> cropped to <paramref name="targetSize" />, or
+	///     <see langword="null" /> for trivial inputs.
+	/// </returns>
+	IImage? Crop(IImage image, Size targetSize, InterestType mode);
 }

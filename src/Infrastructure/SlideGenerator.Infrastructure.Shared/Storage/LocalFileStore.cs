@@ -19,27 +19,51 @@ namespace SlideGenerator.Infrastructure.Shared.Storage;
 /// <summary>The <see cref="IFileStore" /> over the machine's local file system.</summary>
 public sealed class LocalFileStore : IFileStore
 {
-    /// <inheritdoc />
-    public bool FileExists(string path) => File.Exists(path);
+	/// <inheritdoc />
+	public bool FileExists(string path)
+	{
+		return File.Exists(path);
+	}
 
-    /// <inheritdoc />
-    public bool DirectoryExists(string path) => Directory.Exists(path);
+	/// <inheritdoc />
+	public bool DirectoryExists(string path)
+	{
+		return Directory.Exists(path);
+	}
 
-    /// <inheritdoc />
-    public void CreateDirectory(string path) => Directory.CreateDirectory(path);
+	/// <inheritdoc />
+	public void CreateDirectory(string path)
+	{
+		Directory.CreateDirectory(path);
+	}
 
-    /// <inheritdoc />
-    public string[] GetDirectories(string path) => Directory.GetDirectories(path);
+	/// <inheritdoc />
+	public string[] GetDirectories(string path)
+	{
+		return Directory.GetDirectories(path);
+	}
 
-    /// <inheritdoc />
-    public void CopyFile(string source, string destination, bool overwrite) => File.Copy(source, destination, overwrite);
+	/// <inheritdoc />
+	public void CopyFile(string source, string destination, bool overwrite)
+	{
+		File.Copy(source, destination, overwrite);
+	}
 
-    /// <inheritdoc />
-    public void MoveFile(string source, string destination, bool overwrite) => File.Move(source, destination, overwrite);
+	/// <inheritdoc />
+	public void MoveFile(string source, string destination, bool overwrite)
+	{
+		File.Move(source, destination, overwrite);
+	}
 
-    /// <inheritdoc />
-    public void DeleteFile(string path) => File.Delete(path);
+	/// <inheritdoc />
+	public void DeleteFile(string path)
+	{
+		File.Delete(path);
+	}
 
-    /// <inheritdoc />
-    public void DeleteDirectory(string path, bool recursive) => Directory.Delete(path, recursive);
+	/// <inheritdoc />
+	public void DeleteDirectory(string path, bool recursive)
+	{
+		Directory.Delete(path, recursive);
+	}
 }

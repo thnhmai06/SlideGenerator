@@ -20,9 +20,9 @@ namespace SlideGenerator.Infrastructure.Documents.Workbooks;
 /// <summary>Saves the Syncfusion-backed workbook model.</summary>
 internal sealed class SfWorkbookWriter : IWorkbookWriter
 {
-    /// <inheritdoc />
-    public void Save(Workbook workbook)
-    {
-        ((SfWorkbook)workbook).Save();
-    }
+	/// <inheritdoc />
+	public void Save(Workbook workbook)
+	{
+		((SfWorkbook)workbook).Save();
+	}
 }

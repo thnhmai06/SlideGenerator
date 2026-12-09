@@ -21,27 +21,27 @@ namespace SlideGenerator.Application.Storage;
 /// </summary>
 public interface IFileStore
 {
-    /// <summary>Returns whether a file exists at <paramref name="path" />.</summary>
-    bool FileExists(string path);
+	/// <summary>Returns whether a file exists at <paramref name="path" />.</summary>
+	bool FileExists(string path);
 
-    /// <summary>Returns whether a directory exists at <paramref name="path" />.</summary>
-    bool DirectoryExists(string path);
+	/// <summary>Returns whether a directory exists at <paramref name="path" />.</summary>
+	bool DirectoryExists(string path);
 
-    /// <summary>Creates <paramref name="path" /> and any missing parents; does nothing when it exists.</summary>
-    void CreateDirectory(string path);
+	/// <summary>Creates <paramref name="path" /> and any missing parents; does nothing when it exists.</summary>
+	void CreateDirectory(string path);
 
-    /// <summary>Returns the full paths of the immediate sub-directories of <paramref name="path" />.</summary>
-    string[] GetDirectories(string path);
+	/// <summary>Returns the full paths of the immediate sub-directories of <paramref name="path" />.</summary>
+	string[] GetDirectories(string path);
 
-    /// <summary>Copies a file, replacing the destination only when <paramref name="overwrite" /> is set.</summary>
-    void CopyFile(string source, string destination, bool overwrite);
+	/// <summary>Copies a file, replacing the destination only when <paramref name="overwrite" /> is set.</summary>
+	void CopyFile(string source, string destination, bool overwrite);
 
-    /// <summary>Moves a file, replacing the destination only when <paramref name="overwrite" /> is set.</summary>
-    void MoveFile(string source, string destination, bool overwrite);
+	/// <summary>Moves a file, replacing the destination only when <paramref name="overwrite" /> is set.</summary>
+	void MoveFile(string source, string destination, bool overwrite);
 
-    /// <summary>Deletes a file; a missing file is not an error.</summary>
-    void DeleteFile(string path);
+	/// <summary>Deletes a file; a missing file is not an error.</summary>
+	void DeleteFile(string path);
 
-    /// <summary>Deletes a directory, with its content when <paramref name="recursive" /> is set.</summary>
-    void DeleteDirectory(string path, bool recursive);
+	/// <summary>Deletes a directory, with its content when <paramref name="recursive" /> is set.</summary>
+	void DeleteDirectory(string path, bool recursive);
 }

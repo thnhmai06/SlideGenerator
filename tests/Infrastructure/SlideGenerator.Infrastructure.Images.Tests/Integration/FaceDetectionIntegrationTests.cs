@@ -14,14 +14,10 @@
 
 using FluentAssertions;
 using NSubstitute;
-
-using Xunit;
-
 using SlideGenerator.Application.Images.FaceDetection;
 using SlideGenerator.Application.Images.Loading;
-using SlideGenerator.Infrastructure.Images.FaceDetection;
-using SlideGenerator.Infrastructure.Images.Loading;
 using SlideGenerator.Infrastructure.Images.Tests.Integration.Fixtures;
+using Xunit;
 
 namespace SlideGenerator.Infrastructure.Images.Tests.Integration;
 
@@ -34,213 +30,213 @@ namespace SlideGenerator.Infrastructure.Images.Tests.Integration;
 [Trait("Category", "Integration")]
 public sealed class FaceDetectionIntegrationTests(FaceDatasetFixture dataset, ImageServiceFixture services)
 {
-    #region WIDER FACE face count plausibility
+	#region WIDER FACE face count plausibility
 
-    /// <summary>
-    ///     Verifies that the number of detected faces in a group image (filename encodes expected
-    ///     count as <c>g{N}f_*.jpg</c>) is within a plausible range of the ground-truth counts.
-    ///     YuNet may miss occluded or very small faces, so the assertion allows up to 80 % miss rate.
-    /// </summary>
-    [Fact]
-    public async Task DetectAsync_GroupImage_DetectedCountWithinPlausibleRange()
-    {
-        var images = dataset.GetGroupImages();
-        if (images.Length == 0) Assert.Skip("No group images cached — run with network access to download.");
+	/// <summary>
+	///     Verifies that the number of detected faces in a group image (filename encodes expected
+	///     count as <c>g{N}f_*.jpg</c>) is within a plausible range of the ground-truth counts.
+	///     YuNet may miss occluded or very small faces, so the assertion allows up to 80 % miss rate.
+	/// </summary>
+	[Fact]
+	public async Task DetectAsync_GroupImage_DetectedCountWithinPlausibleRange()
+	{
+		var images = dataset.GetGroupImages();
+		if (images.Length == 0) Assert.Skip("No group images cached — run with network access to download.");
 
-        var path = images[Random.Shared.Next(images.Length)];
-        var fileName = Path.GetFileNameWithoutExtension(path);
-        var groundTruth = ParseFaceCount(fileName);
+		var path = images[Random.Shared.Next(images.Length)];
+		var fileName = Path.GetFileNameWithoutExtension(path);
+		var groundTruth = ParseFaceCount(fileName);
 
-        using var image = services.ImageLoader.Open(path);
-        var faces = await services.FaceDetector.DetectAsync(image);
+		using var image = services.ImageLoader.Open(path);
+		var faces = await services.FaceDetector.DetectAsync(image);
 
-        faces.Count.Should().BeLessThanOrEqualTo(groundTruth * 3,
-            "detected count should not massively exceed ground truth");
-    }
+		faces.Count.Should().BeLessThanOrEqualTo(groundTruth * 3,
+			"detected count should not massively exceed ground truth");
+	}
 
-    #endregion
+	#endregion
 
-    #region Helpers
+	#region Helpers
 
-    private static int ParseFaceCount(string fileNameWithoutExt)
-    {
-        // Filename format: g005f_0 or c029f_1 — extract the numeric part after g/c and before f
-        var start = 1;
-        var end = fileNameWithoutExt.IndexOf('f', start);
-        return end > start && int.TryParse(fileNameWithoutExt[start..end], out var n) ? n : 0;
-    }
+	private static int ParseFaceCount(string fileNameWithoutExt)
+	{
+		// Filename format: g005f_0 or c029f_1 — extract the numeric part after g/c and before f
+		var start = 1;
+		var end = fileNameWithoutExt.IndexOf('f', start);
+		return end > start && int.TryParse(fileNameWithoutExt[start..end], out var n) ? n : 0;
+	}
 
-    #endregion
+	#endregion
 
-    #region Smoke tests (single image, no exception)
+	#region Smoke tests (single image, no exception)
 
-    /// <summary>
-    ///     Verifies that <see cref="IFaceDetector.DetectAsync" /> completes without throwing
-    ///     when processing a random single-portrait image from CelebA-HQ.
-    /// </summary>
-    [Fact]
-    public async Task DetectAsync_SinglePortrait_CompletesWithoutException()
-    {
-        var images = dataset.GetSingleImages();
-        if (images.Length == 0) Assert.Skip("No single images cached — run with network access to download.");
+	/// <summary>
+	///     Verifies that <see cref="IFaceDetector.DetectAsync" /> completes without throwing
+	///     when processing a random single-portrait image from CelebA-HQ.
+	/// </summary>
+	[Fact]
+	public async Task DetectAsync_SinglePortrait_CompletesWithoutException()
+	{
+		var images = dataset.GetSingleImages();
+		if (images.Length == 0) Assert.Skip("No single images cached — run with network access to download.");
 
-        var path = images[Random.Shared.Next(images.Length)];
-        using var image = services.ImageLoader.Open(path);
+		var path = images[Random.Shared.Next(images.Length)];
+		using var image = services.ImageLoader.Open(path);
 
-        var faces = await services.FaceDetector.DetectAsync(image);
+		var faces = await services.FaceDetector.DetectAsync(image);
 
-        faces.Should().NotBeNull();
-    }
+		faces.Should().NotBeNull();
+	}
 
-    /// <summary>
-    ///     Verifies that <see cref="IFaceDetector.DetectAsync" /> completes without throwing
-    ///     when processing a random group image from WIDER FACE.
-    /// </summary>
-    [Fact]
-    public async Task DetectAsync_GroupImage_CompletesWithoutException()
-    {
-        var images = dataset.GetGroupImages();
-        if (images.Length == 0) Assert.Skip("No group images cached — run with network access to download.");
+	/// <summary>
+	///     Verifies that <see cref="IFaceDetector.DetectAsync" /> completes without throwing
+	///     when processing a random group image from WIDER FACE.
+	/// </summary>
+	[Fact]
+	public async Task DetectAsync_GroupImage_CompletesWithoutException()
+	{
+		var images = dataset.GetGroupImages();
+		if (images.Length == 0) Assert.Skip("No group images cached — run with network access to download.");
 
-        var path = images[Random.Shared.Next(images.Length)];
-        using var image = services.ImageLoader.Open(path);
+		var path = images[Random.Shared.Next(images.Length)];
+		using var image = services.ImageLoader.Open(path);
 
-        var faces = await services.FaceDetector.DetectAsync(image);
+		var faces = await services.FaceDetector.DetectAsync(image);
 
-        faces.Should().NotBeNull();
-    }
+		faces.Should().NotBeNull();
+	}
 
-    /// <summary>
-    ///     Verifies that <see cref="IFaceDetector.DetectAsync" /> completes without throwing
-    ///     when processing a random crowd image from WIDER FACE.
-    /// </summary>
-    [Fact]
-    public async Task DetectAsync_CrowdImage_CompletesWithoutException()
-    {
-        var images = dataset.GetCrowdImages();
-        if (images.Length == 0) Assert.Skip("No crowd images cached — run with network access to download.");
+	/// <summary>
+	///     Verifies that <see cref="IFaceDetector.DetectAsync" /> completes without throwing
+	///     when processing a random crowd image from WIDER FACE.
+	/// </summary>
+	[Fact]
+	public async Task DetectAsync_CrowdImage_CompletesWithoutException()
+	{
+		var images = dataset.GetCrowdImages();
+		if (images.Length == 0) Assert.Skip("No crowd images cached — run with network access to download.");
 
-        var path = images[Random.Shared.Next(images.Length)];
-        using var image = services.ImageLoader.Open(path);
+		var path = images[Random.Shared.Next(images.Length)];
+		using var image = services.ImageLoader.Open(path);
 
-        var faces = await services.FaceDetector.DetectAsync(image);
+		var faces = await services.FaceDetector.DetectAsync(image);
 
-        faces.Should().NotBeNull();
-    }
+		faces.Should().NotBeNull();
+	}
 
-    #endregion
+	#endregion
 
-    #region Robustness — degenerate inputs
+	#region Robustness — degenerate inputs
 
-    /// <summary>
-///     Verifies that <see cref="IFaceDetector.DetectAsync" /> returns an empty list without
-    ///     throwing when the image's <see cref="SlideGenerator.Application.Images.Loading.IImage.ToPng()" />
-    ///     returns an empty byte array.
-    /// </summary>
-    [Fact]
-    public async Task DetectAsync_EmptyPngBytes_ReturnsEmptyListWithoutThrowing()
-    {
-        var image = Substitute.For<IImage>();
-        image.ToPng().Returns([]);
+	/// <summary>
+	///     Verifies that <see cref="IFaceDetector.DetectAsync" /> returns an empty list without
+	///     throwing when the image's <see cref="SlideGenerator.Application.Images.Loading.IImage.ToPng()" />
+	///     returns an empty byte array.
+	/// </summary>
+	[Fact]
+	public async Task DetectAsync_EmptyPngBytes_ReturnsEmptyListWithoutThrowing()
+	{
+		var image = Substitute.For<IImage>();
+		image.ToPng().Returns([]);
 
-        var act = () => services.FaceDetector.DetectAsync(image);
+		var act = () => services.FaceDetector.DetectAsync(image);
 
-        await act.Should().NotThrowAsync();
-        var result = await services.FaceDetector.DetectAsync(image);
-        result.Should().BeEmpty();
-    }
+		await act.Should().NotThrowAsync();
+		var result = await services.FaceDetector.DetectAsync(image);
+		result.Should().BeEmpty();
+	}
 
-    /// <summary>
-    ///     Verifies that <see cref="IFaceDetector.DetectAsync" /> returns an empty list without
-    ///     throwing when the image bytes are corrupt (not a valid PNG), exercising the fallback
-    ///     path where OpenCV cannot decode the Mat.
-    /// </summary>
-    [Fact]
-    public async Task DetectAsync_CorruptPngBytes_ReturnsEmptyListWithoutThrowing()
-    {
-        var image = Substitute.For<IImage>();
-        image.ToPng().Returns([0x00, 0x01, 0x02, 0x03]);
+	/// <summary>
+	///     Verifies that <see cref="IFaceDetector.DetectAsync" /> returns an empty list without
+	///     throwing when the image bytes are corrupt (not a valid PNG), exercising the fallback
+	///     path where OpenCV cannot decode the Mat.
+	/// </summary>
+	[Fact]
+	public async Task DetectAsync_CorruptPngBytes_ReturnsEmptyListWithoutThrowing()
+	{
+		var image = Substitute.For<IImage>();
+		image.ToPng().Returns([0x00, 0x01, 0x02, 0x03]);
 
-        var act = () => services.FaceDetector.DetectAsync(image);
+		var act = () => services.FaceDetector.DetectAsync(image);
 
-        await act.Should().NotThrowAsync();
-        var result = await services.FaceDetector.DetectAsync(image);
-        result.Should().BeEmpty();
-    }
+		await act.Should().NotThrowAsync();
+		var result = await services.FaceDetector.DetectAsync(image);
+		result.Should().BeEmpty();
+	}
 
-    #endregion
+	#endregion
 
-    #region Detection accuracy
+	#region Detection accuracy
 
-    /// <summary>
-    ///     Verifies that <see cref="IFaceDetector.DetectAsync" /> detects at least one face in the
-    ///     majority (≥ 70 %) of a random sample of 10 single-portrait images from CelebA-HQ.
-    ///     This guards against the detector being misconfigured or the model file being corrupt.
-    /// </summary>
-    [Fact]
-    public async Task DetectAsync_SampleOfSinglePortraits_MostHaveAtLeastOneFace()
-    {
-        var allImages = dataset.GetSingleImages();
-        if (allImages.Length == 0) Assert.Skip("No single images cached — run with network access to download.");
+	/// <summary>
+	///     Verifies that <see cref="IFaceDetector.DetectAsync" /> detects at least one face in the
+	///     majority (≥ 70 %) of a random sample of 10 single-portrait images from CelebA-HQ.
+	///     This guards against the detector being misconfigured or the model file being corrupt.
+	/// </summary>
+	[Fact]
+	public async Task DetectAsync_SampleOfSinglePortraits_MostHaveAtLeastOneFace()
+	{
+		var allImages = dataset.GetSingleImages();
+		if (allImages.Length == 0) Assert.Skip("No single images cached — run with network access to download.");
 
-        var sample = allImages
-            .OrderBy(_ => Random.Shared.Next())
-            .Take(Math.Min(10, allImages.Length))
-            .ToArray();
+		var sample = allImages
+			.OrderBy(_ => Random.Shared.Next())
+			.Take(Math.Min(10, allImages.Length))
+			.ToArray();
 
-        var detectedAny = 0;
-        foreach (var path in sample)
-        {
-            using var image = services.ImageLoader.Open(path);
-            var faces = await services.FaceDetector.DetectAsync(image);
-            if (faces.Count > 0) detectedAny++;
-        }
+		var detectedAny = 0;
+		foreach (var path in sample)
+		{
+			using var image = services.ImageLoader.Open(path);
+			var faces = await services.FaceDetector.DetectAsync(image);
+			if (faces.Count > 0) detectedAny++;
+		}
 
-        detectedAny.Should().BeGreaterThanOrEqualTo((int)(sample.Length * 0.7),
-            "at least 70 % of CelebA-HQ single portraits should yield ≥ 1 detected face");
-    }
+		detectedAny.Should().BeGreaterThanOrEqualTo((int)(sample.Length * 0.7),
+			"at least 70 % of CelebA-HQ single portraits should yield ≥ 1 detected face");
+	}
 
-    /// <summary>
-    ///     Verifies that face-bounding boxes returned by <see cref="IFaceDetector.DetectAsync" /> lie
-    ///     within the image bounds for all faces in a random single-portrait image.
-    /// </summary>
-    [Fact]
-    public async Task DetectAsync_SinglePortrait_AllFaceBoundsWithinImage()
-    {
-        var images = dataset.GetSingleImages();
-        if (images.Length == 0) Assert.Skip("No single images cached — run with network access to download.");
+	/// <summary>
+	///     Verifies that face-bounding boxes returned by <see cref="IFaceDetector.DetectAsync" /> lie
+	///     within the image bounds for all faces in a random single-portrait image.
+	/// </summary>
+	[Fact]
+	public async Task DetectAsync_SinglePortrait_AllFaceBoundsWithinImage()
+	{
+		var images = dataset.GetSingleImages();
+		if (images.Length == 0) Assert.Skip("No single images cached — run with network access to download.");
 
-        var path = images[Random.Shared.Next(images.Length)];
-        using var image = services.ImageLoader.Open(path);
+		var path = images[Random.Shared.Next(images.Length)];
+		using var image = services.ImageLoader.Open(path);
 
-        var faces = await services.FaceDetector.DetectAsync(image);
+		var faces = await services.FaceDetector.DetectAsync(image);
 
-        foreach (var face in faces)
-        {
-            face.Rect.X.Should().BeGreaterThanOrEqualTo(0);
-            face.Rect.Y.Should().BeGreaterThanOrEqualTo(0);
-            face.Rect.Right.Should().BeLessThanOrEqualTo((int)image.Info.Width);
-            face.Rect.Bottom.Should().BeLessThanOrEqualTo((int)image.Info.Height);
-        }
-    }
+		foreach (var face in faces)
+		{
+			face.Rect.X.Should().BeGreaterThanOrEqualTo(0);
+			face.Rect.Y.Should().BeGreaterThanOrEqualTo(0);
+			face.Rect.Right.Should().BeLessThanOrEqualTo((int)image.Info.Width);
+			face.Rect.Bottom.Should().BeLessThanOrEqualTo((int)image.Info.Height);
+		}
+	}
 
-    /// <summary>
-    ///     Verifies that each detected face has a confidence score in the valid range [0, 1].
-    /// </summary>
-    [Fact]
-    public async Task DetectAsync_SinglePortrait_AllScoresInValidRange()
-    {
-        var images = dataset.GetSingleImages();
-        if (images.Length == 0) Assert.Skip("No single images cached — run with network access to download.");
+	/// <summary>
+	///     Verifies that each detected face has a confidence score in the valid range [0, 1].
+	/// </summary>
+	[Fact]
+	public async Task DetectAsync_SinglePortrait_AllScoresInValidRange()
+	{
+		var images = dataset.GetSingleImages();
+		if (images.Length == 0) Assert.Skip("No single images cached — run with network access to download.");
 
-        var path = images[Random.Shared.Next(images.Length)];
-        using var image = services.ImageLoader.Open(path);
+		var path = images[Random.Shared.Next(images.Length)];
+		using var image = services.ImageLoader.Open(path);
 
-        var faces = await services.FaceDetector.DetectAsync(image);
+		var faces = await services.FaceDetector.DetectAsync(image);
 
-        foreach (var face in faces)
-            face.Score.Should().BeInRange(0f, 1f);
-    }
+		foreach (var face in faces)
+			face.Score.Should().BeInRange(0f, 1f);
+	}
 
-    #endregion
+	#endregion
 }

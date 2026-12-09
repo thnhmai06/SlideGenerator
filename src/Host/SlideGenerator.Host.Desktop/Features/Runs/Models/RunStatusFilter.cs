@@ -21,21 +21,21 @@ namespace SlideGenerator.Host.Desktop.Features.Runs.Models;
 /// </summary>
 public enum RunStatusFilter
 {
-    /// <summary>Every request, regardless of status.</summary>
-    All,
+	/// <summary>Every request, regardless of status.</summary>
+	All,
 
-    /// <summary>Requests whose aggregate status is Running.</summary>
-    Running,
+	/// <summary>Requests whose aggregate status is Running.</summary>
+	Running,
 
-    /// <summary>Requests whose aggregate status is Paused.</summary>
-    Paused,
+	/// <summary>Requests whose aggregate status is Paused.</summary>
+	Paused,
 
-    /// <summary>Requests whose aggregate status is Complete (every job finished without error).</summary>
-    Done,
+	/// <summary>Requests whose aggregate status is Complete (every job finished without error).</summary>
+	Done,
 
-    /// <summary>Requests whose aggregate status is Error or CompletedWithError (at least one job failed).</summary>
-    Failed,
+	/// <summary>Requests whose aggregate status is Error or CompletedWithError (at least one job failed).</summary>
+	Failed,
 
-    /// <summary>Requests whose aggregate status is Cancelled.</summary>
-    Cancelled
+	/// <summary>Requests whose aggregate status is Cancelled.</summary>
+	Cancelled
 }

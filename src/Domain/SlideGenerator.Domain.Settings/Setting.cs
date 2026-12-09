@@ -19,13 +19,13 @@ namespace SlideGenerator.Domain.Settings;
 /// </summary>
 public sealed partial record Setting
 {
-    /// <summary>
-    ///     Gets the configuration settings related to image downloading and resource fetching.
-    /// </summary>
-    public NetworkSetting Network { get; init; } = new();
+	/// <summary>
+	///     Gets the configuration settings related to image downloading and resource fetching.
+	/// </summary>
+	public NetworkSetting Network { get; init; } = new();
 
-    /// <summary>
-    ///     Gets the configuration settings related to job execution and parallelism.
-    /// </summary>
-    public PerformanceSetting Performance { get; init; } = new();
+	/// <summary>
+	///     Gets the configuration settings related to job execution and parallelism.
+	/// </summary>
+	public PerformanceSetting Performance { get; init; } = new();
 }

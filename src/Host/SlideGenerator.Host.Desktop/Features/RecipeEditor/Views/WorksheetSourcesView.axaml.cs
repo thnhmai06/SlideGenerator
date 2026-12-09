@@ -22,15 +22,16 @@ namespace SlideGenerator.Host.Desktop.Features.RecipeEditor.Views;
 /// <summary>View for <see cref="WorksheetSourcesViewModel" />.</summary>
 public sealed partial class WorksheetSourcesView : UserControl
 {
-    /// <summary>Constructs the view and loads its XAML.</summary>
-    public WorksheetSourcesView()
-    {
-        InitializeComponent();
-    }
+	/// <summary>Constructs the view and loads its XAML.</summary>
+	public WorksheetSourcesView()
+	{
+		InitializeComponent();
+	}
 
-    private void OnRemoveClick(object? sender, RoutedEventArgs e)
-    {
-        if (sender is StyledElement { DataContext: WorksheetSourceRowViewModel row } && DataContext is WorksheetSourcesViewModel vm)
-            vm.RemoveCommand.Execute(row);
-    }
+	private void OnRemoveClick(object? sender, RoutedEventArgs e)
+	{
+		if (sender is StyledElement { DataContext: WorksheetSourceRowViewModel row } &&
+		    DataContext is WorksheetSourcesViewModel vm)
+			vm.RemoveCommand.Execute(row);
+	}
 }

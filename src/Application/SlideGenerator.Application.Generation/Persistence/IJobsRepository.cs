@@ -12,13 +12,8 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using System.Text.Json;
-using Microsoft.Extensions.Logging;
-
-using SlideGenerator.Application.Generation;
-using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Generation.Jobs;
-using SlideGenerator.Domain.Recipes;
+
 namespace SlideGenerator.Application.Generation.Persistence;
 
 /// <summary>
@@ -28,28 +23,28 @@ namespace SlideGenerator.Application.Generation.Persistence;
 /// </summary>
 public interface IJobsRepository
 {
-    /// <summary>
-    ///     Marks <paramref name="snapshot" /> dirty for the next flush — last write for a given key wins.
-    ///     A job row that already reached a terminal status (Complete, Cancelled, Error) is never overwritten by a
-    ///     later snapshot.
-    /// </summary>
-    void Enqueue(JobSnapshot snapshot);
+	/// <summary>
+	///     Marks <paramref name="snapshot" /> dirty for the next flush — last write for a given key wins.
+	///     A job row that already reached a terminal status (Complete, Cancelled, Error) is never overwritten by a
+	///     later snapshot.
+	/// </summary>
+	void Enqueue(JobSnapshot snapshot);
 
-    /// <summary>Flushes every dirty record to storage immediately, bypassing the ~1s tick.</summary>
-    Task FlushAsync(CancellationToken ct = default);
+	/// <summary>Flushes every dirty record to storage immediately, bypassing the ~1s tick.</summary>
+	Task FlushAsync(CancellationToken ct = default);
 
-    /// <summary>Raised after each successful flush with the batch that was just persisted.</summary>
-    event Action<IReadOnlyList<JobSnapshot>>? Flushed;
+	/// <summary>Raised after each successful flush with the batch that was just persisted.</summary>
+	event Action<IReadOnlyList<JobSnapshot>>? Flushed;
 
-    /// <summary>Gets every job belonging to <paramref name="workflowId" />, ordered by job id.</summary>
-    Task<IReadOnlyList<JobSnapshot>> GetByWorkflowIdAsync(string workflowId, CancellationToken ct = default);
+	/// <summary>Gets every job belonging to <paramref name="workflowId" />, ordered by job id.</summary>
+	Task<IReadOnlyList<JobSnapshot>> GetByWorkflowIdAsync(string workflowId, CancellationToken ct = default);
 
-    /// <summary>Gets every job across all requests whose status is not yet terminal (for crash recovery).</summary>
-    Task<IReadOnlyList<JobSnapshot>> GetNonTerminalAsync(CancellationToken ct = default);
+	/// <summary>Gets every job across all requests whose status is not yet terminal (for crash recovery).</summary>
+	Task<IReadOnlyList<JobSnapshot>> GetNonTerminalAsync(CancellationToken ct = default);
 
-    /// <summary>Gets every job row across every request, regardless of status (for request-group listing).</summary>
-    Task<IReadOnlyList<JobSnapshot>> GetAllAsync(CancellationToken ct = default);
+	/// <summary>Gets every job row across every request, regardless of status (for request-group listing).</summary>
+	Task<IReadOnlyList<JobSnapshot>> GetAllAsync(CancellationToken ct = default);
 
-    /// <summary>Deletes every job row belonging to <paramref name="workflowId" />.</summary>
-    Task DeleteByWorkflowIdAsync(string workflowId, CancellationToken ct = default);
+	/// <summary>Deletes every job row belonging to <paramref name="workflowId" />.</summary>
+	Task DeleteByWorkflowIdAsync(string workflowId, CancellationToken ct = default);
 }

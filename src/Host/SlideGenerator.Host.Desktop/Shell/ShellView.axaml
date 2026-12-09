@@ -3,10 +3,10 @@
              xmlns:shell="clr-namespace:SlideGenerator.Host.Desktop.Shell"
              x:Class="SlideGenerator.Host.Desktop.Shell.ShellView"
              x:DataType="shell:ShellViewModel">
-    <Grid RowDefinitions="48,*" Background="{DynamicResource SurfaceBackgroundBrush}">
-        <shell:TitleToolbar Grid.Row="0"/>
+	<Grid RowDefinitions="48,*" Background="{DynamicResource SurfaceBackgroundBrush}">
+		<shell:TitleToolbar Grid.Row="0" />
 
-        <!-- Page content — PageTransition assigned in code-behind, see its comment. -->
-        <TransitioningContentControl Grid.Row="1" x:Name="PageHost" Content="{Binding CurrentPage}"/>
-    </Grid>
+		<!-- Page content — PageTransition assigned in code-behind, see its comment. -->
+		<TransitioningContentControl Grid.Row="1" x:Name="PageHost" Content="{Binding CurrentPage}" />
+	</Grid>
 </UserControl>

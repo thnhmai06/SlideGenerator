@@ -20,13 +20,13 @@ namespace SlideGenerator.Host.Desktop.Features.Recipes.Views;
 /// <summary>View for <see cref="RunDialogViewModel" />. Closes itself when the ViewModel requests it.</summary>
 public sealed partial class RunDialogView : Window
 {
-    /// <summary>Constructs the view and loads its XAML.</summary>
-    public RunDialogView()
-    {
-        InitializeComponent();
-        DataContextChanged += (_, _) =>
-        {
-            if (DataContext is RunDialogViewModel vm) vm.RequestClose += started => Close(started);
-        };
-    }
+	/// <summary>Constructs the view and loads its XAML.</summary>
+	public RunDialogView()
+	{
+		InitializeComponent();
+		DataContextChanged += (_, _) =>
+		{
+			if (DataContext is RunDialogViewModel vm) vm.RequestClose += started => Close(started);
+		};
+	}
 }

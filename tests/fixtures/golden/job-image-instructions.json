@@ -1,1 +1,35 @@
-[{"shapes":[{"shapeName":"Photo"}],"columns":[{"columnName":"Image"}],"imageEditInstruction":{"roiOptions":[{"type":"Anchor","anchorType":"Eyes","anchorRatio":{"x":0.25,"y":0.5},"pivot":{"x":0.5,"y":0.4}},{"type":"Interest","interestType":"High"}]},"fallbackImagePath":"{FALLBACK}"}]
+[
+	{
+		"shapes": [
+			{
+				"shapeName": "Photo"
+			}
+		],
+		"columns": [
+			{
+				"columnName": "Image"
+			}
+		],
+		"imageEditInstruction": {
+			"roiOptions": [
+				{
+					"type": "Anchor",
+					"anchorType": "Eyes",
+					"anchorRatio": {
+						"x": 0.25,
+						"y": 0.5
+					},
+					"pivot": {
+						"x": 0.5,
+						"y": 0.4
+					}
+				},
+				{
+					"type": "Interest",
+					"interestType": "High"
+				}
+			]
+		},
+		"fallbackImagePath": "{FALLBACK}"
+	}
+]

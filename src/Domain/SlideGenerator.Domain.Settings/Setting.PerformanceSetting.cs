@@ -16,15 +16,15 @@ namespace SlideGenerator.Domain.Settings;
 
 public sealed partial record Setting
 {
-    /// <summary>
-    ///     Setting related to the execution and orchestration of generation jobs.
-    /// </summary>
-    public sealed record PerformanceSetting
-    {
-        /// <summary>
-        ///     Gets the maximum number of concurrently running per-job generation workflows across the app —
-        ///     caps RAM usage from Workbook/Presentation instances held in memory during generation.
-        /// </summary>
-        public uint MaxConcurrentJobs { get; init; } = 5;
-    }
+	/// <summary>
+	///     Setting related to the execution and orchestration of generation jobs.
+	/// </summary>
+	public sealed record PerformanceSetting
+	{
+		/// <summary>
+		///     Gets the maximum number of concurrently running per-job generation workflows across the app —
+		///     caps RAM usage from Workbook/Presentation instances held in memory during generation.
+		/// </summary>
+		public uint MaxConcurrentJobs { get; init; } = 5;
+	}
 }

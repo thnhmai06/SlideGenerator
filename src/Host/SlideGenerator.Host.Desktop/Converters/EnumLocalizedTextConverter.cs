@@ -29,15 +29,15 @@ namespace SlideGenerator.Host.Desktop.Converters;
 /// </summary>
 public sealed class EnumLocalizedTextConverter : IMultiValueConverter
 {
-    /// <summary>Gets the shared instance — this converter has no state, so one instance serves the whole app.</summary>
-    public static readonly EnumLocalizedTextConverter Instance = new();
+	/// <summary>Gets the shared instance — this converter has no state, so one instance serves the whole app.</summary>
+	public static readonly EnumLocalizedTextConverter Instance = new();
 
-    /// <inheritdoc />
-    public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture)
-    {
-        if (values.Count == 0 || values[0] is not { } enumValue || parameter is not string area) return null;
-        var name = enumValue.ToString()!;
-        var camel = char.ToLowerInvariant(name[0]) + name[1..];
-        return LocalizationService.Instance[$"enums.{area}.{camel}"];
-    }
+	/// <inheritdoc />
+	public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture)
+	{
+		if (values.Count == 0 || values[0] is not { } enumValue || parameter is not string area) return null;
+		var name = enumValue.ToString()!;
+		var camel = char.ToLowerInvariant(name[0]) + name[1..];
+		return LocalizationService.Instance[$"enums.{area}.{camel}"];
+	}
 }

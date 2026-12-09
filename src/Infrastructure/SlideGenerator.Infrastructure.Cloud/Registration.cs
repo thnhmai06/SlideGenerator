@@ -14,7 +14,6 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-
 using SlideGenerator.Application.Cloud;
 
 namespace SlideGenerator.Infrastructure.Cloud;
@@ -24,18 +23,18 @@ namespace SlideGenerator.Infrastructure.Cloud;
 /// </summary>
 public static class Registration
 {
-    /// <param name="services">The service collection to update.</param>
-    extension(IServiceCollection services)
-    {
-        /// <summary>
-        ///     Adds cloud resolver, HTTP client factory, and file collector services.
-        /// </summary>
-        /// <returns>The updated service collection.</returns>
-        public IServiceCollection AddCloudServices()
-        {
-            services.AddSingleton<ICloudClient>(sp =>
-                new CloudClient(sp.GetService<ILogger<CloudClient>>()));
-            return services;
-        }
-    }
+	/// <param name="services">The service collection to update.</param>
+	extension(IServiceCollection services)
+	{
+		/// <summary>
+		///     Adds cloud resolver, HTTP client factory, and file collector services.
+		/// </summary>
+		/// <returns>The updated service collection.</returns>
+		public IServiceCollection AddCloudServices()
+		{
+			services.AddSingleton<ICloudClient>(sp =>
+				new CloudClient(sp.GetService<ILogger<CloudClient>>()));
+			return services;
+		}
+	}
 }

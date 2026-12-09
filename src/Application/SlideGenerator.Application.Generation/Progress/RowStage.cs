@@ -12,14 +12,13 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Domain.Generation.Requests;
 namespace SlideGenerator.Application.Generation.Progress;
 
 /// <summary>Identifies a granular sub-action reported mid-execution via <see cref="RowProgress.Stage" />.</summary>
 public enum RowStage
 {
-    None,
-    Downloading,
-    CroppingImage,
-    SavingOutput
+	None,
+	Downloading,
+	CroppingImage,
+	SavingOutput
 }

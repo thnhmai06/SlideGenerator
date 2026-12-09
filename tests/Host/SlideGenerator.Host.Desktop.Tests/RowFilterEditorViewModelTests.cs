@@ -13,11 +13,9 @@
  */
 
 using FluentAssertions;
-using Xunit;
-
 using SlideGenerator.Domain.Recipes;
-
 using SlideGenerator.Host.Desktop.Features.RecipeEditor.ViewModels;
+using Xunit;
 
 namespace SlideGenerator.Host.Desktop.Tests;
 
@@ -27,78 +25,79 @@ namespace SlideGenerator.Host.Desktop.Tests;
 /// </summary>
 public sealed class RowFilterEditorViewModelTests
 {
-    [Fact]
-    public void RoundTrip_Null_LoadsAsAllAndProjectsBackToNull()
-    {
-        var vm = new RowFilterEditorViewModel();
-        vm.LoadFrom(null);
+	[Fact]
+	public void RoundTrip_Null_LoadsAsAllAndProjectsBackToNull()
+	{
+		var vm = new RowFilterEditorViewModel();
+		vm.LoadFrom(null);
 
-        vm.Mode.Should().Be(RowFilterEditorMode.All);
-        vm.ToRowFilter().Should().BeNull();
-    }
+		vm.Mode.Should().Be(RowFilterEditorMode.All);
+		vm.ToRowFilter().Should().BeNull();
+	}
 
-    [Fact]
-    public void RoundTrip_AllRowFilterInstance_LoadsAsAllAndProjectsBackToNull()
-    {
-        var vm = new RowFilterEditorViewModel();
-        vm.LoadFrom(new AllRowFilter());
+	[Fact]
+	public void RoundTrip_AllRowFilterInstance_LoadsAsAllAndProjectsBackToNull()
+	{
+		var vm = new RowFilterEditorViewModel();
+		vm.LoadFrom(new AllRowFilter());
 
-        vm.Mode.Should().Be(RowFilterEditorMode.All);
-        vm.ToRowFilter().Should().BeNull();
-    }
+		vm.Mode.Should().Be(RowFilterEditorMode.All);
+		vm.ToRowFilter().Should().BeNull();
+	}
 
-    [Fact]
-    public void RoundTrip_IndexRangeFilter_PreservesStartAndEnd()
-    {
-        var original = new IndexRangeFilter(3, 10);
-        var vm = new RowFilterEditorViewModel();
+	[Fact]
+	public void RoundTrip_IndexRangeFilter_PreservesStartAndEnd()
+	{
+		var original = new IndexRangeFilter(3, 10);
+		var vm = new RowFilterEditorViewModel();
 
-        vm.LoadFrom(original);
+		vm.LoadFrom(original);
 
-        vm.Mode.Should().Be(RowFilterEditorMode.IndexRange);
-        vm.ToRowFilter().Should().Be(original);
-    }
+		vm.Mode.Should().Be(RowFilterEditorMode.IndexRange);
+		vm.ToRowFilter().Should().Be(original);
+	}
 
-    [Fact]
-    public void RoundTrip_PartitionBlockFilter_PreservesIndexAndCount()
-    {
-        var original = new PartitionBlockFilter(2, 5);
-        var vm = new RowFilterEditorViewModel();
+	[Fact]
+	public void RoundTrip_PartitionBlockFilter_PreservesIndexAndCount()
+	{
+		var original = new PartitionBlockFilter(2, 5);
+		var vm = new RowFilterEditorViewModel();
 
-        vm.LoadFrom(original);
+		vm.LoadFrom(original);
 
-        vm.Mode.Should().Be(RowFilterEditorMode.PartitionBlock);
-        vm.ToRowFilter().Should().Be(original);
-    }
+		vm.Mode.Should().Be(RowFilterEditorMode.PartitionBlock);
+		vm.ToRowFilter().Should().Be(original);
+	}
 
-    /// <summary>
-    ///     The failure class this whole ViewModel exists to prevent: entering Index-range values, switching to
-    ///     Partition-block and back, must reproduce the original values — not defaults.
-    /// </summary>
-    [Fact]
-    public void SwitchingModeAwayAndBack_PreservesPreviouslyEnteredIndexRangeValues()
-    {
-        var vm = new RowFilterEditorViewModel { Mode = RowFilterEditorMode.IndexRange, Start = 5, End = 42 };
+	/// <summary>
+	///     The failure class this whole ViewModel exists to prevent: entering Index-range values, switching to
+	///     Partition-block and back, must reproduce the original values — not defaults.
+	/// </summary>
+	[Fact]
+	public void SwitchingModeAwayAndBack_PreservesPreviouslyEnteredIndexRangeValues()
+	{
+		var vm = new RowFilterEditorViewModel { Mode = RowFilterEditorMode.IndexRange, Start = 5, End = 42 };
 
-        vm.Mode = RowFilterEditorMode.PartitionBlock;
-        vm.PartitionIndex = 1;
-        vm.PartitionCount = 3;
-        vm.Mode = RowFilterEditorMode.IndexRange;
+		vm.Mode = RowFilterEditorMode.PartitionBlock;
+		vm.PartitionIndex = 1;
+		vm.PartitionCount = 3;
+		vm.Mode = RowFilterEditorMode.IndexRange;
 
-        vm.ToRowFilter().Should().Be(new IndexRangeFilter(5, 42));
-    }
+		vm.ToRowFilter().Should().Be(new IndexRangeFilter(5, 42));
+	}
 
-    /// <summary>Same guarantee in the other direction — Partition-block values survive a round trip through Index-range.</summary>
-    [Fact]
-    public void SwitchingModeAwayAndBack_PreservesPreviouslyEnteredPartitionBlockValues()
-    {
-        var vm = new RowFilterEditorViewModel { Mode = RowFilterEditorMode.PartitionBlock, PartitionIndex = 1, PartitionCount = 3 };
+	/// <summary>Same guarantee in the other direction — Partition-block values survive a round trip through Index-range.</summary>
+	[Fact]
+	public void SwitchingModeAwayAndBack_PreservesPreviouslyEnteredPartitionBlockValues()
+	{
+		var vm = new RowFilterEditorViewModel
+			{ Mode = RowFilterEditorMode.PartitionBlock, PartitionIndex = 1, PartitionCount = 3 };
 
-        vm.Mode = RowFilterEditorMode.IndexRange;
-        vm.Start = 5;
-        vm.End = 42;
-        vm.Mode = RowFilterEditorMode.PartitionBlock;
+		vm.Mode = RowFilterEditorMode.IndexRange;
+		vm.Start = 5;
+		vm.End = 42;
+		vm.Mode = RowFilterEditorMode.PartitionBlock;
 
-        vm.ToRowFilter().Should().Be(new PartitionBlockFilter(1, 3));
-    }
+		vm.ToRowFilter().Should().Be(new PartitionBlockFilter(1, 3));
+	}
 }

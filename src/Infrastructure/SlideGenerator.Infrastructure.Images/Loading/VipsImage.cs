@@ -13,11 +13,10 @@
  */
 
 using System.Drawing;
+using SlideGenerator.Application.Images.Loading;
 using NetVipsEnums = NetVips.Enums;
 using NetVipsImage = NetVips.Image;
 using Size = System.Drawing.Size;
-
-using SlideGenerator.Application.Images.Loading;
 
 namespace SlideGenerator.Infrastructure.Images.Loading;
 
@@ -26,43 +25,43 @@ namespace SlideGenerator.Infrastructure.Images.Loading;
 /// </summary>
 internal sealed class VipsImage(NetVipsImage core) : IImage
 {
-    internal NetVipsImage Native => core;
+	internal NetVipsImage Native => core;
 
-    public IImageInfo Info => new VipsImageInfo(core);
+	public IImageInfo Info => new VipsImageInfo(core);
 
-    public IImage Crop(Rectangle r)
-    {
-        return new VipsImage(core.ExtractArea(r.X, r.Y, r.Width, r.Height));
-    }
+	public IImage Crop(Rectangle r)
+	{
+		return new VipsImage(core.ExtractArea(r.X, r.Y, r.Width, r.Height));
+	}
 
-    public IImage Resize(Size s)
-    {
-        return new VipsImage(core.ThumbnailImage(s.Width, s.Height, NetVipsEnums.Size.Force));
-    }
+	public IImage Resize(Size s)
+	{
+		return new VipsImage(core.ThumbnailImage(s.Width, s.Height, NetVipsEnums.Size.Force));
+	}
 
-    public void ToPng(string path)
-    {
-        core.WriteToFile(path);
-    }
+	public void ToPng(string path)
+	{
+		core.WriteToFile(path);
+	}
 
-    public byte[] ToPng()
-    {
-        return core.WriteToBuffer(".png");
-    }
+	public byte[] ToPng()
+	{
+		return core.WriteToBuffer(".png");
+	}
 
-    public void Dispose()
-    {
-        core.Dispose();
-    }
+	public void Dispose()
+	{
+		core.Dispose();
+	}
 
-    object ICloneable.Clone()
-    {
-        return new VipsImage(core.Copy());
-    }
+	object ICloneable.Clone()
+	{
+		return new VipsImage(core.Copy());
+	}
 
-    private sealed class VipsImageInfo(NetVipsImage image) : IImageInfo
-    {
-        public uint Width => (uint)image.Width;
-        public uint Height => (uint)image.Height;
-    }
+	private sealed class VipsImageInfo(NetVipsImage image) : IImageInfo
+	{
+		public uint Width => (uint)image.Width;
+		public uint Height => (uint)image.Height;
+	}
 }

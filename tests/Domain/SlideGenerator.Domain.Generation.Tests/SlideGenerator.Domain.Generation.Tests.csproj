@@ -1,63 +1,63 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
-    <PropertyGroup>
-        <TargetFramework>net11.0</TargetFramework>
-        <ImplicitUsings>enable</ImplicitUsings>
-        <Nullable>enable</Nullable>
-        <IsPackable>false</IsPackable>
-        <IsTestProject>true</IsTestProject>
-    </PropertyGroup>
-    <ItemGroup>
-        <PackageReference Remove="StyleCop.Analyzers"/>
-        <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
-        <PackageReference Include="xunit.v3" Version="4.0.0" />
-        <PackageReference Include="xunit.runner.visualstudio" Version="4.0.0">
-            <PrivateAssets>all</PrivateAssets>
-            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-        </PackageReference>
-        <PackageReference Include="Microsoft.Testing.Extensions.TrxReport" Version="2.5.3" PrivateAssets="all"/>
-        <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1"/>
-        <PackageReference Include="NSubstitute" Version="6.2.0"/>
-        <PackageReference Include="FluentAssertions" Version="8.11.0"/>
-        <PackageReference Include="Serilog" Version="4.4.2"/>
-        <PackageReference Remove="coverlet.collector" />
-    </ItemGroup>
-    <ItemGroup>
-        <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1"/>
-    </ItemGroup>
+	<PropertyGroup>
+		<TargetFramework>net11.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<IsPackable>false</IsPackable>
+		<IsTestProject>true</IsTestProject>
+	</PropertyGroup>
+	<ItemGroup>
+		<PackageReference Remove="StyleCop.Analyzers"/>
+		<PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0"/>
+		<PackageReference Include="xunit.v3" Version="4.0.0"/>
+		<PackageReference Include="xunit.runner.visualstudio" Version="4.0.0">
+			<PrivateAssets>all</PrivateAssets>
+			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		</PackageReference>
+		<PackageReference Include="Microsoft.Testing.Extensions.TrxReport" Version="2.5.3" PrivateAssets="all"/>
+		<PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1"/>
+		<PackageReference Include="NSubstitute" Version="6.2.0"/>
+		<PackageReference Include="FluentAssertions" Version="8.11.0"/>
+		<PackageReference Include="Serilog" Version="4.4.2"/>
+		<PackageReference Remove="coverlet.collector"/>
+	</ItemGroup>
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1"/>
+	</ItemGroup>
 
-    <!-- Needed for the JobExecutor integration test: Document's SfWorkbookOpener/SfPresentationOpener
-         load Syncfusion at runtime, and Microsoft.Extensions.Http.IHttpClientFactory is referenced by the
-         workload's constructor. Neither package flows transitively through a ProjectReference (see
-         AGENTS.md's NuGet-transitivity pitfall — Directory.Build.props sets PrivateAssets="all" on all
-         ProjectReference items), so both must be declared explicitly here. -->
-    <ItemGroup>
-        <PackageReference Include="Syncfusion.XlsIO.NET" Version="35.2.17" />
-        <PackageReference Include="Syncfusion.Presentation.NET" Version="35.2.17" />
-        <PackageReference Include="Microsoft.Extensions.Http" Version="11.0.1"/>
-    </ItemGroup>
+	<!-- Needed for the JobExecutor integration test: Document's SfWorkbookOpener/SfPresentationOpener
+		 load Syncfusion at runtime, and Microsoft.Extensions.Http.IHttpClientFactory is referenced by the
+		 workload's constructor. Neither package flows transitively through a ProjectReference (see
+		 AGENTS.md's NuGet-transitivity pitfall — Directory.Build.props sets PrivateAssets="all" on all
+		 ProjectReference items), so both must be declared explicitly here. -->
+	<ItemGroup>
+		<PackageReference Include="Syncfusion.XlsIO.NET" Version="35.2.17"/>
+		<PackageReference Include="Syncfusion.Presentation.NET" Version="35.2.17"/>
+		<PackageReference Include="Microsoft.Extensions.Http" Version="11.0.1"/>
+	</ItemGroup>
 
-    <ItemGroup>
-        <None Include="..\..\fixtures\data\Template.pptx">
-            <Link>fixtures\data\Template.pptx</Link>
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </None>
-        <None Include="..\..\fixtures\data\Data.xlsx">
-            <Link>fixtures\data\Data.xlsx</Link>
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </None>
-        <!-- The faces fixture is not committed; it is downloaded into tests/fixtures/faces by the Image
-             tests' FaceDatasetFixture. Make the copy conditional so a build that runs before any download
-             (e.g. CI) doesn't fail with MSB3030 — the integration test skips when the file is absent. -->
-        <None Include="..\..\fixtures\faces\single\f_0.jpg" Condition="Exists('..\..\fixtures\faces\single\f_0.jpg')">
-            <Link>fixtures\faces\single\f_0.jpg</Link>
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </None>
-    </ItemGroup>
-    <ItemGroup>
-        <ProjectReference Include="..\..\..\src\Domain\SlideGenerator.Domain.Documents\SlideGenerator.Domain.Documents.csproj"/>
-        <ProjectReference Include="..\..\..\src\Domain\SlideGenerator.Domain.Generation\SlideGenerator.Domain.Generation.csproj"/>
-        <ProjectReference Include="..\..\..\src\Domain\SlideGenerator.Domain.Images\SlideGenerator.Domain.Images.csproj"/>
-        <ProjectReference Include="..\..\..\src\Domain\SlideGenerator.Domain.Recipes\SlideGenerator.Domain.Recipes.csproj"/>
-        <ProjectReference Include="..\..\..\src\SlideGenerator.Shared\SlideGenerator.Shared.csproj"/>
-    </ItemGroup>
+	<ItemGroup>
+		<None Include="..\..\fixtures\data\Template.pptx">
+			<Link>fixtures\data\Template.pptx</Link>
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
+		<None Include="..\..\fixtures\data\Data.xlsx">
+			<Link>fixtures\data\Data.xlsx</Link>
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
+		<!-- The faces fixture is not committed; it is downloaded into tests/fixtures/faces by the Image
+			 tests' FaceDatasetFixture. Make the copy conditional so a build that runs before any download
+			 (e.g. CI) doesn't fail with MSB3030 — the integration test skips when the file is absent. -->
+		<None Include="..\..\fixtures\faces\single\f_0.jpg" Condition="Exists('..\..\fixtures\faces\single\f_0.jpg')">
+			<Link>fixtures\faces\single\f_0.jpg</Link>
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
+	</ItemGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\Domain\SlideGenerator.Domain.Documents\SlideGenerator.Domain.Documents.csproj"/>
+		<ProjectReference Include="..\..\..\src\Domain\SlideGenerator.Domain.Generation\SlideGenerator.Domain.Generation.csproj"/>
+		<ProjectReference Include="..\..\..\src\Domain\SlideGenerator.Domain.Images\SlideGenerator.Domain.Images.csproj"/>
+		<ProjectReference Include="..\..\..\src\Domain\SlideGenerator.Domain.Recipes\SlideGenerator.Domain.Recipes.csproj"/>
+		<ProjectReference Include="..\..\..\src\SlideGenerator.Shared\SlideGenerator.Shared.csproj"/>
+	</ItemGroup>
 </Project>

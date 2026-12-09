@@ -15,8 +15,6 @@
 using System.Globalization;
 using CsvHelper;
 using CsvHelper.Configuration;
-
-using SlideGenerator.Infrastructure.Cloud;
 using SlideGenerator.Infrastructure.Cloud.Tests.Integration.Models;
 
 namespace SlideGenerator.Infrastructure.Cloud.Tests.Helpers;
@@ -24,22 +22,22 @@ namespace SlideGenerator.Infrastructure.Cloud.Tests.Helpers;
 /// <summary>Loads <see cref="TestCase" /> records from a CSV file using CsvHelper.</summary>
 internal static class TestCsvLoader
 {
-    /// <summary>
-    ///     Reads all rows from <paramref name="csvFileName" /> located in the test output directory
-    ///     and returns them as a read-only list of <see cref="TestCase" /> instances.
-    /// </summary>
-    /// <param name="csvFileName">File name relative to <see cref="AppContext.BaseDirectory" />.</param>
-    public static IReadOnlyList<TestCase> Load(string csvFileName)
-    {
-        var path = Path.Combine(AppContext.BaseDirectory, csvFileName);
-        var config = new CsvConfiguration(CultureInfo.InvariantCulture)
-        {
-            HasHeaderRecord = true,
-            TrimOptions = TrimOptions.Trim
-        };
+	/// <summary>
+	///     Reads all rows from <paramref name="csvFileName" /> located in the test output directory
+	///     and returns them as a read-only list of <see cref="TestCase" /> instances.
+	/// </summary>
+	/// <param name="csvFileName">File name relative to <see cref="AppContext.BaseDirectory" />.</param>
+	public static IReadOnlyList<TestCase> Load(string csvFileName)
+	{
+		var path = Path.Combine(AppContext.BaseDirectory, csvFileName);
+		var config = new CsvConfiguration(CultureInfo.InvariantCulture)
+		{
+			HasHeaderRecord = true,
+			TrimOptions = TrimOptions.Trim
+		};
 
-        using var reader = new StreamReader(path);
-        using var csv = new CsvReader(reader, config);
-        return [.. csv.GetRecords<TestCase>()];
-    }
+		using var reader = new StreamReader(path);
+		using var csv = new CsvReader(reader, config);
+		return [.. csv.GetRecords<TestCase>()];
+	}
 }
