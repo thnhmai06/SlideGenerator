@@ -504,12 +504,14 @@ at every start.
 
 `SlideGenerator.Infrastructure.Images` uses **NetVips** (`IImage`, implemented by `VipsImage`), loaded via
 `IImageLoader.Open(path)`. The crop pipeline is fully in-memory and the result goes straight into
-`IShape.Image` — never to a disk file.
+`Shape.SetImage(Stream)` — never to a disk file.
 
 - `ISmartCropper.CropAsync(IImage, Size targetSize, params RoiOption[] options)` → `IImage?` — tries each `RoiOption` in
   order (`AnchorOption` via `IAnchorCropper`, `InterestOption` via `IInterestCropper`) and returns the first that
   succeeds; `null` if none do or `targetSize` is invalid.
-- `IImage.ToPng()` → `byte[]` is the only place a `byte[]` re-appears, right before `IShape.ImageData = ...`.
+- `IImage.ToPng(Stream)` writes the PNG into a stream; image data travels as `Stream` (`ReadOnlyShape.OpenImage()`,
+  `Shape.SetImage(Stream)`). The only `byte[]` is inside `SfShape`, because Syncfusion's `IPicture.ImageData` and
+  `IPictureFill.ImageBytes` accept nothing else.
 - Face detection: `IFaceDetector.DetectAsync` (OpenCV YuNet; returns `DetectedFace` = `Face` + score), pooled via `YuNetPool` (generic `Pool<T>`, bounded by
   `Environment.ProcessorCount` — CPU-bound native work; unrelated to `MaxConcurrentJobs`).
 - Always `using` / `await using` for `IImage`.
