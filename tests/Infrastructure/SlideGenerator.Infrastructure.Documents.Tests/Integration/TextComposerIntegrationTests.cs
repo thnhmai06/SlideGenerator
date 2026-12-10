@@ -14,8 +14,7 @@
 
 using System.Collections;
 using System.Globalization;
-using CsvHelper;
-using CsvHelper.Configuration;
+using System.Text.Json;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using SlideGenerator.Application.Recipes.Logic;
@@ -36,7 +35,7 @@ namespace SlideGenerator.Infrastructure.Documents.Tests.Integration;
 
 /// <summary>
 ///     Data-driven integration tests for <see cref="TextComposer" /> that iterate every row in
-///     <c>Data.csv</c>, compose all Mustache text shapes on both slides of <c>Template.pptx</c>,
+///     <c>Data.json</c>, compose all Mustache text shapes on both slides of <c>Template.pptx</c>,
 ///     assert the composed content, and save one <c>.pptx</c> output file per row for visual inspection.
 /// </summary>
 /// <remarks>
@@ -47,7 +46,7 @@ namespace SlideGenerator.Infrastructure.Documents.Tests.Integration;
 public sealed class TextComposerIntegrationTests : IDisposable
 {
 	private static readonly string TemplatePath = Path.Combine("fixtures", "data", "Template.pptx");
-	private static readonly string DataCsvPath = Path.Combine("fixtures", "data", "Data.csv");
+	private static readonly string DataJsonPath = Path.Combine("fixtures", "data", "Data.json");
 	private static readonly string OutputSubDir = Path.Combine("fixtures", "output");
 
 	private readonly TextComposer _composer = new(new MustacheEngine(NullLogger<MustacheEngine>.Instance));
@@ -68,21 +67,14 @@ public sealed class TextComposerIntegrationTests : IDisposable
 
 	#region Data loading
 
-	/// <summary>Loads all rows from <c>Data.csv</c> as <see cref="DataRow" /> instances.</summary>
+	/// <summary>Loads all rows from <c>Data.json</c> as <see cref="DataRow" /> instances.</summary>
 	public static TheoryData<DataRow> LoadCases()
 	{
-		var path = Path.Combine(AppContext.BaseDirectory, DataCsvPath);
-		var config = new CsvConfiguration(CultureInfo.InvariantCulture)
-		{
-			HasHeaderRecord = true,
-			TrimOptions = TrimOptions.Trim
-		};
-
-		using var reader = new StreamReader(path);
-		using var csv = new CsvReader(reader, config);
+		var path = Path.Combine(AppContext.BaseDirectory, DataJsonPath);
+		var rows = JsonSerializer.Deserialize<List<DataRow>>(File.ReadAllText(path))!;
 
 		var data = new TheoryData<DataRow>();
-		foreach (var row in csv.GetRecords<DataRow>())
+		foreach (var row in rows)
 			data.Add(row);
 		return data;
 	}
@@ -115,7 +107,7 @@ public sealed class TextComposerIntegrationTests : IDisposable
 		info.Should().HaveCountGreaterThanOrEqualTo(4);
 		info[0].Should().Be($"Provider: {row.Provider}");
 		info[1].Should().Be($"Type: {row.Type}");
-		info[2].Should().Be($"ShouldDownload: {row.ShouldDownload}");
+		info[2].Should().Be($"ShouldDownload: {(row.ShouldDownload ? "TRUE" : "FALSE")}");
 		info[3].Should().Be($"URL: {row.Url}");
 
 		// Text shape paragraphs
@@ -124,7 +116,7 @@ public sealed class TextComposerIntegrationTests : IDisposable
 		text[0].Should().Be($"Source: {row.Provider} – {row.Type}");
 		text[1].Should().Be(row.Provider);
 
-		if (row.ShouldDownload.Equals("TRUE", StringComparison.OrdinalIgnoreCase))
+		if (row.ShouldDownload)
 			text[2].Trim().Should().Be($"URL: {row.Url}");
 		else
 			text[2].Should().Be("N/A");
@@ -138,7 +130,7 @@ public sealed class TextComposerIntegrationTests : IDisposable
 	#region Data-driven composition
 
 	/// <summary>
-	///     For each row in <c>Data.csv</c>, composes all Mustache text shapes on both slides of
+	///     For each row in <c>Data.json</c>, composes all Mustache text shapes on both slides of
 	///     <c>Template.pptx</c>, asserts the composed content matches expected values, then saves
 	///     the result to <c>fixtures/output/{Provider}_{Type}.pptx</c>.
 	/// </summary>

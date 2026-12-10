@@ -17,7 +17,7 @@ using Xunit.Sdk;
 namespace SlideGenerator.Infrastructure.Cloud.Tests.Integration.Models;
 
 /// <summary>
-///     Maps a single row from <c>Testcases.csv</c> used in integration tests.
+///     Maps a single row from <c>Data.json</c> used in integration tests.
 ///     Implements <see cref="IXunitSerializable" /> so xUnit can serialize and display each test case
 ///     by name in the test runner.
 /// </summary>

@@ -1,0 +1,146 @@
+[
+	{
+		"Provider": "Google Drive",
+		"Type": "Empty Folder",
+		"ShouldDownload": false,
+		"Url": "https://drive.google.com/drive/folders/1-jP4PxmQKTHBRfnWNbO4uBktHmUfuvRV?usp=sharing",
+		"DataJson": "{\"Provider\":\"Google Drive\",\"Type\":\"Empty Folder\",\"ShouldDownload\":false,\"Url\":\"https://drive.google.com/drive/folders/1-jP4PxmQKTHBRfnWNbO4uBktHmUfuvRV?usp=sharing\"}",
+		"DataList": "{Google Drive, Empty Folder}"
+	},
+	{
+		"Provider": "Google Drive",
+		"Type": "Deep Image Folder",
+		"ShouldDownload": false,
+		"Url": "https://drive.google.com/drive/folders/1lFT77DrRDOIh1ah8jHoMTiNPTc9y6Ayb?usp=sharing",
+		"DataJson": "{\"Provider\":\"Google Drive\",\"Type\":\"Deep Image Folder\",\"ShouldDownload\":false,\"Url\":\"https://drive.google.com/drive/folders/1lFT77DrRDOIh1ah8jHoMTiNPTc9y6Ayb?usp=sharing\"}",
+		"DataList": "{Google Drive, Deep Image Folder}"
+	},
+	{
+		"Provider": "Google Drive",
+		"Type": "Multi Image Folder",
+		"ShouldDownload": true,
+		"Url": "https://drive.google.com/drive/folders/1-p1DISAaTCF0UpBjeeNciNRn4z3s5ckc?usp=sharing",
+		"DataJson": "{\"Provider\":\"Google Drive\",\"Type\":\"Multi Image Folder\",\"ShouldDownload\":true,\"Url\":\"https://drive.google.com/drive/folders/1-p1DISAaTCF0UpBjeeNciNRn4z3s5ckc?usp=sharing\"}",
+		"DataList": "{Google Drive, Multi Image Folder}"
+	},
+	{
+		"Provider": "Google Drive",
+		"Type": "Not Image Folder",
+		"ShouldDownload": false,
+		"Url": "https://drive.google.com/drive/folders/13Mk2vaDCPo0niAJ3Bq8XdJOeK0iYIDI2?usp=sharing",
+		"DataJson": "{\"Provider\":\"Google Drive\",\"Type\":\"Not Image Folder\",\"ShouldDownload\":false,\"Url\":\"https://drive.google.com/drive/folders/13Mk2vaDCPo0niAJ3Bq8XdJOeK0iYIDI2?usp=sharing\"}",
+		"DataList": "{Google Drive, Not Image Folder}"
+	},
+	{
+		"Provider": "Google Drive",
+		"Type": "Permissions Denied Folder",
+		"ShouldDownload": false,
+		"Url": "https://drive.google.com/drive/folders/1-pj4Q_hRN6dIb6SUfBrrTGm1gjgxH33b?usp=sharing",
+		"DataJson": "{\"Provider\":\"Google Drive\",\"Type\":\"Permissions Denied Folder\",\"ShouldDownload\":false,\"Url\":\"https://drive.google.com/drive/folders/1-pj4Q_hRN6dIb6SUfBrrTGm1gjgxH33b?usp=sharing\"}",
+		"DataList": "{Google Drive, Permissions Denied Folder}"
+	},
+	{
+		"Provider": "Google Drive",
+		"Type": "Single Image Folder",
+		"ShouldDownload": true,
+		"Url": "https://drive.google.com/drive/folders/14C0Vw_1TMdZ7XwaunOCOo4xwFelSM4rj?usp=sharing",
+		"DataJson": "{\"Provider\":\"Google Drive\",\"Type\":\"Single Image Folder\",\"ShouldDownload\":true,\"Url\":\"https://drive.google.com/drive/folders/14C0Vw_1TMdZ7XwaunOCOo4xwFelSM4rj?usp=sharing\"}",
+		"DataList": "{Google Drive, Single Image Folder}"
+	},
+	{
+		"Provider": "Google Drive",
+		"Type": "Image No Extensions",
+		"ShouldDownload": true,
+		"Url": "https://drive.google.com/file/d/1g5KXiOvhFfkZT8bpZy5snG3tHCPNBEor/view?usp=sharing",
+		"DataJson": "{\"Provider\":\"Google Drive\",\"Type\":\"Image No Extensions\",\"ShouldDownload\":true,\"Url\":\"https://drive.google.com/file/d/1g5KXiOvhFfkZT8bpZy5snG3tHCPNBEor/view?usp=sharing\"}",
+		"DataList": "{Google Drive, Image No Extensions}"
+	},
+	{
+		"Provider": "Google Drive",
+		"Type": "Normal Image",
+		"ShouldDownload": true,
+		"Url": "https://drive.google.com/file/d/1idspIFekGFkBg9Egsz1AaAv7gKvU45S4/view?usp=sharing",
+		"DataJson": "{\"Provider\":\"Google Drive\",\"Type\":\"Normal Image\",\"ShouldDownload\":true,\"Url\":\"https://drive.google.com/file/d/1idspIFekGFkBg9Egsz1AaAv7gKvU45S4/view?usp=sharing\"}",
+		"DataList": "{Google Drive, Normal Image}"
+	},
+	{
+		"Provider": "Google Drive",
+		"Type": "Large Image File",
+		"ShouldDownload": false,
+		"Url": "https://drive.google.com/file/d/1RvUI2U4BpHWeM67QPOHS097KDjan6SZz/view?usp=sharing",
+		"DataJson": "{\"Provider\":\"Google Drive\",\"Type\":\"Large Image File\",\"ShouldDownload\":false,\"Url\":\"https://drive.google.com/file/d/1RvUI2U4BpHWeM67QPOHS097KDjan6SZz/view?usp=sharing\"}",
+		"DataList": "{Google Drive, Large Image File}"
+	},
+	{
+		"Provider": "Google Drive",
+		"Type": "No Schema Url (https)",
+		"ShouldDownload": true,
+		"Url": "drive.google.com/file/d/1idspIFekGFkBg9Egsz1AaAv7gKvU45S4/view?usp=sharing",
+		"DataJson": "{\"Provider\":\"Google Drive\",\"Type\":\"No Schema Url (https)\",\"ShouldDownload\":true,\"Url\":\"drive.google.com/file/d/1idspIFekGFkBg9Egsz1AaAv7gKvU45S4/view?usp=sharing\"}",
+		"DataList": "{Google Drive, No Schema Url (https)}"
+	},
+	{
+		"Provider": "Google Drive",
+		"Type": "File does not Exist",
+		"ShouldDownload": false,
+		"Url": "https://drive.google.com/file/d/1idspIFekGFkBg9Egsz1AaAv7gKv695S4/view?usp=sharing",
+		"DataJson": "{\"Provider\":\"Google Drive\",\"Type\":\"File does not Exist\",\"ShouldDownload\":false,\"Url\":\"https://drive.google.com/file/d/1idspIFekGFkBg9Egsz1AaAv7gKv695S4/view?usp=sharing\"}",
+		"DataList": "{Google Drive, File does not Exist}"
+	},
+	{
+		"Provider": "Google Drive",
+		"Type": "Folder does not Exist",
+		"ShouldDownload": false,
+		"Url": "https://drive.google.com/drive/folders/14C0Vw_1TMdZ7XwaunOCOo4xwFelSM99j?usp=sharing",
+		"DataJson": "{\"Provider\":\"Google Drive\",\"Type\":\"Folder does not Exist\",\"ShouldDownload\":false,\"Url\":\"https://drive.google.com/drive/folders/14C0Vw_1TMdZ7XwaunOCOo4xwFelSM99j?usp=sharing\"}",
+		"DataList": "{Google Drive, Folder does not Exist}"
+	},
+	{
+		"Provider": "Google Drive",
+		"Type": "Normal Image Redirect Link",
+		"ShouldDownload": true,
+		"Url": "https://bit.ly/4ulfuR6",
+		"DataJson": "{\"Provider\":\"Google Drive\",\"Type\":\"Normal Image Redirect Link\",\"ShouldDownload\":true,\"Url\":\"https://bit.ly/4ulfuR6\"}",
+		"DataList": "{Google Drive, Normal Image Redirect Link}"
+	},
+	{
+		"Provider": "Raw",
+		"Type": "Random Image (720x1280)",
+		"ShouldDownload": true,
+		"Url": "https://picsum.photos/720/1280",
+		"DataJson": "{\"Provider\":\"Raw\",\"Type\":\"Random Image (720x1280)\",\"ShouldDownload\":true,\"Url\":\"https://picsum.photos/720/1280\"}",
+		"DataList": "{Raw, Random Image (720x1280)}"
+	},
+	{
+		"Provider": "Raw",
+		"Type": "Random Image (720x1280) Redirect link",
+		"ShouldDownload": true,
+		"Url": "https://bit.ly/4wKbQlw",
+		"DataJson": "{\"Provider\":\"Raw\",\"Type\":\"Random Image (720x1280) Redirect link\",\"ShouldDownload\":true,\"Url\":\"https://bit.ly/4wKbQlw\"}",
+		"DataList": "{Raw, Random Image (720x1280) Redirect link}"
+	},
+	{
+		"Provider": "Raw",
+		"Type": "Not Url",
+		"ShouldDownload": false,
+		"Url": "This is not a URL, and the application should not download it",
+		"DataJson": "{\"Provider\":\"Raw\",\"Type\":\"Not Url\",\"ShouldDownload\":false,\"Url\":\"This is not a URL, and the application should not download it\"}",
+		"DataList": "{Raw, Not Url}"
+	},
+	{
+		"Provider": "Raw",
+		"Type": "Empty",
+		"ShouldDownload": false,
+		"Url": "",
+		"DataJson": "{\"Provider\":\"Raw\",\"Type\":\"Empty\",\"ShouldDownload\":false,\"Url\":\"\"}",
+		"DataList": "{Raw, Empty}"
+	},
+	{
+		"Provider": "Raw",
+		"Type": "Not Image URL",
+		"ShouldDownload": false,
+		"Url": "https://www.facebook.com/",
+		"DataJson": "{\"Provider\":\"Raw\",\"Type\":\"Not Image URL\",\"ShouldDownload\":false,\"Url\":\"https://www.facebook.com/\"}",
+		"DataList": "{Raw, Not Image URL}"
+	}
+]

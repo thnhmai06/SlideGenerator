@@ -91,10 +91,8 @@ dotnet test tests/Application/SlideGenerator.Application.Recipes.Tests/SlideGene
 - **Syncfusion license** has two moments. At **build time** the `GenerateLicenseKey` target in
   `SlideGenerator.Infrastructure.Documents.csproj` reads `SYNCFUSION_LICENSE_KEY` from the repo-root `.env` (copy
   `.env.example`; takes precedence) or from the environment and bakes it (XOR-obfuscated) into a generated
-  `SyncfusionLicense` class that `AddDocumentServices()` registers. At **test run time** the license-gated tests check
-  the same variable in the environment (`WorkflowTestHarness.HasLicense()`), so a `.env` alone does not enable them.
-  To run them locally, load `.env` in a subshell without printing it:
-  `( set -a; . ./.env; set +a; dotnet test SlideGenerator.slnx --no-build )`.
+  `SyncfusionLicense` class that `AddDocumentServices()` registers. At **test run time** the license-gated tests (`WorkflowTestHarness.HasLicense()`) check the same variable in the
+  environment and fall back to the repo-root `.env`, so a populated `.env` is enough: `dotnet test SlideGenerator.slnx`.
   A missing key becomes `empty` → evaluation behavior and those tests skip. `HasLicense()` only checks that the variable
   is non-empty, so an invalid key still runs them (and some Documents tests then fail).
 - **GitHub Packages**: `SlideGenerator.Infrastructure.Images` depends on per-platform

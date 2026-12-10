@@ -23,7 +23,6 @@
 		<PackageReference Include="Syncfusion.XlsIO.NET" Version="35.2.17"/>
 		<PackageReference Include="Syncfusion.Presentation.NET" Version="35.2.17"/>
 		<PackageReference Include="Syncfusion.PresentationRenderer.NET" Version="35.2.17"/>
-		<PackageReference Include="CsvHelper" Version="34.1.0" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -31,8 +30,8 @@
 			<Link>fixtures\data\Template.pptx</Link>
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</None>
-		<None Include="..\..\fixtures\data\Data.csv">
-			<Link>fixtures\data\Data.csv</Link>
+		<None Include="..\..\fixtures\data\Data.json">
+			<Link>fixtures\data\Data.json</Link>
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</None>
 	</ItemGroup>

@@ -111,8 +111,7 @@ public sealed class JobExecutorIntegrationTests : IDisposable
 		if (!File.Exists(FallbackImagePath))
 			Assert.Skip("faces fixtures not downloaded — run the SlideGenerator.Image.Tests integration tests first");
 
-		var licenseKey = Environment.GetEnvironmentVariable("SYNCFUSION_LICENSE_KEY");
-		if (string.IsNullOrWhiteSpace(licenseKey) || licenseKey == "empty")
+		if (!WorkflowTestHarness.HasLicense())
 			Assert.Skip("SYNCFUSION_LICENSE_KEY not set — add the secret to run this integration test");
 
 		var services = new ServiceCollection();

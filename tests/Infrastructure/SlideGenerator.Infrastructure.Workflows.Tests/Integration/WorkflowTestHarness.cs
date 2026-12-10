@@ -292,13 +292,35 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 	}
 
 	/// <summary>
-	///     Whether a usable Syncfusion license key is present in the environment. Integration tests that need the
-	///     real <see cref="JobExecutor" /> phases skip themselves when this returns <see langword="false" />.
+	///     Whether a usable Syncfusion license key is present, either in the environment or in the repo-root
+	///     <c>.env</c> file (the same sources the build reads). Integration tests that need the real
+	///     <see cref="JobExecutor" /> phases skip themselves when this returns <see langword="false" />.
 	/// </summary>
 	public static bool HasLicense()
 	{
-		var key = Environment.GetEnvironmentVariable("SYNCFUSION_LICENSE_KEY");
+		var key = Environment.GetEnvironmentVariable(LicenseVariable) ?? ReadDotEnvKey();
 		return !string.IsNullOrWhiteSpace(key) && key != "empty";
+	}
+
+	private const string LicenseVariable = "SYNCFUSION_LICENSE_KEY";
+
+	/// <summary>Reads <see cref="LicenseVariable" /> from the nearest <c>.env</c> above the test binaries, if any.</summary>
+	private static string? ReadDotEnvKey()
+	{
+		for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+		{
+			var file = Path.Combine(dir.FullName, ".env");
+			if (!File.Exists(file)) continue;
+
+			var prefix = LicenseVariable + "=";
+			return File.ReadLines(file)
+				.Select(line => line.Trim())
+				.Where(line => line.StartsWith(prefix, StringComparison.Ordinal))
+				.Select(line => line[prefix.Length..].Trim('"', '\''))
+				.FirstOrDefault();
+		}
+
+		return null;
 	}
 
 	/// <summary>Builds the standard Data.xlsx + Template.pptx <see cref="OutputPlan" /> with the given row range.</summary>

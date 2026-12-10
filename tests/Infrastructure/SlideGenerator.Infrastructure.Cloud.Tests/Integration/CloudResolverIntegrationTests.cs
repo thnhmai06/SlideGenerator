@@ -26,7 +26,7 @@ namespace SlideGenerator.Infrastructure.Cloud.Tests.Integration;
 
 /// <summary>
 ///     Integration tests that drive the full inspect pipeline against live URLs
-///     defined in <c>Testcases.csv</c>.  Each test row represents one real-world scenario and
+///     defined in <c>Data.json</c>.  Each test row represents one real-world scenario and
 ///     asserts whether <see cref="CloudClient.InspectAsync" /> correctly identifies the resource
 ///     as a downloadable image after cloud module resolution.
 /// </summary>
@@ -41,18 +41,18 @@ public sealed class CloudResolverIntegrationTests
 	private static readonly HttpClient SharedHttpClient = new(new HttpClientHandler { AllowAutoRedirect = true });
 	private static readonly CloudClient Client = new([new GoogleDriveResolver()], new DiskFileStore());
 
-	/// <summary>Loads all test cases from <c>Testcases.csv</c>.</summary>
+	/// <summary>Loads all test cases from <c>Data.json</c>.</summary>
 	public static TheoryData<TestCase> LoadCases()
 	{
 		var data = new TheoryData<TestCase>();
-		foreach (var tc in TestCsvLoader.Load(Path.Combine("fixtures", "data", "Data.csv")))
+		foreach (var tc in TestJsonLoader.Load(Path.Combine("fixtures", "data", "Data.json")))
 			data.Add(tc);
 		return data;
 	}
 
 	/// <summary>
 	///     Verifies that <see cref="CloudClient.InspectAsync" /> produces a result that matches
-	///     the <c>ShouldDownload</c> expectation from the CSV for each test case.
+	///     the <c>ShouldDownload</c> expectation from the JSON for each test case.
 	///     Cloud module resolution is performed automatically inside <c>InspectAsync</c>.
 	/// </summary>
 	[Theory]
