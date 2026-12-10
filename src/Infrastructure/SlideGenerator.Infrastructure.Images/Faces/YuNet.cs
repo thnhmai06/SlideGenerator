@@ -17,6 +17,7 @@ using OpenCvSharp;
 using SlideGenerator.Application.Images.Faces;
 using SlideGenerator.Domain.Images.Faces;
 using SlideGenerator.Application.Images.Loading;
+using SlideGenerator.Infrastructure.Images.Loading;
 using Point = System.Drawing.Point;
 using Size = OpenCvSharp.Size;
 
@@ -59,14 +60,42 @@ internal sealed class YuNet : IFaceDetector
 		_core = FaceDetectorYN.Create(ModelPath, string.Empty, _inputSize, Rules.FaceConfidence);
 	}
 
+	/// <summary>
+	///     Decodes <paramref name="image" /> through a PNG round trip (the fallback for non-libvips images).
+	/// </summary>
+	private static Mat? FromPng(IImage image)
+	{
+		using var png = new MemoryStream();
+		image.ToPng(png);
+		return png.Length == 0 ? null : Mat.FromImageData(png.ToArray());
+	}
+
+	/// <summary>
+	///     Builds the 3-channel BGR 8-bit <see cref="Mat" /> that <c>imread</c> would produce, straight from
+	///     the raw pixels (alpha dropped, grey replicated), or <see langword="null" /> when the pixel layout is
+	///     not plain 8-bit sRGB/grey so the caller falls back to <see cref="FromPng" />.
+	/// </summary>
+	internal static Mat? FromVips(NetVips.Image native)
+	{
+		if (native.Format != NetVips.Enums.BandFormat.Uchar ||
+		    native.Interpretation is not (NetVips.Enums.Interpretation.Srgb or NetVips.Enums.Interpretation.Bw))
+			return null;
+
+		var color = native.Bands >= 3;
+		using var bands = native.ExtractBand(0, color ? 3 : 1);
+		var pixels = bands.WriteToMemory();
+		using var raw = Mat.FromPixelData(bands.Height, bands.Width, color ? MatType.CV_8UC3 : MatType.CV_8UC1,
+			pixels, 0);
+		var bgr = new Mat();
+		Cv2.CvtColor(raw, bgr, color ? ColorConversionCodes.RGB2BGR : ColorConversionCodes.GRAY2BGR);
+		return bgr;
+	}
+
 	public Task<IReadOnlyList<DetectedFace>> DetectAsync(IImage image)
 	{
 		var faces = new List<DetectedFace>();
-		using var png = new MemoryStream();
-		image.ToPng(png);
-		if (png.Length == 0) return Task.FromResult<IReadOnlyList<DetectedFace>>(faces);
-		using var mat = Mat.FromImageData(png.ToArray());
-		if (mat.Empty()) return Task.FromResult<IReadOnlyList<DetectedFace>>(faces);
+		using var mat = (image is VipsImage vips ? FromVips(vips.Native) : null) ?? FromPng(image);
+		if (mat == null || mat.Empty()) return Task.FromResult<IReadOnlyList<DetectedFace>>(faces);
 
 		var padInfo = ResizeAndPadMat(mat);
 		using var processedMat = padInfo.ProcessedMat;
