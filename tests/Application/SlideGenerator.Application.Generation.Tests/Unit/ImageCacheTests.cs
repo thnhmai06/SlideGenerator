@@ -13,7 +13,7 @@
  */
 
 using SlideGenerator.Domain.Cloud;
-using System.Diagnostics.CodeAnalysis;
+using System.Drawing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -21,6 +21,7 @@ using SlideGenerator.Application.Cloud;
 using SlideGenerator.Application.Generation.Jobs;
 using SlideGenerator.Application.Images.Loading;
 using SlideGenerator.Application.Settings;
+using SlideGenerator.Domain.Images;
 using SlideGenerator.Domain.Settings;
 using SlideGenerator.Infrastructure.Shared.Storage;
 using SlideGenerator.Shared;
@@ -583,44 +584,30 @@ public sealed class ImageCacheTests : IDisposable
 
 	/// <summary>
 	///     A hand-written <see cref="IImageLoader" /> because NSubstitute's out-parameter support for
-	///     <see cref="IImageLoader.TryGetInfo(string, out IImageInfo?)" />; we set the result explicitly.
+	///     <see cref="IImageLoader.TryGetMetadata" />; we set the result explicitly.
 	/// </summary>
-	private sealed class StubImageLoader : IImageLoader
+	private sealed class StubImageLoader(bool valid) : IImageLoader
 	{
-		private readonly bool _valid;
-
-		public StubImageLoader(bool valid)
-		{
-			_valid = valid;
-		}
-
-		public IImage Open(string path)
+		public Image Open(string path)
 		{
 			throw new NotSupportedException("Not exercised in these tests.");
 		}
 
-		public IImageInfo GetInfo(string path)
+		public ImageMetadata GetMetadata(string path)
 		{
 			throw new NotSupportedException("Not exercised in these tests.");
 		}
 
-		public bool TryGetInfo(string path, [MaybeNullWhen(false)] out IImageInfo info)
+		public bool TryGetMetadata(string path, out ImageMetadata metadata)
 		{
-			if (_valid && File.Exists(path))
+			if (valid && File.Exists(path))
 			{
-				info = new StubImageInfo();
+				metadata = new ImageMetadata(new Size(1, 1));
 				return true;
 			}
 
-			info = null;
+			metadata = default;
 			return false;
-		}
-
-		private sealed record StubImageInfo : IImageInfo
-		{
-			public uint Width => 1;
-
-			public uint Height => 1;
 		}
 	}
 }

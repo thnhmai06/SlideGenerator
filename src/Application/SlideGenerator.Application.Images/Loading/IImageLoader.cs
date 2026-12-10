@@ -12,42 +12,42 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using System.Diagnostics.CodeAnalysis;
+using SlideGenerator.Domain.Images;
 
 namespace SlideGenerator.Application.Images.Loading;
 
 /// <summary>
-///     Defines a factory for creating <see cref="IImage" /> instances.
+///     Defines a factory for creating <see cref="Image" /> instances.
 /// </summary>
 public interface IImageLoader
 {
 	/// <summary>
-	///     Loads an <see cref="IImage" /> from the specified file path.
+	///     Loads an <see cref="Image" /> from the specified file path.
 	/// </summary>
 	/// <param name="path">The file path to the image.</param>
-	/// <returns>A new <see cref="IImage" /> instance.</returns>
-	IImage Open(string path);
+	/// <returns>A new <see cref="Image" /> instance.</returns>
+	Image Open(string path);
 
 
 	/// <summary>
 	///     Retrieves metadata about an image, such as its dimensions, from the specified file path.
 	/// </summary>
 	/// <param name="path">The file path to the image.</param>
-	/// <returns>An <see cref="IImageInfo" /> instance containing metadata about the image.</returns>
-	IImageInfo GetInfo(string path);
+	/// <returns>An <see cref="SlideGenerator.Domain.Images.ImageMetadata" /> instance containing metadata about the image.</returns>
+	ImageMetadata GetMetadata(string path);
 
 
 	/// <summary>
 	///     Attempts to retrieve metadata about an image from the specified file path.
 	/// </summary>
 	/// <param name="path">The file path to the image.</param>
-	/// <param name="info">
-	///     When this method returns, contains an <see cref="IImageInfo" /> instance containing metadata about the image,
+	/// <param name="metadata">
+	///     When this method returns, contains an <see cref="SlideGenerator.Domain.Images.ImageMetadata" /> instance containing metadata about the image,
 	///     if the operation was successful; otherwise, <c>null</c>.
 	/// </param>
 	/// <returns>
 	///     <c>true</c> if the metadata was successfully retrieved; otherwise, <c>false</c>.
 	/// </returns>
-	bool TryGetInfo(string path, [MaybeNullWhen(false)] out IImageInfo info);
+	bool TryGetMetadata(string path, out ImageMetadata metadata);
 
 }

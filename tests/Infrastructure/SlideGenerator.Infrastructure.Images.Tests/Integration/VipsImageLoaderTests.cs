@@ -14,6 +14,7 @@
 
 using FluentAssertions;
 using NetVips;
+using SlideGenerator.Domain.Images;
 using SlideGenerator.Infrastructure.Images.Loading;
 using Xunit;
 using NetVipsImage = NetVips.Image;
@@ -22,7 +23,7 @@ namespace SlideGenerator.Infrastructure.Images.Tests.Integration;
 
 /// <summary>
 ///     Integration tests for <see cref="VipsImageLoader" />, verifying image loading, metadata
-///     retrieval, and the graceful error handling of <see cref="VipsImageLoader.TryGetInfo" />.
+///     retrieval, and the graceful error handling of <see cref="VipsImageLoader.TryGetMetadata" />.
 ///     Images used by these tests are written to and deleted from the temp directory.
 /// </summary>
 [Trait("Category", "Integration")]
@@ -78,8 +79,8 @@ public sealed class VipsImageLoaderTests : IDisposable
 
 		using var image = _loader.Open(path);
 
-		image.Info.Width.Should().Be(100u);
-		image.Info.Height.Should().Be(80u);
+		image.Metadata.Size.Width.Should().Be(100);
+		image.Metadata.Size.Height.Should().Be(80);
 	}
 
 	/// <summary>
@@ -99,7 +100,7 @@ public sealed class VipsImageLoaderTests : IDisposable
 	#region GetInfo
 
 	/// <summary>
-	///     Verifies that <see cref="VipsImageLoader.GetInfo" /> returns the correct dimensions
+	///     Verifies that <see cref="VipsImageLoader.GetMetadata" /> returns the correct dimensions
 	///     for an existing PNG file.
 	/// </summary>
 	[Fact]
@@ -107,19 +108,19 @@ public sealed class VipsImageLoaderTests : IDisposable
 	{
 		var path = CreateTempPng(120, 90);
 
-		var info = _loader.GetInfo(path);
+		var info = _loader.GetMetadata(path);
 
-		info.Width.Should().Be(120u);
-		info.Height.Should().Be(90u);
+		info.Size.Width.Should().Be(120);
+		info.Size.Height.Should().Be(90);
 	}
 
 	/// <summary>
-	///     Verifies that <see cref="VipsImageLoader.GetInfo" /> throws when the file does not exist.
+	///     Verifies that <see cref="VipsImageLoader.GetMetadata" /> throws when the file does not exist.
 	/// </summary>
 	[Fact]
 	public void GetInfo_NonExistentFile_ThrowsVipsException()
 	{
-		var act = () => _loader.GetInfo(Path.Combine(Path.GetTempPath(), "no_such_file_abc.png"));
+		var act = () => _loader.GetMetadata(Path.Combine(Path.GetTempPath(), "no_such_file_abc.png"));
 
 		act.Should().Throw<VipsException>();
 	}
@@ -129,7 +130,7 @@ public sealed class VipsImageLoaderTests : IDisposable
 	#region TryGetInfo
 
 	/// <summary>
-	///     Verifies that <see cref="VipsImageLoader.TryGetInfo" /> returns <see langword="true" />
+	///     Verifies that <see cref="VipsImageLoader.TryGetMetadata" /> returns <see langword="true" />
 	///     and the correct dimensions for an existing valid file.
 	/// </summary>
 	[Fact]
@@ -137,30 +138,29 @@ public sealed class VipsImageLoaderTests : IDisposable
 	{
 		var path = CreateTempPng(64, 48);
 
-		var success = _loader.TryGetInfo(path, out var info);
+		var success = _loader.TryGetMetadata(path, out var info);
 
 		success.Should().BeTrue();
-		info.Should().NotBeNull();
-		info.Width.Should().Be(64u);
-		info.Height.Should().Be(48u);
+				info.Size.Width.Should().Be(64);
+		info.Size.Height.Should().Be(48);
 	}
 
 	/// <summary>
-	///     Verifies that <see cref="VipsImageLoader.TryGetInfo" /> returns <see langword="false" />
+	///     Verifies that <see cref="VipsImageLoader.TryGetMetadata" /> returns <see langword="false" />
 	///     and sets info to <see langword="null" /> when the file does not exist.
 	/// </summary>
 	[Fact]
 	public void TryGetInfo_NonExistentFile_ReturnsFalseWithNullInfo()
 	{
-		var success = _loader.TryGetInfo(
+		var success = _loader.TryGetMetadata(
 			Path.Combine(Path.GetTempPath(), "nonexistent_xyz.png"), out var info);
 
 		success.Should().BeFalse();
-		info.Should().BeNull();
+		info.Should().Be(default(ImageMetadata));
 	}
 
 	/// <summary>
-	///     Verifies that <see cref="VipsImageLoader.TryGetInfo" /> returns <see langword="false" />
+	///     Verifies that <see cref="VipsImageLoader.TryGetMetadata" /> returns <see langword="false" />
 	///     and sets info to <see langword="null" /> when the file contains corrupt data.
 	/// </summary>
 	[Fact]
@@ -168,10 +168,10 @@ public sealed class VipsImageLoaderTests : IDisposable
 	{
 		var path = CreateCorruptFile();
 
-		var success = _loader.TryGetInfo(path, out var info);
+		var success = _loader.TryGetMetadata(path, out var info);
 
 		success.Should().BeFalse();
-		info.Should().BeNull();
+		info.Should().Be(default(ImageMetadata));
 	}
 
 	#endregion

@@ -15,7 +15,6 @@
 using System.IO.Compression;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
-using SlideGenerator.Application.Recipes;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Recipes;

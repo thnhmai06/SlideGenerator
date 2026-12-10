@@ -12,38 +12,37 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using System.Diagnostics.CodeAnalysis;
+using System.Drawing;
 using SlideGenerator.Application.Images.Loading;
+using SlideGenerator.Domain.Images;
 using NetVipsImage = NetVips.Image;
 
 namespace SlideGenerator.Infrastructure.Images.Loading;
 
 internal sealed class VipsImageLoader : IImageLoader
 {
-	public IImage Open(string path)
+	public Image Open(string path)
 	{
 		return new VipsImage(NetVipsImage.NewFromFile(path));
 	}
 
-	public IImageInfo GetInfo(string path)
+	public ImageMetadata GetMetadata(string path)
 	{
 		using var img = NetVipsImage.NewFromFile(path);
-		return new SizeInfo((uint)img.Width, (uint)img.Height);
+		return new ImageMetadata(new Size(img.Width, img.Height));
 	}
 
-	public bool TryGetInfo(string path, [MaybeNullWhen(false)] out IImageInfo info)
+	public bool TryGetMetadata(string path, out ImageMetadata metadata)
 	{
 		try
 		{
-			info = GetInfo(path);
+			metadata = GetMetadata(path);
 			return true;
 		}
 		catch
 		{
-			info = null;
+			metadata = default;
 			return false;
 		}
 	}
-
-	private sealed record SizeInfo(uint Width, uint Height) : IImageInfo;
 }

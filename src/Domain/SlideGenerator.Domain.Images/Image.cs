@@ -13,25 +13,14 @@
  */
 
 using System.Drawing;
-using Size = System.Drawing.Size;
 
-namespace SlideGenerator.Application.Images.Loading;
+namespace SlideGenerator.Domain.Images;
 
 /// <summary>
 ///     Represents metadata of an image, including its dimensions.
 /// </summary>
-public interface IImageInfo
-{
-	/// <summary>
-	///     Gets the width of the image.
-	/// </summary>
-	uint Width { get; }
-
-	/// <summary>
-	///     Gets the height of the image.
-	/// </summary>
-	uint Height { get; }
-}
+/// <param name="Size">The size of the image</param>
+public readonly record struct ImageMetadata(Size Size);
 
 /// <summary>
 ///     Represents an abstract image that can be manipulated and queried.
@@ -39,34 +28,38 @@ public interface IImageInfo
 /// <remarks>
 ///     This interface decouples the core logic from specific image processing libraries like Magick.NET.
 /// </remarks>
-public interface IImage : IDisposable, ICloneable
+public abstract class Image : IDisposable, ICloneable
 {
-	IImageInfo Info { get; }
+	public abstract ImageMetadata Metadata { get; }
 
 	/// <summary>
 	///     Returns a new image cropped to the specified region. The original image is not modified.
 	/// </summary>
 	/// <param name="region">The rectangle defining the region to keep.</param>
-	/// <returns>A new <see cref="IImage" /> containing the cropped result.</returns>
-	IImage Crop(Rectangle region);
+	/// <returns>A new <see cref="Image" /> containing the cropped result.</returns>
+	public abstract Image Crop(Rectangle region);
 
 	/// <summary>
 	///     Returns a new image resized to the specified dimensions. The original image is not modified.
 	/// </summary>
 	/// <param name="size">The target size.</param>
-	/// <returns>A new <see cref="IImage" /> containing the resized result.</returns>
-	IImage Resize(Size size);
+	/// <returns>A new <see cref="Image" /> containing the resized result.</returns>
+	public abstract Image Resize(Size size);
 
 	/// <summary>
 	///     Writes the image to the specified .png file path asynchronously.
 	/// </summary>
 	/// <param name="path">The target file path.</param>
 	/// <returns>A task representing the asynchronous write operation.</returns>
-	void ToPng(string path);
+	public abstract void ToPng(string path);
 
 	/// <summary>
 	///     Writes the image in PNG format to a stream.
 	/// </summary>
 	/// <param name="destination">The writable stream that receives the PNG data; it is left open.</param>
-	void ToPng(Stream destination);
+	public abstract void ToPng(Stream destination);
+
+	public abstract void Dispose();
+
+	public abstract object Clone();
 }

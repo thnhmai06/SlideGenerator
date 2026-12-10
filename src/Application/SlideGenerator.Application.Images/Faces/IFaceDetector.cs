@@ -12,7 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Application.Images.Loading;
+using SlideGenerator.Domain.Images;
 using SlideGenerator.Domain.Images.Faces;
 
 namespace SlideGenerator.Application.Images.Faces;
@@ -25,5 +25,5 @@ public interface IFaceDetector : IDisposable
 	/// <summary>
 	///     Detects faces in the specified image.
 	/// </summary>
-	public Task<IReadOnlyList<DetectedFace>> DetectAsync(IImage image);
+	public Task<IReadOnlyList<DetectedFace>> DetectAsync(Image image);
 }

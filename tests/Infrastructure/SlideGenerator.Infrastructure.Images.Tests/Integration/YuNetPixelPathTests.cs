@@ -15,7 +15,7 @@
 using FluentAssertions;
 using NSubstitute;
 using OpenCvSharp;
-using SlideGenerator.Application.Images.Loading;
+using SlideGenerator.Domain.Images;
 using SlideGenerator.Infrastructure.Images.Faces;
 using SlideGenerator.Infrastructure.Images.Loading;
 using SlideGenerator.Infrastructure.Images.Tests.Integration.Fixtures;
@@ -91,7 +91,7 @@ public sealed class YuNetPixelPathTests(FaceDatasetFixture dataset, ImageService
 		foreach (var path in paths)
 		{
 			using var vips = services.ImageLoader.Open(path);
-			var viaPng = Substitute.For<IImage>();
+			var viaPng = Substitute.For<Image>();
 			viaPng.When(i => i.ToPng(Arg.Any<Stream>())).Do(c => vips.ToPng(c.Arg<Stream>()));
 
 			var fast = await services.FaceDetector.DetectAsync(vips);

@@ -16,7 +16,7 @@ using System.Drawing;
 using System.Numerics;
 using SlideGenerator.Application.Images.Faces;
 using SlideGenerator.Domain.Images.Faces;
-using SlideGenerator.Application.Images.Loading;
+using SlideGenerator.Domain.Images;
 using SlideGenerator.Domain.Images.Cropping;
 
 namespace SlideGenerator.Application.Images.Cropping;
@@ -34,10 +34,10 @@ public interface IAnchorCropper
 	/// <param name="targetSize">Desired output dimensions.</param>
 	/// <param name="option">Anchor strategy and pivot.</param>
 	/// <returns>
-	///     A new <see cref="IImage" />, or <see langword="null" /> if the anchor could not be resolved
+	///     A new <see cref="Image" />, or <see langword="null" /> if the anchor could not be resolved
 	///     (e.g., no face detected for a face-based anchor).
 	/// </returns>
-	ValueTask<IImage?> CropAsync(IImage image, Size targetSize, AnchorOption option);
+	ValueTask<Image?> CropAsync(Image image, Size targetSize, AnchorOption option);
 }
 
 /// <summary>
@@ -48,11 +48,11 @@ public interface IAnchorCropper
 public sealed class AnchorCropper(IFaceDetector faceDetector) : IAnchorCropper
 {
 	/// <inheritdoc />
-	public async ValueTask<IImage?> CropAsync(IImage image, Size targetSize, AnchorOption option)
+	public async ValueTask<Image?> CropAsync(Image image, Size targetSize, AnchorOption option)
 	{
 		if (targetSize.Width <= 0 || targetSize.Height <= 0) return null;
 
-		var sourceSize = new Size((int)image.Info.Width, (int)image.Info.Height);
+		var sourceSize = new Size(image.Metadata.Size.Width, image.Metadata.Size.Height);
 
 		if (option.Type == AnchorType.Image)
 			return CropAndResize(image, sourceSize, targetSize,
@@ -72,11 +72,11 @@ public sealed class AnchorCropper(IFaceDetector faceDetector) : IAnchorCropper
 	/// <summary>
 	///     Calculates the ROI, crops the source image, and resizes it to match the target aspect ratio.
 	/// </summary>
-	private static IImage CropAndResize(IImage source, Size sourceSize, Size targetSize, Point anchor, Vector2 pivot)
+	private static Image CropAndResize(Image source, Size sourceSize, Size targetSize, Point anchor, Vector2 pivot)
 	{
 		var roi = Utilities.CalculateAnchoredRectangle(sourceSize, targetSize, anchor, pivot);
 		using var cropped = source.Crop(roi);
-		var current = new Size((int)cropped.Info.Width, (int)cropped.Info.Height);
+		var current = new Size(cropped.Metadata.Size.Width, cropped.Metadata.Size.Height);
 		return cropped.Resize(current.GetMaxAspectSize(targetSize));
 	}
 

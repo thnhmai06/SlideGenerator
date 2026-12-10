@@ -25,6 +25,7 @@ using SlideGenerator.Application.Storage;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Generation.Jobs;
+using SlideGenerator.Domain.Images;
 using SlideGenerator.Domain.Recipes;
 using Math = System.Math;
 
@@ -428,7 +429,7 @@ internal sealed class JobExecutor(
 	}
 
 	private async Task<MemoryStream?> CropToPngAsync(
-		IImage image, Size targetSize, ImageEditInstruction editInstruction, string sourceLabel, ILogger jobLogger)
+		Image image, Size targetSize, ImageEditInstruction editInstruction, string sourceLabel, ILogger jobLogger)
 	{
 		try
 		{

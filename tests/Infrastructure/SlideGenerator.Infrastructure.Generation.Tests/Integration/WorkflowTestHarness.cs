@@ -26,7 +26,6 @@ using SlideGenerator.Application.Generation.Persistence;
 using SlideGenerator.Application.Generation.Progress;
 using SlideGenerator.Application.Generation.Workflows;
 using SlideGenerator.Application.Images.Faces;
-using SlideGenerator.Domain.Images.Faces;
 using SlideGenerator.Application.Settings;
 using SlideGenerator.Application.Workflows;
 using SlideGenerator.Domain.Documents.Presentations;

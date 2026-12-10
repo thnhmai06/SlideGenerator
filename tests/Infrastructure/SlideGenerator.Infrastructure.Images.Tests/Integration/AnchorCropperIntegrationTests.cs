@@ -53,8 +53,8 @@ public sealed class AnchorCropperIntegrationTests(FaceDatasetFixture dataset, Im
 			new AnchorOption { Type = AnchorType.Eyes, Pivot = new Vector2(0.5f, 1 / 3f) });
 
 		cropped.Should().NotBeNull();
-		cropped.Info.Width.Should().BeLessThanOrEqualTo(512u);
-		cropped.Info.Height.Should().BeLessThanOrEqualTo(384u);
+		cropped.Metadata.Size.Width.Should().BeLessThanOrEqualTo(512);
+		cropped.Metadata.Size.Height.Should().BeLessThanOrEqualTo(384);
 	}
 
 	#endregion
@@ -80,8 +80,8 @@ public sealed class AnchorCropperIntegrationTests(FaceDatasetFixture dataset, Im
 			new AnchorOption { Type = AnchorType.Image });
 
 		cropped.Should().NotBeNull();
-		cropped.Info.Width.Should().BeLessThanOrEqualTo((uint)target.Width);
-		cropped.Info.Height.Should().BeLessThanOrEqualTo((uint)target.Height);
+		cropped.Metadata.Size.Width.Should().BeLessThanOrEqualTo(target.Width);
+		cropped.Metadata.Size.Height.Should().BeLessThanOrEqualTo(target.Height);
 	}
 
 	/// <summary>
@@ -128,8 +128,8 @@ public sealed class AnchorCropperIntegrationTests(FaceDatasetFixture dataset, Im
 			new AnchorOption { Type = AnchorType.Face });
 
 		cropped.Should().NotBeNull();
-		cropped.Info.Width.Should().BeLessThanOrEqualTo(400u);
-		cropped.Info.Height.Should().BeLessThanOrEqualTo(400u);
+		cropped.Metadata.Size.Width.Should().BeLessThanOrEqualTo(400);
+		cropped.Metadata.Size.Height.Should().BeLessThanOrEqualTo(400);
 	}
 
 	/// <summary>

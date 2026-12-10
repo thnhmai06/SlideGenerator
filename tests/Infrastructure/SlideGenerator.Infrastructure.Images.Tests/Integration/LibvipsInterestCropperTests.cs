@@ -15,7 +15,7 @@
 using System.Drawing;
 using FluentAssertions;
 using NSubstitute;
-using SlideGenerator.Application.Images.Loading;
+using SlideGenerator.Domain.Images;
 using SlideGenerator.Domain.Images.Cropping;
 using SlideGenerator.Infrastructure.Images.Cropping;
 using SlideGenerator.Infrastructure.Images.Loading;
@@ -45,16 +45,16 @@ public sealed class LibvipsInterestCropperTests
 	}
 
 	/// <summary>
-	///     Creates a mock <see cref="IImage" /> whose <see cref="IImage.ToPng(Stream)" /> writes the
+	///     Creates a mock <see cref="Image" /> whose <see cref="Image.ToPng(Stream)" /> writes the
 	///     PNG bytes of a real black image, but is NOT a <see cref="VipsImage" /> instance.
 	///     This exercises the <c>ThumbnailBuffer</c> fallback path in <see cref="LibvipsInterestCropper" />.
 	/// </summary>
-	private static IImage MakeNonVipsPngImage(int width, int height)
+	private static Image MakeNonVipsPngImage(int width, int height)
 	{
 		using var native = NetVipsImage.Black(width, height, 3);
 		var bytes = native.WriteToBuffer(".png");
 
-		var mock = Substitute.For<IImage>();
+		var mock = Substitute.For<Image>();
 		mock.When(i => i.ToPng(Arg.Any<Stream>())).Do(c => c.Arg<Stream>().Write(bytes));
 		return mock;
 	}
@@ -75,8 +75,8 @@ public sealed class LibvipsInterestCropperTests
 
 		using var result = _cropper.Crop(src, target, InterestType.Attention)!;
 
-		result.Info.Width.Should().Be((uint)target.Width);
-		result.Info.Height.Should().Be((uint)target.Height);
+		result.Metadata.Size.Width.Should().Be(target.Width);
+		result.Metadata.Size.Height.Should().Be(target.Height);
 	}
 
 	/// <summary>
@@ -91,8 +91,8 @@ public sealed class LibvipsInterestCropperTests
 
 		using var result = _cropper.Crop(src, target, InterestType.Entropy)!;
 
-		result.Info.Width.Should().Be((uint)target.Width);
-		result.Info.Height.Should().Be((uint)target.Height);
+		result.Metadata.Size.Width.Should().Be(target.Width);
+		result.Metadata.Size.Height.Should().Be(target.Height);
 	}
 
 	/// <summary>
@@ -107,8 +107,8 @@ public sealed class LibvipsInterestCropperTests
 
 		using var result = _cropper.Crop(src, target, InterestType.Low)!;
 
-		result.Info.Width.Should().Be((uint)target.Width);
-		result.Info.Height.Should().Be((uint)target.Height);
+		result.Metadata.Size.Width.Should().Be(target.Width);
+		result.Metadata.Size.Height.Should().Be(target.Height);
 	}
 
 	/// <summary>
@@ -123,8 +123,8 @@ public sealed class LibvipsInterestCropperTests
 
 		using var result = _cropper.Crop(src, target, InterestType.High)!;
 
-		result.Info.Width.Should().Be((uint)target.Width);
-		result.Info.Height.Should().Be((uint)target.Height);
+		result.Metadata.Size.Width.Should().Be(target.Width);
+		result.Metadata.Size.Height.Should().Be(target.Height);
 	}
 
 	/// <summary>
@@ -142,12 +142,12 @@ public sealed class LibvipsInterestCropperTests
 		using var result = _cropper.Crop(src, target, InterestType.All)!;
 
 		// All modes preserve the full field of view — output fits within target, not necessarily exact
-		result.Info.Width.Should().BeLessThanOrEqualTo((uint)(target.Width * 2),
+		result.Metadata.Size.Width.Should().BeLessThanOrEqualTo((target.Width * 2),
 			"All mode scales to preserve content; result width stays in a reasonable range");
-		result.Info.Height.Should().BeLessThanOrEqualTo((uint)(target.Height * 2),
+		result.Metadata.Size.Height.Should().BeLessThanOrEqualTo((target.Height * 2),
 			"All mode scales to preserve content; result height stays in a reasonable range");
-		result.Info.Width.Should().BeGreaterThan(0u);
-		result.Info.Height.Should().BeGreaterThan(0u);
+		result.Metadata.Size.Width.Should().BeGreaterThan(0);
+		result.Metadata.Size.Height.Should().BeGreaterThan(0);
 	}
 
 	#endregion
@@ -155,7 +155,7 @@ public sealed class LibvipsInterestCropperTests
 	#region Non-VipsImage fallback (ThumbnailBuffer path)
 
 	/// <summary>
-	///     Verifies that when the source <see cref="IImage" /> is not a <see cref="VipsImage" />,
+	///     Verifies that when the source <see cref="Image" /> is not a <see cref="VipsImage" />,
 	///     <see cref="LibvipsInterestCropper.Crop" /> falls back to decoding via
 	///     <c>ThumbnailBuffer</c> and still returns the correct target size.
 	/// </summary>
@@ -167,12 +167,12 @@ public sealed class LibvipsInterestCropperTests
 
 		using var result = _cropper.Crop(src, target, InterestType.Attention)!;
 
-		result.Info.Width.Should().Be((uint)target.Width);
-		result.Info.Height.Should().Be((uint)target.Height);
+		result.Metadata.Size.Width.Should().Be(target.Width);
+		result.Metadata.Size.Height.Should().Be(target.Height);
 	}
 
 	/// <summary>
-	///     Verifies that the buffer fallback path calls <see cref="IImage.ToPng(Stream)" /> to get
+	///     Verifies that the buffer fallback path calls <see cref="Image.ToPng(Stream)" /> to get
 	///     the image bytes.
 	/// </summary>
 	[Fact]

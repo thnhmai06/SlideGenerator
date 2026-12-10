@@ -14,7 +14,7 @@
 
 using System.Drawing;
 using Microsoft.Extensions.Logging;
-using SlideGenerator.Application.Images.Loading;
+using SlideGenerator.Domain.Images;
 using SlideGenerator.Domain.Images.Cropping;
 
 namespace SlideGenerator.Application.Images.Cropping;
@@ -28,14 +28,14 @@ public interface ISmartCropper
 {
 	/// <summary>
 	///     Walks <paramref name="options" /> in order and returns the first successful crop as
-	///     a new <see cref="IImage" />. An <see cref="InterestOption" /> always succeeds;
+	///     a new <see cref="Image" />. An <see cref="InterestOption" /> always succeeds;
 	///     an <see cref="AnchorOption" /> succeeds when the required landmarks are detected.
 	///     Returns <see langword="null" /> if all options are exhausted without success.
 	/// </summary>
 	/// <param name="image">Source image — not modified.</param>
 	/// <param name="targetSize">Desired output dimensions.</param>
 	/// <param name="options">Ordered a fallback chain of <see cref="RoiOption" /> items.</param>
-	ValueTask<IImage?> CropAsync(IImage image, Size targetSize, params RoiOption[] options);
+	ValueTask<Image?> CropAsync(Image image, Size targetSize, params RoiOption[] options);
 }
 
 /// <summary>
@@ -49,13 +49,13 @@ internal sealed class SmartCropper(
 	ILogger<SmartCropper>? logger = null)
 	: ISmartCropper
 {
-	public async ValueTask<IImage?> CropAsync(IImage image, Size targetSize, params RoiOption[] options)
+	public async ValueTask<Image?> CropAsync(Image image, Size targetSize, params RoiOption[] options)
 	{
 		if (options.Length == 0) return null;
 		if (targetSize.Width <= 0 || targetSize.Height <= 0) return null;
 
 		logger?.LogDebug("Cropping image ({W}x{H}) → target {T}, {N} options",
-			image.Info.Width, image.Info.Height, targetSize, options.Length);
+			image.Metadata.Size.Width, image.Metadata.Size.Height, targetSize, options.Length);
 
 		foreach (var option in options)
 			switch (option)

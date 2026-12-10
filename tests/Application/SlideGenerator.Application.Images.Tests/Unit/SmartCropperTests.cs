@@ -17,7 +17,7 @@ using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using SlideGenerator.Application.Images.Cropping;
-using SlideGenerator.Application.Images.Loading;
+using SlideGenerator.Domain.Images;
 using SlideGenerator.Domain.Images.Cropping;
 using Xunit;
 
@@ -38,11 +38,10 @@ public sealed class SmartCropperTests
 		_cropper = new SmartCropper(_anchorCropper, _interestCropper, NullLogger<SmartCropper>.Instance);
 	}
 
-	private static IImage MockImage(uint w = 300, uint h = 200)
+	private static Image MockImage(int w = 300, int h = 200)
 	{
-		var img = Substitute.For<IImage>();
-		img.Info.Width.Returns(w);
-		img.Info.Height.Returns(h);
+		var img = Substitute.For<Image>();
+		img.Metadata.Returns(new ImageMetadata(new Size(w, h)));
 		return img;
 	}
 
@@ -57,8 +56,8 @@ public sealed class SmartCropperTests
 		var result = await _cropper.CropAsync(MockImage(), new Size(100, 100));
 
 		result.Should().BeNull();
-		await _anchorCropper.DidNotReceive().CropAsync(Arg.Any<IImage>(), Arg.Any<Size>(), Arg.Any<AnchorOption>());
-		_interestCropper.DidNotReceive().Crop(Arg.Any<IImage>(), Arg.Any<Size>(), Arg.Any<InterestType>());
+		await _anchorCropper.DidNotReceive().CropAsync(Arg.Any<Image>(), Arg.Any<Size>(), Arg.Any<AnchorOption>());
+		_interestCropper.DidNotReceive().Crop(Arg.Any<Image>(), Arg.Any<Size>(), Arg.Any<InterestType>());
 	}
 
 	#endregion
@@ -75,7 +74,7 @@ public sealed class SmartCropperTests
 			new AnchorOption { Type = AnchorType.Image });
 
 		result.Should().BeNull();
-		await _anchorCropper.DidNotReceive().CropAsync(Arg.Any<IImage>(), Arg.Any<Size>(), Arg.Any<AnchorOption>());
+		await _anchorCropper.DidNotReceive().CropAsync(Arg.Any<Image>(), Arg.Any<Size>(), Arg.Any<AnchorOption>());
 	}
 
 	/// <summary>
@@ -88,7 +87,7 @@ public sealed class SmartCropperTests
 			new InterestOption { Type = InterestType.Attention });
 
 		result.Should().BeNull();
-		_interestCropper.DidNotReceive().Crop(Arg.Any<IImage>(), Arg.Any<Size>(), Arg.Any<InterestType>());
+		_interestCropper.DidNotReceive().Crop(Arg.Any<Image>(), Arg.Any<Size>(), Arg.Any<InterestType>());
 	}
 
 	#endregion
@@ -103,10 +102,10 @@ public sealed class SmartCropperTests
 	public async Task CropAsync_AnchorOption_DelegatesToAnchorCropper()
 	{
 		var source = MockImage();
-		var expected = Substitute.For<IImage>();
+		var expected = Substitute.For<Image>();
 		var target = new Size(100, 100);
 		var option = new AnchorOption { Type = AnchorType.Image };
-		_anchorCropper.CropAsync(source, target, option).Returns(new ValueTask<IImage?>(expected));
+		_anchorCropper.CropAsync(source, target, option).Returns(new ValueTask<Image?>(expected));
 
 		var result = await _cropper.CropAsync(source, target, option);
 
@@ -122,13 +121,13 @@ public sealed class SmartCropperTests
 	public async Task CropAsync_FirstAnchorFails_TriesNextOption()
 	{
 		var source = MockImage();
-		var expected = Substitute.For<IImage>();
+		var expected = Substitute.For<Image>();
 		var target = new Size(100, 100);
 		var failOpt = new AnchorOption { Type = AnchorType.Face };
 		var fallbackOpt = new AnchorOption { Type = AnchorType.Image };
 
-		_anchorCropper.CropAsync(source, target, failOpt).Returns(new ValueTask<IImage?>((IImage?)null));
-		_anchorCropper.CropAsync(source, target, fallbackOpt).Returns(new ValueTask<IImage?>(expected));
+		_anchorCropper.CropAsync(source, target, failOpt).Returns(new ValueTask<Image?>((Image?)null));
+		_anchorCropper.CropAsync(source, target, fallbackOpt).Returns(new ValueTask<Image?>(expected));
 
 		var result = await _cropper.CropAsync(source, target, failOpt, fallbackOpt);
 
@@ -145,8 +144,8 @@ public sealed class SmartCropperTests
 	{
 		var source = MockImage();
 		var target = new Size(100, 100);
-		_anchorCropper.CropAsync(Arg.Any<IImage>(), Arg.Any<Size>(), Arg.Any<AnchorOption>())
-			.Returns(new ValueTask<IImage?>((IImage?)null));
+		_anchorCropper.CropAsync(Arg.Any<Image>(), Arg.Any<Size>(), Arg.Any<AnchorOption>())
+			.Returns(new ValueTask<Image?>((Image?)null));
 
 		var result = await _cropper.CropAsync(source, target,
 			new AnchorOption { Type = AnchorType.Face },
@@ -167,7 +166,7 @@ public sealed class SmartCropperTests
 	public async Task CropAsync_InterestOption_DelegatesToInterestCropper()
 	{
 		var source = MockImage();
-		var expected = Substitute.For<IImage>();
+		var expected = Substitute.For<Image>();
 		var target = new Size(100, 100);
 		_interestCropper.Crop(source, target, InterestType.Entropy).Returns(expected);
 
@@ -186,10 +185,10 @@ public sealed class SmartCropperTests
 	public async Task CropAsync_AnchorFailsThenInterest_InterestCropperCalled()
 	{
 		var source = MockImage();
-		var expected = Substitute.For<IImage>();
+		var expected = Substitute.For<Image>();
 		var target = new Size(100, 100);
-		_anchorCropper.CropAsync(Arg.Any<IImage>(), Arg.Any<Size>(), Arg.Any<AnchorOption>())
-			.Returns(new ValueTask<IImage?>((IImage?)null));
+		_anchorCropper.CropAsync(Arg.Any<Image>(), Arg.Any<Size>(), Arg.Any<AnchorOption>())
+			.Returns(new ValueTask<Image?>((Image?)null));
 		_interestCropper.Crop(source, target, InterestType.Attention).Returns(expected);
 
 		var result = await _cropper.CropAsync(source, target,

@@ -12,7 +12,6 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Domain.Cloud;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;

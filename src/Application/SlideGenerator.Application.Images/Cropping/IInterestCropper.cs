@@ -13,7 +13,7 @@
  */
 
 using System.Drawing;
-using SlideGenerator.Application.Images.Loading;
+using SlideGenerator.Domain.Images;
 using SlideGenerator.Domain.Images.Cropping;
 
 namespace SlideGenerator.Application.Images.Cropping;
@@ -33,8 +33,8 @@ public interface IInterestCropper
 	/// <param name="targetSize">Desired output dimensions.</param>
 	/// <param name="mode">Interest strategy.</param>
 	/// <returns>
-	///     A new <see cref="IImage" /> cropped to <paramref name="targetSize" />, or
+	///     A new <see cref="Image" /> cropped to <paramref name="targetSize" />, or
 	///     <see langword="null" /> for trivial inputs.
 	/// </returns>
-	IImage? Crop(IImage image, Size targetSize, InterestType mode);
+	Image? Crop(Image image, Size targetSize, InterestType mode);
 }

@@ -105,8 +105,8 @@ public sealed class SmartCropperIntegrationTests(FaceDatasetFixture dataset, Ima
 			new InterestOption { Type = InterestType.Attention });
 
 		cropped.Should().NotBeNull();
-		cropped.Info.Width.Should().Be((uint)target.Width);
-		cropped.Info.Height.Should().Be((uint)target.Height);
+		cropped.Metadata.Size.Width.Should().Be(target.Width);
+		cropped.Metadata.Size.Height.Should().Be(target.Height);
 	}
 
 	/// <summary>
@@ -129,8 +129,8 @@ public sealed class SmartCropperIntegrationTests(FaceDatasetFixture dataset, Ima
 			new InterestOption { Type = InterestType.Entropy });
 
 		cropped.Should().NotBeNull();
-		cropped.Info.Width.Should().Be((uint)target.Width);
-		cropped.Info.Height.Should().Be((uint)target.Height);
+		cropped.Metadata.Size.Width.Should().Be(target.Width);
+		cropped.Metadata.Size.Height.Should().Be(target.Height);
 	}
 
 	#endregion

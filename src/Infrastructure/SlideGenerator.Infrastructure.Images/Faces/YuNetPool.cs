@@ -14,7 +14,7 @@
 
 using SlideGenerator.Application.Images.Faces;
 using SlideGenerator.Domain.Images.Faces;
-using SlideGenerator.Application.Images.Loading;
+using SlideGenerator.Domain.Images;
 
 namespace SlideGenerator.Infrastructure.Images.Faces;
 
@@ -31,7 +31,7 @@ public sealed class YuNetPool(Func<uint> limitResolver, Func<IFaceDetector>? det
 	: Pool<IFaceDetector>(detectorFactory ?? (() => new YuNet()), limitResolver), IFaceDetector
 {
 	/// <inheritdoc />
-	public async Task<IReadOnlyList<DetectedFace>> DetectAsync(IImage image)
+	public async Task<IReadOnlyList<DetectedFace>> DetectAsync(Image image)
 	{
 		var detector = await AcquireAsync().ConfigureAwait(false);
 		try

@@ -19,7 +19,7 @@ using NSubstitute;
 using SlideGenerator.Application.Images.Cropping;
 using SlideGenerator.Domain.Images.Faces;
 using SlideGenerator.Application.Images.Faces;
-using SlideGenerator.Application.Images.Loading;
+using SlideGenerator.Domain.Images;
 using SlideGenerator.Domain.Images.Cropping;
 using Xunit;
 
@@ -27,7 +27,7 @@ namespace SlideGenerator.Application.Images.Tests.Unit;
 
 /// <summary>
 ///     Unit tests for <see cref="AnchorCropper" />, verifying that it passes the correct crop
-///     rectangle to <see cref="IImage.Crop" /> for each <see cref="AnchorType" /> and that
+///     rectangle to <see cref="Image.Crop" /> for each <see cref="AnchorType" /> and that
 ///     face detection is only triggered for face-based anchors.
 /// </summary>
 public sealed class AnchorCropperTests
@@ -43,7 +43,7 @@ public sealed class AnchorCropperTests
 	#region ROI bounds invariant
 
 	/// <summary>
-	///     Verifies that the crop rectangle passed to <see cref="IImage.Crop" />
+	///     Verifies that the crop rectangle passed to <see cref="Image.Crop" />
 	///     always lies entirely within the source image bounds.
 	/// </summary>
 	[Theory]
@@ -51,20 +51,20 @@ public sealed class AnchorCropperTests
 	[InlineData(50, 50, 200, 200)]
 	[InlineData(400, 300, 400, 300)]
 	public async Task CropAsync_AnyImageSize_CropRectAlwaysWithinImageBounds(
-		uint imgW, uint imgH, int targetW, int targetH)
+		int imgW, int imgH, int targetW, int targetH)
 	{
 		SetFaces();
-		var cropResult = Substitute.For<IImage>();
-		var resizeResult = Substitute.For<IImage>();
+		var cropResult = Substitute.For<Image>();
+		var resizeResult = Substitute.For<Image>();
 		var source = FakeSource(cropResult, resizeResult, imgW, imgH,
-			(uint)Math.Min(targetW, (int)imgW), (uint)Math.Min(targetH, (int)imgH));
+			Math.Min(targetW, imgW), Math.Min(targetH, imgH));
 
 		await _cropper.CropAsync(source, new Size(targetW, targetH),
 			new AnchorOption { Type = AnchorType.Image });
 
 		source.Received(1).Crop(Arg.Is<Rectangle>(r =>
 			r.X >= 0 && r.Y >= 0 &&
-			r.Right <= (int)imgW && r.Bottom <= (int)imgH));
+			r.Right <= imgW && r.Bottom <= imgH));
 	}
 
 	#endregion
@@ -73,7 +73,7 @@ public sealed class AnchorCropperTests
 
 	/// <summary>
 	///     Verifies that <see cref="AnchorType.Eyes" /> with rule-of-thirds pivot calls
-	///     <see cref="IImage.Crop" /> at the eye centroid.
+	///     <see cref="Image.Crop" /> at the eye centroid.
 	/// </summary>
 	[Fact]
 	public async Task CropAsync_EyesAnchorRuleOfThirdsPivot_FaceWithEyes_CropCalledAtEyesCenter()
@@ -83,8 +83,8 @@ public sealed class AnchorCropperTests
 			new Rectangle(100, 100, 60, 60),
 			new Point(110, 115),
 			new Point(135, 115)));
-		var cropResult = Substitute.For<IImage>();
-		var resizeResult = Substitute.For<IImage>();
+		var cropResult = Substitute.For<Image>();
+		var resizeResult = Substitute.For<Image>();
 		var source = FakeSource(cropResult, resizeResult);
 
 		await _cropper.CropAsync(source, new Size(100, 100),
@@ -100,7 +100,7 @@ public sealed class AnchorCropperTests
 	#region AnchorType.Nose
 
 	/// <summary>
-	///     Verifies that <see cref="AnchorType.Nose" /> calls <see cref="IImage.Crop" />
+	///     Verifies that <see cref="AnchorType.Nose" /> calls <see cref="Image.Crop" />
 	///     at the nose landmark.
 	/// </summary>
 	[Fact]
@@ -108,8 +108,8 @@ public sealed class AnchorCropperTests
 	{
 		// Face rect (100,100,50,50), Nose=(120,130)
 		SetFaces(new Face(new Rectangle(100, 100, 50, 50), Nose: new Point(120, 130)));
-		var cropResult = Substitute.For<IImage>();
-		var resizeResult = Substitute.For<IImage>();
+		var cropResult = Substitute.For<Image>();
+		var resizeResult = Substitute.For<Image>();
 		var source = FakeSource(cropResult, resizeResult);
 
 		await _cropper.CropAsync(source, new Size(100, 100),
@@ -124,7 +124,7 @@ public sealed class AnchorCropperTests
 	#region AnchorType.Mouth
 
 	/// <summary>
-	///     Verifies that <see cref="AnchorType.Mouth" /> calls <see cref="IImage.Crop" />
+	///     Verifies that <see cref="AnchorType.Mouth" /> calls <see cref="Image.Crop" />
 	///     at the mouth midpoint.
 	/// </summary>
 	[Fact]
@@ -135,8 +135,8 @@ public sealed class AnchorCropperTests
 			new Rectangle(100, 100, 50, 50),
 			RightMouth: new Point(110, 140),
 			LeftMouth: new Point(130, 140)));
-		var cropResult = Substitute.For<IImage>();
-		var resizeResult = Substitute.For<IImage>();
+		var cropResult = Substitute.For<Image>();
+		var resizeResult = Substitute.For<Image>();
 		var source = FakeSource(cropResult, resizeResult);
 
 		await _cropper.CropAsync(source, new Size(100, 100),
@@ -163,8 +163,8 @@ public sealed class AnchorCropperTests
 		SetFaces(
 			new Face(new Rectangle(100, 100, 50, 50)),
 			new Face(new Rectangle(200, 100, 50, 50)));
-		var cropResult = Substitute.For<IImage>();
-		var resizeResult = Substitute.For<IImage>();
+		var cropResult = Substitute.For<Image>();
+		var resizeResult = Substitute.For<Image>();
 		var source = FakeSource(cropResult, resizeResult);
 
 		await _cropper.CropAsync(source, new Size(100, 100),
@@ -188,8 +188,8 @@ public sealed class AnchorCropperTests
 		// Face: rect(100,100,60,60) → center=(130,130), avgW=avgH=60
 		// Ratio=(1,0): anchor = (round(130 + 1*60), round(130 + 0*60)) = (190, 130)
 		SetFaces(new Face(new Rectangle(100, 100, 60, 60)));
-		var cropResult = Substitute.For<IImage>();
-		var resizeResult = Substitute.For<IImage>();
+		var cropResult = Substitute.For<Image>();
+		var resizeResult = Substitute.For<Image>();
 		var source = FakeSource(cropResult, resizeResult);
 
 		await _cropper.CropAsync(source, new Size(100, 100),
@@ -204,7 +204,7 @@ public sealed class AnchorCropperTests
 	#region Resize aspect-ratio preservation
 
 	/// <summary>
-	///     Verifies that <see cref="IImage.Resize" /> receives a size computed by
+	///     Verifies that <see cref="Image.Resize" /> receives a size computed by
 	///     <see cref="SlideGenerator.Application.Images.Cropping.Utilities.GetMaxAspectSize" /> rather than the raw target
 	///     size,
 	///     preserving the target aspect ratio within the cropped region.
@@ -216,15 +216,13 @@ public sealed class AnchorCropperTests
 		// GetMaxAspectSize((200,200), (200,100)): orig=1.0, ratio=2.0
 		//   1.0 < 2.0 → width=200, height=round(200/2.0)=100 → (200,100)
 		// Resize should be called with (200,100), not (200,200)
-		var cropResult = Substitute.For<IImage>();
-		var resizeResult = Substitute.For<IImage>();
-		cropResult.Info.Width.Returns(200u);
-		cropResult.Info.Height.Returns(200u);
+		var cropResult = Substitute.For<Image>();
+		var resizeResult = Substitute.For<Image>();
+		cropResult.Metadata.Returns(new ImageMetadata(new Size(200, 200)));
 		cropResult.Resize(Arg.Any<Size>()).Returns(resizeResult);
 
-		var source = Substitute.For<IImage>();
-		source.Info.Width.Returns(400u);
-		source.Info.Height.Returns(300u);
+		var source = Substitute.For<Image>();
+		source.Metadata.Returns(new ImageMetadata(new Size(400, 300)));
 		source.Crop(Arg.Any<Rectangle>()).Returns(cropResult);
 
 		await _cropper.CropAsync(source, new Size(200, 100),
@@ -238,29 +236,27 @@ public sealed class AnchorCropperTests
 	#region Helpers
 
 	/// <summary>
-	///     Builds a mock source image whose <see cref="IImage.Crop" /> returns
-	///     <paramref name="cropResult" /> whose <see cref="IImage.Resize" /> returns
+	///     Builds a mock source image whose <see cref="Image.Crop" /> returns
+	///     <paramref name="cropResult" /> whose <see cref="Image.Resize" /> returns
 	///     <paramref name="resizeResult" />.
 	/// </summary>
-	private static IImage FakeSource(
-		IImage cropResult, IImage resizeResult,
-		uint imgW = 300, uint imgH = 200,
-		uint cropW = 100, uint cropH = 100)
+	private static Image FakeSource(
+		Image cropResult, Image resizeResult,
+		int imgW = 300, int imgH = 200,
+		int cropW = 100, int cropH = 100)
 	{
-		cropResult.Info.Width.Returns(cropW);
-		cropResult.Info.Height.Returns(cropH);
+		cropResult.Metadata.Returns(new ImageMetadata(new Size(cropW, cropH)));
 		cropResult.Resize(Arg.Any<Size>()).Returns(resizeResult);
 
-		var source = Substitute.For<IImage>();
-		source.Info.Width.Returns(imgW);
-		source.Info.Height.Returns(imgH);
+		var source = Substitute.For<Image>();
+		source.Metadata.Returns(new ImageMetadata(new Size(imgW, imgH)));
 		source.Crop(Arg.Any<Rectangle>()).Returns(cropResult);
 		return source;
 	}
 
 	private void SetFaces(params Face[] faces)
 	{
-		_faceDetector.DetectAsync(Arg.Any<IImage>())
+		_faceDetector.DetectAsync(Arg.Any<Image>())
 			.Returns(Task.FromResult<IReadOnlyList<DetectedFace>>([.. faces.Select(face => new DetectedFace(face, 1f))]));
 	}
 
@@ -275,15 +271,14 @@ public sealed class AnchorCropperTests
 	[Fact]
 	public async Task CropAsync_ZeroTargetWidth_ReturnsNull()
 	{
-		var source = Substitute.For<IImage>();
-		source.Info.Width.Returns(300u);
-		source.Info.Height.Returns(200u);
+		var source = Substitute.For<Image>();
+		source.Metadata.Returns(new ImageMetadata(new Size(300, 200)));
 
 		var result = await _cropper.CropAsync(source, new Size(0, 100),
 			new AnchorOption { Type = AnchorType.Image });
 
 		result.Should().BeNull();
-		await _faceDetector.DidNotReceive().DetectAsync(Arg.Any<IImage>());
+		await _faceDetector.DidNotReceive().DetectAsync(Arg.Any<Image>());
 		source.DidNotReceive().Crop(Arg.Any<Rectangle>());
 	}
 
@@ -294,15 +289,14 @@ public sealed class AnchorCropperTests
 	[Fact]
 	public async Task CropAsync_ZeroTargetHeight_ReturnsNull()
 	{
-		var source = Substitute.For<IImage>();
-		source.Info.Width.Returns(300u);
-		source.Info.Height.Returns(200u);
+		var source = Substitute.For<Image>();
+		source.Metadata.Returns(new ImageMetadata(new Size(300, 200)));
 
 		var result = await _cropper.CropAsync(source, new Size(100, 0),
 			new AnchorOption { Type = AnchorType.Face });
 
 		result.Should().BeNull();
-		await _faceDetector.DidNotReceive().DetectAsync(Arg.Any<IImage>());
+		await _faceDetector.DidNotReceive().DetectAsync(Arg.Any<Image>());
 	}
 
 	#endregion
@@ -311,13 +305,13 @@ public sealed class AnchorCropperTests
 
 	/// <summary>
 	///     Verifies that <see cref="AnchorType.Image" /> with default <c>Ratio=(0,0)</c>
-	///     calls <see cref="IImage.Crop" /> at image center and returns the resize result.
+	///     calls <see cref="Image.Crop" /> at image center and returns the resize result.
 	/// </summary>
 	[Fact]
 	public async Task CropAsync_ImageAnchorDefaultRatio_CropCalledAtImageCenter()
 	{
-		var cropResult = Substitute.For<IImage>();
-		var resizeResult = Substitute.For<IImage>();
+		var cropResult = Substitute.For<Image>();
+		var resizeResult = Substitute.For<Image>();
 		var source = FakeSource(cropResult, resizeResult);
 
 		var result = await _cropper.CropAsync(source, new Size(100, 100),
@@ -334,12 +328,12 @@ public sealed class AnchorCropperTests
 	[Fact]
 	public async Task CropAsync_ImageAnchorOnly_FaceDetectorNotCalled()
 	{
-		var source = FakeSource(Substitute.For<IImage>(), Substitute.For<IImage>());
+		var source = FakeSource(Substitute.For<Image>(), Substitute.For<Image>());
 
 		await _cropper.CropAsync(source, new Size(100, 100),
 			new AnchorOption { Type = AnchorType.Image });
 
-		await _faceDetector.DidNotReceive().DetectAsync(Arg.Any<IImage>());
+		await _faceDetector.DidNotReceive().DetectAsync(Arg.Any<Image>());
 	}
 
 	#endregion
@@ -347,7 +341,7 @@ public sealed class AnchorCropperTests
 	#region AnchorType.Face
 
 	/// <summary>
-	///     Verifies that <see cref="AnchorType.Face" /> calls <see cref="IImage.Crop" />
+	///     Verifies that <see cref="AnchorType.Face" /> calls <see cref="Image.Crop" />
 	///     at the face bounding-box center and returns the resize result.
 	/// </summary>
 	[Fact]
@@ -355,8 +349,8 @@ public sealed class AnchorCropperTests
 	{
 		// Face at (100,100) with size 50x50 → FaceCenter=(125,125)
 		SetFaces(new Face(new Rectangle(100, 100, 50, 50)));
-		var cropResult = Substitute.For<IImage>();
-		var resizeResult = Substitute.For<IImage>();
+		var cropResult = Substitute.For<Image>();
+		var resizeResult = Substitute.For<Image>();
 		var source = FakeSource(cropResult, resizeResult);
 
 		var result = await _cropper.CropAsync(source, new Size(100, 100),
@@ -375,9 +369,8 @@ public sealed class AnchorCropperTests
 	public async Task CropAsync_FaceAnchor_NoFaceDetected_ReturnsNull()
 	{
 		SetFaces();
-		var source = Substitute.For<IImage>();
-		source.Info.Width.Returns(300u);
-		source.Info.Height.Returns(200u);
+		var source = Substitute.For<Image>();
+		source.Metadata.Returns(new ImageMetadata(new Size(300, 200)));
 
 		var result = await _cropper.CropAsync(source, new Size(100, 100),
 			new AnchorOption { Type = AnchorType.Face });
@@ -397,9 +390,8 @@ public sealed class AnchorCropperTests
 	public async Task CropAsync_EyesAnchor_FaceWithNoEyes_ReturnsNull()
 	{
 		SetFaces(new Face(new Rectangle(100, 100, 50, 50))); // no eye landmarks
-		var source = Substitute.For<IImage>();
-		source.Info.Width.Returns(300u);
-		source.Info.Height.Returns(200u);
+		var source = Substitute.For<Image>();
+		source.Metadata.Returns(new ImageMetadata(new Size(300, 200)));
 
 		var result = await _cropper.CropAsync(source, new Size(100, 100),
 			new AnchorOption { Type = AnchorType.Eyes });
@@ -415,9 +407,8 @@ public sealed class AnchorCropperTests
 	public async Task CropAsync_NoseAnchor_FaceWithNoNose_ReturnsNull()
 	{
 		SetFaces(new Face(new Rectangle(100, 100, 50, 50))); // no nose
-		var source = Substitute.For<IImage>();
-		source.Info.Width.Returns(300u);
-		source.Info.Height.Returns(200u);
+		var source = Substitute.For<Image>();
+		source.Metadata.Returns(new ImageMetadata(new Size(300, 200)));
 
 		var result = await _cropper.CropAsync(source, new Size(100, 100),
 			new AnchorOption { Type = AnchorType.Nose });
@@ -433,9 +424,8 @@ public sealed class AnchorCropperTests
 	public async Task CropAsync_MouthAnchor_FaceWithNoMouth_ReturnsNull()
 	{
 		SetFaces(new Face(new Rectangle(100, 100, 50, 50))); // no mouth
-		var source = Substitute.For<IImage>();
-		source.Info.Width.Returns(300u);
-		source.Info.Height.Returns(200u);
+		var source = Substitute.For<Image>();
+		source.Metadata.Returns(new ImageMetadata(new Size(300, 200)));
 
 		var result = await _cropper.CropAsync(source, new Size(100, 100),
 			new AnchorOption { Type = AnchorType.Mouth });
@@ -457,8 +447,8 @@ public sealed class AnchorCropperTests
 				RightMouth: new Point(110, 140),
 				LeftMouth: new Point(130, 140)),
 			new Face(new Rectangle(200, 100, 50, 50))); // no mouth
-		var cropResult = Substitute.For<IImage>();
-		var resizeResult = Substitute.For<IImage>();
+		var cropResult = Substitute.For<Image>();
+		var resizeResult = Substitute.For<Image>();
 		var source = FakeSource(cropResult, resizeResult);
 
 		await _cropper.CropAsync(source, new Size(100, 100),

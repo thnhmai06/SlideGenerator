@@ -19,7 +19,7 @@ using FluentAssertions;
 using NSubstitute;
 using SlideGenerator.Application.Images.Faces;
 using SlideGenerator.Domain.Images.Faces;
-using SlideGenerator.Application.Images.Loading;
+using SlideGenerator.Domain.Images;
 using SlideGenerator.Infrastructure.Images.Faces;
 using Xunit;
 
@@ -42,7 +42,7 @@ public sealed class YuNetPoolTests
 	{
 		IReadOnlyList<DetectedFace> expected = [new(new Face(new Rectangle(10, 10, 50, 50)), 0.9f)];
 		var detector = Substitute.For<IFaceDetector>();
-		detector.DetectAsync(Arg.Any<IImage>()).Returns(Task.FromResult(expected));
+		detector.DetectAsync(Arg.Any<Image>()).Returns(Task.FromResult(expected));
 
 		using var pool = new YuNetPool(() => 5, () => detector);
 
@@ -64,7 +64,7 @@ public sealed class YuNetPoolTests
 	{
 		var calls = 0;
 		var detector = Substitute.For<IFaceDetector>();
-		detector.DetectAsync(Arg.Any<IImage>()).Returns(_ =>
+		detector.DetectAsync(Arg.Any<Image>()).Returns(_ =>
 			Interlocked.Increment(ref calls) == 1
 				? Task.FromException<IReadOnlyList<DetectedFace>>(new InvalidOperationException("simulated"))
 				: Task.FromResult<IReadOnlyList<DetectedFace>>([]));
@@ -105,7 +105,7 @@ public sealed class YuNetPoolTests
 		{
 		}
 
-		public async Task<IReadOnlyList<DetectedFace>> DetectAsync(IImage image)
+		public async Task<IReadOnlyList<DetectedFace>> DetectAsync(Image image)
 		{
 			var current = Interlocked.Increment(ref tracker.Current);
 			UpdateMax(current);
@@ -132,11 +132,11 @@ public sealed class YuNetPoolTests
 	}
 
 	/// <summary>
-	///     Creates a mock <see cref="IImage" /> for use as a detector input.
+	///     Creates a mock <see cref="Image" /> for use as a detector input.
 	/// </summary>
-	private static IImage CreateImage()
+	private static Image CreateImage()
 	{
-		var image = Substitute.For<IImage>();
+		var image = Substitute.For<Image>();
 		return image;
 	}
 

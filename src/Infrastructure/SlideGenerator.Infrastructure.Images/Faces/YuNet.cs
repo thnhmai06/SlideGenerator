@@ -16,7 +16,7 @@ using System.Drawing;
 using OpenCvSharp;
 using SlideGenerator.Application.Images.Faces;
 using SlideGenerator.Domain.Images.Faces;
-using SlideGenerator.Application.Images.Loading;
+using SlideGenerator.Domain.Images;
 using SlideGenerator.Infrastructure.Images.Loading;
 using Point = System.Drawing.Point;
 using Size = OpenCvSharp.Size;
@@ -63,7 +63,7 @@ internal sealed class YuNet : IFaceDetector
 	/// <summary>
 	///     Decodes <paramref name="image" /> through a PNG round trip (the fallback for non-libvips images).
 	/// </summary>
-	private static Mat? FromPng(IImage image)
+	private static Mat? FromPng(Image image)
 	{
 		using var png = new MemoryStream();
 		image.ToPng(png);
@@ -91,7 +91,7 @@ internal sealed class YuNet : IFaceDetector
 		return bgr;
 	}
 
-	public Task<IReadOnlyList<DetectedFace>> DetectAsync(IImage image)
+	public Task<IReadOnlyList<DetectedFace>> DetectAsync(Image image)
 	{
 		var faces = new List<DetectedFace>();
 		using var mat = (image is VipsImage vips ? FromVips(vips.Native) : null) ?? FromPng(image);

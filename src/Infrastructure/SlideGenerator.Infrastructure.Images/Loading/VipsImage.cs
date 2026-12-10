@@ -13,55 +13,48 @@
  */
 
 using System.Drawing;
-using SlideGenerator.Application.Images.Loading;
+using SlideGenerator.Domain.Images;
 using NetVipsEnums = NetVips.Enums;
 using NetVipsImage = NetVips.Image;
-using Size = System.Drawing.Size;
 
 namespace SlideGenerator.Infrastructure.Images.Loading;
 
 /// <summary>
-///     Adapter wrapping a <see cref="NetVipsImage" /> that implements <see cref="IImage" />.
+///     Adapter wrapping a <see cref="NetVipsImage" /> that implements <see cref="Image" />.
 /// </summary>
-internal sealed class VipsImage(NetVipsImage core) : IImage
+internal sealed class VipsImage(NetVipsImage core) : Image
 {
 	internal NetVipsImage Native => core;
 
-	public IImageInfo Info => new VipsImageInfo(core);
+	public override ImageMetadata Metadata => new(new Size(Native.Width, Native.Height));
 
-	public IImage Crop(Rectangle r)
+	public override Image Crop(Rectangle r)
 	{
 		return new VipsImage(core.ExtractArea(r.X, r.Y, r.Width, r.Height));
 	}
 
-	public IImage Resize(Size s)
+	public override Image Resize(Size s)
 	{
 		return new VipsImage(core.ThumbnailImage(s.Width, s.Height, NetVipsEnums.Size.Force));
 	}
 
-	public void ToPng(string path)
+	public override void ToPng(string path)
 	{
 		core.WriteToFile(path);
 	}
 
-	public void ToPng(Stream destination)
+	public override void ToPng(Stream destination)
 	{
 		core.WriteToStream(destination, ".png");
 	}
 
-	public void Dispose()
+	public override void Dispose()
 	{
 		core.Dispose();
 	}
 
-	object ICloneable.Clone()
+	public override object Clone()
 	{
 		return new VipsImage(core.Copy());
-	}
-
-	private sealed class VipsImageInfo(NetVipsImage image) : IImageInfo
-	{
-		public uint Width => (uint)image.Width;
-		public uint Height => (uint)image.Height;
 	}
 }

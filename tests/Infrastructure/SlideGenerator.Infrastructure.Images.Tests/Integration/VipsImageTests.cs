@@ -45,15 +45,15 @@ public sealed class VipsImageTests
 	#region Info
 
 	/// <summary>
-	///     Verifies that <see cref="VipsImage.Info" /> reports the correct width and height.
+	///     Verifies that <see cref="VipsImage.Metadata" /> reports the correct width and height.
 	/// </summary>
 	[Fact]
 	public void Info_CreatedImage_ReturnsCorrectDimensions()
 	{
 		using var img = MakeBlack(120, 80);
 
-		img.Info.Width.Should().Be(120u);
-		img.Info.Height.Should().Be(80u);
+		img.Metadata.Size.Width.Should().Be(120);
+		img.Metadata.Size.Height.Should().Be(80);
 	}
 
 	#endregion
@@ -73,8 +73,8 @@ public sealed class VipsImageTests
 		using var img = MakeBlack(100, 80);
 		using var resized = img.Resize(new Size(targetW, targetH));
 
-		resized.Info.Width.Should().Be((uint)targetW);
-		resized.Info.Height.Should().Be((uint)targetH);
+		resized.Metadata.Size.Width.Should().Be(targetW);
+		resized.Metadata.Size.Height.Should().Be(targetH);
 	}
 
 	#endregion
@@ -91,8 +91,8 @@ public sealed class VipsImageTests
 		using var img = MakeBlack(200, 150);
 		using var cropped = img.Crop(new Rectangle(10, 20, 80, 60));
 
-		cropped.Info.Width.Should().Be(80u);
-		cropped.Info.Height.Should().Be(60u);
+		cropped.Metadata.Size.Width.Should().Be(80);
+		cropped.Metadata.Size.Height.Should().Be(60);
 	}
 
 	/// <summary>
@@ -104,8 +104,8 @@ public sealed class VipsImageTests
 		using var img = MakeBlack(200, 150);
 		using var _ = img.Crop(new Rectangle(10, 20, 80, 60));
 
-		img.Info.Width.Should().Be(200u);
-		img.Info.Height.Should().Be(150u);
+		img.Metadata.Size.Width.Should().Be(200);
+		img.Metadata.Size.Height.Should().Be(150);
 	}
 
 	#endregion
@@ -165,10 +165,10 @@ public sealed class VipsImageTests
 	public void Clone_CreatedImage_HasSameDimensions()
 	{
 		using var img = MakeBlack(80, 60);
-		using var clone = (VipsImage)((ICloneable)img).Clone();
+		using var clone = (VipsImage)img.Clone();
 
-		clone.Info.Width.Should().Be(img.Info.Width);
-		clone.Info.Height.Should().Be(img.Info.Height);
+		clone.Metadata.Size.Width.Should().Be(img.Metadata.Size.Width);
+		clone.Metadata.Size.Height.Should().Be(img.Metadata.Size.Height);
 	}
 
 	/// <summary>
@@ -178,7 +178,7 @@ public sealed class VipsImageTests
 	public void Clone_CreatedImage_ReturnsNewInstance()
 	{
 		using var img = MakeBlack(80, 60);
-		var clone = (VipsImage)((ICloneable)img).Clone();
+		var clone = (VipsImage)img.Clone();
 
 		clone.Should().NotBeSameAs(img);
 		clone.Dispose();

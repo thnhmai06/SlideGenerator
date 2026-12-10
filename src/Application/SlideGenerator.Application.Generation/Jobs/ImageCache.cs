@@ -226,7 +226,7 @@ internal sealed class ImageCache(
 
 	/// <summary>
 	///     Downloads the resource once into a sibling <c>.tmp</c>, validates it via
-	///     <see cref="IImageLoader.TryGetInfo(string, out IImageInfo?)" />, then moves it onto the final path.
+	///     <see cref="IImageLoader.TryGetMetadata" />, then moves it onto the final path.
 	///     A previously cached final file is returned as-is (resume path). A leftover <c>.tmp</c> is never
 	///     treated as a hit — it is overwritten on the next attempt. Any failure cleans up the tmp and
 	///     returns <see langword="null" /> so the shared Lazy records the failure for the rest of the run.
@@ -291,7 +291,7 @@ internal sealed class ImageCache(
 			}
 
 			// Validate the bytes are a real image BEFORE promoting to the final path.
-			if (!imageLoader.TryGetInfo(tmp, out _))
+			if (!imageLoader.TryGetMetadata(tmp, out _))
 			{
 				logger.LogWarning("Downloaded file is not a valid image: {Uri}", information.Uri);
 				TryDelete(tmp);

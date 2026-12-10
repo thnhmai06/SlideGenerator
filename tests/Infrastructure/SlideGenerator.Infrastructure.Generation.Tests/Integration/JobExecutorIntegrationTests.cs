@@ -25,7 +25,6 @@ using SlideGenerator.Application.Generation.Jobs;
 using SlideGenerator.Application.Generation.Progress;
 using SlideGenerator.Application.Images.Cropping;
 using SlideGenerator.Application.Images.Faces;
-using SlideGenerator.Domain.Images.Faces;
 using SlideGenerator.Application.Images.Loading;
 using SlideGenerator.Application.Settings;
 using SlideGenerator.Domain.Documents.Presentations;

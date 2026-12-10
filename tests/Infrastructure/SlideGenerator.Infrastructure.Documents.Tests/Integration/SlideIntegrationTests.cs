@@ -111,6 +111,6 @@ public sealed class SlideIntegrationTests
 	{
 		using var pres = await _opener.OpenPresentationReadOnlyAsync(new PresentationIdentifier(TemplatePath),
 			TestContext.Current.CancellationToken);
-		((bool)pres.IsWriteProtected).Should().BeFalse();
+		pres.IsWriteProtected.Should().BeFalse();
 	}
 }

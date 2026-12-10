@@ -14,7 +14,7 @@
 
 using System.Drawing;
 using SlideGenerator.Application.Images.Cropping;
-using SlideGenerator.Application.Images.Loading;
+using SlideGenerator.Domain.Images;
 using SlideGenerator.Domain.Images.Cropping;
 using SlideGenerator.Infrastructure.Images.Loading;
 using NetVipsEnums = NetVips.Enums;
@@ -25,13 +25,13 @@ namespace SlideGenerator.Infrastructure.Images.Cropping;
 /// <summary>
 ///     Implements <see cref="IInterestCropper" /> using libvips <c>thumbnail</c>.
 ///     When the source is a <see cref="VipsImage" />, the native pipeline is used directly
-///     (no byte round-trip). For any other <see cref="IImage" />, bytes are decoded via
+///     (no byte round-trip). For any other <see cref="Image" />, bytes are decoded via
 ///     <see cref="NetVipsImage.ThumbnailBuffer" />.
 /// </summary>
 internal sealed class LibvipsInterestCropper : IInterestCropper
 {
 	/// <inheritdoc />
-	public IImage? Crop(IImage image, Size targetSize, InterestType mode)
+	public Image? Crop(Image image, Size targetSize, InterestType mode)
 	{
 		if (targetSize.Width <= 0 || targetSize.Height <= 0) return null;
 
