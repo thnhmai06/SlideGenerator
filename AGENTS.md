@@ -362,7 +362,7 @@ CreatingOutput → Generating (→ Done)
 
 `ImageCache` (`Jobs/ImageCache.cs`, built by `ImageCacheFactory`) is one per workflow, shared by all of its jobs, rooted
 at
-`%TEMP%\SlideGenerator\Workflows\{workflowId}`. Inspection (`ICloudClient.InspectAsync`) and download are on demand and
+`{UserPath}\Cache\Workflows\{workflowId}`. Inspection (`ICloudClient.InspectAsync`) and download are on demand and
 deduplicated (`Lazy<Task>` keyed by URL), both with retry/backoff from `Network.Retry`; downloads are bounded (4
 parallel) and go
 through `ICloudClient.DownloadToFileAsync` (`MaxDownloadBytes` cap) into `{hash}.tmp`, are **validated as a real image**
@@ -496,7 +496,7 @@ let the model describe itself (`ReadOnlyWorkbook.Summarize`, `ReadOnlyPresentati
 `WorkbookSummary` / `PresentationSummary` they return are small detached snapshots for the Desktop recipe editor (cached
 by `ISummaryCache` per path and last-write time); they are unrelated to `Service.BuildJobs`. A slide's preview is not
 part of its summary: `ReadOnlySlide.GetPreview()` renders it on demand into
-`%TEMP%\SlideGenerator\Previews\{hash(path)}\{last-write ticks}\{slide}.png` and returns that path (`null` when the
+`{UserPath}\Cache\Previews\{hash(path)}\{last-write ticks}\{slide}.png` and returns that path (`null` when the
 slide cannot be rendered). Opening a presentation drops the previews of its older versions, and `Previews\` is cleared
 at every start.
 
@@ -647,11 +647,12 @@ UserPath/
     ├── Data.db            — DataFolder.DataFile (shared SQLite: Recipes / Workflows / Jobs)
     └── UserSettings.*     — DataFolder.SettingsFile (user settings)
 
-TempFolder.RootPath (%TEMP%\SlideGenerator) — temporary files outside UserPath:
-Workflows/{workflowId}/{hash(url)}   (TempFolder.WorkflowsPath = IWorkspace.TempRoot; ImageCache). Shared by the
-                                     workflow's jobs, deleted when the workflow's run unwinds; orphaned folders are
-                                     removed at startup (WorkflowController.InitializeAsync).
-Previews/{hash(path)}/{ticks}/{n}.png (TempFolder.PreviewsPath; slide previews, see ReadOnlySlide.GetPreview).
+UserPath/Cache/ (TempFolder.RootPath) — per-user, so other users of the machine cannot read or plant files in it
+(the shared OS temp folder is deliberately not used):
+Cache/Workflows/{workflowId}/{hash(url)}   (TempFolder.WorkflowsPath = IWorkspace.TempRoot; ImageCache). Shared by
+                                     the workflow's jobs, deleted when the workflow's run unwinds; orphaned folders
+                                     are removed at startup (WorkflowController.InitializeAsync).
+Cache/Previews/{hash(path)}/{ticks}/{n}.png (TempFolder.PreviewsPath; slide previews, see ReadOnlySlide.GetPreview).
 ```
 
 ### Resource injection (`cs/resource-injection`)

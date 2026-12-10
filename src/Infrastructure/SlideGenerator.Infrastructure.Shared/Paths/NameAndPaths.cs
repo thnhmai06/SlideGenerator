@@ -114,14 +114,16 @@ public static class NameAndPaths
 	}
 
 	/// <summary>
-	///     Provides the app-wide temp directories: the per-workflow download caches and the slide previews.
+	///     Provides the app-wide cache directories: the per-workflow download caches and the slide previews.
+	///     They live under the user's own data folder, not the shared OS temp folder, so other users of the
+	///     machine can neither read them nor plant files in them.
 	/// </summary>
 	public static class TempFolder
 	{
 		/// <summary>
-		///     Gets the root directory (under the OS temp folder) of everything the application keeps there.
+		///     Gets the root directory of everything the application caches, inside <see cref="UserPath" />.
 		/// </summary>
-		public static string RootPath => Path.Combine(Path.GetTempPath(), Application.Name);
+		public static string RootPath => Path.Combine(UserPath, "Cache");
 
 		/// <summary>
 		///     Gets the directory holding one sub-directory of cached downloads per workflow.
