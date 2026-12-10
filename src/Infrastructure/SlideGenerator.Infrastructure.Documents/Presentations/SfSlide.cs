@@ -16,6 +16,7 @@ using System.Collections;
 using System.Drawing;
 using System.Security.Cryptography;
 using System.Text;
+using SlideGenerator.Application.Documents.Templates;
 using SlideGenerator.Domain.Documents.Presentations;
 using Syncfusion.Presentation;
 using Syncfusion.PresentationRenderer;
@@ -24,7 +25,7 @@ using Slide = SlideGenerator.Domain.Documents.Presentations.Slide;
 
 namespace SlideGenerator.Infrastructure.Documents.Presentations;
 
-internal sealed class SfSlide(ISlide core) : Slide
+internal sealed class SfSlide(ISlide core, ITemplateEngine templateEngine, string? previewFolder) : Slide
 {
 	// Same conversion as SfShape.PixelsPerPoint (Shape.cs) — Syncfusion's ISlideSize.Width/Height are points,
 	// verified against the Syncfusion.Presentation.NET 34.2.3 XML doc ("Gets the width, in points. Read-only.").
@@ -36,6 +37,11 @@ internal sealed class SfSlide(ISlide core) : Slide
 	internal ISlide Core { get; } = core;
 
 	public override IEnumerable<Shape> Shapes => FlattenShapes(Core.Shapes);
+
+	public override IReadOnlyList<string> Placeholders => Shapes
+		.SelectMany(shape => templateEngine.ScanPlaceholders(shape.DisplayText))
+		.Distinct(StringComparer.Ordinal)
+		.ToList();
 
 	public override SizeF Size => new(
 		(float)Core.SlideSize.Width * PixelsPerPoint,
@@ -65,18 +71,38 @@ internal sealed class SfSlide(ISlide core) : Slide
 			}
 	}
 
-	internal byte[] GetPreview()
+	public override string? GetPreview()
 	{
-		var renderer = new PresentationRenderer();
-		using var stream = renderer.ConvertToImage(Core, ExportImageFormat.Png);
-		using var ms = new MemoryStream();
-		stream.CopyTo(ms);
-		return ms.ToArray();
+		if (previewFolder is null) return null;
+
+		var path = Path.Combine(previewFolder, $"{Identifier.Index}.png");
+		if (File.Exists(path)) return path;
+
+		// A unique name keeps two renders of the same slide from writing one file; the move publishes it whole.
+		var temp = $"{path}.{Guid.NewGuid():N}.tmp";
+		try
+		{
+			Directory.CreateDirectory(previewFolder);
+			using (var image = new PresentationRenderer().ConvertToImage(Core, ExportImageFormat.Png))
+			using (var file = new FileStream(temp, FileMode.CreateNew, FileAccess.Write))
+			{
+				image.CopyTo(file);
+			}
+
+			File.Move(temp, path, true);
+			return path;
+		}
+		catch (Exception)
+		{
+			// Rendering can fail on fonts the machine lacks (see SfPresentationService); that slide has no preview.
+			if (File.Exists(temp)) File.Delete(temp);
+			return null;
+		}
 	}
 
 	public override Slide Clone()
 	{
-		return new SfSlide(Core.Clone());
+		return new SfSlide(Core.Clone(), templateEngine, null);
 	}
 
 	public override bool Equals(ReadOnlySlide? other)

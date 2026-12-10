@@ -65,6 +65,17 @@ internal sealed class SfWorkbookService : IWorkbookService
 		}
 	}
 
+	/// <inheritdoc />
+	public async Task<WorkbookSummary> SummarizeWorkbookAsync(WorkbookIdentifier identifier, bool getPreview = true,
+		CancellationToken ct = default)
+	{
+		if (!File.Exists(identifier.Path))
+			throw new FileNotFoundException("Workbook not found.", identifier.Path);
+
+		using var workbook = await OpenWorkbookReadOnlyAsync(identifier, ct).ConfigureAwait(false);
+		return workbook.Summarize(getPreview);
+	}
+
 	private SfWorkbook CreateWorkbookInstance(WorkbookIdentifier identifier)
 	{
 		// One engine per workbook: ExcelEngine's workbook collection is not thread-safe.

@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Application.Documents.Templates;
 using SlideGenerator.Domain.Documents.Presentations;
 using Syncfusion.Presentation;
 using SyncfusionPresentation = Syncfusion.Presentation.IPresentation;
@@ -26,11 +27,13 @@ namespace SlideGenerator.Infrastructure.Documents.Presentations;
 internal sealed class SfPresentation(
 	SyncfusionPresentation core,
 	PresentationIdentifier identifier,
+	ITemplateEngine templateEngine,
+	string? previewFolder = null,
 	FileStream? fileStream = null) : Presentation
 {
 	public override IEnumerable<Slide> Slides
 	{
-		get { return core.Slides.Select(slide => new SfSlide(slide)); }
+		get { return core.Slides.Select(slide => new SfSlide(slide, templateEngine, previewFolder)); }
 	}
 
 	public override PresentationIdentifier Identifier { get; } = identifier;

@@ -21,7 +21,7 @@ namespace SlideGenerator.Infrastructure.Generation;
 internal sealed class AppWorkspace : IWorkspace
 {
 	/// <inheritdoc />
-	public string TempRoot => NameAndPaths.TempFolder.RootPath;
+	public string TempRoot => NameAndPaths.TempFolder.WorkflowsPath;
 
 	/// <inheritdoc />
 	public string WorkflowLogFolder => NameAndPaths.LogsFolder.WorkflowPath;

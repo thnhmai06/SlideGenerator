@@ -14,7 +14,9 @@
 
 using FluentAssertions;
 using NSubstitute;
-using SlideGenerator.Application.Documents.Summaries;
+using SlideGenerator.Application.Documents.Presentations;
+using SlideGenerator.Application.Documents.Workbooks;
+using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Host.Desktop.Features.RecipeEditor.Services;
 using Xunit;
@@ -34,10 +36,10 @@ public sealed class SummaryCacheTests
 		var path = Path.GetTempFileName();
 		try
 		{
-			var inner = Substitute.For<ISummarizationService>();
+			var inner = Substitute.For<IWorkbookService>();
 			inner.SummarizeWorkbookAsync(Arg.Any<WorkbookIdentifier>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
 				.Returns(new WorkbookSummary(new WorkbookIdentifier(path), []));
-			var cache = new SummaryCache(inner);
+			var cache = new SummaryCache(inner, Substitute.For<IPresentationService>());
 			var identifier = new WorkbookIdentifier(path);
 
 			await cache.GetWorkbookAsync(identifier, ct: TestContext.Current.CancellationToken);
@@ -59,10 +61,10 @@ public sealed class SummaryCacheTests
 		var path = Path.GetTempFileName();
 		try
 		{
-			var inner = Substitute.For<ISummarizationService>();
+			var inner = Substitute.For<IWorkbookService>();
 			inner.SummarizeWorkbookAsync(Arg.Any<WorkbookIdentifier>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
 				.Returns(new WorkbookSummary(new WorkbookIdentifier(path), []));
-			var cache = new SummaryCache(inner);
+			var cache = new SummaryCache(inner, Substitute.For<IPresentationService>());
 			var identifier = new WorkbookIdentifier(path);
 
 			await cache.GetWorkbookAsync(identifier, ct: TestContext.Current.CancellationToken);
@@ -88,12 +90,12 @@ public sealed class SummaryCacheTests
 		var path = Path.GetTempFileName();
 		try
 		{
-			var inner = Substitute.For<ISummarizationService>();
+			var inner = Substitute.For<IWorkbookService>();
 			inner.SummarizeWorkbookAsync(Arg.Any<WorkbookIdentifier>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
 				.Returns(
 					Task.FromException<WorkbookSummary>(new IOException("locked")),
 					Task.FromResult(new WorkbookSummary(new WorkbookIdentifier(path), [])));
-			var cache = new SummaryCache(inner);
+			var cache = new SummaryCache(inner, Substitute.For<IPresentationService>());
 			var identifier = new WorkbookIdentifier(path);
 
 			var act = () => cache.GetWorkbookAsync(identifier);

@@ -58,8 +58,10 @@ public static class NameAndPaths
 		Directory.CreateDirectory(LogsFolder.SystemPath);
 		Directory.CreateDirectory(LogsFolder.WorkflowPath);
 
-		// Temp (shared download cache)
-		Directory.CreateDirectory(TempFolder.RootPath);
+		// Temp: per-workflow download caches, and slide previews (rebuilt on demand, so cleared at every start)
+		Directory.CreateDirectory(TempFolder.WorkflowsPath);
+		TempFolder.ClearPreviews();
+		Directory.CreateDirectory(TempFolder.PreviewsPath);
 
 		// Data
 		Directory.CreateDirectory(DataFolder.FolderPath);
@@ -112,15 +114,39 @@ public static class NameAndPaths
 	}
 
 	/// <summary>
-	///     Provides the shared, app-wide temp directory used to cache downloaded images that are
-	///     reused across multiple rows/jobs before being deleted once no longer referenced.
+	///     Provides the app-wide temp directories: the per-workflow download caches and the slide previews.
 	/// </summary>
 	public static class TempFolder
 	{
 		/// <summary>
-		///     Gets the root directory (under the OS temp folder) where cached downloads are stored.
+		///     Gets the root directory (under the OS temp folder) of everything the application keeps there.
 		/// </summary>
 		public static string RootPath => Path.Combine(Path.GetTempPath(), Application.Name);
+
+		/// <summary>
+		///     Gets the directory holding one sub-directory of cached downloads per workflow.
+		/// </summary>
+		public static string WorkflowsPath => Path.Combine(RootPath, "Workflows");
+
+		/// <summary>
+		///     Gets the directory holding the rendered slide previews, one sub-directory per presentation version.
+		/// </summary>
+		public static string PreviewsPath => Path.Combine(RootPath, "Previews");
+
+		/// <summary>
+		///     Deletes every stored preview, best-effort: a preview that cannot be removed is rendered again later.
+		/// </summary>
+		public static void ClearPreviews()
+		{
+			try
+			{
+				if (Directory.Exists(PreviewsPath)) Directory.Delete(PreviewsPath, true);
+			}
+			catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+			{
+				_ = ex;
+			}
+		}
 	}
 
 	/// <summary>

@@ -17,6 +17,9 @@ namespace SlideGenerator.Domain.Documents.Workbooks;
 /// <summary>A worksheet, as a reader sees it.</summary>
 public abstract class ReadOnlyWorksheet
 {
+	/// <summary>The most data rows a worksheet preview holds.</summary>
+	public const int MaxPreviewRows = 20;
+
 	/// <summary>Gets the identifier of the worksheet.</summary>
 	public abstract WorksheetIdentifier Identifier { get; }
 
@@ -34,6 +37,27 @@ public abstract class ReadOnlyWorksheet
 
 	/// <summary>Returns the cell texts of the row at <paramref name="rowIndex" />.</summary>
 	public abstract IReadOnlyList<string> GetRowValues(int rowIndex);
+
+	/// <summary>
+	///     Describes the worksheet. The first row is the header; the preview holds the header and up to
+	///     <see cref="MaxPreviewRows" /> data rows.
+	/// </summary>
+	/// <param name="getPreview">Whether to read the preview rows.</param>
+	public WorksheetSummary Summarize(bool getPreview)
+	{
+		var headers = GetRowValues(1);
+		var count = Math.Max(0, RowCount - 1);
+		WorksheetPreview? preview = null;
+		if (getPreview)
+		{
+			var rows = new List<IReadOnlyList<string>>();
+			for (var i = 2; i <= Math.Min(MaxPreviewRows, count) + 1; i++)
+				rows.Add(GetRowValues(i));
+			preview = new WorksheetPreview(headers, rows);
+		}
+
+		return new WorksheetSummary(new WorksheetIdentifier(Name), count, preview);
+	}
 }
 
 /// <summary>A worksheet whose cells can be changed.</summary>

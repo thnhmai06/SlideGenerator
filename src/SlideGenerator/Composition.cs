@@ -18,7 +18,6 @@ using Serilog;
 using Serilog.Events;
 using Serilog.Exceptions;
 using SlideGenerator.Application.Generation;
-using SlideGenerator.Application.Documents;
 using SlideGenerator.Host.Desktop;
 using SlideGenerator.Infrastructure.Cloud;
 using SlideGenerator.Infrastructure.Documents;
@@ -54,7 +53,6 @@ internal static class Composition
 		services.AddDocumentServices();
 		services.AddImageServices();
 		services.AddRecipeServices();
-		services.AddSummarizationServices();
 
 		Log.Information("Registering Application services...");
 		services.AddGenerationApplication();

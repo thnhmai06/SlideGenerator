@@ -26,6 +26,13 @@ public abstract class ReadOnlyWorkbook : IDisposable
 	/// <summary>Gets the worksheets to expose through <see cref="Worksheets" />.</summary>
 	protected abstract IEnumerable<ReadOnlyWorksheet> ReadOnlyWorksheets { get; }
 
+	/// <summary>Describes the workbook and its worksheets.</summary>
+	/// <param name="getPreview">Whether to read the preview rows of each worksheet.</param>
+	public WorkbookSummary Summarize(bool getPreview)
+	{
+		return new WorkbookSummary(Identifier, Worksheets.Select(sheet => sheet.Summarize(getPreview)).ToList());
+	}
+
 	/// <inheritdoc />
 	public abstract void Dispose();
 

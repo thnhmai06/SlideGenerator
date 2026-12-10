@@ -28,8 +28,27 @@ public abstract class ReadOnlySlide : IEquatable<ReadOnlySlide>
 	/// <summary>Gets the size of the slide.</summary>
 	public abstract SizeF Size { get; }
 
+	/// <summary>Gets the text placeholders found on the slide, each listed once.</summary>
+	public abstract IReadOnlyList<string> Placeholders { get; }
+
 	/// <summary>Gets the shapes to expose through <see cref="Shapes" />.</summary>
 	protected abstract IEnumerable<ReadOnlyShape> ReadOnlyShapes { get; }
+
+	/// <summary>
+	///     Gets the path of a PNG preview of the slide, rendering it first when none is stored yet.
+	/// </summary>
+	/// <returns>The path of the preview, or <see langword="null" /> when it cannot be produced.</returns>
+	public abstract string? GetPreview();
+
+	/// <summary>Describes the slide.</summary>
+	public SlideSummary Summarize()
+	{
+		var imageShapes = Shapes
+			.Where(shape => shape.HasImage)
+			.Select(shape => new ShapeSummary(new ShapeIdentifier(shape.Name), shape.Bounds))
+			.ToList();
+		return new SlideSummary(Identifier, Placeholders, imageShapes, Size);
+	}
 
 	/// <inheritdoc />
 	public abstract bool Equals(ReadOnlySlide? other);
@@ -77,11 +96,9 @@ public readonly record struct SlideIdentifier(int Index)
 /// <param name="Slide">Identifies the summarized slide.</param>
 /// <param name="Placeholders">The text placeholders found on the slide.</param>
 /// <param name="ImageShapes">The shapes of the slide that hold a picture.</param>
-/// <param name="Preview">The rendered preview of the slide, or <see langword="null" /> when not requested.</param>
 /// <param name="Size">The size of the slide.</param>
 public sealed record SlideSummary(
 	SlideIdentifier Slide,
 	IReadOnlyList<string> Placeholders,
 	IReadOnlyList<ShapeSummary> ImageShapes,
-	byte[]? Preview, // TODO: Lazy
 	SizeF Size);

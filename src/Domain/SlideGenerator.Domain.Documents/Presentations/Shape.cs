@@ -45,6 +45,9 @@ public abstract class ReadOnlyShape
 
 	/// <summary>Gets the picture bytes to expose through <see cref="Image" />.</summary>
 	protected abstract byte[]? ReadOnlyImage { get; } // TODO: Lazy-load
+
+	/// <summary>Gets whether the shape holds a picture, without reading its bytes.</summary>
+	public virtual bool HasImage => Image != null;
 }
 
 /// <summary>A shape of a slide whose picture and paragraphs can be changed.</summary>

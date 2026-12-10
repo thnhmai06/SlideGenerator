@@ -13,34 +13,35 @@
  */
 
 using System.Collections.Concurrent;
-using SlideGenerator.Application.Documents.Summaries;
+using SlideGenerator.Application.Documents.Presentations;
+using SlideGenerator.Application.Documents.Workbooks;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
 
 namespace SlideGenerator.Host.Desktop.Features.RecipeEditor.Services;
 
 /// <summary>
-///     Caches <see cref="ISummarizationService" /> results in memory, keyed by (path, last-write-time,
-///     preview flag) — the Recipe editor re-summarizes the same workbook/presentation on almost every render
+///     Caches workbook and presentation summaries in memory, keyed by (path, last-write-time, and for a
+///     workbook the preview flag) — the Recipe editor re-summarizes the same file on almost every render
 ///     (canvas redraw, source list refresh, …), and each call opens the file via Syncfusion. A stale entry is
 ///     evicted automatically the moment the file's last-write-time changes, so this never serves outdated data.
 /// </summary>
 public interface ISummaryCache
 {
-	/// <inheritdoc cref="ISummarizationService.SummarizeWorkbookAsync" />
+	/// <inheritdoc cref="IWorkbookService.SummarizeWorkbookAsync" />
 	Task<WorkbookSummary> GetWorkbookAsync(WorkbookIdentifier identifier, bool getPreview = true,
 		CancellationToken ct = default);
 
-	/// <inheritdoc cref="ISummarizationService.SummarizePresentationAsync" />
-	Task<PresentationSummary> GetPresentationAsync(PresentationIdentifier identifier, bool getPreview = true,
+	/// <inheritdoc cref="IPresentationService.SummarizePresentationAsync" />
+	Task<PresentationSummary> GetPresentationAsync(PresentationIdentifier identifier,
 		CancellationToken ct = default);
 }
 
 /// <inheritdoc cref="ISummaryCache" />
-public sealed class SummaryCache(ISummarizationService inner) : ISummaryCache
+public sealed class SummaryCache(IWorkbookService workbooks, IPresentationService presentations) : ISummaryCache
 {
 	private readonly
-		ConcurrentDictionary<(string Path, DateTime LastWriteUtc, bool GetPreview), Task<PresentationSummary>>
+		ConcurrentDictionary<(string Path, DateTime LastWriteUtc), Task<PresentationSummary>>
 		_presentations = new();
 
 	private readonly ConcurrentDictionary<(string Path, DateTime LastWriteUtc, bool GetPreview), Task<WorkbookSummary>>
@@ -53,17 +54,17 @@ public sealed class SummaryCache(ISummarizationService inner) : ISummaryCache
 		ct.ThrowIfCancellationRequested();
 		var key = (BookPath: identifier.Path, File.GetLastWriteTimeUtc(identifier.Path), getPreview);
 		return GetOrAddAsync(_workbooks, key,
-			() => inner.SummarizeWorkbookAsync(identifier, getPreview, CancellationToken.None));
+			() => workbooks.SummarizeWorkbookAsync(identifier, getPreview, CancellationToken.None));
 	}
 
 	/// <inheritdoc />
-	public Task<PresentationSummary> GetPresentationAsync(PresentationIdentifier identifier, bool getPreview = true,
+	public Task<PresentationSummary> GetPresentationAsync(PresentationIdentifier identifier,
 		CancellationToken ct = default)
 	{
 		ct.ThrowIfCancellationRequested();
-		var key = (PresentationPath: identifier.Path, File.GetLastWriteTimeUtc(identifier.Path), getPreview);
+		var key = (identifier.Path, File.GetLastWriteTimeUtc(identifier.Path));
 		return GetOrAddAsync(_presentations, key,
-			() => inner.SummarizePresentationAsync(identifier, getPreview, CancellationToken.None));
+			() => presentations.SummarizePresentationAsync(identifier, CancellationToken.None));
 	}
 
 	// The cached Task is shared across every caller for the same key, so it must not carry any one caller's

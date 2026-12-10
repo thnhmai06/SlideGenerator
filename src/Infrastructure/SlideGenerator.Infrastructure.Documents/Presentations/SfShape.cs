@@ -31,6 +31,8 @@ internal sealed class SfShape(IShape core) : Shape
 	public override ShapeIdentifier Identifier => new(Name);
 	public override string DisplayText => core.TextBody?.Text ?? string.Empty;
 
+	public override bool HasImage => core is IPicture || core.Fill.FillType == FillType.Picture;
+
 	public override RectangleF Bounds => new(
 		(float)core.Left * PixelsPerPoint,
 		(float)core.Top * PixelsPerPoint,

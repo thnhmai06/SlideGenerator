@@ -13,6 +13,7 @@
  */
 
 using SlideGenerator.Application.Documents.Presentations;
+using SlideGenerator.Application.Documents.Templates;
 using SlideGenerator.Domain.Documents.Presentations;
 using Syncfusion.Presentation;
 using Syncfusion.PresentationRenderer;
@@ -23,7 +24,7 @@ namespace SlideGenerator.Infrastructure.Documents.Presentations;
 /// <summary>
 ///     Implementation of <see cref="IPresentationService" />.
 /// </summary>
-internal sealed class SfPresentationService : IPresentationService
+internal sealed class SfPresentationService(ITemplateEngine templateEngine) : IPresentationService
 {
 	/// <inheritdoc />
 	public async Task<Presentation> OpenPresentationAsync(PresentationIdentifier identifier,
@@ -65,22 +66,33 @@ internal sealed class SfPresentationService : IPresentationService
 		}
 	}
 
-	private static SfPresentation CreatePresentationInstance(PresentationIdentifier identifier)
+	/// <inheritdoc />
+	public async Task<PresentationSummary> SummarizePresentationAsync(PresentationIdentifier identifier,
+		CancellationToken ct = default)
+	{
+		if (!File.Exists(identifier.Path))
+			throw new FileNotFoundException("Presentation not found.", identifier.Path);
+
+		using var presentation = await OpenPresentationReadOnlyAsync(identifier, ct).ConfigureAwait(false);
+		return presentation.Summarize();
+	}
+
+	private SfPresentation CreatePresentationInstance(PresentationIdentifier identifier)
 	{
 		var presentation =
 			Syncfusion.Presentation.Presentation.Open(identifier.Path, identifier.Password);
 		ConfigureFontFallback(presentation);
-		return new SfPresentation(presentation, identifier);
+		return new SfPresentation(presentation, identifier, templateEngine);
 	}
 
-	private static SfPresentation CreatePresentationReadOnlyInstance(PresentationIdentifier identifier)
+	private SfPresentation CreatePresentationReadOnlyInstance(PresentationIdentifier identifier)
 	{
 		var fileStream =
 			new FileStream(identifier.Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
 		var presentation = Syncfusion.Presentation.Presentation.Open(fileStream, identifier.Password);
 		ConfigureFontFallback(presentation);
 
-		return new SfPresentation(presentation, identifier, fileStream);
+		return new SfPresentation(presentation, identifier, templateEngine, PreviewFolder.For(identifier.Path), fileStream);
 	}
 
 	// Without a fallback/substitute font, resolving a font missing on this machine (or a script the

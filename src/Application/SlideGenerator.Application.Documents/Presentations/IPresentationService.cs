@@ -17,7 +17,7 @@ using SlideGenerator.Domain.Documents.Presentations;
 namespace SlideGenerator.Application.Documents.Presentations;
 
 /// <summary>
-///     Defines the contract for opening PowerPoint presentations.
+///     Defines the contract for opening and summarizing PowerPoint presentations.
 ///     Hides the Syncfusion <c>Presentation</c> lifecycle from callers.
 /// </summary>
 public interface IPresentationService
@@ -47,6 +47,16 @@ public interface IPresentationService
 	/// <exception cref="OperationCanceledException">If <paramref name="ct" /> is canceled while waiting.</exception>
 	Task<ReadOnlyPresentation> OpenPresentationReadOnlyAsync(PresentationIdentifier identifier,
 		CancellationToken ct = default);
+
+	/// <summary>
+	///     Describes a presentation, opening it only for the time it takes and closing it before returning.
+	/// </summary>
+	/// <param name="identifier">The presentation to describe.</param>
+	/// <param name="ct">Token to cancel the wait for the file.</param>
+	/// <exception cref="System.IO.FileNotFoundException">If the presentation file does not exist.</exception>
+	/// <exception cref="OperationCanceledException">If <paramref name="ct" /> is canceled while waiting.</exception>
+	Task<PresentationSummary> SummarizePresentationAsync(PresentationIdentifier identifier,
+		CancellationToken ct = default);
 }
 
 /// <summary>
@@ -62,13 +72,4 @@ public interface IPresentationWriter
 
 	/// <summary>Saves the presentation to <paramref name="stream" />.</summary>
 	void Save(Presentation presentation, Stream stream);
-}
-
-/// <summary>
-///     Renders a slide to a picture.
-/// </summary>
-public interface ISlideRenderer
-{
-	/// <summary>Returns the PNG bytes of <paramref name="slide" /> rendered at its size.</summary>
-	byte[] GetPreview(ReadOnlySlide slide);
 }

@@ -121,7 +121,7 @@ named `SlideGenerator.{Layer}.{Module}`.
 │   │   └── Settings       Setting (+ Network/Performance)
 │   ├── Application/                     — contracts that need third-party implementations, plus what is buildable from them
 │   │   ├── Cloud, Documents, Images, Logging, Storage     technical ports (IFileStore is the file-system port);
-│   │   │                  Documents also holds SummarizationService
+│   │   │                  Documents: IWorkbookService / IPresentationService open and summarize documents
 │   │   ├── Generation     IService, Service, JobExecutor, ImageCache, workflow controller, persistence/progress contracts
 │   │   ├── Recipes        IRecipeRepository, IRecipePackageService
 │   │   ├── Settings       ISettingManager
@@ -192,7 +192,6 @@ to the Host as `new App(Composition.Compose)`:
 | Infrastructure.Documents  | `AddDocumentServices()` (also registers the Syncfusion license)                            |
 | Infrastructure.Images     | `AddImageServices()`                                                                       |
 | Infrastructure.Recipes    | `AddRecipeServices()`                                                                      |
-| Application.Documents     | `AddSummarizationServices()`                                                               |
 | Application.Workflows     | `AddWorkflowEngine<TKey,TState>()` — generic, called from `AddGenerationApplication()`     |
 | Application.Generation    | `AddGenerationApplication()`                                                               |
 | Infrastructure.Generation | `AddGenerationInfrastructure()`                                                            |
@@ -363,7 +362,7 @@ CreatingOutput → Generating (→ Done)
 
 `ImageCache` (`Jobs/ImageCache.cs`, built by `ImageCacheFactory`) is one per workflow, shared by all of its jobs, rooted
 at
-`%TEMP%\SlideGenerator\{workflowId}`. Inspection (`ICloudClient.InspectAsync`) and download are on demand and
+`%TEMP%\SlideGenerator\Workflows\{workflowId}`. Inspection (`ICloudClient.InspectAsync`) and download are on demand and
 deduplicated (`Lazy<Task>` keyed by URL), both with retry/backoff from `Network.Retry`; downloads are bounded (4
 parallel) and go
 through `ICloudClient.DownloadToFileAsync` (`MaxDownloadBytes` cap) into `{hash}.tmp`, are **validated as a real image**
@@ -492,9 +491,14 @@ is cleared, so an imported recipe can never point at an arbitrary local file. Bo
 repository's read path normalize a deserialized `Recipe` with `null` collections (`Infrastructure.Recipes`' `RecipeNormalization.Normalized()`, e.g.
 `recipe.json` of `"{}"`, or a crafted archive) to empty lists.
 
-`SummarizationService` (`SlideGenerator.Application.Documents.Summaries`, synchronous) produces `WorkbookSummary` /
-`PresentationSummary`
-metadata for the Desktop recipe editor (via `ISummaryCache`); it is unrelated to `Service.BuildJobs`.
+`IWorkbookService.SummarizeWorkbookAsync` / `IPresentationService.SummarizePresentationAsync` open a file read-only,
+let the model describe itself (`ReadOnlyWorkbook.Summarize`, `ReadOnlyPresentation.Summarize`), and close it again; the
+`WorkbookSummary` / `PresentationSummary` they return are small detached snapshots for the Desktop recipe editor (cached
+by `ISummaryCache` per path and last-write time); they are unrelated to `Service.BuildJobs`. A slide's preview is not
+part of its summary: `ReadOnlySlide.GetPreview()` renders it on demand into
+`%TEMP%\SlideGenerator\Previews\{hash(path)}\{last-write ticks}\{slide}.png` and returns that path (`null` when the
+slide cannot be rendered). Opening a presentation drops the previews of its older versions, and `Previews\` is cleared
+at every start.
 
 ## Image Processing
 
@@ -641,9 +645,11 @@ UserPath/
     ├── Data.db            — DataFolder.DataFile (shared SQLite: Recipes / Workflows / Jobs)
     └── UserSettings.*     — DataFolder.SettingsFile (user settings)
 
-TempFolder.RootPath (%TEMP%\SlideGenerator) — per-workflow image cache outside UserPath:
-{RootPath}/{workflowId}/{hash(url)}  (ImageCache). Shared by the workflow's jobs, deleted when the workflow's run
-unwinds; orphaned folders are removed at startup (WorkflowController.InitializeAsync).
+TempFolder.RootPath (%TEMP%\SlideGenerator) — temporary files outside UserPath:
+Workflows/{workflowId}/{hash(url)}   (TempFolder.WorkflowsPath = IWorkspace.TempRoot; ImageCache). Shared by the
+                                     workflow's jobs, deleted when the workflow's run unwinds; orphaned folders are
+                                     removed at startup (WorkflowController.InitializeAsync).
+Previews/{hash(path)}/{ticks}/{n}.png (TempFolder.PreviewsPath; slide previews, see ReadOnlySlide.GetPreview).
 ```
 
 ### Resource injection (`cs/resource-injection`)

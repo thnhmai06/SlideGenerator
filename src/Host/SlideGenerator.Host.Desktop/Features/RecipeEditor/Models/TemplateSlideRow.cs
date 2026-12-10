@@ -18,9 +18,8 @@ using SlideGenerator.Domain.Documents.Presentations;
 namespace SlideGenerator.Host.Desktop.Features.RecipeEditor.Models;
 
 /// <summary>
-///     One slide row in the template picker (P4.4 "add mapping") — pre-converts <see cref="SlideSummary.Preview" />
-///     to a <see cref="Bitmap" /> once, matching how <c>SlideCanvasViewModel</c> already does the byte[]-to-Bitmap
-///     conversion at the ViewModel layer rather than via an XAML converter.
+///     One slide row in the template picker (P4.4 "add mapping") — holds the slide's stored preview already
+///     decoded to a <see cref="Bitmap" />, as <c>SlideCanvasViewModel</c> does, rather than via an XAML converter.
 /// </summary>
 public sealed class TemplateSlideRow(SlideSummary slide, Bitmap? preview)
 {

@@ -17,6 +17,7 @@ using System.Drawing;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using SlideGenerator.Application.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Recipes;
@@ -40,7 +41,15 @@ public sealed partial class SlideCanvasViewModel : ObservableObject
 	[ObservableProperty] private Bitmap? _preview;
 	[ObservableProperty] private ShapeOverlayViewModel? _selectedOverlay;
 	[ObservableProperty] private SizeF _slideSize;
+	private readonly IPresentationService? _presentationService;
+	private CancellationTokenSource? _previewCts;
 	private HashSet<string> _touched = [];
+
+	/// <summary>Constructs the ViewModel; without a <paramref name="presentationService" /> no preview is shown.</summary>
+	public SlideCanvasViewModel(IPresentationService? presentationService = null)
+	{
+		_presentationService = presentationService;
+	}
 
 	/// <summary>Gets the image-shape overlays for the currently loaded slide.</summary>
 	public ObservableCollection<ShapeOverlayViewModel> Overlays { get; } = [];
@@ -71,8 +80,9 @@ public sealed partial class SlideCanvasViewModel : ObservableObject
 		IReadOnlyList<string> availableColumns, HashSet<string>? touchedShapeNames = null)
 	{
 		_touched = touchedShapeNames ?? [];
+		_previewCts?.Cancel();
 		Preview?.Dispose();
-		Preview = slide.Preview is { Length: > 0 } bytes ? new Bitmap(new MemoryStream(bytes)) : null;
+		Preview = null;
 		SlideSize = slide.Size;
 
 		Overlays.Clear();
@@ -94,6 +104,37 @@ public sealed partial class SlideCanvasViewModel : ObservableObject
 		}
 
 		OnPropertyChanged(nameof(Summary));
+	}
+
+	/// <summary>
+	///     Shows the stored preview of <paramref name="slide" /> behind the overlays, rendering it first when it is
+	///     not stored yet. A newer <see cref="Load" /> or call supersedes this one; a preview that cannot be
+	///     produced leaves the canvas blank.
+	/// </summary>
+	public async Task LoadPreviewAsync(PresentationIdentifier presentation, SlideIdentifier slide)
+	{
+		if (_presentationService is null) return;
+		_previewCts?.Cancel();
+		var cts = _previewCts = new CancellationTokenSource();
+		try
+		{
+			var path = await Task.Run(async () =>
+			{
+				using var opened = await _presentationService.OpenPresentationReadOnlyAsync(presentation, cts.Token)
+					.ConfigureAwait(false);
+				return opened.Slides.ElementAtOrDefault(slide.Index - 1)?.GetPreview();
+			}, cts.Token).ConfigureAwait(true);
+			if (path is null || cts.IsCancellationRequested) return;
+			var bitmap = PreviewBitmap.Load(path);
+			if (bitmap is null) return;
+			Preview?.Dispose();
+			Preview = bitmap;
+		}
+		catch (Exception ex) when (ex is OperationCanceledException or IOException or InvalidOperationException
+		                               or UnauthorizedAccessException)
+		{
+			// Superseded, or the file is unreadable: the preview is cosmetic, the canvas stays blank.
+		}
 	}
 
 	/// <summary>

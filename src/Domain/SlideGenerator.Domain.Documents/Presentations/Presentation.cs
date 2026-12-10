@@ -32,6 +32,15 @@ public abstract class ReadOnlyPresentation : IDisposable
 	/// <summary>Gets the slides to expose through <see cref="Slides" />.</summary>
 	protected abstract IEnumerable<ReadOnlySlide> ReadOnlySlides { get; }
 
+	/// <summary>Describes the presentation and its slides.</summary>
+	public PresentationSummary Summarize()
+	{
+		var slides = Slides
+			.Select((slide, index) => slide.Summarize() with { Slide = new SlideIdentifier(index + 1) })
+			.ToList();
+		return new PresentationSummary(Identifier, slides);
+	}
+
 	/// <inheritdoc />
 	public abstract void Dispose();
 }

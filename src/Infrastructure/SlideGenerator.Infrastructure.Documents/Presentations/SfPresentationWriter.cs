@@ -17,8 +17,8 @@ using SlideGenerator.Domain.Documents.Presentations;
 
 namespace SlideGenerator.Infrastructure.Documents.Presentations;
 
-/// <summary>Saves and renders the Syncfusion-backed presentation model.</summary>
-internal sealed class SfPresentationWriter : IPresentationWriter, ISlideRenderer
+/// <summary>Saves the Syncfusion-backed presentation model.</summary>
+internal sealed class SfPresentationWriter : IPresentationWriter
 {
 	/// <inheritdoc />
 	public void Save(Presentation presentation)
@@ -36,11 +36,5 @@ internal sealed class SfPresentationWriter : IPresentationWriter, ISlideRenderer
 	public void Save(Presentation presentation, Stream stream)
 	{
 		((SfPresentation)presentation).Save(stream);
-	}
-
-	/// <inheritdoc />
-	public byte[] GetPreview(ReadOnlySlide slide)
-	{
-		return ((SfSlide)slide).GetPreview();
 	}
 }

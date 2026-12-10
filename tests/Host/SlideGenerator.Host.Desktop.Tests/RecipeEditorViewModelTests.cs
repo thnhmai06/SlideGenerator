@@ -52,11 +52,11 @@ public sealed class RecipeEditorViewModelTests
 	private static ISummaryCache CreateSummaryCache(IReadOnlyList<string> placeholders, IReadOnlyList<string> headers)
 	{
 		var cache = Substitute.For<ISummaryCache>();
-		var slide1 = new SlideSummary(new SlideIdentifier(1), placeholders, [], null,
+		var slide1 = new SlideSummary(new SlideIdentifier(1), placeholders, [],
 			new SizeF(100, 100));
-		var slide2 = new SlideSummary(new SlideIdentifier(2), placeholders, [], null,
+		var slide2 = new SlideSummary(new SlideIdentifier(2), placeholders, [],
 			new SizeF(100, 100));
-		cache.GetPresentationAsync(Presentation, Arg.Any<bool>(), Arg.Any<CancellationToken>())
+		cache.GetPresentationAsync(Presentation, Arg.Any<CancellationToken>())
 			.Returns(new PresentationSummary(Presentation, [slide1, slide2]));
 
 		var worksheetSummary =
@@ -433,8 +433,8 @@ public sealed class RecipeEditorViewModelTests
 		var template = new PresentationSource(newPresentation, newSlide);
 
 		var cache = CreateSummaryCache([], []);
-		var newSlideSummary = new SlideSummary(newSlide, [], [], null, new SizeF(100, 100));
-		cache.GetPresentationAsync(newPresentation, Arg.Any<bool>(), Arg.Any<CancellationToken>())
+		var newSlideSummary = new SlideSummary(newSlide, [], [], new SizeF(100, 100));
+		cache.GetPresentationAsync(newPresentation, Arg.Any<CancellationToken>())
 			.Returns(new PresentationSummary(newPresentation, [newSlideSummary]));
 
 		var dialogService = Substitute.For<IDialogService>();

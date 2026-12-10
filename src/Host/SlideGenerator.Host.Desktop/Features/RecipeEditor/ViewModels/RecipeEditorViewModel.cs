@@ -16,6 +16,7 @@ using System.Collections.ObjectModel;
 using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using SlideGenerator.Application.Documents.Presentations;
 using SlideGenerator.Application.Recipes;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Recipes;
@@ -71,13 +72,13 @@ public sealed partial class RecipeEditorViewModel : ObservableObject
 
 	/// <summary>Constructs the editor, wiring the three child panels it coordinates.</summary>
 	public RecipeEditorViewModel(ISummaryCache summaryCache, IFilePicker filePicker, IDialogService dialogService,
-		IRecipeRepository recipeRepository)
+		IRecipeRepository recipeRepository, IPresentationService? presentationService = null)
 	{
 		_summaryCache = summaryCache;
 		_filePicker = filePicker;
 		_dialogService = dialogService;
 		_recipeRepository = recipeRepository;
-		Canvas = new SlideCanvasViewModel();
+		Canvas = new SlideCanvasViewModel(presentationService);
 		TextBindings = new TextBindingsViewModel();
 		Sources = new WorksheetSourcesViewModel(filePicker, summaryCache);
 		Sessions.CollectionChanged += (_, _) =>
@@ -504,6 +505,7 @@ public sealed partial class RecipeEditorViewModel : ObservableObject
 		OnPropertyChanged(nameof(AvailableColumns));
 
 		Canvas.Load(slide, mapping.Images, AvailableColumns, session.TouchedShapes);
+		_ = Canvas.LoadPreviewAsync(mapping.Template.Presentation, slide.Slide);
 		TextBindings.Load(slide.Placeholders, mapping.Texts, AvailableColumns, session.TouchedPlaceholders);
 		Sources.Load(worksheetPairs);
 		_loadedSession = session;
