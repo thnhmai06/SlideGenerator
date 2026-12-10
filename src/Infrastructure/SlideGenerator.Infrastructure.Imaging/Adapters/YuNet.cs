@@ -63,9 +63,10 @@ internal sealed class YuNet : IFaceDetector
 	private static Mat? FromPixels(Image image)
 	{
 		var pixels = image.ToPixels();
-		if (pixels.Data is null || pixels.Width <= 0 || pixels.Height <= 0
-		    || pixels.Data.Length < pixels.Width * pixels.Height * pixels.Bands) return null;
+		if (pixels.Bands is not (1 or 3 or 4)) return null;
 		var type = pixels.Bands switch { 1 => MatType.CV_8UC1, 4 => MatType.CV_8UC4, _ => MatType.CV_8UC3 };
+		if (pixels.Data is null || pixels.Width <= 0 || pixels.Height <= 0
+		    || pixels.Data.LongLength < (long)pixels.Width * pixels.Height * pixels.Bands) return null;
 		using var raw = Mat.FromPixelData(pixels.Height, pixels.Width, type, pixels.Data);
 		var bgr = new Mat();
 		var code = pixels.Bands switch
