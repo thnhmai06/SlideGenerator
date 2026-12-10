@@ -16,7 +16,7 @@ using SlideGenerator.Domain.Cloud;
 using System.Collections.Concurrent;
 using Microsoft.Extensions.Logging;
 using SlideGenerator.Application.Cloud;
-using SlideGenerator.Application.Images.Loading;
+using SlideGenerator.Application.Images;
 using SlideGenerator.Application.Settings;
 using SlideGenerator.Application.Storage;
 using SlideGenerator.Shared;

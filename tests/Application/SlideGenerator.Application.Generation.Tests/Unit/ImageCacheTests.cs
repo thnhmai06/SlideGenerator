@@ -19,7 +19,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using SlideGenerator.Application.Cloud;
 using SlideGenerator.Application.Generation.Jobs;
-using SlideGenerator.Application.Images.Loading;
+using SlideGenerator.Application.Images;
 using SlideGenerator.Application.Settings;
 using SlideGenerator.Domain.Images;
 using SlideGenerator.Domain.Settings;

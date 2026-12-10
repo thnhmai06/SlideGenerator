@@ -13,7 +13,7 @@
  */
 
 using System.Drawing;
-using SlideGenerator.Application.Images.Loading;
+using SlideGenerator.Application.Images;
 using SlideGenerator.Domain.Images;
 using NetVipsImage = NetVips.Image;
 
@@ -28,7 +28,7 @@ internal sealed class VipsImageLoader : IImageLoader
 
 	public ImageMetadata GetMetadata(string path)
 	{
-		using var img = NetVipsImage.NewFromFile(path);
+		using var img = NetVipsImage.NewFromFile(path); // NetVips lazy-loading
 		return new ImageMetadata(new Size(img.Width, img.Height));
 	}
 

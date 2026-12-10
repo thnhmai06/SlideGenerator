@@ -14,7 +14,7 @@
 
 using SlideGenerator.Domain.Images;
 
-namespace SlideGenerator.Application.Images.Loading;
+namespace SlideGenerator.Application.Images;
 
 /// <summary>
 ///     Defines a factory for creating <see cref="Image" /> instances.
