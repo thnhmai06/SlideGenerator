@@ -15,6 +15,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SlideGenerator.Application.Settings;
+using SlideGenerator.Application.Settings.Ports;
 using SlideGenerator.Domain.Settings;
 using SlideGenerator.Host.Desktop.Services.Appearance;
 using SlideGenerator.Host.Desktop.Services.Localization;

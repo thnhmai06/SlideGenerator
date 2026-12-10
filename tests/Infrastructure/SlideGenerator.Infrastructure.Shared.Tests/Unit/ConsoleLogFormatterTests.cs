@@ -15,7 +15,7 @@
 using FluentAssertions;
 using Serilog.Events;
 using Serilog.Parsing;
-using SlideGenerator.Infrastructure.Shared.Logging.Formats;
+using SlideGenerator.Infrastructure.Shared.Adapters;
 using Xunit;
 
 namespace SlideGenerator.Infrastructure.Shared.Tests.Unit;

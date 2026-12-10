@@ -12,6 +12,10 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Application.Workflows.Models;
+using SlideGenerator.Application.Workflows.Ports;
+using SlideGenerator.Application.Workflows.Services;
+
 namespace SlideGenerator.Application.Workflows.Tests;
 
 /// <summary>Minimal domain-free state used by every <see cref="WorkflowEngine{TKey,TState}" /> test.</summary>

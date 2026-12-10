@@ -21,6 +21,7 @@ using Serilog;
 using SlideGenerator.Application.Generation;
 using SlideGenerator.Application.Generation.Services;
 using SlideGenerator.Application.Settings;
+using SlideGenerator.Application.Settings.Ports;
 using SlideGenerator.Host.Desktop.Bootstrap;
 using SlideGenerator.Host.Desktop.Components;
 using SlideGenerator.Host.Desktop.Services.Appearance;
@@ -28,7 +29,7 @@ using SlideGenerator.Host.Desktop.Services.Localization;
 using SlideGenerator.Host.Desktop.Services.Progress;
 using SlideGenerator.Host.Desktop.Services.Theme;
 using SlideGenerator.Host.Desktop.Shell;
-using SlideGenerator.Infrastructure.Shared.Paths;
+using SlideGenerator.Infrastructure.Shared.Services;
 
 namespace SlideGenerator.Host.Desktop;
 

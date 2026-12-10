@@ -17,14 +17,15 @@ using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using SlideGenerator.Application.Cloud;
-using SlideGenerator.Application.Generation.Logic;
+using SlideGenerator.Application.Cloud.Ports;
 using SlideGenerator.Application.Generation.Services.Jobs;
 using SlideGenerator.Application.Images.Ports;
 using SlideGenerator.Application.Settings;
+using SlideGenerator.Application.Settings.Ports;
 using SlideGenerator.Domain.Cloud;
 using SlideGenerator.Domain.Images;
 using SlideGenerator.Domain.Settings;
-using SlideGenerator.Infrastructure.Shared.Storage;
+using SlideGenerator.Infrastructure.Shared.Services;
 using SlideGenerator.Shared;
 using Xunit;
 using Math = System.Math;
@@ -572,7 +573,7 @@ public sealed class ImageCacheTests : IDisposable
 
 	/// <summary>
 	///     Builds an <see cref="IHttpClientFactory" /> whose <c>CreateClient</c> returns a real
-	///     <see cref="HttpClient" /> — <see cref="Utilities.CreateHttpClientWithSetting" /> reuses the
+	///     <see cref="HttpClient" /> — <see cref="Logic.Utilities.CreateHttpClientWithSetting" /> reuses the
 	///     pooled client and only adjusts <c>Timeout</c>; a null client would NRE before our code runs.
 	/// </summary>
 	private sealed class StubHttpClientFactory : IHttpClientFactory

@@ -1,0 +1,69 @@
+/*
+ * Copyright (C) 2026 Thành Mai (thnhmai06)
+ *
+ * Solution: SlideGenerator
+ * Project: SlideGenerator.Infrastructure.Shared
+ * File: LocalFileStore.cs
+ *
+ * This file is part of this solution.
+ * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
+ *
+ * Licensed under the Apache License 2.0.
+ * See the LICENSE file in the project root for full license information.
+ */
+
+using SlideGenerator.Application.Storage.Ports;
+
+namespace SlideGenerator.Infrastructure.Shared.Services;
+
+/// <summary>The <see cref="IFileStore" /> over the machine's local file system.</summary>
+public sealed class LocalFileStore : IFileStore
+{
+	/// <inheritdoc />
+	public bool FileExists(string path)
+	{
+		return File.Exists(path);
+	}
+
+	/// <inheritdoc />
+	public bool DirectoryExists(string path)
+	{
+		return Directory.Exists(path);
+	}
+
+	/// <inheritdoc />
+	public void CreateDirectory(string path)
+	{
+		Directory.CreateDirectory(path);
+	}
+
+	/// <inheritdoc />
+	public string[] GetDirectories(string path)
+	{
+		return Directory.GetDirectories(path);
+	}
+
+	/// <inheritdoc />
+	public void CopyFile(string source, string destination, bool overwrite)
+	{
+		File.Copy(source, destination, overwrite);
+	}
+
+	/// <inheritdoc />
+	public void MoveFile(string source, string destination, bool overwrite)
+	{
+		File.Move(source, destination, overwrite);
+	}
+
+	/// <inheritdoc />
+	public void DeleteFile(string path)
+	{
+		File.Delete(path);
+	}
+
+	/// <inheritdoc />
+	public void DeleteDirectory(string path, bool recursive)
+	{
+		Directory.Delete(path, recursive);
+	}
+}

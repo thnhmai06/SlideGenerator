@@ -19,6 +19,7 @@ using SlideGenerator.Application.Generation.Logic;
 using SlideGenerator.Application.Generation.Models;
 using SlideGenerator.Application.Generation.Services.Workflows;
 using SlideGenerator.Application.Workflows;
+using SlideGenerator.Application.Workflows.Models;
 using SlideGenerator.Domain.Generation.Jobs;
 using SlideGenerator.Domain.Recipes;
 using Xunit;

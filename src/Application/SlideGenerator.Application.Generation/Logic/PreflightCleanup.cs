@@ -14,6 +14,7 @@
 
 using Microsoft.Extensions.Logging;
 using SlideGenerator.Application.Storage;
+using SlideGenerator.Application.Storage.Ports;
 
 namespace SlideGenerator.Application.Generation.Logic;
 

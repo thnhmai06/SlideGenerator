@@ -18,9 +18,10 @@ using SlideGenerator.Application.Generation;
 using SlideGenerator.Application.Generation.Persistence;
 using SlideGenerator.Application.Generation.Ports;
 using SlideGenerator.Application.Settings;
+using SlideGenerator.Application.Settings.Ports;
 using SlideGenerator.Infrastructure.Generation.Persistence;
 using SlideGenerator.Infrastructure.Generation.Services;
-using SlideGenerator.Infrastructure.Shared.Paths;
+using SlideGenerator.Infrastructure.Shared.Services;
 using LogFileReader = SlideGenerator.Infrastructure.Generation.Services.LogFileReader;
 
 namespace SlideGenerator.Infrastructure.Generation;

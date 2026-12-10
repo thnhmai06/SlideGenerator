@@ -22,12 +22,13 @@ using SlideGenerator.Application.Generation.Ports;
 using SlideGenerator.Application.Generation.Services;
 using SlideGenerator.Application.Generation.Services.Workflows;
 using SlideGenerator.Application.Recipes;
+using SlideGenerator.Application.Recipes.Persistence;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Generation.Jobs;
 using SlideGenerator.Domain.Generation.Requests;
 using SlideGenerator.Domain.Recipes;
-using SlideGenerator.Infrastructure.Shared.Storage;
+using SlideGenerator.Infrastructure.Shared.Services;
 using Xunit;
 
 namespace SlideGenerator.Application.Generation.Tests.Unit;

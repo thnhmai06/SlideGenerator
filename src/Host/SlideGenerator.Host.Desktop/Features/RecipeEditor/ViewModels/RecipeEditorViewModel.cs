@@ -18,6 +18,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SlideGenerator.Application.Documents.Ports;
 using SlideGenerator.Application.Recipes;
+using SlideGenerator.Application.Recipes.Persistence;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Recipes;
 using SlideGenerator.Host.Desktop.Features.RecipeEditor.Models;

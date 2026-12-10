@@ -14,6 +14,7 @@
 
 using SlideGenerator.Application.Generation.Ports;
 using SlideGenerator.Application.Settings;
+using SlideGenerator.Application.Settings.Ports;
 using SlideGenerator.Domain.Documents.Workbooks;
 using Math = SlideGenerator.Shared.Math;
 

@@ -13,6 +13,7 @@
  */
 
 using SlideGenerator.Application.Storage;
+using SlideGenerator.Application.Storage.Ports;
 
 namespace SlideGenerator.Application.Generation.Logic;
 

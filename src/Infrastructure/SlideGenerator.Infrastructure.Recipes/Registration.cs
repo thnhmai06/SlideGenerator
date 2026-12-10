@@ -15,9 +15,11 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using SlideGenerator.Application.Recipes;
+using SlideGenerator.Application.Recipes.Persistence;
+using SlideGenerator.Application.Recipes.Ports;
 using SlideGenerator.Infrastructure.Recipes.Persistence;
 using SlideGenerator.Infrastructure.Recipes.Services;
-using SlideGenerator.Infrastructure.Shared.Paths;
+using SlideGenerator.Infrastructure.Shared.Services;
 
 namespace SlideGenerator.Infrastructure.Recipes;
 

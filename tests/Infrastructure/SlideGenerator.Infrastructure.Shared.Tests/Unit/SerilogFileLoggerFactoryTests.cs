@@ -18,7 +18,9 @@ using Microsoft.Extensions.Logging;
 using Serilog;
 using Serilog.Context;
 using SlideGenerator.Application.Logging;
-using SlideGenerator.Infrastructure.Shared.Logging.FileLogging;
+using SlideGenerator.Application.Logging.Models;
+using SlideGenerator.Application.Logging.Ports;
+using SlideGenerator.Infrastructure.Shared.Services;
 using Xunit;
 
 namespace SlideGenerator.Infrastructure.Shared.Tests.Unit;

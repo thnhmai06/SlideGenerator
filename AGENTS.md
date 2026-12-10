@@ -644,7 +644,7 @@ directory) when running portable. Both branches are wrapped in `Path.GetFullPath
 sanitization. **Do not remove those wrappers.** `NameAndPaths.IsPortable` is checked at each property access (no
 caching).
 
-`NameAndPaths` lives in `SlideGenerator.Infrastructure.Shared/Paths/NameAndPaths.cs`; Application code sees only
+`NameAndPaths` lives in `SlideGenerator.Infrastructure.Shared/Services/NameAndPaths.cs`; Application code sees only
 `IWorkspace` (temp root, workflow log folder). Layout under `UserPath`:
 
 ```

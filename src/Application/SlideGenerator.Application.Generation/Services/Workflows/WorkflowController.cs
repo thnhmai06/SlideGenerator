@@ -16,7 +16,10 @@ using SlideGenerator.Application.Generation.Persistence;
 using SlideGenerator.Application.Generation.Ports;
 using SlideGenerator.Application.Generation.Services.Jobs;
 using SlideGenerator.Application.Logging;
+using SlideGenerator.Application.Logging.Ports;
 using SlideGenerator.Application.Workflows;
+using SlideGenerator.Application.Workflows.Ports;
+using SlideGenerator.Application.Workflows.Services;
 using SlideGenerator.Domain.Generation.Jobs;
 using SlideGenerator.Domain.Generation.Workflows;
 

@@ -13,6 +13,7 @@
  */
 
 using FluentAssertions;
+using SlideGenerator.Infrastructure.Documents.Services;
 using Xunit;
 
 namespace SlideGenerator.Infrastructure.Documents.Tests;

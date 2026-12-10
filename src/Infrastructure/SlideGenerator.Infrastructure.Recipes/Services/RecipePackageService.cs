@@ -13,6 +13,8 @@
  */
 
 using SlideGenerator.Application.Recipes;
+using SlideGenerator.Application.Recipes.Persistence;
+using SlideGenerator.Application.Recipes.Ports;
 
 namespace SlideGenerator.Infrastructure.Recipes.Services;
 

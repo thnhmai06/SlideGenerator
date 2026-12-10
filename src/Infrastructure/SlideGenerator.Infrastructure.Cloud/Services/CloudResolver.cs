@@ -13,6 +13,7 @@
  */
 
 using SlideGenerator.Application.Cloud;
+using SlideGenerator.Application.Cloud.Ports;
 
 namespace SlideGenerator.Infrastructure.Cloud.Services;
 

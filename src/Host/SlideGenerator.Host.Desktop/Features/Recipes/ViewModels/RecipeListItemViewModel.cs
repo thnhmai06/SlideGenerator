@@ -16,6 +16,8 @@ using SlideGenerator.Domain.Recipes;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SlideGenerator.Application.Recipes;
+using SlideGenerator.Application.Recipes.Persistence;
+using SlideGenerator.Application.Recipes.Ports;
 using SlideGenerator.Host.Desktop.Services.Dialogs;
 using SlideGenerator.Host.Desktop.Services.Localization;
 using SlideGenerator.Infrastructure.Recipes.Serialization;

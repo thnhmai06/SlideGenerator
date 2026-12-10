@@ -19,7 +19,9 @@ using SlideGenerator.Application.Generation.Persistence;
 using SlideGenerator.Application.Generation.Ports;
 using SlideGenerator.Application.Generation.Services.Jobs;
 using SlideGenerator.Application.Storage;
+using SlideGenerator.Application.Storage.Ports;
 using SlideGenerator.Application.Workflows;
+using SlideGenerator.Application.Workflows.Ports;
 using SlideGenerator.Domain.Generation.Jobs;
 using SlideGenerator.Domain.Generation.Workflows;
 

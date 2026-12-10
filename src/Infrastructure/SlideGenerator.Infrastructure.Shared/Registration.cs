@@ -16,9 +16,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Serilog;
 using SlideGenerator.Application.Logging;
+using SlideGenerator.Application.Logging.Ports;
 using SlideGenerator.Application.Storage;
-using SlideGenerator.Infrastructure.Shared.Logging.FileLogging;
-using SlideGenerator.Infrastructure.Shared.Storage;
+using SlideGenerator.Application.Storage.Ports;
+using SlideGenerator.Infrastructure.Shared.Services;
 
 namespace SlideGenerator.Infrastructure.Shared;
 

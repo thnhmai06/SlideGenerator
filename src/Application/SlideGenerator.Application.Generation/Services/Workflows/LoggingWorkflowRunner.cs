@@ -16,7 +16,9 @@ using Microsoft.Extensions.Logging;
 using SlideGenerator.Application.Generation.Models;
 using SlideGenerator.Application.Generation.Ports;
 using SlideGenerator.Application.Logging;
+using SlideGenerator.Application.Logging.Ports;
 using SlideGenerator.Application.Workflows;
+using SlideGenerator.Application.Workflows.Ports;
 using SlideGenerator.Domain.Generation.Workflows;
 
 namespace SlideGenerator.Application.Generation.Services.Workflows;

@@ -23,6 +23,7 @@ using SlideGenerator.Application.Generation.Ports;
 using SlideGenerator.Application.Images.Ports;
 using SlideGenerator.Application.Images.Services;
 using SlideGenerator.Application.Storage;
+using SlideGenerator.Application.Storage.Ports;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Generation.Jobs;

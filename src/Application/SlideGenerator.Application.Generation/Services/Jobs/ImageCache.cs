@@ -15,11 +15,14 @@
 using System.Collections.Concurrent;
 using Microsoft.Extensions.Logging;
 using SlideGenerator.Application.Cloud;
+using SlideGenerator.Application.Cloud.Ports;
 using SlideGenerator.Application.Generation.Logic;
 using SlideGenerator.Application.Generation.Ports;
 using SlideGenerator.Application.Images.Ports;
 using SlideGenerator.Application.Settings;
+using SlideGenerator.Application.Settings.Ports;
 using SlideGenerator.Application.Storage;
+using SlideGenerator.Application.Storage.Ports;
 using SlideGenerator.Domain.Cloud;
 using SlideGenerator.Shared;
 

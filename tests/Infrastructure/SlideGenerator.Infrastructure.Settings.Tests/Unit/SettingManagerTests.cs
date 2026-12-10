@@ -16,6 +16,7 @@ using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using SlideGenerator.Domain.Settings;
+using SlideGenerator.Infrastructure.Settings.Services;
 using Xunit;
 
 namespace SlideGenerator.Infrastructure.Settings.Tests.Unit;

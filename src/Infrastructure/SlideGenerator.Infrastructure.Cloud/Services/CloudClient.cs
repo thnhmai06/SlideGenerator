@@ -15,6 +15,7 @@
 using System.Collections.Immutable;
 using Microsoft.Extensions.Logging;
 using SlideGenerator.Application.Cloud;
+using SlideGenerator.Application.Cloud.Ports;
 using SlideGenerator.Domain.Cloud;
 
 namespace SlideGenerator.Infrastructure.Cloud.Services;

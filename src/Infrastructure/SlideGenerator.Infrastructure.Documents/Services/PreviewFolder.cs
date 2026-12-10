@@ -13,7 +13,7 @@
  */
 
 using System.Globalization;
-using SlideGenerator.Infrastructure.Shared.Paths;
+using SlideGenerator.Infrastructure.Shared.Services;
 using SlideGenerator.Shared;
 
 namespace SlideGenerator.Infrastructure.Documents.Services;

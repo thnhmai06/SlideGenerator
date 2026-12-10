@@ -14,6 +14,9 @@
 
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
+using SlideGenerator.Application.Workflows.Models;
+using SlideGenerator.Application.Workflows.Ports;
+using SlideGenerator.Application.Workflows.Services;
 using Xunit;
 
 namespace SlideGenerator.Application.Workflows.Tests;

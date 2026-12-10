@@ -13,7 +13,7 @@
  */
 
 using System.Reflection;
-using SlideGenerator.Infrastructure.Shared.Paths;
+using SlideGenerator.Infrastructure.Shared.Services;
 
 namespace SlideGenerator.Host.Desktop.Bootstrap;
 

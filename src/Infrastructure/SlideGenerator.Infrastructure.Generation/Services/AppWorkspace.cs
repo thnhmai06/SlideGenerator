@@ -13,7 +13,7 @@
  */
 
 using SlideGenerator.Application.Generation.Ports;
-using SlideGenerator.Infrastructure.Shared.Paths;
+using SlideGenerator.Infrastructure.Shared.Services;
 
 namespace SlideGenerator.Infrastructure.Generation.Services;
 

@@ -16,6 +16,8 @@ using FluentAssertions;
 using SlideGenerator.Application.Generation.Services.Jobs;
 using SlideGenerator.Application.Generation.Services.Workflows;
 using SlideGenerator.Application.Workflows;
+using SlideGenerator.Application.Workflows.Models;
+using SlideGenerator.Application.Workflows.Services;
 using SlideGenerator.Domain.Generation.Jobs;
 using SlideGenerator.Domain.Recipes;
 using SlideGenerator.Domain.Settings;
