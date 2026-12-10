@@ -44,10 +44,19 @@ internal sealed class SfShape(IShape core) : Shape
 
 	public override int ParagraphCount => core.TextBody.Paragraphs.Count;
 
-	public override byte[]? Image
+	public override Stream? OpenImage()
 	{
-		get => GetOrSetImageData();
-		set => GetOrSetImageData(value);
+		var bytes = GetOrSetImageData();
+		return bytes == null ? null : new MemoryStream(bytes, false);
+	}
+
+	public override void SetImage(Stream image)
+	{
+		// Syncfusion only accepts byte[]: the single place a byte array is materialised.
+		var length = image.CanSeek ? (int)(image.Length - image.Position) : 0;
+		using var buffer = new MemoryStream(length);
+		image.CopyTo(buffer);
+		GetOrSetImageData(buffer.ToArray());
 	}
 
 	public override Paragraph AddParagraph()

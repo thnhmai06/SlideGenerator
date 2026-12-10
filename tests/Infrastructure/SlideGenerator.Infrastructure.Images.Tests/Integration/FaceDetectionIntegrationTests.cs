@@ -130,14 +130,13 @@ public sealed class FaceDetectionIntegrationTests(FaceDatasetFixture dataset, Im
 
 	/// <summary>
 	///     Verifies that <see cref="IFaceDetector.DetectAsync" /> returns an empty list without
-	///     throwing when the image's <see cref="SlideGenerator.Application.Images.Loading.IImage.ToPng()" />
-	///     returns an empty byte array.
+	///     throwing when the image's <see cref="SlideGenerator.Application.Images.Loading.IImage.ToPng(Stream)" />
+	///     writes nothing.
 	/// </summary>
 	[Fact]
 	public async Task DetectAsync_EmptyPngBytes_ReturnsEmptyListWithoutThrowing()
 	{
 		var image = Substitute.For<IImage>();
-		image.ToPng().Returns([]);
 
 		var act = () => services.FaceDetector.DetectAsync(image);
 
@@ -155,7 +154,7 @@ public sealed class FaceDetectionIntegrationTests(FaceDatasetFixture dataset, Im
 	public async Task DetectAsync_CorruptPngBytes_ReturnsEmptyListWithoutThrowing()
 	{
 		var image = Substitute.For<IImage>();
-		image.ToPng().Returns([0x00, 0x01, 0x02, 0x03]);
+		image.When(i => i.ToPng(Arg.Any<Stream>())).Do(c => c.Arg<Stream>().Write([0x00, 0x01, 0x02, 0x03]));
 
 		var act = () => services.FaceDetector.DetectAsync(image);
 

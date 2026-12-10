@@ -113,14 +113,16 @@ public sealed class VipsImageTests
 	#region ToPng
 
 	/// <summary>
-	///     Verifies that <see cref="VipsImage.ToPng()" /> returns a non-empty byte array that can
+	///     Verifies that <see cref="VipsImage.ToPng(Stream)" /> writes non-empty bytes that can
 	///     be decoded back as an image with the correct dimensions.
 	/// </summary>
 	[Fact]
-	public void ToPng_Bytes_CanBeDecodedBack()
+	public void ToPng_Stream_CanBeDecodedBack()
 	{
 		using var img = MakeBlack(60, 40);
-		var bytes = img.ToPng();
+		using var ms = new MemoryStream();
+		img.ToPng(ms);
+		var bytes = ms.ToArray();
 
 		bytes.Should().NotBeEmpty();
 		using var decoded = NetVipsImage.NewFromBuffer(bytes);

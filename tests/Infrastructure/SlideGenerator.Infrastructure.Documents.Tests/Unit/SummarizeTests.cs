@@ -57,7 +57,8 @@ public sealed class SummarizeTests
 	[Fact]
 	public void Summarize_Slide_ListsOnlyPictureShapes()
 	{
-		var withImage = new FakeShape { Image = [1, 2, 3] };
+		var withImage = new FakeShape();
+		withImage.SetImage(new MemoryStream([1, 2, 3]));
 		var withoutImage = new FakeShape();
 		var slide = new FakeSlide([withoutImage, withImage]);
 

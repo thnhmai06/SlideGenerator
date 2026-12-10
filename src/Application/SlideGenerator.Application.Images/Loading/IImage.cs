@@ -65,8 +65,8 @@ public interface IImage : IDisposable, ICloneable
 	void ToPng(string path);
 
 	/// <summary>
-	///     Converts the image to a byte array in PNG format.
+	///     Writes the image in PNG format to a stream.
 	/// </summary>
-	/// <returns>A byte array containing the image data in PNG format.</returns>
-	byte[] ToPng();
+	/// <param name="destination">The writable stream that receives the PNG data; it is left open.</param>
+	void ToPng(Stream destination);
 }

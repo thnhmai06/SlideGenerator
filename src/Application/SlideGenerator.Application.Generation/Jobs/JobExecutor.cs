@@ -316,9 +316,9 @@ internal sealed class JobExecutor(
 						Math.Max(1,
 							(int)Math.Round(templateShape.Bounds.Height, MidpointRounding.AwayFromZero)));
 
-					var imageData = await ResolveShapeImageAsync(source, spec.AllowLocalPaths, instruction, targetSize,
+					await using var imageData = await ResolveShapeImageAsync(source, spec.AllowLocalPaths, instruction, targetSize,
 						context.Images, dataRow + 1, workflowId, jobId, jobLogger, ct).ConfigureAwait(false);
-					if (imageData != null) targetShape.Image = imageData;
+					if (imageData != null) targetShape.SetImage(imageData);
 				}
 			}
 
@@ -365,7 +365,7 @@ internal sealed class JobExecutor(
 
 	#region Image helpers
 
-	private async Task<byte[]?> ResolveShapeImageAsync(
+	private async Task<MemoryStream?> ResolveShapeImageAsync(
 		string source, bool allowLocalPaths, ImageInstruction instruction, Size targetSize, ImageCache images,
 		int rowIndex, string workflowId, int jobId, ILogger jobLogger, CancellationToken ct)
 	{
@@ -421,21 +421,25 @@ internal sealed class JobExecutor(
 		}
 	}
 
-	private async Task<byte[]?> EditImageFromPathAsync(
+	private async Task<MemoryStream?> EditImageFromPathAsync(
 		string path, Size targetSize, ImageEditInstruction editInstruction, ILogger jobLogger)
 	{
 		using var image = imageLoader.Open(path);
 		return await CropToPngAsync(image, targetSize, editInstruction, path, jobLogger).ConfigureAwait(false);
 	}
 
-	private async Task<byte[]?> CropToPngAsync(
+	private async Task<MemoryStream?> CropToPngAsync(
 		IImage image, Size targetSize, ImageEditInstruction editInstruction, string sourceLabel, ILogger jobLogger)
 	{
 		try
 		{
 			using var cropped = await smartCropper.CropAsync(image, targetSize, [.. editInstruction.RoiOptions])
 				.ConfigureAwait(false);
-			return cropped?.ToPng();
+			if (cropped == null) return null;
+			var png = new MemoryStream();
+			cropped.ToPng(png);
+			png.Position = 0;
+			return png;
 		}
 		catch (OperationCanceledException)
 		{

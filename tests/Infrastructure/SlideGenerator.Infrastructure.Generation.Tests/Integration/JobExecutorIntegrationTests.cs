@@ -184,7 +184,8 @@ public sealed class JobExecutorIntegrationTests : IDisposable
 
 		var pictureShape = shapes.FirstOrDefault(s => s.Identifier == new ShapeIdentifier("Picture 7"));
 		pictureShape.Should().NotBeNull("the grouped image shape must be reachable by identifier");
-		pictureShape.Image.Should().NotBeNullOrEmpty("the fallback image must have been cropped and assigned");
+		using var pictureImage = pictureShape.OpenImage();
+		pictureImage.Should().NotBeNull("the fallback image must have been cropped and assigned");
 		pictureShape.Bounds.Width.Should().BeGreaterThan(50,
 			"Bounds must report real pixel dimensions, not the near-zero value from the old EMU/points unit bug");
 	}

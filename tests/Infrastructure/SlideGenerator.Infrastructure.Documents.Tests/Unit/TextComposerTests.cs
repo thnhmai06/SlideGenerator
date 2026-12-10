@@ -426,7 +426,7 @@ public sealed class TextComposerTests
 
 	/// <summary>
 	///     Verifies that <see cref="TextComposer.Compose" /> does not affect non-paragraph properties
-	///     of the shape. The <see cref="FakeShape.Image" /> byte array set before composition must
+	///     of the shape. The <see cref="FakeShape.SetImage" /> bytes set before composition must
 	///     be identical after composition, confirming that <c>ClearParagraph</c> only clears text
 	///     content and leaves other shape state intact.
 	/// </summary>
@@ -434,11 +434,13 @@ public sealed class TextComposerTests
 	public void Compose_ShapeWithImageData_ImageDataPreservedAfterCompose()
 	{
 		var shape = ShapeWithParagraphs(["{{name}}"]);
-		shape.Image = [1, 2, 3];
+		shape.SetImage(new MemoryStream([1, 2, 3]));
 
 		_composer.Compose(shape, Values(("name", "World")));
 
-		shape.Image.Should().Equal(1, 2, 3);
+		using var image = shape.OpenImage();
+		image.Should().NotBeNull();
+		((MemoryStream)image!).ToArray().Should().Equal(1, 2, 3);
 	}
 
 	#endregion
@@ -500,6 +502,7 @@ internal sealed class FakeParagraph : Paragraph
 internal sealed class FakeShape : Shape
 {
 	private readonly List<FakeParagraph> _paragraphs = [];
+	private byte[]? _image;
 
 	/// <summary>Returns the concatenated text of all paragraphs and text parts.</summary>
 	public string AllText => string.Concat(_paragraphs.Select(p => p.AllText()));
@@ -517,7 +520,18 @@ internal sealed class FakeShape : Shape
 	public override RectangleF Bounds => RectangleF.Empty;
 
 	/// <inheritdoc />
-	public override byte[]? Image { get; set; }
+	public override Stream? OpenImage()
+	{
+		return _image == null ? null : new MemoryStream(_image, false);
+	}
+
+	/// <inheritdoc />
+	public override void SetImage(Stream image)
+	{
+		using var buffer = new MemoryStream();
+		image.CopyTo(buffer);
+		_image = buffer.ToArray();
+	}
 
 	/// <inheritdoc />
 	public override IEnumerable<Paragraph> Paragraphs => _paragraphs;

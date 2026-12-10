@@ -45,7 +45,7 @@ public sealed class LibvipsInterestCropperTests
 	}
 
 	/// <summary>
-	///     Creates a mock <see cref="IImage" /> whose <see cref="IImage.ToPng()" /> returns the
+	///     Creates a mock <see cref="IImage" /> whose <see cref="IImage.ToPng(Stream)" /> writes the
 	///     PNG bytes of a real black image, but is NOT a <see cref="VipsImage" /> instance.
 	///     This exercises the <c>ThumbnailBuffer</c> fallback path in <see cref="LibvipsInterestCropper" />.
 	/// </summary>
@@ -55,7 +55,7 @@ public sealed class LibvipsInterestCropperTests
 		var bytes = native.WriteToBuffer(".png");
 
 		var mock = Substitute.For<IImage>();
-		mock.ToPng().Returns(bytes);
+		mock.When(i => i.ToPng(Arg.Any<Stream>())).Do(c => c.Arg<Stream>().Write(bytes));
 		return mock;
 	}
 
@@ -172,7 +172,7 @@ public sealed class LibvipsInterestCropperTests
 	}
 
 	/// <summary>
-	///     Verifies that the buffer fallback path calls <see cref="IImage.ToPng()" /> to get
+	///     Verifies that the buffer fallback path calls <see cref="IImage.ToPng(Stream)" /> to get
 	///     the image bytes.
 	/// </summary>
 	[Fact]
@@ -183,7 +183,7 @@ public sealed class LibvipsInterestCropperTests
 
 		using var _ = _cropper.Crop(src, target, InterestType.Entropy);
 
-		src.Received(1).ToPng();
+		src.Received(1).ToPng(Arg.Any<Stream>());
 	}
 
 	#endregion

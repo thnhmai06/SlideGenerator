@@ -42,8 +42,9 @@ internal sealed class LibvipsInterestCropper : IInterestCropper
 			return new VipsImage(result);
 		}
 
-		var bytes = image.ToPng();
-		var fromBytes = NetVipsImage.ThumbnailBuffer(bytes, targetSize.Width,
+		using var png = new MemoryStream();
+		image.ToPng(png);
+		var fromBytes = NetVipsImage.ThumbnailBuffer(png.ToArray(), targetSize.Width,
 			height: targetSize.Height, crop: mode.ToVips(), size: NetVipsEnums.Size.Both);
 		return new VipsImage(fromBytes);
 	}

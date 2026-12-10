@@ -62,9 +62,10 @@ internal sealed class YuNet : IFaceDetector
 	public Task<IReadOnlyList<DetectedFace>> DetectAsync(IImage image)
 	{
 		var faces = new List<DetectedFace>();
-		var bytes = image.ToPng();
-		if (bytes.Length == 0) return Task.FromResult<IReadOnlyList<DetectedFace>>(faces);
-		using var mat = Mat.FromImageData(bytes);
+		using var png = new MemoryStream();
+		image.ToPng(png);
+		if (png.Length == 0) return Task.FromResult<IReadOnlyList<DetectedFace>>(faces);
+		using var mat = Mat.FromImageData(png.ToArray());
 		if (mat.Empty()) return Task.FromResult<IReadOnlyList<DetectedFace>>(faces);
 
 		var padInfo = ResizeAndPadMat(mat);

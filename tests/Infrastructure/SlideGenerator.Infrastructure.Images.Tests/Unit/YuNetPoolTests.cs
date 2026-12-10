@@ -137,7 +137,6 @@ public sealed class YuNetPoolTests
 	private static IImage CreateImage()
 	{
 		var image = Substitute.For<IImage>();
-		image.ToPng().Returns([]);
 		return image;
 	}
 

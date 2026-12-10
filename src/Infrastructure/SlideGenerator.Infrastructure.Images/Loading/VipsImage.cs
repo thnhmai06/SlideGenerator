@@ -44,9 +44,9 @@ internal sealed class VipsImage(NetVipsImage core) : IImage
 		core.WriteToFile(path);
 	}
 
-	public byte[] ToPng()
+	public void ToPng(Stream destination)
 	{
-		return core.WriteToBuffer(".png");
+		core.WriteToStream(destination, ".png");
 	}
 
 	public void Dispose()
