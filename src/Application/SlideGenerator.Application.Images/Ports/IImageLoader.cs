@@ -12,9 +12,11 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Application.Images.Logic;
+using SlideGenerator.Application.Images.Services;
 using SlideGenerator.Domain.Images;
 
-namespace SlideGenerator.Application.Images;
+namespace SlideGenerator.Application.Images.Ports;
 
 /// <summary>
 ///     Defines a factory for creating <see cref="Image" /> instances.

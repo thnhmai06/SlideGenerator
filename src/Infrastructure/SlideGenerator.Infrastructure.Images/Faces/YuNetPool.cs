@@ -12,9 +12,9 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Application.Images.Faces;
-using SlideGenerator.Domain.Images.Faces;
+using SlideGenerator.Application.Images.Ports;
 using SlideGenerator.Domain.Images;
+using SlideGenerator.Domain.Images.Faces;
 
 namespace SlideGenerator.Infrastructure.Images.Faces;
 

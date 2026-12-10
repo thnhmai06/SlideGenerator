@@ -15,7 +15,9 @@
 using System.Drawing;
 using System.Numerics;
 using FluentAssertions;
-using SlideGenerator.Application.Images.Cropping;
+using SlideGenerator.Application.Images.Logic;
+using SlideGenerator.Application.Images.Ports;
+using SlideGenerator.Application.Images.Services;
 using Xunit;
 
 namespace SlideGenerator.Application.Images.Tests.Unit;

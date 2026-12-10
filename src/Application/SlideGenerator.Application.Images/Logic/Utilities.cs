@@ -14,8 +14,10 @@
 
 using System.Drawing;
 using System.Numerics;
+using SlideGenerator.Application.Images.Ports;
+using SlideGenerator.Application.Images.Services;
 
-namespace SlideGenerator.Application.Images.Cropping;
+namespace SlideGenerator.Application.Images.Logic;
 
 /// <summary>
 ///     Provides utility methods for image processing, geometric calculations, and format conversions.

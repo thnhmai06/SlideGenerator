@@ -12,15 +12,15 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Domain.Cloud;
 using System.Drawing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using SlideGenerator.Application.Cloud;
 using SlideGenerator.Application.Generation.Jobs;
-using SlideGenerator.Application.Images;
+using SlideGenerator.Application.Images.Ports;
 using SlideGenerator.Application.Settings;
+using SlideGenerator.Domain.Cloud;
 using SlideGenerator.Domain.Images;
 using SlideGenerator.Domain.Settings;
 using SlideGenerator.Infrastructure.Shared.Storage;

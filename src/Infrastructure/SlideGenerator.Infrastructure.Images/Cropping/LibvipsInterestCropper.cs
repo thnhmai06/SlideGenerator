@@ -13,7 +13,9 @@
  */
 
 using System.Drawing;
-using SlideGenerator.Application.Images.Cropping;
+using SlideGenerator.Application.Images.Logic;
+using SlideGenerator.Application.Images.Ports;
+using SlideGenerator.Application.Images.Services;
 using SlideGenerator.Domain.Images;
 using SlideGenerator.Domain.Images.Cropping;
 using SlideGenerator.Infrastructure.Images.Loading;

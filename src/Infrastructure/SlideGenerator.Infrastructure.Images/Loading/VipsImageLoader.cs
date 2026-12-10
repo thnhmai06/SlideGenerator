@@ -13,7 +13,7 @@
  */
 
 using System.Drawing;
-using SlideGenerator.Application.Images;
+using SlideGenerator.Application.Images.Ports;
 using SlideGenerator.Domain.Images;
 using NetVipsImage = NetVips.Image;
 

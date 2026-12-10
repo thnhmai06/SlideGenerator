@@ -13,10 +13,12 @@
  */
 
 using System.Drawing;
+using SlideGenerator.Application.Images.Logic;
+using SlideGenerator.Application.Images.Services;
 using SlideGenerator.Domain.Images;
 using SlideGenerator.Domain.Images.Cropping;
 
-namespace SlideGenerator.Application.Images.Cropping;
+namespace SlideGenerator.Application.Images.Ports;
 
 /// <summary>
 ///     Performs content-aware (interest-based) image cropping using a third-party library.

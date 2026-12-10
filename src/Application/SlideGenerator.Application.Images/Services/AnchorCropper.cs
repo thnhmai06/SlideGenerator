@@ -14,12 +14,13 @@
 
 using System.Drawing;
 using System.Numerics;
-using SlideGenerator.Application.Images.Faces;
-using SlideGenerator.Domain.Images.Faces;
+using SlideGenerator.Application.Images.Logic;
+using SlideGenerator.Application.Images.Ports;
 using SlideGenerator.Domain.Images;
 using SlideGenerator.Domain.Images.Cropping;
+using SlideGenerator.Domain.Images.Faces;
 
-namespace SlideGenerator.Application.Images.Cropping;
+namespace SlideGenerator.Application.Images.Services;
 
 /// <summary>
 ///     Performs anchor-based image cropping, optionally using face detection to locate the anchor point.

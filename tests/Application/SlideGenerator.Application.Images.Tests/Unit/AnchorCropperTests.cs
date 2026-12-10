@@ -16,11 +16,12 @@ using System.Drawing;
 using System.Numerics;
 using FluentAssertions;
 using NSubstitute;
-using SlideGenerator.Application.Images.Cropping;
-using SlideGenerator.Domain.Images.Faces;
-using SlideGenerator.Application.Images.Faces;
+using SlideGenerator.Application.Images.Logic;
+using SlideGenerator.Application.Images.Ports;
+using SlideGenerator.Application.Images.Services;
 using SlideGenerator.Domain.Images;
 using SlideGenerator.Domain.Images.Cropping;
+using SlideGenerator.Domain.Images.Faces;
 using Xunit;
 
 namespace SlideGenerator.Application.Images.Tests.Unit;

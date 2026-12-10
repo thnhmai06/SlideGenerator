@@ -12,10 +12,12 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Application.Images.Logic;
+using SlideGenerator.Application.Images.Services;
 using SlideGenerator.Domain.Images;
 using SlideGenerator.Domain.Images.Faces;
 
-namespace SlideGenerator.Application.Images.Faces;
+namespace SlideGenerator.Application.Images.Ports;
 
 /// <summary>
 ///     Defines a mechanism for detecting faces within image data.

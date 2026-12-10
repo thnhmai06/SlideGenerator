@@ -14,9 +14,9 @@
 
 using System.Drawing;
 using OpenCvSharp;
-using SlideGenerator.Application.Images.Faces;
-using SlideGenerator.Domain.Images.Faces;
+using SlideGenerator.Application.Images.Ports;
 using SlideGenerator.Domain.Images;
+using SlideGenerator.Domain.Images.Faces;
 using SlideGenerator.Infrastructure.Images.Loading;
 using Point = System.Drawing.Point;
 using Size = OpenCvSharp.Size;

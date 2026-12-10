@@ -14,9 +14,9 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using SlideGenerator.Application.Images;
-using SlideGenerator.Application.Images.Cropping;
-using SlideGenerator.Application.Images.Faces;
+using SlideGenerator.Application.Images.Logic;
+using SlideGenerator.Application.Images.Ports;
+using SlideGenerator.Application.Images.Services;
 using SlideGenerator.Infrastructure.Images.Cropping;
 using SlideGenerator.Infrastructure.Images.Faces;
 using SlideGenerator.Infrastructure.Images.Loading;

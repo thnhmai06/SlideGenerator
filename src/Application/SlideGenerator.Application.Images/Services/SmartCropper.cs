@@ -14,10 +14,12 @@
 
 using System.Drawing;
 using Microsoft.Extensions.Logging;
+using SlideGenerator.Application.Images.Logic;
+using SlideGenerator.Application.Images.Ports;
 using SlideGenerator.Domain.Images;
 using SlideGenerator.Domain.Images.Cropping;
 
-namespace SlideGenerator.Application.Images.Cropping;
+namespace SlideGenerator.Application.Images.Services;
 
 /// <summary>
 ///     Resolves and applies the optimal crop strategy to an image using an ordered fallback

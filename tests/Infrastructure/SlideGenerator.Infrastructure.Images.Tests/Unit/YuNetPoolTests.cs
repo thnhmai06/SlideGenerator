@@ -17,9 +17,9 @@
 using System.Drawing;
 using FluentAssertions;
 using NSubstitute;
-using SlideGenerator.Application.Images.Faces;
-using SlideGenerator.Domain.Images.Faces;
+using SlideGenerator.Application.Images.Ports;
 using SlideGenerator.Domain.Images;
+using SlideGenerator.Domain.Images.Faces;
 using SlideGenerator.Infrastructure.Images.Faces;
 using Xunit;
 

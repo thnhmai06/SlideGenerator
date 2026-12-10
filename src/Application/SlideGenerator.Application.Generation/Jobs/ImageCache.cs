@@ -12,13 +12,13 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Domain.Cloud;
 using System.Collections.Concurrent;
 using Microsoft.Extensions.Logging;
 using SlideGenerator.Application.Cloud;
-using SlideGenerator.Application.Images;
+using SlideGenerator.Application.Images.Ports;
 using SlideGenerator.Application.Settings;
 using SlideGenerator.Application.Storage;
+using SlideGenerator.Domain.Cloud;
 using SlideGenerator.Shared;
 
 namespace SlideGenerator.Application.Generation.Jobs;
