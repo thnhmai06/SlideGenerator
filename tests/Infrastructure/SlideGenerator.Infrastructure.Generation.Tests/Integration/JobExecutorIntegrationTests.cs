@@ -17,6 +17,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
+using SlideGenerator.Application.Documents;
+using SlideGenerator.Application.Images;
 using SlideGenerator.Application.Cloud;
 using SlideGenerator.Application.Cloud.Ports;
 using SlideGenerator.Application.Documents.Logic;
@@ -110,7 +112,9 @@ public sealed class JobExecutorIntegrationTests : IDisposable
 
 		var services = new ServiceCollection();
 		services.AddDocumentServices();
+		services.AddDocumentApplication();
 		services.AddImageServices();
+		services.AddImageApplication();
 		// ponytail: the only RoiOption below is AnchorType.Image (center-crop), which never calls the face
 		// detector, so a fake avoids paying for a real YuNet pool (native model load) just to satisfy DI.
 		services.AddSingleton(Substitute.For<IFaceDetector>());

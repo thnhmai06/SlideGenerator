@@ -180,6 +180,9 @@ Avalonia UI through the `IService` facade.
 
 ### DI registration
 
+A service implemented in Application is registered by that module's `Registration.cs` in Application, never by an
+Infrastructure module; an Infrastructure module registers only the contracts it implements.
+
 Each module has a root `Registration.cs`. The exe wires them in `src/SlideGenerator/Composition.cs`, which `Program`
 passes
 to the Host as `new App(Composition.Compose)`:
@@ -194,6 +197,8 @@ to the Host as `new App(Composition.Compose)`:
 | Infrastructure.Recipes    | `AddRecipeServices()`                                                                      |
 | Application.Workflows     | `AddWorkflowEngine<TKey,TState>()` — generic, called from `AddGenerationApplication()`     |
 | Application.Generation    | `AddGenerationApplication()`                                                               |
+| Application.Images        | `AddImageApplication()` — `ICropper` and its anchor cropper (needs `IInterestCropper` and `IFaceDetector` from Infrastructure) |
+| Application.Documents     | `AddDocumentApplication()` — `TextComposer` (needs `ITemplateEngine` from Infrastructure)  |
 | Infrastructure.Generation | `AddGenerationInfrastructure()`                                                            |
 | Host.Desktop              | `AddDesktopServices()` (event bus, progress hub, localization, theme, dialogs, ViewModels) |
 

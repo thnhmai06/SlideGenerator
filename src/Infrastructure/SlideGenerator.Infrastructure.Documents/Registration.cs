@@ -18,7 +18,6 @@ using SlideGenerator.Application.Documents.Ports;
 using SlideGenerator.Infrastructure.Documents.Services;
 using Syncfusion.Licensing;
 using MustacheEngine = SlideGenerator.Infrastructure.Documents.Services.MustacheEngine;
-using TextComposer = SlideGenerator.Application.Documents.Logic.TextComposer;
 
 namespace SlideGenerator.Infrastructure.Documents;
 
@@ -44,7 +43,6 @@ public static class Registration
 		services.AddSingleton<IPresentationService, SfPresentationService>();
 		services.AddSingleton<ITemplateEngine>(sp => new MustacheEngine(
 			sp.GetService<ILogger<MustacheEngine>>()));
-		services.AddSingleton<TextComposer, TextComposer>();
 
 		return services;
 	}

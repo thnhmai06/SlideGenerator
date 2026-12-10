@@ -18,6 +18,8 @@ using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Serilog;
 using Serilog.Events;
+using SlideGenerator.Application.Documents;
+using SlideGenerator.Application.Images;
 using SlideGenerator.Application.Cloud;
 using SlideGenerator.Application.Cloud.Ports;
 using SlideGenerator.Application.Documents.Ports;
@@ -145,7 +147,9 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 		services.AddStorageServices();
 		services.AddCloudServices();
 		services.AddDocumentServices();
+		services.AddDocumentApplication();
 		services.AddImageServices();
+		services.AddImageApplication();
 		// The only RoiOption used in these tests is AnchorType.Image (center crop) — never invokes the
 		// face detector. Stubbing avoids paying for YuNet pool startup just to satisfy DI.
 		services.AddSingleton(Substitute.For<IFaceDetector>());

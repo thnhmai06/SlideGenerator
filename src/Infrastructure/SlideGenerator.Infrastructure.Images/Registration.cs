@@ -13,10 +13,7 @@
  */
 
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-using SlideGenerator.Application.Images.Logic;
 using SlideGenerator.Application.Images.Ports;
-using SlideGenerator.Application.Images.Services;
 using SlideGenerator.Infrastructure.Images.Adapters;
 using SlideGenerator.Infrastructure.Images.Services;
 
@@ -34,12 +31,6 @@ public static class Registration
 		{
 			services.AddSingleton<IImageLoader, VipsImageLoader>();
 			services.AddSingleton<IInterestCropper, LibvipsInterestCropper>();
-			services.AddSingleton<IAnchorCropper>(sp => new AnchorCropper(
-				sp.GetRequiredService<IFaceDetector>()));
-			services.AddSingleton<ICropper>(sp => new Cropper(
-				sp.GetRequiredService<IAnchorCropper>(),
-				sp.GetRequiredService<IInterestCropper>(),
-				sp.GetService<ILogger<Cropper>>()));
 			services.AddSingleton<IFaceDetector>(new YuNetPool(() => (uint)Environment.ProcessorCount));
 			return services;
 		}

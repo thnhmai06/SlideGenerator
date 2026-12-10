@@ -41,6 +41,7 @@
 	<ItemGroup>
 		<ProjectReference Include="..\Application\SlideGenerator.Application.Documents\SlideGenerator.Application.Documents.csproj"/>
 		<ProjectReference Include="..\Application\SlideGenerator.Application.Generation\SlideGenerator.Application.Generation.csproj"/>
+		<ProjectReference Include="..\Application\SlideGenerator.Application.Images\SlideGenerator.Application.Images.csproj"/>
 		<ProjectReference Include="..\Host\SlideGenerator.Host.Desktop\SlideGenerator.Host.Desktop.csproj"/>
 		<ProjectReference Include="..\Infrastructure\SlideGenerator.Infrastructure.Cloud\SlideGenerator.Infrastructure.Cloud.csproj"/>
 		<ProjectReference Include="..\Infrastructure\SlideGenerator.Infrastructure.Documents\SlideGenerator.Infrastructure.Documents.csproj"/>

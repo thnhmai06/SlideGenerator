@@ -17,6 +17,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Serilog;
 using Serilog.Events;
 using Serilog.Exceptions;
+using SlideGenerator.Application.Documents;
+using SlideGenerator.Application.Images;
 using SlideGenerator.Application.Generation;
 using SlideGenerator.Host.Desktop;
 using SlideGenerator.Infrastructure.Cloud;
@@ -51,7 +53,9 @@ internal static class Composition
 
 		Log.Information("Registering Domain services...");
 		services.AddDocumentServices();
+		services.AddDocumentApplication();
 		services.AddImageServices();
+		services.AddImageApplication();
 		services.AddRecipeServices();
 
 		Log.Information("Registering Application services...");
