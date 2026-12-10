@@ -20,9 +20,8 @@ using NSubstitute;
 using SlideGenerator.Application.Cloud.Ports;
 using SlideGenerator.Application.Documents.Ports;
 using SlideGenerator.Application.Images.Ports;
-using SlideGenerator.Application.Imaging;
-using SlideGenerator.Application.Imaging.Ports;
-using SlideGenerator.Application.Imaging.Services;
+using SlideGenerator.Application.Images;
+using SlideGenerator.Application.Images.Services;
 using SlideGenerator.Application.Recipes;
 using SlideGenerator.Application.Recipes.Logic;
 using SlideGenerator.Application.Recipes.Ports;
@@ -31,13 +30,12 @@ using SlideGenerator.Application.Settings.Ports;
 using SlideGenerator.Application.Workflows.Ports;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
-using SlideGenerator.Domain.Imaging.Cropping;
+using SlideGenerator.Domain.Images.Cropping;
 using SlideGenerator.Domain.Recipes;
 using SlideGenerator.Domain.Settings;
 using SlideGenerator.Domain.Workflows;
 using SlideGenerator.Infrastructure.Documents;
 using SlideGenerator.Infrastructure.Images;
-using SlideGenerator.Infrastructure.Imaging;
 using SlideGenerator.Infrastructure.Recipes.Services;
 using SlideGenerator.Infrastructure.Shared.Services;
 using Xunit;
@@ -114,8 +112,8 @@ public sealed class JobExecutorIntegrationTests : IDisposable
 		services.AddDocumentServices();
 		services.AddRecipeApplication();
 		services.AddImageServices();
-		services.AddImagingServices();
-		services.AddImagingApplication();
+		services.AddImageServices();
+		services.AddImageApplication();
 		// ponytail: the only RoiOption below is AnchorType.Image (center-crop), which never calls the face
 		// detector, so a fake avoids paying for a real YuNet pool (native model load) just to satisfy DI.
 		services.AddSingleton(Substitute.For<IFaceDetector>());

@@ -18,7 +18,7 @@ using Microsoft.Extensions.Logging;
 using SlideGenerator.Application.Documents.Logic;
 using SlideGenerator.Application.Documents.Ports;
 using SlideGenerator.Application.Images.Ports;
-using SlideGenerator.Application.Imaging.Services;
+using SlideGenerator.Application.Images.Services;
 using SlideGenerator.Application.Recipes.Logic;
 using SlideGenerator.Application.Recipes.Models;
 using SlideGenerator.Application.Recipes.Ports;

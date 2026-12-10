@@ -142,13 +142,13 @@ named `SlideGenerator.{Layer}.{Module}`.
 ### Module map (current)
 
 Domain/Application/Infrastructure are split per module: **Cloud** (storage + download), **Documents** (Presentation/Workbook
-definitions and ports), **Images** (`Image`, `IImageLoader`, NetVips), **Imaging** (cropping, face detection, interest
-cropping; may depend on Images), **Recipes** (recipe definition, planner, per-row generation `JobExecutor`, `RecipeJobRunner`,
+definitions and ports), **Images** (`Image`, `IImageLoader`, NetVips, plus cropping, face detection and interest
+cropping), **Recipes** (recipe definition, planner, per-row generation `JobExecutor`, `RecipeJobRunner`,
 `TextComposer`, `ImageCache`; Domain holds `OutputPlan`), **Settings**, **Workflows** (generic engine plus a job layer:
 `JobsWorkflow`, `JobGate`, `WorkflowController`, repositories; jobs carry an opaque `Payload`/`Resource` and a string
 `Phase`, and the work is supplied through `IJobRunner`/`IJobScope`), **Logging** (ports in Application, Serilog in
 Infrastructure). `Domain.Workflows` holds `JobStatus`, `WorkflowStatus`, `JobSnapshot`, `WorkflowSnapshot`, `RequestStatus`.
-`Application.Recipes` serializes plans through the `IPlanCodec` port (implemented in `Infrastructure.Recipes`). Network retry uses Polly (`ImageCache.RetryAsync`); `Image.ToPixels()` gives Imaging raw pixels without a PNG round trip; `Architecture.Tests` enforce the module edges. No `Utilities`
+`Application.Recipes` serializes plans through the `IPlanCodec` port (implemented in `Infrastructure.Recipes`). Network retry uses Polly (`ImageCache.RetryAsync`); `Image.ToPixels()` gives the cropper raw pixels without a PNG round trip; `Architecture.Tests` enforce the module edges. No `Utilities`
 files: helpers are named for what they do and live in their module (or `SlideGenerator.Shared` when general).
 The former `Generation` module no longer exists. The `Workflows`/`Jobs` tables were redesigned (opaque payload columns):
 `WorkflowsDbContext.Migrate` drops the old tables and journals once, so earlier run history is not carried over; the

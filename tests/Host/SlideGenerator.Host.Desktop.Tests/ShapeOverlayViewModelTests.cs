@@ -15,7 +15,7 @@
 using System.Drawing;
 using FluentAssertions;
 using SlideGenerator.Domain.Documents.Presentations;
-using SlideGenerator.Domain.Imaging.Cropping;
+using SlideGenerator.Domain.Images.Cropping;
 using SlideGenerator.Domain.Recipes;
 using SlideGenerator.Host.Desktop.Features.RecipeEditor.Models;
 using SlideGenerator.Host.Desktop.Features.RecipeEditor.ViewModels;

@@ -41,12 +41,11 @@ public sealed class LayerRuleTests
 		["Cloud"] = [],
 		["Documents"] = [],
 		["Images"] = [],
-		["Imaging"] = ["Images"],
 		["Logging"] = [],
 		["Settings"] = [],
 		["Storage"] = [],
 		["Workflows"] = ["Logging", "Storage"],
-		["Recipes"] = ["Cloud", "Documents", "Images", "Imaging", "Logging", "Settings", "Storage", "Workflows"]
+		["Recipes"] = ["Cloud", "Documents", "Images", "Logging", "Settings", "Storage", "Workflows"]
 	};
 
 	/// <summary>Domain projects reference only Domain projects and the shared kernel.</summary>

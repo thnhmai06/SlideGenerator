@@ -17,7 +17,7 @@ using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
-using SlideGenerator.Domain.Imaging.Cropping;
+using SlideGenerator.Domain.Images.Cropping;
 using SlideGenerator.Domain.Recipes;
 
 namespace SlideGenerator.Infrastructure.Recipes.Serialization;

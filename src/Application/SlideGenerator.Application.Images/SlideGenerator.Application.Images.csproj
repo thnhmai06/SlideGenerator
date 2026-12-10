@@ -10,6 +10,7 @@
 		<ProjectReference Include="..\..\SlideGenerator.Shared\SlideGenerator.Shared.csproj"/>
 	</ItemGroup>
 	<ItemGroup>
+		<InternalsVisibleTo Include="SlideGenerator.Application.Images.Tests"/>
 		<InternalsVisibleTo Include="DynamicProxyGenAssembly2"/>
 		<InternalsVisibleTo Include="SlideGenerator.Infrastructure.Images"/>
 		<InternalsVisibleTo Include="SlideGenerator.Infrastructure.Images.Tests"/>

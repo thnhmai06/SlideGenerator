@@ -14,7 +14,6 @@
 		<ProjectReference Include="..\SlideGenerator.Application.Cloud\SlideGenerator.Application.Cloud.csproj"/>
 		<ProjectReference Include="..\SlideGenerator.Application.Documents\SlideGenerator.Application.Documents.csproj"/>
 		<ProjectReference Include="..\SlideGenerator.Application.Images\SlideGenerator.Application.Images.csproj"/>
-		<ProjectReference Include="..\SlideGenerator.Application.Imaging\SlideGenerator.Application.Imaging.csproj"/>
 		<ProjectReference Include="..\SlideGenerator.Application.Logging\SlideGenerator.Application.Logging.csproj"/>
 		<ProjectReference Include="..\SlideGenerator.Application.Settings\SlideGenerator.Application.Settings.csproj"/>
 		<ProjectReference Include="..\SlideGenerator.Application.Storage\SlideGenerator.Application.Storage.csproj"/>
@@ -22,7 +21,6 @@
 		<ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Cloud\SlideGenerator.Domain.Cloud.csproj"/>
 		<ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Documents\SlideGenerator.Domain.Documents.csproj"/>
 		<ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Images\SlideGenerator.Domain.Images.csproj"/>
-		<ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Imaging\SlideGenerator.Domain.Imaging.csproj"/>
 		<ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Recipes\SlideGenerator.Domain.Recipes.csproj"/>
 		<ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Settings\SlideGenerator.Domain.Settings.csproj"/>
 		<ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Workflows\SlideGenerator.Domain.Workflows.csproj"/>
@@ -30,7 +28,6 @@
 	</ItemGroup>
 	<ItemGroup>
 		<InternalsVisibleTo Include="DynamicProxyGenAssembly2"/>
-		<InternalsVisibleTo Include="SlideGenerator.Application.Recipes.Tests"/>
 		<InternalsVisibleTo Include="SlideGenerator.Application.Recipes.Tests"/>
 		<InternalsVisibleTo Include="SlideGenerator.Domain.Generation"/>
 		<InternalsVisibleTo Include="SlideGenerator.Domain.Workflows.Tests"/>

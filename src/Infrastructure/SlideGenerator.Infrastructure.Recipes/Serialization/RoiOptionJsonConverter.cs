@@ -15,7 +15,7 @@
 using System.Numerics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using SlideGenerator.Domain.Imaging.Cropping;
+using SlideGenerator.Domain.Images.Cropping;
 
 namespace SlideGenerator.Infrastructure.Recipes.Serialization;
 

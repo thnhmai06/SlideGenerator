@@ -3,7 +3,6 @@
 		<Project Path="src/Domain/SlideGenerator.Domain.Documents/SlideGenerator.Domain.Documents.csproj"/>
 		<Project Path="src/Domain/SlideGenerator.Domain.Workflows/SlideGenerator.Domain.Workflows.csproj"/>
 		<Project Path="src/Domain/SlideGenerator.Domain.Images/SlideGenerator.Domain.Images.csproj"/>
-		<Project Path="src/Domain/SlideGenerator.Domain.Imaging/SlideGenerator.Domain.Imaging.csproj"/>
 		<Project Path="src/Domain/SlideGenerator.Domain.Cloud/SlideGenerator.Domain.Cloud.csproj"/>
 		<Project Path="src/Domain/SlideGenerator.Domain.Recipes/SlideGenerator.Domain.Recipes.csproj"/>
 		<Project Path="src/Domain/SlideGenerator.Domain.Settings/SlideGenerator.Domain.Settings.csproj"/>
@@ -19,7 +18,6 @@
 		<Project
 			Path="src/Application/SlideGenerator.Application.Documents/SlideGenerator.Application.Documents.csproj"/>
 		<Project Path="src/Application/SlideGenerator.Application.Images/SlideGenerator.Application.Images.csproj"/>
-		<Project Path="src/Application/SlideGenerator.Application.Imaging/SlideGenerator.Application.Imaging.csproj"/>
 		<Project Path="src/Application/SlideGenerator.Application.Recipes/SlideGenerator.Application.Recipes.csproj"/>
 		<Project Path="src/Application/SlideGenerator.Application.Settings/SlideGenerator.Application.Settings.csproj"/>
 		<Project
@@ -34,8 +32,6 @@
 			Path="src/Infrastructure/SlideGenerator.Infrastructure.Workflows/SlideGenerator.Infrastructure.Workflows.csproj"/>
 		<Project
 			Path="src/Infrastructure/SlideGenerator.Infrastructure.Images/SlideGenerator.Infrastructure.Images.csproj"/>
-		<Project
-			Path="src/Infrastructure/SlideGenerator.Infrastructure.Imaging/SlideGenerator.Infrastructure.Imaging.csproj"/>
 		<Project
 			Path="src/Infrastructure/SlideGenerator.Infrastructure.Logging/SlideGenerator.Infrastructure.Logging.csproj"/>
 		<Project
@@ -64,7 +60,7 @@
 		<Project
 			Path="tests/Application/SlideGenerator.Application.Recipes.Tests/SlideGenerator.Application.Recipes.Tests.csproj"/>
 		<Project
-			Path="tests/Application/SlideGenerator.Application.Imaging.Tests/SlideGenerator.Application.Imaging.Tests.csproj"/>
+			Path="tests/Application/SlideGenerator.Application.Images.Tests/SlideGenerator.Application.Images.Tests.csproj"/>
 		<Project
 			Path="tests/Application/SlideGenerator.Application.Workflows.Tests/SlideGenerator.Application.Workflows.Tests.csproj"/>
 	</Folder>
@@ -77,8 +73,6 @@
 			Path="tests/Infrastructure/SlideGenerator.Infrastructure.Workflows.Tests/SlideGenerator.Infrastructure.Workflows.Tests.csproj"/>
 		<Project
 			Path="tests/Infrastructure/SlideGenerator.Infrastructure.Images.Tests/SlideGenerator.Infrastructure.Images.Tests.csproj"/>
-		<Project
-			Path="tests/Infrastructure/SlideGenerator.Infrastructure.Imaging.Tests/SlideGenerator.Infrastructure.Imaging.Tests.csproj"/>
 		<Project
 			Path="tests/Infrastructure/SlideGenerator.Infrastructure.Logging.Tests/SlideGenerator.Infrastructure.Logging.Tests.csproj"/>
 		<Project
