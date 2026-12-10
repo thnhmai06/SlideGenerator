@@ -30,6 +30,7 @@ using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Recipes;
 using SlideGenerator.Domain.Workflows;
 using SlideGenerator.Infrastructure.Shared.Services;
+using SlideGenerator.Infrastructure.Storage.Services;
 using Xunit;
 
 namespace SlideGenerator.Application.Recipes.Tests.Unit;

@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Infrastructure.Shared
+ * Project: SlideGenerator.Infrastructure.Storage
  * File: AppWorkspace.cs
  *
  * This file is part of this solution.
@@ -13,8 +13,9 @@
  */
 
 using SlideGenerator.Application.Storage.Ports;
+using SlideGenerator.Infrastructure.Shared.Services;
 
-namespace SlideGenerator.Infrastructure.Shared.Services;
+namespace SlideGenerator.Infrastructure.Storage.Services;
 
 /// <summary>The per-user folders of the application as <see cref="IWorkspace" />.</summary>
 internal sealed class AppWorkspace : IWorkspace

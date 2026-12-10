@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<TargetFramework>net11.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<IsPackable>false</IsPackable>
+	</PropertyGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\..\Application\SlideGenerator.Application.Storage\SlideGenerator.Application.Storage.csproj"/>
+		<ProjectReference Include="..\SlideGenerator.Infrastructure.Shared\SlideGenerator.Infrastructure.Shared.csproj"/>
+		<ProjectReference Include="..\..\SlideGenerator.Shared\SlideGenerator.Shared.csproj"/>
+	</ItemGroup>
+	<ItemGroup>
+		<InternalsVisibleTo Include="SlideGenerator.Application.Recipes.Tests"/>
+		<InternalsVisibleTo Include="SlideGenerator.Infrastructure.Workflows.Tests"/>
+	</ItemGroup>
+</Project>

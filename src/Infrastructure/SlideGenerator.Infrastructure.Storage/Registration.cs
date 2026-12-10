@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Infrastructure.Shared
+ * Project: SlideGenerator.Infrastructure.Storage
  * File: Registration.cs
  *
  * This file is part of this solution.
@@ -14,12 +14,12 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using SlideGenerator.Application.Storage.Ports;
-using SlideGenerator.Infrastructure.Shared.Services;
+using SlideGenerator.Infrastructure.Storage.Services;
 
-namespace SlideGenerator.Infrastructure.Shared;
+namespace SlideGenerator.Infrastructure.Storage;
 
 /// <summary>
-///     Registers shared infrastructure services.
+///     Registers the local storage services.
 /// </summary>
 public static class Registration
 {

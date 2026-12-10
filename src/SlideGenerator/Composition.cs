@@ -28,7 +28,7 @@ using SlideGenerator.Infrastructure.Images;
 using SlideGenerator.Infrastructure.Logging;
 using SlideGenerator.Infrastructure.Recipes;
 using SlideGenerator.Infrastructure.Settings;
-using SlideGenerator.Infrastructure.Shared;
+using SlideGenerator.Infrastructure.Storage;
 using SlideGenerator.Infrastructure.Workflows;
 
 namespace SlideGenerator;

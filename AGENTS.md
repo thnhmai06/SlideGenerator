@@ -202,7 +202,8 @@ to the Host as `new App(Composition.Compose)`:
 
 | Module                    | Extension method                                                                           |
 |---------------------------|--------------------------------------------------------------------------------------------|
-| Infrastructure.Shared     | `AddLoggingServices()` (needs a Transient `LoggerConfiguration`), `AddStorageServices()`   |
+| Infrastructure.Logging    | `AddLoggingServices()` (needs a Transient `LoggerConfiguration`)                           |
+| Infrastructure.Storage    | `AddStorageServices()` — `IFileStore` (`LocalFileStore`) and `IWorkspace` (`AppWorkspace`)  |
 | Infrastructure.Settings   | `AddSettingsServices()`                                                                    |
 | Infrastructure.Cloud      | `AddCloudServices()`                                                                       |
 | Infrastructure.Documents  | `AddDocumentServices()` (also registers the Syncfusion license)                            |

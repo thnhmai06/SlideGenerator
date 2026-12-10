@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Infrastructure.Shared
+ * Project: SlideGenerator.Infrastructure.Storage
  * File: LocalFileStore.cs
  *
  * This file is part of this solution.
@@ -14,7 +14,7 @@
 
 using SlideGenerator.Application.Storage.Ports;
 
-namespace SlideGenerator.Infrastructure.Shared.Services;
+namespace SlideGenerator.Infrastructure.Storage.Services;
 
 /// <summary>The <see cref="IFileStore" /> over the machine's local file system.</summary>
 internal sealed class LocalFileStore : IFileStore
