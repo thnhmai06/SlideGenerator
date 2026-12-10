@@ -16,11 +16,12 @@ using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using SlideGenerator.Application.Generation;
 using SlideGenerator.Application.Generation.Persistence;
-using SlideGenerator.Application.Generation.Progress;
+using SlideGenerator.Application.Generation.Ports;
 using SlideGenerator.Application.Settings;
 using SlideGenerator.Infrastructure.Generation.Persistence;
-using SlideGenerator.Infrastructure.Generation.Progress;
+using SlideGenerator.Infrastructure.Generation.Services;
 using SlideGenerator.Infrastructure.Shared.Paths;
+using LogFileReader = SlideGenerator.Infrastructure.Generation.Services.LogFileReader;
 
 namespace SlideGenerator.Infrastructure.Generation;
 

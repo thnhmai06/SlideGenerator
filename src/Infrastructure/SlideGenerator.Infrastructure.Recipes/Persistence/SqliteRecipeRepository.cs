@@ -17,8 +17,8 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using SlideGenerator.Application.Recipes;
 using SlideGenerator.Domain.Recipes;
-using SlideGenerator.Infrastructure.Recipes.Formats;
-using SlideGenerator.Infrastructure.Recipes.Packaging;
+using SlideGenerator.Infrastructure.Recipes.Serialization;
+using SlideGenerator.Infrastructure.Recipes.Services;
 
 namespace SlideGenerator.Infrastructure.Recipes.Persistence;
 

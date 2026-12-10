@@ -19,6 +19,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Serilog;
 using SlideGenerator.Application.Generation;
+using SlideGenerator.Application.Generation.Services;
 using SlideGenerator.Application.Settings;
 using SlideGenerator.Host.Desktop.Bootstrap;
 using SlideGenerator.Host.Desktop.Components;

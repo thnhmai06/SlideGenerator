@@ -15,6 +15,7 @@
 using System.Xml.Linq;
 using FluentAssertions;
 using SlideGenerator.Application.Generation;
+using SlideGenerator.Application.Generation.Models;
 using Xunit;
 
 namespace SlideGenerator.Host.Desktop.Tests;

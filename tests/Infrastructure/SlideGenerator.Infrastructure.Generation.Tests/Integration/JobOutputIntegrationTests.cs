@@ -14,7 +14,7 @@
 
 using System.Text;
 using FluentAssertions;
-using SlideGenerator.Application.Generation.Jobs;
+using SlideGenerator.Application.Generation.Logic;
 using SlideGenerator.Application.Workflows;
 using SlideGenerator.Domain.Generation.Jobs;
 using SlideGenerator.Domain.Recipes;

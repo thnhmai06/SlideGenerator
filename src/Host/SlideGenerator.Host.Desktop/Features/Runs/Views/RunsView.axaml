@@ -5,7 +5,7 @@
              xmlns:conv="clr-namespace:SlideGenerator.Host.Desktop.Converters"
              xmlns:loc="clr-namespace:SlideGenerator.Host.Desktop.Services.Localization"
              xmlns:gen="clr-namespace:SlideGenerator.Application.Generation;assembly=SlideGenerator.Application.Generation"
-             xmlns:prog="clr-namespace:SlideGenerator.Application.Generation.Progress;assembly=SlideGenerator.Application.Generation"
+             xmlns:prog="clr-namespace:SlideGenerator.Application.Generation.Models;assembly=SlideGenerator.Application.Generation"
              x:Class="SlideGenerator.Host.Desktop.Features.Runs.Views.RunsView"
              x:DataType="vm:RunsViewModel">
 	<Grid RowDefinitions="Auto,*" Background="{DynamicResource SurfaceBackgroundBrush}">
@@ -153,7 +153,7 @@
 							<ItemsControl x:Name="LogItems" ItemsSource="{Binding SelectedRequest.Logs}"
 							              Margin="{StaticResource PaddingPanel}" LayoutUpdated="OnLogItemsLayoutUpdated">
 								<ItemsControl.ItemTemplate>
-									<DataTemplate x:DataType="gen:LogEntry">
+									<DataTemplate x:DataType="prog:LogEntry">
 										<TextBlock Classes="mono" FontSize="{StaticResource FontSizeXs}"
 										           Foreground="{Binding Level, Converter={x:Static conv:LogLevelBrushConverter.Instance}}">
 											<Run Text="{Binding Timestamp}" />

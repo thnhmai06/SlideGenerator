@@ -15,13 +15,14 @@
 using FluentAssertions;
 using NSubstitute;
 using SlideGenerator.Domain.Images;
+using SlideGenerator.Infrastructure.Images.Adapters;
 using SlideGenerator.Infrastructure.Images.Tests.Integration.Fixtures;
 using Xunit;
 
 namespace SlideGenerator.Infrastructure.Images.Tests.Integration;
 
 /// <summary>
-///     Integration tests for <see cref="SlideGenerator.Infrastructure.Images.Faces.YuNet" /> face
+///     Integration tests for <see cref="YuNet" /> face
 ///     detection using real images downloaded from HuggingFace.
 ///     Tests are skipped when the local image cache is empty (no network available).
 /// </summary>

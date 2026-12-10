@@ -15,9 +15,9 @@
 using System.IO.Compression;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
-using SlideGenerator.Infrastructure.Recipes.Formats;
-using SlideGenerator.Infrastructure.Recipes.Packaging;
 using SlideGenerator.Infrastructure.Recipes.Persistence;
+using SlideGenerator.Infrastructure.Recipes.Serialization;
+using SlideGenerator.Infrastructure.Recipes.Services;
 using Xunit;
 
 namespace SlideGenerator.Infrastructure.Recipes.Tests.Unit;

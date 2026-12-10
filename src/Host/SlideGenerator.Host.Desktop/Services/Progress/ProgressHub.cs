@@ -16,7 +16,8 @@ using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
 using Avalonia.Threading;
 using SlideGenerator.Application.Generation;
-using SlideGenerator.Application.Generation.Progress;
+using SlideGenerator.Application.Generation.Models;
+using SlideGenerator.Application.Generation.Ports;
 using SlideGenerator.Domain.Generation.Jobs;
 using SlideGenerator.Domain.Generation.Workflows;
 

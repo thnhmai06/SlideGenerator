@@ -14,13 +14,11 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using SlideGenerator.Application.Documents.Presentations;
-using SlideGenerator.Application.Documents.Templates;
-using SlideGenerator.Application.Documents.Workbooks;
-using SlideGenerator.Infrastructure.Documents.Presentations;
-using SlideGenerator.Infrastructure.Documents.Templates;
-using SlideGenerator.Infrastructure.Documents.Workbooks;
+using SlideGenerator.Application.Documents.Ports;
+using SlideGenerator.Infrastructure.Documents.Services;
 using Syncfusion.Licensing;
+using MustacheEngine = SlideGenerator.Infrastructure.Documents.Services.MustacheEngine;
+using TextComposer = SlideGenerator.Application.Documents.Logic.TextComposer;
 
 namespace SlideGenerator.Infrastructure.Documents;
 

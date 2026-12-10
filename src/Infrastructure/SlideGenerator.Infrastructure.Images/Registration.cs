@@ -17,9 +17,8 @@ using Microsoft.Extensions.Logging;
 using SlideGenerator.Application.Images.Logic;
 using SlideGenerator.Application.Images.Ports;
 using SlideGenerator.Application.Images.Services;
-using SlideGenerator.Infrastructure.Images.Cropping;
-using SlideGenerator.Infrastructure.Images.Faces;
-using SlideGenerator.Infrastructure.Images.Loading;
+using SlideGenerator.Infrastructure.Images.Adapters;
+using SlideGenerator.Infrastructure.Images.Services;
 
 namespace SlideGenerator.Infrastructure.Images;
 

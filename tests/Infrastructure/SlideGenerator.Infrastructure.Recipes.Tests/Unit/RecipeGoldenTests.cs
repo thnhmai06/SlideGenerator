@@ -19,7 +19,7 @@ using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Images.Cropping;
 using SlideGenerator.Domain.Recipes;
-using SlideGenerator.Infrastructure.Recipes.Formats;
+using SlideGenerator.Infrastructure.Recipes.Serialization;
 using Xunit;
 
 namespace SlideGenerator.Infrastructure.Recipes.Tests.Unit;

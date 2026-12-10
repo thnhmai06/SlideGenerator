@@ -13,8 +13,9 @@
  */
 
 using Microsoft.Extensions.DependencyInjection;
-using SlideGenerator.Application.Generation.Jobs;
-using SlideGenerator.Application.Generation.Workflows;
+using SlideGenerator.Application.Generation.Services;
+using SlideGenerator.Application.Generation.Services.Jobs;
+using SlideGenerator.Application.Generation.Services.Workflows;
 using SlideGenerator.Application.Settings;
 using SlideGenerator.Application.Workflows;
 using SlideGenerator.Domain.Generation.Workflows;

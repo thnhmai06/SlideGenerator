@@ -13,7 +13,7 @@
  */
 
 using Microsoft.Extensions.DependencyInjection;
-using SlideGenerator.Application.Generation.Progress;
+using SlideGenerator.Application.Generation.Ports;
 using SlideGenerator.Host.Desktop.Features.About.Services;
 using SlideGenerator.Host.Desktop.Features.About.ViewModels;
 using SlideGenerator.Host.Desktop.Features.RecipeEditor.Services;

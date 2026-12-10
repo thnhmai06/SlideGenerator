@@ -13,8 +13,9 @@
  */
 
 using FluentAssertions;
-using SlideGenerator.Application.Generation.Jobs;
-using SlideGenerator.Application.Generation.Progress;
+using SlideGenerator.Application.Generation.Ports;
+using SlideGenerator.Application.Generation.Services.Jobs;
+using SlideGenerator.Application.Generation.Services.Workflows;
 using SlideGenerator.Application.Workflows;
 using SlideGenerator.Domain.Generation.Jobs;
 using SlideGenerator.Domain.Recipes;
@@ -26,8 +27,8 @@ namespace SlideGenerator.Infrastructure.Generation.Tests.Integration;
 /// <summary>
 ///     End-to-end Request -&gt; Workflow -&gt; Job scenario (a): two workflows each holding three jobs run
 ///     concurrently through the real
-///     <see cref="SlideGenerator.Application.Generation.Workflows.SlideGenerationWorkflow" />,
-///     the real <see cref="SlideGenerator.Application.Generation.Workflows.WorkflowController" />, the real
+///     <see cref="SlideGenerationWorkflow" />,
+///     the real <see cref="WorkflowController" />, the real
 ///     <see cref="WorkflowEngine{TKey,TState}" /> (single instance shared by both workflows), the real
 ///     <see cref="JobGate" /> and the real <see cref="JobExecutor" /> against the Data.xlsx / Template.pptx
 ///     fixtures. Asserts that the shared job cap

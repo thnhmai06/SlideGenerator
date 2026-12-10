@@ -15,6 +15,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using SlideGenerator.Application.Cloud;
+using SlideGenerator.Infrastructure.Cloud.Services;
 
 namespace SlideGenerator.Infrastructure.Cloud;
 

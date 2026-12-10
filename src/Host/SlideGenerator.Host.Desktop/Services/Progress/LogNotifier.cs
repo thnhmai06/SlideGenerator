@@ -13,7 +13,8 @@
  */
 
 using SlideGenerator.Application.Generation;
-using SlideGenerator.Application.Generation.Progress;
+using SlideGenerator.Application.Generation.Models;
+using SlideGenerator.Application.Generation.Ports;
 
 namespace SlideGenerator.Host.Desktop.Services.Progress;
 

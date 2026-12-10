@@ -20,7 +20,7 @@ using NSubstitute;
 using SlideGenerator.Application.Images.Ports;
 using SlideGenerator.Domain.Images;
 using SlideGenerator.Domain.Images.Faces;
-using SlideGenerator.Infrastructure.Images.Faces;
+using SlideGenerator.Infrastructure.Images.Adapters;
 using Xunit;
 
 namespace SlideGenerator.Infrastructure.Images.Tests.Unit;

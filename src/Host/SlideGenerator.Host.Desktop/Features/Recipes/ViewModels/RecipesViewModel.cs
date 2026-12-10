@@ -19,12 +19,13 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.DependencyInjection;
 using SlideGenerator.Application.Generation;
+using SlideGenerator.Application.Generation.Services;
 using SlideGenerator.Application.Recipes;
 using SlideGenerator.Host.Desktop.Features.RecipeEditor.Services;
 using SlideGenerator.Host.Desktop.Features.RecipeEditor.ViewModels;
 using SlideGenerator.Host.Desktop.Services.Dialogs;
 using SlideGenerator.Host.Desktop.Services.Localization;
-using SlideGenerator.Infrastructure.Recipes.Formats;
+using SlideGenerator.Infrastructure.Recipes.Serialization;
 using SlideGenerator.Infrastructure.Shared.Paths;
 using RecipeModel = SlideGenerator.Domain.Recipes.Recipe;
 

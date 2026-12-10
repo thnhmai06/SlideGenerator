@@ -14,7 +14,8 @@
 
 using FluentAssertions;
 using NSubstitute;
-using SlideGenerator.Application.Generation.Jobs;
+using SlideGenerator.Application.Generation.Logic;
+using SlideGenerator.Application.Generation.Services.Jobs;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Recipes;
 using Xunit;

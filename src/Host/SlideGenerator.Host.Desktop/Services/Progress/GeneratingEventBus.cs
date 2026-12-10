@@ -12,7 +12,8 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Application.Generation.Progress;
+using SlideGenerator.Application.Generation.Models;
+using SlideGenerator.Application.Generation.Ports;
 using SlideGenerator.Domain.Generation.Jobs;
 using SlideGenerator.Domain.Generation.Workflows;
 

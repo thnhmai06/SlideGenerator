@@ -14,8 +14,9 @@
 
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
-using SlideGenerator.Infrastructure.Documents.Templates;
+using SlideGenerator.Infrastructure.Documents.Services;
 using Xunit;
+using MustacheEngine = SlideGenerator.Infrastructure.Documents.Services.MustacheEngine;
 
 namespace SlideGenerator.Infrastructure.Documents.Tests.Unit;
 

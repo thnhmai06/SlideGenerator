@@ -13,7 +13,7 @@
  */
 
 using FluentAssertions;
-using SlideGenerator.Application.Generation.Jobs;
+using SlideGenerator.Application.Generation.Services.Jobs;
 using Xunit;
 
 namespace SlideGenerator.Application.Generation.Tests.Unit;

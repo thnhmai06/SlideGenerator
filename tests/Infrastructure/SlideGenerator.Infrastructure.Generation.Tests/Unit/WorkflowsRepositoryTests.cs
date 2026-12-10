@@ -15,6 +15,7 @@
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using SlideGenerator.Application.Generation;
+using SlideGenerator.Application.Generation.Models;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Generation.Jobs;
 using SlideGenerator.Infrastructure.Generation.Persistence;

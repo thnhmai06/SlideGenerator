@@ -18,7 +18,7 @@ using CommunityToolkit.Mvvm.Input;
 using SlideGenerator.Application.Recipes;
 using SlideGenerator.Host.Desktop.Services.Dialogs;
 using SlideGenerator.Host.Desktop.Services.Localization;
-using SlideGenerator.Infrastructure.Recipes.Formats;
+using SlideGenerator.Infrastructure.Recipes.Serialization;
 
 namespace SlideGenerator.Host.Desktop.Features.Recipes.ViewModels;
 

@@ -16,6 +16,7 @@ using System.Drawing;
 using System.Numerics;
 using FluentAssertions;
 using SlideGenerator.Domain.Images.Cropping;
+using SlideGenerator.Infrastructure.Images.Adapters;
 using SlideGenerator.Infrastructure.Images.Tests.Integration.Fixtures;
 using Xunit;
 
@@ -23,7 +24,7 @@ namespace SlideGenerator.Infrastructure.Images.Tests.Integration;
 
 /// <summary>
 ///     Integration tests for <see cref="SlideGenerator.Application.Images.Cropping.AnchorCropper" />
-///     using real images and a real <see cref="SlideGenerator.Infrastructure.Images.Faces.YuNet" />
+///     using real images and a real <see cref="YuNet" />
 ///     face detector. Tests are skipped when the local image cache is empty.
 /// </summary>
 [Collection("FaceIntegration")]

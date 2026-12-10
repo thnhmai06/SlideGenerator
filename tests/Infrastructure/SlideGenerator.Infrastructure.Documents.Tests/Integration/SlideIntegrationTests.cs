@@ -13,12 +13,12 @@
  */
 
 using FluentAssertions;
-using SlideGenerator.Application.Documents.Presentations;
+using SlideGenerator.Application.Documents.Ports;
 using SlideGenerator.Domain.Documents.Presentations;
-using SlideGenerator.Infrastructure.Documents.Presentations;
-using SlideGenerator.Infrastructure.Documents.Templates;
+using SlideGenerator.Infrastructure.Documents.Services;
 using Syncfusion.Licensing;
 using Xunit;
+using MustacheEngine = SlideGenerator.Infrastructure.Documents.Services.MustacheEngine;
 
 namespace SlideGenerator.Infrastructure.Documents.Tests.Integration;
 

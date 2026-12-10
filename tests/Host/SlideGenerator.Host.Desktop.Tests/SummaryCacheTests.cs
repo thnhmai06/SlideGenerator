@@ -14,8 +14,7 @@
 
 using FluentAssertions;
 using NSubstitute;
-using SlideGenerator.Application.Documents.Presentations;
-using SlideGenerator.Application.Documents.Workbooks;
+using SlideGenerator.Application.Documents.Ports;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Host.Desktop.Features.RecipeEditor.Services;
 using Xunit;

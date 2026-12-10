@@ -13,6 +13,7 @@
  */
 
 using FluentAssertions;
+using SlideGenerator.Infrastructure.Cloud.Services;
 using Xunit;
 
 namespace SlideGenerator.Infrastructure.Cloud.Tests.Unit;

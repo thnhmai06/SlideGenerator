@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Application.Generation.Models;
 using SlideGenerator.Domain.Generation.Jobs;
 
 namespace SlideGenerator.Application.Generation.Persistence;

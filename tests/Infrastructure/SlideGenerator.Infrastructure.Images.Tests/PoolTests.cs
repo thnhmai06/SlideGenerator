@@ -13,11 +13,11 @@
  */
 
 using FluentAssertions;
+using SlideGenerator.Infrastructure.Images.Adapters;
 using Xunit;
 
 // ReSharper disable AccessToDisposedClosure
 // ReSharper disable AccessToModifiedClosure
-using SlideGenerator.Infrastructure.Images.Faces;
 
 namespace SlideGenerator.Infrastructure.Images.Tests;
 

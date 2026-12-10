@@ -14,9 +14,9 @@
 
 using System.Collections.Concurrent;
 using FluentAssertions;
-using SlideGenerator.Application.Documents.Workbooks;
+using SlideGenerator.Application.Documents.Ports;
 using SlideGenerator.Domain.Documents.Workbooks;
-using SlideGenerator.Infrastructure.Documents.Workbooks;
+using SlideGenerator.Infrastructure.Documents.Services;
 using Syncfusion.Licensing;
 using Xunit;
 

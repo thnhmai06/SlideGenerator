@@ -15,8 +15,9 @@
 using System.Text;
 using FluentAssertions;
 using SlideGenerator.Application.Generation;
-using SlideGenerator.Application.Generation.Jobs;
-using SlideGenerator.Application.Generation.Workflows;
+using SlideGenerator.Application.Generation.Logic;
+using SlideGenerator.Application.Generation.Models;
+using SlideGenerator.Application.Generation.Services.Workflows;
 using SlideGenerator.Application.Workflows;
 using SlideGenerator.Domain.Generation.Jobs;
 using SlideGenerator.Domain.Recipes;
@@ -46,7 +47,7 @@ public sealed class WorkflowResumeIntegrationTests
 	///     rewinds the <c>Workflows</c> row's status back to <see cref="JobStatus.Running" /> (the crash the engine
 	///     itself prevented the terminal write from completing). A second harness over the same DB then
 	///     calls <see cref="IWorkflowController.InitializeAsync" />; the resumed
-	///     <see cref="SlideGenerator.Application.Generation.Workflows.SlideGenerationWorkflow" /> loads the job from its
+	///     <see cref="SlideGenerationWorkflow" /> loads the job from its
 	///     persisted <see cref="JobPhase" /> + <see cref="JobSnapshot.CurrentIndex" /> and finishes. The
 	///     resumed run appends to the SAME log file as the first run.
 	/// </summary>

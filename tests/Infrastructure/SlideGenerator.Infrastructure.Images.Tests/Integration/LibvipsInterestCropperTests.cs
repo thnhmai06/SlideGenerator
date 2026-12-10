@@ -17,8 +17,8 @@ using FluentAssertions;
 using NSubstitute;
 using SlideGenerator.Domain.Images;
 using SlideGenerator.Domain.Images.Cropping;
-using SlideGenerator.Infrastructure.Images.Cropping;
-using SlideGenerator.Infrastructure.Images.Loading;
+using SlideGenerator.Infrastructure.Images.Adapters;
+using SlideGenerator.Infrastructure.Images.Services;
 using Xunit;
 using NetVipsImage = NetVips.Image;
 

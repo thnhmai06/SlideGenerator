@@ -16,6 +16,8 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SlideGenerator.Application.Generation;
+using SlideGenerator.Application.Generation.Models;
+using SlideGenerator.Application.Generation.Services;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Host.Desktop.Services.Dialogs;
 using SlideGenerator.Host.Desktop.Services.Localization;

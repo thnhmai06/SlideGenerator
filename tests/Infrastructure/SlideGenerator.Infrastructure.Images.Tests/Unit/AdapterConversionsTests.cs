@@ -16,6 +16,7 @@ using System.Drawing;
 using FluentAssertions;
 using NetVips;
 using SlideGenerator.Domain.Images.Cropping;
+using SlideGenerator.Infrastructure.Images.Adapters;
 using Xunit;
 using OpenCvSize = OpenCvSharp.Size;
 

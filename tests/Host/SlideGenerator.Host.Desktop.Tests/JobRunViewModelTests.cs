@@ -14,7 +14,7 @@
 
 using FluentAssertions;
 using SlideGenerator.Application.Generation;
-using SlideGenerator.Application.Generation.Progress;
+using SlideGenerator.Application.Generation.Models;
 using SlideGenerator.Domain.Generation.Jobs;
 using SlideGenerator.Host.Desktop.Features.Runs.ViewModels;
 using Xunit;

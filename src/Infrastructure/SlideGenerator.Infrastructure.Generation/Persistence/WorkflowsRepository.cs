@@ -15,6 +15,7 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using SlideGenerator.Application.Generation;
+using SlideGenerator.Application.Generation.Models;
 using SlideGenerator.Application.Generation.Persistence;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Generation.Jobs;
