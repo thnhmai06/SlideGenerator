@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Infrastructure.Cloud
+ * Project: SlideGenerator.Application.Cloud
  * File: CloudResolver.cs
  *
  * This file is part of this solution.
@@ -12,17 +12,14 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Application.Cloud;
-using SlideGenerator.Application.Cloud.Ports;
-
-namespace SlideGenerator.Infrastructure.Cloud.Services;
+namespace SlideGenerator.Application.Cloud.Ports;
 
 /// <summary>
 ///     Defines the contract for a single provider resolver module.
 ///     Modules convert provider-specific sharing links into direct download URIs.
 ///     Use <see cref="ICloudClient" /> for the public-facing composite client.
 /// </summary>
-internal abstract class CloudResolver
+public abstract class CloudResolver
 {
 	/// <summary>
 	///     Returns <see langword="true" /> when this module can handle <paramref name="uri" />.

@@ -16,6 +16,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using FluentAssertions;
+using SlideGenerator.Application.Cloud.Services;
 using SlideGenerator.Infrastructure.Cloud.Services;
 using SlideGenerator.Infrastructure.Cloud.Tests.Helpers;
 using Xunit;
@@ -30,7 +31,7 @@ namespace SlideGenerator.Infrastructure.Cloud.Tests.Unit;
 public sealed class CloudClientTests : IDisposable
 {
 	private static readonly Uri TestUri = new("https://example.com/resource");
-	private readonly CloudClient _sut = new();
+	private readonly CloudClient _sut = new([new GoogleDriveResolver()], new DiskFileStore());
 
 	private readonly string _tempDirectory = Directory.CreateDirectory(
 		Path.Combine(Path.GetTempPath(), "SlideGenerator.Cloud.Tests", Guid.NewGuid().ToString("N"))).FullName;

@@ -14,6 +14,7 @@
 
 using System.Text.RegularExpressions;
 using System.Web;
+using SlideGenerator.Application.Cloud.Ports;
 
 namespace SlideGenerator.Infrastructure.Cloud.Services;
 

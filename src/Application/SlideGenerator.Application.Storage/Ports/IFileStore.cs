@@ -39,6 +39,9 @@ public interface IFileStore
 	/// <summary>Moves a file, replacing the destination only when <paramref name="overwrite" /> is set.</summary>
 	void MoveFile(string source, string destination, bool overwrite);
 
+	/// <summary>Creates or truncates the file at <paramref name="path" /> and opens it for writing.</summary>
+	Stream CreateFile(string path);
+
 	/// <summary>Deletes a file; a missing file is not an error.</summary>
 	void DeleteFile(string path);
 

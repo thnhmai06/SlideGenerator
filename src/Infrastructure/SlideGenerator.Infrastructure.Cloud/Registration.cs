@@ -13,8 +13,6 @@
  */
 
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-using SlideGenerator.Application.Cloud;
 using SlideGenerator.Application.Cloud.Ports;
 using SlideGenerator.Infrastructure.Cloud.Services;
 
@@ -29,13 +27,12 @@ public static class Registration
 	extension(IServiceCollection services)
 	{
 		/// <summary>
-		///     Adds cloud resolver, HTTP client factory, and file collector services.
+		///     Adds the concrete cloud provider resolvers consumed by the application cloud client.
 		/// </summary>
 		/// <returns>The updated service collection.</returns>
 		public IServiceCollection AddCloudServices()
 		{
-			services.AddSingleton<ICloudClient>(sp =>
-				new CloudClient(sp.GetService<ILogger<CloudClient>>()));
+			services.AddSingleton<CloudResolver, GoogleDriveResolver>();
 			return services;
 		}
 	}

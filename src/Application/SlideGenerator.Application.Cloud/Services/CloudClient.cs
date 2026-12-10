@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Infrastructure.Cloud
+ * Project: SlideGenerator.Application.Cloud
  * File: CloudClient.cs
  *
  * This file is part of this solution.
@@ -14,11 +14,11 @@
 
 using System.Collections.Immutable;
 using Microsoft.Extensions.Logging;
-using SlideGenerator.Application.Cloud;
 using SlideGenerator.Application.Cloud.Ports;
+using SlideGenerator.Application.Storage.Ports;
 using SlideGenerator.Domain.Cloud;
 
-namespace SlideGenerator.Infrastructure.Cloud.Services;
+namespace SlideGenerator.Application.Cloud.Services;
 
 /// <summary>
 ///     HTTP client facade that follows redirects, resolves cloud provider sharing links,
@@ -26,9 +26,12 @@ namespace SlideGenerator.Infrastructure.Cloud.Services;
 ///     All methods accept an optional <see cref="HttpClient" />; a new auto-redirect instance is
 ///     created automatically when <see langword="null" /> is supplied.
 /// </summary>
-internal sealed class CloudClient(ILogger<CloudClient>? logger = null) : ICloudClient
+internal sealed class CloudClient(
+	IEnumerable<CloudResolver> resolvers,
+	IFileStore files,
+	ILogger<CloudClient>? logger = null) : ICloudClient
 {
-	private readonly ImmutableArray<CloudResolver> _resolvers = [new GoogleDriveResolver()];
+	private readonly ImmutableArray<CloudResolver> _resolvers = [..resolvers];
 
 	/// <inheritdoc />
 	/// <remarks>
@@ -149,7 +152,7 @@ internal sealed class CloudClient(ILogger<CloudClient>? logger = null) : ICloudC
 				await using var source = await response.Content
 					.ReadAsStreamAsync(cancellationToken)
 					.ConfigureAwait(false);
-				await using var target = new FileStream(savePath, FileMode.Create, FileAccess.Write, FileShare.None);
+				await using var target = files.CreateFile(savePath);
 
 				var buffer = new byte[81920];
 				long total = 0;
@@ -165,7 +168,7 @@ internal sealed class CloudClient(ILogger<CloudClient>? logger = null) : ICloudC
 			}
 			catch
 			{
-				TryDelete(savePath);
+				TryDelete(files, savePath);
 				throw;
 			}
 
@@ -245,11 +248,11 @@ internal sealed class CloudClient(ILogger<CloudClient>? logger = null) : ICloudC
 	///     Deletes <paramref name="path" /> on a best-effort basis, ignoring missing-file and access
 	///     errors so that the original failure keeps propagating.
 	/// </summary>
-	private static void TryDelete(string path)
+	private static void TryDelete(IFileStore files, string path)
 	{
 		try
 		{
-			File.Delete(path);
+			files.DeleteFile(path);
 		}
 		catch (IOException)
 		{

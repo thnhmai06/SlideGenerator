@@ -12,6 +12,9 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Application.Cloud.Services;
+using SlideGenerator.Infrastructure.Cloud.Services;
+using SlideGenerator.Infrastructure.Cloud.Tests.Helpers;
 using FluentAssertions;
 using SlideGenerator.Infrastructure.Cloud.Services;
 using SlideGenerator.Infrastructure.Cloud.Tests.Helpers;
@@ -35,7 +38,7 @@ namespace SlideGenerator.Infrastructure.Cloud.Tests.Integration;
 public sealed class CloudResolverIntegrationTests
 {
 	private static readonly HttpClient SharedHttpClient = new(new HttpClientHandler { AllowAutoRedirect = true });
-	private static readonly CloudClient Client = new();
+	private static readonly CloudClient Client = new([new GoogleDriveResolver()], new DiskFileStore());
 
 	/// <summary>Loads all test cases from <c>Testcases.csv</c>.</summary>
 	public static TheoryData<TestCase> LoadCases()

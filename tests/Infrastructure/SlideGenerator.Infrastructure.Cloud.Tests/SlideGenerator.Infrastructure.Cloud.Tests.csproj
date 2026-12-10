@@ -31,6 +31,7 @@
 	<ItemGroup>
 		<ProjectReference Include="..\..\..\src\Domain\SlideGenerator.Domain.Cloud\SlideGenerator.Domain.Cloud.csproj"/>
 		<ProjectReference Include="..\..\..\src\Application\SlideGenerator.Application.Cloud\SlideGenerator.Application.Cloud.csproj"/>
+		<ProjectReference Include="..\..\..\src\Application\SlideGenerator.Application.Storage\SlideGenerator.Application.Storage.csproj"/>
 		<ProjectReference Include="..\..\..\src\Infrastructure\SlideGenerator.Infrastructure.Cloud\SlideGenerator.Infrastructure.Cloud.csproj"/>
 		<ProjectReference Include="..\..\..\src\SlideGenerator.Shared\SlideGenerator.Shared.csproj"/>
 	</ItemGroup>

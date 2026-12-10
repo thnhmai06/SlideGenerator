@@ -146,6 +146,7 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 		services.AddLoggingServices();
 		services.AddStorageServices();
 		services.AddCloudServices();
+		services.AddCloudApplication();
 		services.AddDocumentServices();
 		services.AddDocumentApplication();
 		services.AddImageServices();
