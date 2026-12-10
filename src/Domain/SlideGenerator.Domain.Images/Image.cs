@@ -21,7 +21,7 @@ namespace SlideGenerator.Domain.Images;
 /// </summary>
 /// <param name="Size">The size of the image.</param>
 /// <param name="Bands">The number of bands (channels) per pixel.</param>
-public readonly record struct ImageMetadata(Size Size, int Bands = 3);
+public readonly record struct ImageMetadata(Size Size, int Bands);
 
 /// <summary>
 ///     Uncompressed 8-bit pixels of an image, row by row and interleaved per pixel (R, G, B and optionally A for

@@ -44,7 +44,7 @@ public sealed class CropperTests
 	private static Image MockImage(int w = 300, int h = 200)
 	{
 		var img = Substitute.For<Image>();
-		img.Metadata.Returns(new ImageMetadata(new Size(w, h)));
+		img.Metadata.Returns(new ImageMetadata(new Size(w, h), 3));
 		return img;
 	}
 

@@ -609,7 +609,7 @@ public sealed class ImageCacheTests : IDisposable
 		{
 			if (valid && File.Exists(path))
 			{
-				metadata = new ImageMetadata(new Size(1, 1));
+				metadata = new ImageMetadata(new Size(1, 1), 3);
 				return true;
 			}
 

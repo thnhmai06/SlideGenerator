@@ -220,11 +220,11 @@ public sealed class AnchorCropperTests
 		// Resize should be called with (200,100), not (200,200)
 		var cropResult = Substitute.For<Image>();
 		var resizeResult = Substitute.For<Image>();
-		cropResult.Metadata.Returns(new ImageMetadata(new Size(200, 200)));
+		cropResult.Metadata.Returns(new ImageMetadata(new Size(200, 200), 3));
 		cropResult.Resize(Arg.Any<Size>()).Returns(resizeResult);
 
 		var source = Substitute.For<Image>();
-		source.Metadata.Returns(new ImageMetadata(new Size(400, 300)));
+		source.Metadata.Returns(new ImageMetadata(new Size(400, 300), 3));
 		source.Crop(Arg.Any<Rectangle>()).Returns(cropResult);
 
 		await _cropper.CropAsync(source, new Size(200, 100),
@@ -247,11 +247,11 @@ public sealed class AnchorCropperTests
 		int imgW = 300, int imgH = 200,
 		int cropW = 100, int cropH = 100)
 	{
-		cropResult.Metadata.Returns(new ImageMetadata(new Size(cropW, cropH)));
+		cropResult.Metadata.Returns(new ImageMetadata(new Size(cropW, cropH), 3));
 		cropResult.Resize(Arg.Any<Size>()).Returns(resizeResult);
 
 		var source = Substitute.For<Image>();
-		source.Metadata.Returns(new ImageMetadata(new Size(imgW, imgH)));
+		source.Metadata.Returns(new ImageMetadata(new Size(imgW, imgH), 3));
 		source.Crop(Arg.Any<Rectangle>()).Returns(cropResult);
 		return source;
 	}
@@ -274,7 +274,7 @@ public sealed class AnchorCropperTests
 	public async Task CropAsync_ZeroTargetWidth_ReturnsNull()
 	{
 		var source = Substitute.For<Image>();
-		source.Metadata.Returns(new ImageMetadata(new Size(300, 200)));
+		source.Metadata.Returns(new ImageMetadata(new Size(300, 200), 3));
 
 		var result = await _cropper.CropAsync(source, new Size(0, 100),
 			new AnchorOption { Type = AnchorType.Image });
@@ -292,7 +292,7 @@ public sealed class AnchorCropperTests
 	public async Task CropAsync_ZeroTargetHeight_ReturnsNull()
 	{
 		var source = Substitute.For<Image>();
-		source.Metadata.Returns(new ImageMetadata(new Size(300, 200)));
+		source.Metadata.Returns(new ImageMetadata(new Size(300, 200), 3));
 
 		var result = await _cropper.CropAsync(source, new Size(100, 0),
 			new AnchorOption { Type = AnchorType.Face });
@@ -372,7 +372,7 @@ public sealed class AnchorCropperTests
 	{
 		SetFaces();
 		var source = Substitute.For<Image>();
-		source.Metadata.Returns(new ImageMetadata(new Size(300, 200)));
+		source.Metadata.Returns(new ImageMetadata(new Size(300, 200), 3));
 
 		var result = await _cropper.CropAsync(source, new Size(100, 100),
 			new AnchorOption { Type = AnchorType.Face });
@@ -393,7 +393,7 @@ public sealed class AnchorCropperTests
 	{
 		SetFaces(new Face(new Rectangle(100, 100, 50, 50))); // no eye landmarks
 		var source = Substitute.For<Image>();
-		source.Metadata.Returns(new ImageMetadata(new Size(300, 200)));
+		source.Metadata.Returns(new ImageMetadata(new Size(300, 200), 3));
 
 		var result = await _cropper.CropAsync(source, new Size(100, 100),
 			new AnchorOption { Type = AnchorType.Eyes });
@@ -410,7 +410,7 @@ public sealed class AnchorCropperTests
 	{
 		SetFaces(new Face(new Rectangle(100, 100, 50, 50))); // no nose
 		var source = Substitute.For<Image>();
-		source.Metadata.Returns(new ImageMetadata(new Size(300, 200)));
+		source.Metadata.Returns(new ImageMetadata(new Size(300, 200), 3));
 
 		var result = await _cropper.CropAsync(source, new Size(100, 100),
 			new AnchorOption { Type = AnchorType.Nose });
@@ -427,7 +427,7 @@ public sealed class AnchorCropperTests
 	{
 		SetFaces(new Face(new Rectangle(100, 100, 50, 50))); // no mouth
 		var source = Substitute.For<Image>();
-		source.Metadata.Returns(new ImageMetadata(new Size(300, 200)));
+		source.Metadata.Returns(new ImageMetadata(new Size(300, 200), 3));
 
 		var result = await _cropper.CropAsync(source, new Size(100, 100),
 			new AnchorOption { Type = AnchorType.Mouth });
