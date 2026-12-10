@@ -19,6 +19,7 @@ using SlideGenerator.Domain.Workflows;
 using FluentAssertions;
 using NSubstitute;
 using SlideGenerator.Domain.Documents.Presentations;
+using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Host.Desktop.Features.Runs.ViewModels;
 using SlideGenerator.Host.Desktop.Services.Dialogs;
 using Xunit;
@@ -36,7 +37,10 @@ public sealed class WorkflowRunViewModelTests
 
 	private static OutputPlan MakeSpec(string outputPath = "out.pptx")
 	{
-		return new OutputPlan("wb.xlsx", "Sheet1", null, null, "template.pptx", 1, [], [], outputPath);
+		return new OutputPlan(
+			new WorksheetSource(new WorkbookIdentifier("wb.xlsx"), new WorksheetIdentifier("Sheet1")),
+			new PresentationSource(new PresentationIdentifier("template.pptx"), new SlideIdentifier(1)),
+			[], [], outputPath);
 	}
 
 	private static Summary MakeSummary(RequestStatus status, params JobStatus[] jobStatuses)

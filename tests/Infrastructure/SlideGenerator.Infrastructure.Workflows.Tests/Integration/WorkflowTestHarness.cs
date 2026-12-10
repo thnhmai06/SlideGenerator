@@ -318,12 +318,9 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 		// Keep this OutputPlan aligned with JobExecutorIntegrationTests: it is the minimum set of
 		// TextInstructions that exercises Phase C's Mustache composition against the fixture's placeholders.
 		return new OutputPlan(
-			WorkbookPath,
-			worksheetName,
-			null,
-			rowRange,
-			TemplatePath,
-			1,
+			new WorksheetSource(new WorkbookIdentifier(WorkbookPath), new WorksheetIdentifier(worksheetName),
+				null, rowRange),
+			new PresentationSource(new PresentationIdentifier(TemplatePath), new SlideIdentifier(1)),
 			[
 				new TextInstruction(new HashSet<string> { "{{Provider}}" }, [new ColumnIdentifier("Provider")]),
 				new TextInstruction(new HashSet<string> { "{{Type}}" }, [new ColumnIdentifier("Type")]),

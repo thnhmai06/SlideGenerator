@@ -97,8 +97,8 @@ public sealed class ServiceTests
 
 		jobs.Should().HaveCount(1);
 		var job = jobs[0];
-		job.WorksheetName.Should().Be("Sheet1");
-		job.TemplateSlideIndex.Should().Be(1);
+		job.Source.Worksheet.Name.Should().Be("Sheet1");
+		job.Template.Slide.Index.Should().Be(1);
 		job.OutputPath.Should().Contain("Sheet1");
 	}
 
@@ -123,7 +123,7 @@ public sealed class ServiceTests
 		var jobs = Service.BuildJobs(recipe, request);
 
 		jobs.Should().HaveCount(2);
-		jobs.Select(j => j.WorksheetName).Should().Contain(["A", "B"]);
+		jobs.Select(j => j.Source.Worksheet.Name).Should().Contain(["A", "B"]);
 	}
 
 	/// <summary>
@@ -227,7 +227,10 @@ public sealed class ServiceTests
 
 	private static OutputPlan Spec(string outputPath, string worksheetName = "Sheet1")
 	{
-		return new OutputPlan("wb.xlsx", worksheetName, null, null, "template.pptx", 1, [], [], outputPath);
+		return new OutputPlan(
+			new WorksheetSource(new WorkbookIdentifier("wb.xlsx"), new WorksheetIdentifier(worksheetName)),
+			new PresentationSource(new PresentationIdentifier("template.pptx"), new SlideIdentifier(1)),
+			[], [], outputPath);
 	}
 
 	/// <summary>Two jobs writing to the same output path (e.g. two Mappings sharing a worksheet) are flagged.</summary>
@@ -627,7 +630,10 @@ public sealed class ServicePreviewAndLoggingTests : IDisposable
 	{
 		const string errored = "wf-errored";
 		const string mixed = "wf-mixed";
-		var spec = new OutputPlan("wb", "Sheet1", null, null, "ppt", 1, [], [], "out.pptx");
+		var spec = new OutputPlan(
+			new WorksheetSource(new WorkbookIdentifier("wb"), new WorksheetIdentifier("Sheet1")),
+			new PresentationSource(new PresentationIdentifier("ppt"), new SlideIdentifier(1)),
+			[], [], "out.pptx");
 		IReadOnlyList<JobSnapshot> jobs =
 		[
 			new(errored, 0, JobStatus.Error, "FillingText", 0, "plan", "out.pptx", DateTimeOffset.UtcNow),
@@ -659,7 +665,10 @@ public sealed class ServicePreviewAndLoggingTests : IDisposable
 
 	private void SetupWorkflow(string workflowId, WorkflowStatus workflowStatus, params JobStatus[] jobStatuses)
 	{
-		var spec = new OutputPlan("wb", "Sheet1", null, null, "ppt", 1, [], [], "out.pptx");
+		var spec = new OutputPlan(
+			new WorksheetSource(new WorkbookIdentifier("wb"), new WorksheetIdentifier("Sheet1")),
+			new PresentationSource(new PresentationIdentifier("ppt"), new SlideIdentifier(1)),
+			[], [], "out.pptx");
 		IReadOnlyList<JobSnapshot> jobs =
 		[
 			.. jobStatuses.Select((status, i) =>
@@ -792,7 +801,10 @@ public sealed class ServicePreviewAndLoggingTests : IDisposable
 	[Fact]
 	public void DeriveStatus_WorkflowPaused_OnlyOverridesRunningJobs()
 	{
-		var spec = new OutputPlan("wb", "Sheet1", null, null, "ppt", 1, [], [], "out.pptx");
+		var spec = new OutputPlan(
+			new WorksheetSource(new WorkbookIdentifier("wb"), new WorksheetIdentifier("Sheet1")),
+			new PresentationSource(new PresentationIdentifier("ppt"), new SlideIdentifier(1)),
+			[], [], "out.pptx");
 
 		JobSnapshot Job(JobStatus status)
 		{
@@ -913,7 +925,10 @@ public sealed class ServicePreviewAndLoggingTests : IDisposable
 		var secondLog = CreateTempLogFile();
 		try
 		{
-			var spec = new OutputPlan("wb", "Sheet1", null, null, "ppt", 1, [], [], "out.pptx");
+			var spec = new OutputPlan(
+			new WorksheetSource(new WorkbookIdentifier("wb"), new WorksheetIdentifier("Sheet1")),
+			new PresentationSource(new PresentationIdentifier("ppt"), new SlideIdentifier(1)),
+			[], [], "out.pptx");
 			IReadOnlyList<JobSnapshot> jobs =
 			[
 				new(firstId, 0, JobStatus.Complete, "Done", 1, "plan", "out.pptx", DateTimeOffset.UtcNow),

@@ -82,20 +82,20 @@ internal sealed class JobExecutor(
 		List<int> dataRows;
 		IReadOnlyList<IReadOnlyDictionary<ColumnIdentifier, string>> rows;
 		using (var workbook = await workbookService.OpenWorkbookReadOnlyAsync(
-			       new WorkbookIdentifier(spec.WorkbookPath), ct).ConfigureAwait(false))
+			       spec.Source.Workbook, ct).ConfigureAwait(false))
 		{
-			var worksheet = workbook.GetWorksheet(spec.WorksheetName)
+			var worksheet = workbook.GetWorksheet(spec.Source.Worksheet.Name)
 			                ?? throw new InvalidOperationException(
-				                $"Sheet '{spec.WorksheetName}' not found in '{spec.WorkbookPath}'.");
+				                $"Sheet '{spec.Source.Worksheet.Name}' not found in '{spec.Source.Workbook.Path}'.");
 
-			var headerToIndex = WorksheetRows.FilterColumns(WorksheetRows.BuildHeaderToIndexMap(worksheet), spec.UsedColumns);
+			var headerToIndex = WorksheetRows.FilterColumns(WorksheetRows.BuildHeaderToIndexMap(worksheet), spec.Source.UsedColumns);
 			var dataCount = Math.Max(0, worksheet.RowCount - 1);
-			dataRows = (spec.RowFilter?.GetIndices(dataCount) ?? Enumerable.Range(1, dataCount)).ToList();
+			dataRows = (spec.Source.RowFilter?.GetIndices(dataCount) ?? Enumerable.Range(1, dataCount)).ToList();
 			rows = WorksheetRows.ReadRows(worksheet, headerToIndex, dataRows);
 		}
 
 		// Phase A — create/open output (always the working file).
-		var templateId = new PresentationIdentifier(spec.TemplatePresentationPath);
+		var templateId = spec.Template.Presentation;
 		Presentation output;
 		// At CreatingOutput a leftover working file may be a template copy whose slides were not yet removed, so
 		// it is recreated; from Generating on (or a legacy phase) it holds the job's progress and is reopened.
@@ -129,7 +129,7 @@ internal sealed class JobExecutor(
 		try
 		{
 			var (templatePresentation, templateSlide) = await LoadTemplateSlideAsync(
-					templateId, spec.TemplateSlideIndex, jobLogger, ct)
+					templateId, spec.Template.Slide.Index, jobLogger, ct)
 				.ConfigureAwait(false);
 			// Kept alive for the rest of this method: Syncfusion's Slide.Clone() doesn't fully detach from
 			// its source presentation (still resolves layout/master through it), so AddSlide()-ing a clone
@@ -138,7 +138,7 @@ internal sealed class JobExecutor(
 			using var templatePresentationHandle = templatePresentation;
 			if (templateSlide is null)
 				throw new InvalidOperationException(
-					$"Template slide #{spec.TemplateSlideIndex} not found in '{spec.TemplatePresentationPath}'.");
+					$"Template slide #{spec.Template.Slide.Index} not found in '{spec.Template.Presentation.Path}'.");
 			var templateShapesByIdentifier = templateSlide.Shapes.ToDictionary(s => s.Identifier);
 
 			// CurrentIndex is the number of rows whose slide is already saved in the working file, so it is

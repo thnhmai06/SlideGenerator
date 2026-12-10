@@ -13,6 +13,8 @@
  */
 
 using SlideGenerator.Application.Recipes.Models;
+using SlideGenerator.Domain.Documents.Presentations;
+using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Recipes;
 using SlideGenerator.Domain.Workflows;
 using FluentAssertions;
@@ -30,7 +32,10 @@ public sealed class JobRunViewModelTests
 {
 	private static OutputPlan MakeSpec(string outputPath = "out.pptx")
 	{
-		return new OutputPlan("wb.xlsx", "Sheet1", null, null, "template.pptx", 1, [], [], outputPath);
+		return new OutputPlan(
+			new WorksheetSource(new WorkbookIdentifier("wb.xlsx"), new WorksheetIdentifier("Sheet1")),
+			new PresentationSource(new PresentationIdentifier("template.pptx"), new SlideIdentifier(1)),
+			[], [], outputPath);
 	}
 
 	[Fact]

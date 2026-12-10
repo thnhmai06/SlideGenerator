@@ -152,12 +152,9 @@ public sealed class JobExecutorIntegrationTests : IDisposable
 
 		var outputPath = Path.Combine(_tempDir, "output.pptx");
 		var spec = new OutputPlan(
-			WorkbookPath,
-			"Data",
-			null,
-			new IndexRangeFilter(1, 3),
-			TemplatePath,
-			1,
+			new WorksheetSource(new WorkbookIdentifier(WorkbookPath), new WorksheetIdentifier("Data"),
+				null, new IndexRangeFilter(1, 3)),
+			new PresentationSource(new PresentationIdentifier(TemplatePath), new SlideIdentifier(1)),
 			[
 				new TextInstruction(new HashSet<string> { "Provider" }, [new ColumnIdentifier("Provider")]),
 				new TextInstruction(new HashSet<string> { "Type" }, [new ColumnIdentifier("Type")]),

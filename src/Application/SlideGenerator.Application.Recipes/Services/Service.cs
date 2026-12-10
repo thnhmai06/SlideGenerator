@@ -210,7 +210,7 @@ internal sealed class Service(
 			{
 				var blockedJob = jobs[blockedIndex];
 				throw new InvalidOperationException(
-					$"Job {blockedIndex} ({blockedJob.WorksheetName} of {Path.GetFileName(blockedJob.WorkbookPath)}) " +
+					$"Job {blockedIndex} ({blockedJob.Source.Worksheet.Name} of {Path.GetFileName(blockedJob.Source.Workbook.Path)}) " +
 					$"cannot run: {planned[blockedIndex].Problem}.");
 			}
 
@@ -350,7 +350,7 @@ internal sealed class Service(
 		var activeOutputPaths = await GetActiveOutputPathsAsync().ConfigureAwait(false);
 
 		return jobs
-			.Select(j => new PlannedJob(j.OutputPath, j.WorkbookPath, j.WorksheetName,
+			.Select(j => new PlannedJob(j.OutputPath, j.Source.Workbook.Path, j.Source.Worksheet.Name,
 				duplicatePaths.Contains(j.OutputPath) ? ConflictKind.DuplicateWithinRequest
 				: activeOutputPaths.Contains(j.OutputPath) ? ConflictKind.ConflictsWithActiveRequest
 				: files.FileExists(j.OutputPath) ? ConflictKind.OverwritesExistingFile
@@ -366,11 +366,11 @@ internal sealed class Service(
 	/// </summary>
 	private JobProblem FindProblem(OutputPlan job)
 	{
-		if (!files.FileExists(job.WorkbookPath)) return JobProblem.WorkbookNotFound;
-		if (!files.FileExists(job.TemplatePresentationPath)) return JobProblem.TemplateNotFound;
-		if (job.TemplateSlideIndex < 1) return JobProblem.InvalidTemplateSlide;
+		if (!files.FileExists(job.Source.Workbook.Path)) return JobProblem.WorkbookNotFound;
+		if (!files.FileExists(job.Template.Presentation.Path)) return JobProblem.TemplateNotFound;
+		if (job.Template.Slide.Index < 1) return JobProblem.InvalidTemplateSlide;
 
-		return job.RowFilter switch
+		return job.Source.RowFilter switch
 		{
 			IndexRangeFilter { Start: < 1 } => JobProblem.InvalidRowFilter,
 			IndexRangeFilter filter when filter.End < filter.Start => JobProblem.InvalidRowFilter,
@@ -497,12 +497,8 @@ internal sealed class Service(
 		return
 		[
 			.. recipe.Mappings.SelectMany(m => m.Sources.Select(s => new OutputPlan(
-				s.Workbook.Path,
-				s.Worksheet.Name,
-				s.UsedColumns,
-				s.RowFilter,
-				m.Template.Presentation.Path,
-				m.Template.Slide.Index,
+				s,
+				m.Template,
 				m.Texts,
 				m.Images,
 				BuildOutputPath(request, s.Workbook.Path, s.Worksheet.Name),
