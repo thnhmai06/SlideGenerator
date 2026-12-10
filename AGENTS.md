@@ -306,19 +306,19 @@ workflow). Outcome mapping: `Completed` / `Cancelled` (`OperationCanceledExcepti
 ## Slide generation (`SlideGenerator.Application.Generation`)
 
 **Concurrency (`MaxConcurrentJobs`)** is the *only* concurrency/RAM control (default 5, `Setting.PerformanceSetting`).
-It caps **jobs across all workflows**: `JobGate` (`Jobs/JobGate.cs`) wraps a `SemaphoreSlim`. On every `AcquireAsync` it
+It caps **jobs across all workflows**: `JobGate` (`Services/Jobs/JobGate.cs`) wraps a `SemaphoreSlim`. On every `AcquireAsync` it
 re-reads the limit (values below 1 are treated as 1) and swaps in a **new** semaphore only when the value changed;
 each lease releases the exact instance it acquired from, so a swap mid-job cannot cause `SemaphoreFullException`. A
 paused
 workflow keeps its running jobs' slots (they hold their workbook/presentation open). There are no per-operation gates
 (download/edit/save). A settings change applies to jobs that start afterwards.
 
-`WorkflowController` (`Workflows/WorkflowController.cs`, `IWorkflowController`) is a thin adapter: `StartWorkflowAsync`
+`WorkflowController` (`Services/Workflows/WorkflowController.cs`, `IWorkflowController`) is a thin adapter: `StartWorkflowAsync`
 persists one `Pending` job row per job and **flushes it immediately** (so conflict checks see them right away), wraps
 `SlideGenerationWorkflow` in a `LoggingWorkflowRunner`, and hands it to the engine. `ShutdownAsync` shuts the engine
 down *then* flushes the jobs repository.
 
-`SlideGenerationWorkflow : IWorkflowRunner<WorkflowSnapshot>` (`Workflows/`) loads the workflow's unfinished jobs
+`SlideGenerationWorkflow : IWorkflowRunner<WorkflowSnapshot>` (`Services/Workflows/`) loads the workflow's unfinished jobs
 (Pending/Running/Paused rows) and runs them concurrently through `JobExecutor`, each throttled by `JobGate` and each
 checkpointing through the workflow's gate (also once right after acquiring a slot, so a job queued while paused does not
 start). It is the only place a job's `JobStatus` is assigned: reports → `Running`, finish → `Complete`, an exception →
@@ -326,7 +326,7 @@ start). It is the only place a job's `JobStatus` is assigned: reports → `Runni
 It owns one `ImageCache` for the whole workflow (see below), disposed when `RunAsync` unwinds — a pause does not unwind,
 so a paused workflow keeps its downloads. A job that does not complete always discards its `.partial` working file.
 
-`JobExecutor` (`Jobs/JobExecutor.cs`) runs one job:
+`JobExecutor` (`Services/Jobs/JobExecutor.cs`) runs one job:
 
 ```
 CreatingOutput → Generating (→ Done)
@@ -360,7 +360,7 @@ CreatingOutput → Generating (→ Done)
   workflow's `ImageCache`; the result is cropped with `ISmartCropper`, falling back to `FallbackImagePath` (the recipe
   author's own file, exempt from the policy). A failed crop is logged and skipped, not fatal.
 
-`ImageCache` (`Jobs/ImageCache.cs`, built by `ImageCacheFactory`) is one per workflow, shared by all of its jobs, rooted
+`ImageCache` (`Services/Jobs/ImageCache.cs`, built by `ImageCacheFactory`) is one per workflow, shared by all of its jobs, rooted
 at
 `{UserPath}\Cache\Workflows\{workflowId}`. Inspection (`ICloudClient.InspectAsync`) and download are on demand and
 deduplicated (`Lazy<Task>` keyed by URL), both with retry/backoff from `Network.Retry`; downloads are bounded (4
@@ -408,7 +408,7 @@ LoggingWorkflowRunner ─► ILogNotifier ─► LogNotifier (Desktop) ───
 ```
 
 - Contracts (`IEventBus`, `ILogNotifier`, `RowProgress`, `RowStatus`, `RowStage`, `WorkflowPhase`) live in
-  `Application.Generation/Progress/`; the module depends only on these interfaces. The concrete `GeneratingEventBus` /
+  `Application.Generation/Ports/` and `Models/`; the module depends only on these interfaces. The concrete `GeneratingEventBus` /
   `LogNotifier`
   live in `Host.Desktop/Services/Progress/` and are registered both as concrete types and as the interfaces (so
   `ProgressHub`
@@ -593,14 +593,26 @@ write unit stubs that bypass that behavior. Safe to unit test directly:
 
 ## Development Patterns
 
-### Folder structure — feature folders
+### Folder structure — technical roles
 
-Library modules are organized by business feature/concept, not by technical layer. A feature folder may mix interfaces,
-implementations, models and several small related classes in one file (the old "1 file = 1 class" rule does not apply
-within a feature folder). Folder names are plural when the singular would collide with a type inside it (e.g.
-`Recipe/Models/` containing `Recipe.cs`; CS0118). Loose root files are fine for cross-feature helpers (e.g.
-`Application.Generation/Utilities.cs`). **Namespace mirrors the physical folder path 1:1** below the project root (e.g.
-`Application.Generation/Workflows/SlideGenerationWorkflow.cs` → `SlideGenerator.Application.Generation.Workflows`).
+**Domain** projects are organized by business concept (`Presentations/`, `Jobs/`, `Cropping/`). **Application** and
+**Infrastructure** projects (and `Host.Desktop`'s `Services/`) are organized by technical role; inside a role folder,
+split by object type only when it holds many files, and keep small folders flat. A module creates only the folders it
+needs.
+
+- Application: `Ports/` (interfaces a third party implements: `IFileStore`, `IImageLoader`, `IEventBus`),
+  `Persistence/` (repository contracts), `Services/` (runnable classes: `Service`, `JobGate`, `SlideGenerationWorkflow`),
+  `Logic/` (pure helpers and policies: `ImageSourcePolicy`, `TextComposer`), `Models/` (request/summary/progress data).
+- Infrastructure: `Adapters/` (wrappers of a library: `Sf*`, `Vips*`, `YuNet*`), `Services/` (implementations of
+  Application contracts), `Persistence/` (DbContext, repositories, `Migrations/`), `Serialization/` (JSON converters and
+  repair of deserialized models).
+- `Registration.cs` stays at the project root. There is no `Options/`, `Extensions/` or `Contracts/` folder; an
+  extension class sits beside the type it extends.
+- A file may mix an interface and its implementation (`AnchorCropper.cs`); it goes where its main role is (`Services/`).
+- Folder names are plural when the singular would collide with a type inside it (CS0118). **Namespace mirrors the
+  physical folder path 1:1** below the project root (e.g. `Application.Generation/Services/Workflows/SlideGenerationWorkflow.cs`
+  → `SlideGenerator.Application.Generation.Services.Workflows`). Rider's *Adjust Namespaces* does the rewrite after a
+  `git mv`.
 
 ### Coding style
 
