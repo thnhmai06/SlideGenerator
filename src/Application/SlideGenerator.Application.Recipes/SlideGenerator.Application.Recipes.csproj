@@ -6,7 +6,7 @@
 		<IsPackable>false</IsPackable>
 	</PropertyGroup>
 	<ItemGroup>
-		<PackageReference Include="Polly.Core" Version="8.6.5"/>
+		<PackageReference Include="Polly.Core" Version="8.9.1" />
 		<PackageReference Include="Microsoft.Extensions.Http" Version="11.0.1"/>
 		<PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1"/>
 	</ItemGroup>
