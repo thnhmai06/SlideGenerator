@@ -3,7 +3,7 @@
  *
  * Solution: SlideGenerator
  * Project: SlideGenerator.Infrastructure.Documents
- * File: SfWorkbookOpener.cs
+ * File: SfWorkbookService.cs
  *
  * This file is part of this solution.
  * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
@@ -20,11 +20,11 @@ using Workbook = SlideGenerator.Domain.Documents.Workbooks.Workbook;
 namespace SlideGenerator.Infrastructure.Documents.Workbooks;
 
 /// <summary>
-///     Syncfusion implementation of <see cref="IWorkbookOpener" />.
+///     Syncfusion implementation of <see cref="IWorkbookService" />.
 ///     Creates one <c>ExcelEngine</c> per opened workbook, because the engine's workbook collection is not
 ///     thread-safe and jobs open workbooks concurrently; the engine is released with the workbook.
 /// </summary>
-internal sealed class SfWorkbookOpener : IWorkbookOpener
+internal sealed class SfWorkbookService : IWorkbookService
 {
 	/// <inheritdoc />
 	public async Task<Workbook> OpenWorkbookAsync(WorkbookIdentifier identifier, CancellationToken ct = default)

@@ -65,8 +65,8 @@ internal interface IJobContext
 ///     owning <c>SlideGenerationWorkflow</c> handles those. Ported from the former <c>JobRunner.Phases.cs</c>.
 /// </summary>
 internal sealed class JobExecutor(
-	IWorkbookOpener workbookOpener,
-	IPresentationOpener presentationOpener,
+	IWorkbookService workbookService,
+	IPresentationService presentationService,
 	IPresentationWriter presentationWriter,
 	IFileStore files,
 	TextComposer textComposer,
@@ -102,7 +102,7 @@ internal sealed class JobExecutor(
 		// pipeline needs is already in memory, so the source file is not held open for the whole job.
 		List<int> dataRows;
 		IReadOnlyList<IReadOnlyDictionary<ColumnIdentifier, string>> rows;
-		using (var workbook = await workbookOpener.OpenWorkbookReadOnlyAsync(
+		using (var workbook = await workbookService.OpenWorkbookReadOnlyAsync(
 			       new WorkbookIdentifier(spec.WorkbookPath), ct).ConfigureAwait(false))
 		{
 			var worksheet = workbook.GetWorksheet(spec.WorksheetName)
@@ -226,7 +226,7 @@ internal sealed class JobExecutor(
 		CancellationToken ct)
 	{
 		jobLogger.LogInformation("Opening output: {OutputPath}", id.Path);
-		var presentation = await presentationOpener.OpenPresentationAsync(id, ct).ConfigureAwait(false);
+		var presentation = await presentationService.OpenPresentationAsync(id, ct).ConfigureAwait(false);
 		if (presentation.IsWriteProtected) presentation.RemoveWriteProtection();
 		return presentation;
 	}
@@ -255,7 +255,7 @@ internal sealed class JobExecutor(
 		PresentationIdentifier templateId, int slideIndex, ILogger jobLogger, CancellationToken ct)
 	{
 		jobLogger.LogInformation("Loading template slide: {Ppt} #{Index}", templateId.Path, slideIndex);
-		var template = await presentationOpener.OpenPresentationReadOnlyAsync(templateId, ct)
+		var template = await presentationService.OpenPresentationReadOnlyAsync(templateId, ct)
 			.ConfigureAwait(false);
 		var index = slideIndex - 1;
 		var slide = index < 0 || index >= template.SlideCount ? null : template.Slides.ElementAt(index).Clone();

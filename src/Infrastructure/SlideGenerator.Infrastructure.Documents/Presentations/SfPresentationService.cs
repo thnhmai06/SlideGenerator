@@ -3,7 +3,7 @@
  *
  * Solution: SlideGenerator
  * Project: SlideGenerator.Infrastructure.Documents
- * File: SfPresentationOpener.cs
+ * File: SfPresentationService.cs
  *
  * This file is part of this solution.
  * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
@@ -21,9 +21,9 @@ using Presentation = SlideGenerator.Domain.Documents.Presentations.Presentation;
 namespace SlideGenerator.Infrastructure.Documents.Presentations;
 
 /// <summary>
-///     Implementation of <see cref="IPresentationOpener" />.
+///     Implementation of <see cref="IPresentationService" />.
 /// </summary>
-internal sealed class SfPresentationOpener : IPresentationOpener
+internal sealed class SfPresentationService : IPresentationService
 {
 	/// <inheritdoc />
 	public async Task<Presentation> OpenPresentationAsync(PresentationIdentifier identifier,

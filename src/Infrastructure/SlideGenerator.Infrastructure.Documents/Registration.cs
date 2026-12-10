@@ -31,8 +31,8 @@ public static class Registration
 {
 	/// <summary>
 	///     Registers document services and activates the Syncfusion license.
-	///     License validation warnings are emitted by <see cref="SfWorkbookOpener" /> and
-	///     <see cref="SfPresentationOpener" /> on first use via their injected loggers.
+	///     License validation warnings are emitted by <see cref="SfWorkbookService" /> and
+	///     <see cref="SfPresentationService" /> on first use via their injected loggers.
 	/// </summary>
 	/// <param name="services">The service collection to add services to.</param>
 	/// <returns>The updated service collection.</returns>
@@ -42,8 +42,8 @@ public static class Registration
 		if (!string.IsNullOrWhiteSpace(licenseKey) && licenseKey != "empty")
 			SyncfusionLicenseProvider.RegisterLicense(licenseKey);
 
-		services.AddSingleton<IWorkbookOpener, SfWorkbookOpener>();
-		services.AddSingleton<IPresentationOpener, SfPresentationOpener>();
+		services.AddSingleton<IWorkbookService, SfWorkbookService>();
+		services.AddSingleton<IPresentationService, SfPresentationService>();
 		services.AddSingleton<SfPresentationWriter>();
 		services.AddSingleton<IPresentationWriter>(sp => sp.GetRequiredService<SfPresentationWriter>());
 		services.AddSingleton<ISlideRenderer>(sp => sp.GetRequiredService<SfPresentationWriter>());

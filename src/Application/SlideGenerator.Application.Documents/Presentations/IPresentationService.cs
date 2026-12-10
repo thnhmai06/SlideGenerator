@@ -3,7 +3,7 @@
  *
  * Solution: SlideGenerator
  * Project: SlideGenerator.Application.Documents
- * File: IPresentationOpener.cs
+ * File: IPresentationService.cs
  *
  * This file is part of this solution.
  * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
@@ -20,7 +20,7 @@ namespace SlideGenerator.Application.Documents.Presentations;
 ///     Defines the contract for opening PowerPoint presentations.
 ///     Hides the Syncfusion <c>Presentation</c> lifecycle from callers.
 /// </summary>
-public interface IPresentationOpener
+public interface IPresentationService
 {
 	/// <summary>
 	///     Opens a presentation in <b>read-write</b> mode asynchronously.

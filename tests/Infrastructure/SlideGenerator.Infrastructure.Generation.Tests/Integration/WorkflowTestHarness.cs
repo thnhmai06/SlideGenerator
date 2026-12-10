@@ -252,7 +252,7 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 	/// </summary>
 	public Task<ReadOnlyPresentation> OpenPresentationReadOnlyAsync(string path, CancellationToken ct = default)
 	{
-		return _provider.GetRequiredService<IPresentationOpener>()
+		return _provider.GetRequiredService<IPresentationService>()
 			.OpenPresentationReadOnlyAsync(new PresentationIdentifier(path), ct);
 	}
 

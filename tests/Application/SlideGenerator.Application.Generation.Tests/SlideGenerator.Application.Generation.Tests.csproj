@@ -23,7 +23,7 @@
 		<PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1"/>
 	</ItemGroup>
 
-	<!-- Needed for the JobExecutor integration test: Document's SfWorkbookOpener/SfPresentationOpener
+	<!-- Needed for the JobExecutor integration test: Document's SfWorkbookService/SfPresentationService
 		 load Syncfusion at runtime, and Microsoft.Extensions.Http.IHttpClientFactory is referenced by the
 		 workload's constructor. Neither package flows transitively through a ProjectReference (see
 		 AGENTS.md's NuGet-transitivity pitfall — Directory.Build.props sets PrivateAssets="all" on all

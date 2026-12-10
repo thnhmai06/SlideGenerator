@@ -23,7 +23,7 @@ using Xunit;
 namespace SlideGenerator.Infrastructure.Documents.Tests.Integration;
 
 /// <summary>
-///     Integration tests for concurrent use of <see cref="IWorkbookOpener" />, which mirrors how jobs
+///     Integration tests for concurrent use of <see cref="IWorkbookService" />, which mirrors how jobs
 ///     open workbooks concurrently (bounded by <c>MaxConcurrentJobs</c>). Requires a valid Syncfusion license.
 /// </summary>
 [Trait("Category", "Integration")]
@@ -47,7 +47,7 @@ public sealed class WorkbookConcurrencyIntegrationTests
 
 		SyncfusionLicenseProvider.RegisterLicense(SyncfusionLicense.Key);
 
-		var opener = new SfWorkbookOpener();
+		var opener = new SfWorkbookService();
 		var identifier = new WorkbookIdentifier(WorkbookPath);
 		var exceptions = new ConcurrentBag<Exception>();
 		var ct = TestContext.Current.CancellationToken;

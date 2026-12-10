@@ -129,8 +129,8 @@ public sealed class JobExecutorIntegrationTests : IDisposable
 			NullLogger<ImageCache>.Instance);
 
 		var executor = new JobExecutor(
-			provider.GetRequiredService<IWorkbookOpener>(),
-			provider.GetRequiredService<IPresentationOpener>(),
+			provider.GetRequiredService<IWorkbookService>(),
+			provider.GetRequiredService<IPresentationService>(),
 			provider.GetRequiredService<IPresentationWriter>(),
 			new LocalFileStore(),
 			provider.GetRequiredService<TextComposer>(),
@@ -171,7 +171,7 @@ public sealed class JobExecutorIntegrationTests : IDisposable
 		result.CurrentIndex.Should().Be(3);
 		File.Exists(outputPath).Should().BeTrue();
 
-		using var output = await provider.GetRequiredService<IPresentationOpener>()
+		using var output = await provider.GetRequiredService<IPresentationService>()
 			.OpenPresentationReadOnlyAsync(new PresentationIdentifier(outputPath),
 				TestContext.Current.CancellationToken);
 		output.SlideCount.Should().Be(3);

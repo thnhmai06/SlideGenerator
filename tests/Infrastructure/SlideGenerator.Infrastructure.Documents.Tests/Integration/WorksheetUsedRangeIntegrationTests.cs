@@ -151,7 +151,7 @@ public sealed class WorksheetUsedRangeIntegrationTests : IDisposable
 			workbook.SaveAs(path);
 		}
 
-		return await new SfWorkbookOpener()
+		return await new SfWorkbookService()
 			.OpenWorkbookReadOnlyAsync(new WorkbookIdentifier(path), TestContext.Current.CancellationToken)
 			.ConfigureAwait(false);
 	}

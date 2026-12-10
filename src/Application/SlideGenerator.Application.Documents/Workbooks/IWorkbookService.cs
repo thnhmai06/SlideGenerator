@@ -3,7 +3,7 @@
  *
  * Solution: SlideGenerator
  * Project: SlideGenerator.Application.Documents
- * File: IWorkbookOpener.cs
+ * File: IWorkbookService.cs
  *
  * This file is part of this solution.
  * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
@@ -20,7 +20,7 @@ namespace SlideGenerator.Application.Documents.Workbooks;
 ///     Defines the contract for opening Excel workbooks.
 ///     Hides the Syncfusion <c>ExcelEngine</c> lifecycle from callers.
 /// </summary>
-public interface IWorkbookOpener
+public interface IWorkbookService
 {
 	/// <summary>
 	///     Opens a workbook in <b>read-write</b> mode asynchronously.

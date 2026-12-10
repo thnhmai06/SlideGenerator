@@ -29,7 +29,7 @@ namespace SlideGenerator.Infrastructure.Documents.Tests.Integration;
 public sealed class SlideIntegrationTests
 {
 	private static readonly string TemplatePath = Path.Combine("fixtures", "data", "Template.pptx");
-	private readonly SfPresentationOpener _opener = new();
+	private readonly SfPresentationService _opener = new();
 
 	/// <summary>Registers the Syncfusion license before each test.</summary>
 	public SlideIntegrationTests()
@@ -41,7 +41,7 @@ public sealed class SlideIntegrationTests
 	///     Verifies that <see cref="ReadOnlySlide.GetPreview" /> returns PNG bytes for a
 	///     real presentation without throwing — regression test for a <see cref="NullReferenceException" /> that
 	///     <c>FontSettings.GetFont</c> threw during layout when the presentation's font-fallback/substitution and
-	///     <c>PresentationRenderer</c> were left unconfigured (see <c>SfPresentationOpener.ConfigureFontFallback</c>).
+	///     <c>PresentationRenderer</c> were left unconfigured (see <c>SfPresentationService.ConfigureFontFallback</c>).
 	/// </summary>
 	[Fact]
 	public async Task GetPreview_RealPresentation_ReturnsPngBytesWithoutThrowing()

@@ -66,8 +66,8 @@ public interface ISummarizationService
 ///     Extracts structural metadata, identifies placeholders, and generates visual previews.
 /// </summary>
 internal sealed class SummarizationService(
-	IWorkbookOpener workbookOpener,
-	IPresentationOpener presentationOpener,
+	IWorkbookService workbookService,
+	IPresentationService presentationService,
 	IFileStore files,
 	ISlideRenderer slideRenderer,
 	ITemplateEngine templateEngine) : ISummarizationService
@@ -79,7 +79,7 @@ internal sealed class SummarizationService(
 		if (!files.FileExists(identifier.Path))
 			throw new FileNotFoundException("Workbook not found.", identifier.Path);
 
-		using var workbook = await workbookOpener.OpenWorkbookReadOnlyAsync(identifier, ct)
+		using var workbook = await workbookService.OpenWorkbookReadOnlyAsync(identifier, ct)
 			.ConfigureAwait(false);
 		var worksheets = new List<WorksheetSummary>();
 		foreach (var worksheet in workbook.Worksheets)
@@ -113,7 +113,7 @@ internal sealed class SummarizationService(
 		if (!files.FileExists(identifier.Path))
 			throw new FileNotFoundException("Presentation not found.", identifier.Path);
 
-		using var presentation = await presentationOpener
+		using var presentation = await presentationService
 			.OpenPresentationReadOnlyAsync(identifier, ct).ConfigureAwait(false);
 
 		var slides = new List<SlideSummary>();
