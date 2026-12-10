@@ -58,18 +58,3 @@ public interface IPresentationService
 	Task<PresentationSummary> SummarizePresentationAsync(PresentationIdentifier identifier,
 		CancellationToken ct = default);
 }
-
-/// <summary>
-///     Writes an opened <see cref="Presentation" /> to disk or to a stream.
-/// </summary>
-public interface IPresentationWriter
-{
-	/// <summary>Saves the presentation back to the file it was opened from.</summary>
-	void Save(Presentation presentation);
-
-	/// <summary>Saves the presentation to <paramref name="path" />.</summary>
-	void Save(Presentation presentation, string path);
-
-	/// <summary>Saves the presentation to <paramref name="stream" />.</summary>
-	void Save(Presentation presentation, Stream stream);
-}

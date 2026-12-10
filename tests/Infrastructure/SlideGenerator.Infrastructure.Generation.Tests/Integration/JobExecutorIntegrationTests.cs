@@ -131,7 +131,6 @@ public sealed class JobExecutorIntegrationTests : IDisposable
 		var executor = new JobExecutor(
 			provider.GetRequiredService<IWorkbookService>(),
 			provider.GetRequiredService<IPresentationService>(),
-			provider.GetRequiredService<IPresentationWriter>(),
 			new LocalFileStore(),
 			provider.GetRequiredService<TextComposer>(),
 			provider.GetRequiredService<ISmartCropper>(),

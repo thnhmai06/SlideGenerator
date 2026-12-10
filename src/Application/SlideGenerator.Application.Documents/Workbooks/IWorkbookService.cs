@@ -57,12 +57,3 @@ public interface IWorkbookService
 	Task<WorkbookSummary> SummarizeWorkbookAsync(WorkbookIdentifier identifier, bool getPreview = true,
 		CancellationToken ct = default);
 }
-
-/// <summary>
-///     Writes an opened <see cref="Workbook" /> back to disk.
-/// </summary>
-public interface IWorkbookWriter
-{
-	/// <summary>Saves the workbook back to the file it was opened from.</summary>
-	void Save(Workbook workbook);
-}

@@ -65,6 +65,15 @@ public abstract class Presentation : ReadOnlyPresentation
 
 	/// <summary>Removes the write protection of the document.</summary>
 	public abstract void RemoveWriteProtection();
+
+	/// <summary>Saves the presentation back to the file it was opened from.</summary>
+	public abstract void Save();
+
+	/// <summary>Saves the presentation to <paramref name="path" />.</summary>
+	public abstract void Save(string path);
+
+	/// <summary>Saves the presentation to <paramref name="stream" />.</summary>
+	public abstract void Save(Stream stream);
 }
 
 /// <summary>

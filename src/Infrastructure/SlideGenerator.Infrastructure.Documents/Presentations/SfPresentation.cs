@@ -71,20 +71,20 @@ internal sealed class SfPresentation(
 		core.RemoveWriteProtection();
 	}
 
-	internal void Save(string path)
+	/// <inheritdoc />
+	public override void Save(string path)
 	{
 		core.Save(path);
 	}
 
-	internal void Save(Stream stream)
+	/// <inheritdoc />
+	public override void Save(Stream stream)
 	{
 		core.Save(stream);
 	}
 
-	/// <summary>
-	///     Saves the presentation to its original location.
-	/// </summary>
-	internal void Save()
+	/// <inheritdoc />
+	public override void Save()
 	{
 		if (fileStream == null)
 			core.Save(Identifier.Path);

@@ -43,10 +43,8 @@ internal sealed class SfWorkbook(
 		return ws != null ? new SfWorksheet(ws) : null;
 	}
 
-	/// <summary>
-	///     Saves the workbook to its original location.
-	/// </summary>
-	internal void Save()
+	/// <inheritdoc />
+	public override void Save()
 	{
 		switch (Identifier.Type)
 		{

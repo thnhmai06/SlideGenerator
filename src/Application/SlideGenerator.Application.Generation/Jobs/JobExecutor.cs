@@ -67,7 +67,6 @@ internal interface IJobContext
 internal sealed class JobExecutor(
 	IWorkbookService workbookService,
 	IPresentationService presentationService,
-	IPresentationWriter presentationWriter,
 	IFileStore files,
 	TextComposer textComposer,
 	ISmartCropper smartCropper,
@@ -177,7 +176,7 @@ internal sealed class JobExecutor(
 
 			// Commit: release the working file, then rename it onto the final output path (same directory, so
 			// this is an atomic replace). Only now does the new result replace the previous one.
-			presentationWriter.Save(output);
+			output.Save();
 			output.Dispose();
 			outputDisposed = true;
 			files.MoveFile(partialPath, spec.OutputPath, true);
@@ -331,7 +330,7 @@ internal sealed class JobExecutor(
 			if (isLast || i + 1 - lastSavedIndex >= SaveEveryRows || sinceSave.Elapsed >= SaveEveryInterval)
 			{
 				ReportRow(workflowId, jobId, dataRow + 1, RowStatus.Processing, RowStage.SavingOutput);
-				presentationWriter.Save(output);
+				output.Save();
 				lastSavedIndex = i + 1;
 				sinceSave.Restart();
 				await context.ReportAsync(

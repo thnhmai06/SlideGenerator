@@ -58,6 +58,9 @@ public abstract class Workbook : ReadOnlyWorkbook
 	/// <summary>Returns the worksheet named <paramref name="name" />, or <see langword="null" /> when there is none.</summary>
 	public new abstract Worksheet? GetWorksheet(string name);
 
+	/// <summary>Saves the workbook back to the file it was opened from.</summary>
+	public abstract void Save();
+
 	/// <inheritdoc />
 	protected sealed override ReadOnlyWorksheet? GetReadOnlyWorksheet(string name)
 	{
