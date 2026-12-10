@@ -26,7 +26,7 @@ internal sealed class VipsImage(NetVipsImage core) : Image
 {
 	internal NetVipsImage Native => core;
 
-	public override ImageMetadata Metadata => new(new Size(Native.Width, Native.Height));
+	public override ImageMetadata Metadata => new(new Size(Native.Width, Native.Height), Native.Bands);
 
 	public override Image Crop(Rectangle r)
 	{
@@ -45,10 +45,11 @@ internal sealed class VipsImage(NetVipsImage core) : Image
 		if (bytes.Bands == 2 || bytes.Bands > 4)
 		{
 			using var trimmed = bytes.ExtractBand(0, bytes.Bands == 2 ? 1 : 3);
-			return new ImagePixels(trimmed.WriteToMemory(), trimmed.Width, trimmed.Height, trimmed.Bands);
+			return new ImagePixels(trimmed.WriteToMemory(),
+				new ImageMetadata(new Size(trimmed.Width, trimmed.Height), trimmed.Bands));
 		}
 
-		return new ImagePixels(bytes.WriteToMemory(), bytes.Width, bytes.Height, bytes.Bands);
+		return new ImagePixels(bytes.WriteToMemory(), new ImageMetadata(new Size(bytes.Width, bytes.Height), bytes.Bands));
 	}
 
 	public override void ToPng(string path)

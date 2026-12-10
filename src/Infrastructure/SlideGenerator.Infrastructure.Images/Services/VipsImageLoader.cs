@@ -37,7 +37,7 @@ internal sealed class VipsImageLoader : IImageLoader
 	public ImageMetadata GetMetadata(string path)
 	{
 		using var img = NetVipsImage.NewFromFile(path); // NetVips lazy-loading
-		return new ImageMetadata(new Size(img.Width, img.Height));
+		return new ImageMetadata(new Size(img.Width, img.Height), img.Bands);
 	}
 
 	public bool TryGetMetadata(string path, out ImageMetadata metadata)

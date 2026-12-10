@@ -55,7 +55,7 @@ public sealed class LibvipsInterestCropperTests
 	{
 		using var native = NetVipsImage.Black(width, height, 3);
 		var mock = Substitute.For<Image>();
-		mock.ToPixels().Returns(new ImagePixels(native.WriteToMemory(), width, height, 3));
+		mock.ToPixels().Returns(new ImagePixels(native.WriteToMemory(), new ImageMetadata(new Size(width, height))));
 		return mock;
 	}
 

@@ -19,14 +19,15 @@ namespace SlideGenerator.Domain.Images;
 /// <summary>
 ///     Represents metadata of an image, including its dimensions.
 /// </summary>
-/// <param name="Size">The size of the image</param>
-public readonly record struct ImageMetadata(Size Size);
+/// <param name="Size">The size of the image.</param>
+/// <param name="Bands">The number of bands (channels) per pixel.</param>
+public readonly record struct ImageMetadata(Size Size, int Bands = 3);
 
 /// <summary>
 ///     Uncompressed 8-bit pixels of an image, row by row and interleaved per pixel (R, G, B and optionally A for
-///     <see cref="Bands" /> of 3 or 4; one grey band for 1).
+///     <see cref="ImageMetadata.Bands" /> of 3 or 4; one grey band for 1).
 /// </summary>
-public readonly record struct ImagePixels(byte[] Data, int Width, int Height, int Bands);
+public readonly record struct ImagePixels(byte[] Data, ImageMetadata Metadata);
 
 /// <summary>
 ///     Represents an abstract image that can be manipulated and queried.

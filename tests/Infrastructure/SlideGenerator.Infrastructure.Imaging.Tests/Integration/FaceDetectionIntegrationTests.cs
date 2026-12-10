@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using System.Drawing;
 using FluentAssertions;
 using NSubstitute;
 using SlideGenerator.Domain.Images;
@@ -154,7 +155,7 @@ public sealed class FaceDetectionIntegrationTests(FaceDatasetFixture dataset, Im
 	public async Task DetectAsync_CorruptPngBytes_ReturnsEmptyListWithoutThrowing()
 	{
 		var image = Substitute.For<Image>();
-		image.ToPixels().Returns(new ImagePixels([0x00, 0x01, 0x02, 0x03], 8, 8, 3));
+		image.ToPixels().Returns(new ImagePixels([0x00, 0x01, 0x02, 0x03], new ImageMetadata(new Size(8, 8))));
 
 		var act = () => services.FaceDetector.DetectAsync(image);
 
