@@ -599,17 +599,7 @@ public sealed class ImageCacheTests : IDisposable
 			throw new NotSupportedException("Not exercised in these tests.");
 		}
 
-		public IImage Open(byte[] data)
-		{
-			throw new NotSupportedException("Not exercised in these tests.");
-		}
-
 		public IImageInfo GetInfo(string path)
-		{
-			throw new NotSupportedException("Not exercised in these tests.");
-		}
-
-		public IImageInfo GetInfo(byte[] data)
 		{
 			throw new NotSupportedException("Not exercised in these tests.");
 		}
@@ -617,18 +607,6 @@ public sealed class ImageCacheTests : IDisposable
 		public bool TryGetInfo(string path, [MaybeNullWhen(false)] out IImageInfo info)
 		{
 			if (_valid && File.Exists(path))
-			{
-				info = new StubImageInfo();
-				return true;
-			}
-
-			info = null;
-			return false;
-		}
-
-		public bool TryGetInfo(byte[] data, [MaybeNullWhen(false)] out IImageInfo info)
-		{
-			if (_valid)
 			{
 				info = new StubImageInfo();
 				return true;

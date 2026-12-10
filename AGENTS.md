@@ -503,7 +503,7 @@ at every start.
 ## Image Processing
 
 `SlideGenerator.Infrastructure.Images` uses **NetVips** (`IImage`, implemented by `VipsImage`), loaded via
-`IImageLoader.Open(path | byte[])`. The crop pipeline is fully in-memory and the result goes straight into
+`IImageLoader.Open(path)`. The crop pipeline is fully in-memory and the result goes straight into
 `IShape.Image` — never to a disk file.
 
 - `ISmartCropper.CropAsync(IImage, Size targetSize, params RoiOption[] options)` → `IImage?` — tries each `RoiOption` in
