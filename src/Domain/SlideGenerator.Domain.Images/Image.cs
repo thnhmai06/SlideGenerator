@@ -27,7 +27,20 @@ public readonly record struct ImageMetadata(Size Size, int Bands);
 ///     Uncompressed 8-bit pixels of an image, row by row and interleaved per pixel (R, G, B and optionally A for
 ///     <see cref="ImageMetadata.Bands" /> of 3 or 4; one grey band for 1).
 /// </summary>
-public readonly record struct ImagePixels(byte[] Data, ImageMetadata Metadata);
+public readonly record struct ImagePixels(ReadOnlyMemory<byte> Data, ImageMetadata Metadata)
+{
+	/// <summary>
+	///     Gets the pixels as an array for native callers that accept nothing else: the backing array itself when
+	///     <see cref="Data" /> covers all of it, otherwise a copy.
+	/// </summary>
+	public byte[] ToArray()
+	{
+		return System.Runtime.InteropServices.MemoryMarshal.TryGetArray(Data, out var segment)
+		       && segment.Offset == 0 && segment.Count == segment.Array!.Length
+			? segment.Array
+			: Data.ToArray();
+	}
+}
 
 /// <summary>
 ///     Represents an abstract image that can be manipulated and queried.

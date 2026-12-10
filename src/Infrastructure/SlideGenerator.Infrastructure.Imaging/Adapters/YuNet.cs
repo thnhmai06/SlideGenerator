@@ -66,9 +66,8 @@ internal sealed class YuNet : IFaceDetector
 		var (width, height, bands) = (pixels.Metadata.Size.Width, pixels.Metadata.Size.Height, pixels.Metadata.Bands);
 		if (bands is not (1 or 3 or 4)) return null;
 		var type = bands switch { 1 => MatType.CV_8UC1, 4 => MatType.CV_8UC4, _ => MatType.CV_8UC3 };
-		if (pixels.Data is null || width <= 0 || height <= 0
-		    || pixels.Data.LongLength < (long)width * height * bands) return null;
-		using var raw = Mat.FromPixelData(height, width, type, pixels.Data);
+		if (width <= 0 || height <= 0 || pixels.Data.Length < (long)width * height * bands) return null;
+		using var raw = Mat.FromPixelData(height, width, type, pixels.ToArray());
 		var bgr = new Mat();
 		var code = bands switch
 		{
