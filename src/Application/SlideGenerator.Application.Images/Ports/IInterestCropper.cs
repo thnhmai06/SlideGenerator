@@ -23,7 +23,7 @@ namespace SlideGenerator.Application.Images.Ports;
 /// <summary>
 ///     Performs content-aware (interest-based) image cropping using a third-party library.
 /// </summary>
-public interface IInterestCropper
+internal interface IInterestCropper
 {
 	/// <summary>
 	///     Crops and resizes <paramref name="image" /> to <paramref name="targetSize" /> using the

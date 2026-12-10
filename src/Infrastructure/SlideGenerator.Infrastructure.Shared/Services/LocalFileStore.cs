@@ -17,7 +17,7 @@ using SlideGenerator.Application.Storage.Ports;
 namespace SlideGenerator.Infrastructure.Shared.Services;
 
 /// <summary>The <see cref="IFileStore" /> over the machine's local file system.</summary>
-public sealed class LocalFileStore : IFileStore
+internal sealed class LocalFileStore : IFileStore
 {
 	/// <inheritdoc />
 	public bool FileExists(string path)

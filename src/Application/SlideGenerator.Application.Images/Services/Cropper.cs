@@ -26,7 +26,7 @@ namespace SlideGenerator.Application.Images.Services;
 ///     chain of <see cref="RoiOption" /> items, returning a new cropped image without
 ///     modifying the original.
 /// </summary>
-public interface ISmartCropper
+public interface ICropper
 {
 	/// <summary>
 	///     Walks <paramref name="options" /> in order and returns the first successful crop as
@@ -45,11 +45,11 @@ public interface ISmartCropper
 ///     appropriate cropper. Returns the first successful result, or <see langword="null" /> if
 ///     all options fail.
 /// </summary>
-internal sealed class SmartCropper(
+internal sealed class Cropper(
 	IAnchorCropper anchorCropper,
 	IInterestCropper interestCropper,
-	ILogger<SmartCropper>? logger = null)
-	: ISmartCropper
+	ILogger<Cropper>? logger = null)
+	: ICropper
 {
 	public async ValueTask<Image?> CropAsync(Image image, Size targetSize, params RoiOption[] options)
 	{

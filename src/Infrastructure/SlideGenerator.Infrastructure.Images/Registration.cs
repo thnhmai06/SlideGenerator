@@ -36,10 +36,10 @@ public static class Registration
 			services.AddSingleton<IInterestCropper, LibvipsInterestCropper>();
 			services.AddSingleton<IAnchorCropper>(sp => new AnchorCropper(
 				sp.GetRequiredService<IFaceDetector>()));
-			services.AddSingleton<ISmartCropper>(sp => new SmartCropper(
+			services.AddSingleton<ICropper>(sp => new Cropper(
 				sp.GetRequiredService<IAnchorCropper>(),
 				sp.GetRequiredService<IInterestCropper>(),
-				sp.GetService<ILogger<SmartCropper>>()));
+				sp.GetService<ILogger<Cropper>>()));
 			services.AddSingleton<IFaceDetector>(new YuNetPool(() => (uint)Environment.ProcessorCount));
 			return services;
 		}

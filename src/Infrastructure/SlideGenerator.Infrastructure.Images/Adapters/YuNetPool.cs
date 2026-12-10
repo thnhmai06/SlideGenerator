@@ -27,7 +27,7 @@ namespace SlideGenerator.Infrastructure.Images.Adapters;
 /// <param name="detectorFactory">
 ///     Creates a new pooled detector instance. Defaults to <see cref="YuNet" />; overridable for testing.
 /// </param>
-public sealed class YuNetPool(Func<uint> limitResolver, Func<IFaceDetector>? detectorFactory = null)
+internal sealed class YuNetPool(Func<uint> limitResolver, Func<IFaceDetector>? detectorFactory = null)
 	: Pool<IFaceDetector>(detectorFactory ?? (() => new YuNet()), limitResolver), IFaceDetector
 {
 	/// <inheritdoc />

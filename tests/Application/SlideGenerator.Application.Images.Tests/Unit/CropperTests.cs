@@ -26,18 +26,18 @@ using Xunit;
 namespace SlideGenerator.Application.Images.Tests.Unit;
 
 /// <summary>
-///     Unit tests for <see cref="SmartCropper" />, verifying that it walks the
+///     Unit tests for <see cref="Cropper" />, verifying that it walks the
 ///     <see cref="RoiOption" /> fallback chain and delegates each option to the correct cropper.
 /// </summary>
-public sealed class SmartCropperTests
+public sealed class CropperTests
 {
 	private readonly IAnchorCropper _anchorCropper = Substitute.For<IAnchorCropper>();
-	private readonly SmartCropper _cropper;
+	private readonly Cropper _cropper;
 	private readonly IInterestCropper _interestCropper = Substitute.For<IInterestCropper>();
 
-	public SmartCropperTests()
+	public CropperTests()
 	{
-		_cropper = new SmartCropper(_anchorCropper, _interestCropper, NullLogger<SmartCropper>.Instance);
+		_cropper = new Cropper(_anchorCropper, _interestCropper, NullLogger<Cropper>.Instance);
 	}
 
 	private static Image MockImage(int w = 300, int h = 200)
@@ -97,7 +97,7 @@ public sealed class SmartCropperTests
 	#region AnchorOption delegation
 
 	/// <summary>
-	///     Verifies that <see cref="SmartCropper" /> delegates <see cref="AnchorOption" /> to
+	///     Verifies that <see cref="Cropper" /> delegates <see cref="AnchorOption" /> to
 	///     <see cref="IAnchorCropper" /> and returns its result.
 	/// </summary>
 	[Fact]
@@ -161,7 +161,7 @@ public sealed class SmartCropperTests
 	#region InterestOption delegation
 
 	/// <summary>
-	///     Verifies that <see cref="SmartCropper" /> delegates <see cref="InterestOption" /> to
+	///     Verifies that <see cref="Cropper" /> delegates <see cref="InterestOption" /> to
 	///     <see cref="IInterestCropper" /> and returns its result immediately.
 	/// </summary>
 	[Fact]

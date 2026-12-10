@@ -133,7 +133,7 @@ public sealed class JobExecutorIntegrationTests : IDisposable
 			provider.GetRequiredService<IPresentationService>(),
 			new LocalFileStore(),
 			provider.GetRequiredService<TextComposer>(),
-			provider.GetRequiredService<ISmartCropper>(),
+			provider.GetRequiredService<ICropper>(),
 			provider.GetRequiredService<IImageLoader>(),
 			Substitute.For<IEventBus>(),
 			NullLogger<JobExecutor>.Instance);

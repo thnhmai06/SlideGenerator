@@ -24,7 +24,7 @@ namespace SlideGenerator.Infrastructure.Images.Tests.Integration.Fixtures;
 /// <summary>
 ///     xUnit v3 collection fixture providing fully wired, real implementations of
 ///     <see cref="IFaceDetector" />, <see cref="IImageLoader" />, <see cref="IAnchorCropper" />,
-///     <see cref="IInterestCropper" />, and <see cref="ISmartCropper" />.
+///     <see cref="IInterestCropper" />, and <see cref="ICropper" />.
 /// </summary>
 public sealed class ImageServiceFixture : IDisposable
 {
@@ -37,7 +37,7 @@ public sealed class ImageServiceFixture : IDisposable
 		FaceDetector = new YuNet();
 		AnchorCropper = new AnchorCropper(FaceDetector);
 		InterestCropper = new LibvipsInterestCropper();
-		Cropper = new SmartCropper(AnchorCropper, InterestCropper, NullLogger<SmartCropper>.Instance);
+		Cropper = new Cropper(AnchorCropper, InterestCropper, NullLogger<Cropper>.Instance);
 	}
 
 	/// <summary>Real YuNet face detector backed by YuNet.onnx.</summary>
@@ -47,13 +47,13 @@ public sealed class ImageServiceFixture : IDisposable
 	public IImageLoader ImageLoader { get; }
 
 	/// <summary>Real anchor-based cropper wired to <see cref="FaceDetector" />.</summary>
-	public IAnchorCropper AnchorCropper { get; }
+	internal IAnchorCropper AnchorCropper { get; }
 
 	/// <summary>Real libvips content-aware cropper.</summary>
-	public IInterestCropper InterestCropper { get; }
+	internal IInterestCropper InterestCropper { get; }
 
 	/// <summary>Real smart cropper wired to <see cref="AnchorCropper" /> and <see cref="InterestCropper" />.</summary>
-	public ISmartCropper Cropper { get; }
+	public ICropper Cropper { get; }
 
 	/// <inheritdoc />
 	public void Dispose()

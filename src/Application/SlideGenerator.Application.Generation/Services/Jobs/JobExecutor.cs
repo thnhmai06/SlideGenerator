@@ -73,7 +73,7 @@ internal sealed class JobExecutor(
 	IPresentationService presentationService,
 	IFileStore files,
 	TextComposer textComposer,
-	ISmartCropper smartCropper,
+	ICropper cropper,
 	IImageLoader imageLoader,
 	IEventBus eventBus,
 	ILogger<JobExecutor> logger)
@@ -436,7 +436,7 @@ internal sealed class JobExecutor(
 	{
 		try
 		{
-			using var cropped = await smartCropper.CropAsync(image, targetSize, [.. editInstruction.RoiOptions])
+			using var cropped = await cropper.CropAsync(image, targetSize, [.. editInstruction.RoiOptions])
 				.ConfigureAwait(false);
 			if (cropped == null) return null;
 			var png = new MemoryStream();

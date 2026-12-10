@@ -25,7 +25,7 @@ namespace SlideGenerator.Application.Images.Services;
 /// <summary>
 ///     Performs anchor-based image cropping, optionally using face detection to locate the anchor point.
 /// </summary>
-public interface IAnchorCropper
+internal interface IAnchorCropper
 {
 	/// <summary>
 	///     Crops <paramref name="image" /> to <paramref name="targetSize" /> using the anchor strategy
@@ -46,7 +46,7 @@ public interface IAnchorCropper
 ///     <see cref="IFaceDetector" /> for face-based anchor resolution.
 ///     Source images are never mutated; all operations return new instances.
 /// </summary>
-public sealed class AnchorCropper(IFaceDetector faceDetector) : IAnchorCropper
+internal sealed class AnchorCropper(IFaceDetector faceDetector) : IAnchorCropper
 {
 	/// <inheritdoc />
 	public async ValueTask<Image?> CropAsync(Image image, Size targetSize, AnchorOption option)

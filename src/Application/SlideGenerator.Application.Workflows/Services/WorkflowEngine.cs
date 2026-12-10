@@ -72,7 +72,7 @@ public interface IWorkflowEngine<TKey, TState> where TKey : notnull
 ///     <see cref="IWorkflowEngine{TKey,TState}" /> for the full contract — this type knows nothing about what a
 ///     workflow does, or what <typeparamref name="TState" />/<typeparamref name="TKey" /> mean.
 /// </summary>
-public sealed class WorkflowEngine<TKey, TState>(
+internal sealed class WorkflowEngine<TKey, TState>(
 	IWorkflowObserver<TKey, TState> observer,
 	ILogger<WorkflowEngine<TKey, TState>> logger) : IWorkflowEngine<TKey, TState> where TKey : notnull
 {
