@@ -12,10 +12,9 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Application.Recipes.Models;
 using System.Xml.Linq;
 using FluentAssertions;
-using SlideGenerator.Application.Generation;
-using SlideGenerator.Application.Generation.Models;
 using Xunit;
 
 namespace SlideGenerator.Host.Desktop.Tests;

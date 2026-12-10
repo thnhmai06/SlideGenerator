@@ -14,7 +14,7 @@
 
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
-using SlideGenerator.Domain.Images.Cropping;
+using SlideGenerator.Domain.Imaging.Cropping;
 
 namespace SlideGenerator.Domain.Recipes;
 

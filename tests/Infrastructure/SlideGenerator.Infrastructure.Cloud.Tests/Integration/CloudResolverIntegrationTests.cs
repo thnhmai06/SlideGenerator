@@ -13,6 +13,7 @@
  */
 
 using SlideGenerator.Application.Cloud.Services;
+using SlideGenerator.Shared;
 using SlideGenerator.Infrastructure.Cloud.Services;
 using SlideGenerator.Infrastructure.Cloud.Tests.Helpers;
 using FluentAssertions;
@@ -58,7 +59,7 @@ public sealed class CloudResolverIntegrationTests
 	[MemberData(nameof(LoadCases))]
 	public async Task Inspect_MatchesShouldDownload(TestCase tc)
 	{
-		var uri = Utilities.TryCreateUri(tc.Url);
+		var uri = UriParsing.TryCreateUri(tc.Url);
 		var info = uri is not null
 			? await Client.InspectAsync(uri, SharedHttpClient, TestContext.Current.CancellationToken)
 			: null;

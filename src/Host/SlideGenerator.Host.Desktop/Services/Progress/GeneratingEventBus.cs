@@ -12,10 +12,11 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Application.Generation.Models;
-using SlideGenerator.Application.Generation.Ports;
-using SlideGenerator.Domain.Generation.Jobs;
-using SlideGenerator.Domain.Generation.Workflows;
+
+using SlideGenerator.Application.Recipes.Models;
+using SlideGenerator.Application.Recipes.Ports;
+using SlideGenerator.Application.Workflows.Ports;
+using SlideGenerator.Domain.Workflows;
 
 namespace SlideGenerator.Host.Desktop.Services.Progress;
 
@@ -23,7 +24,7 @@ namespace SlideGenerator.Host.Desktop.Services.Progress;
 ///     A lightweight, in-process event bus for Workflow/Job/Row progress notifications.
 ///     Decouples publishers in <c>SlideGenerator.Generator</c> from whichever ViewModel subscribes.
 /// </summary>
-internal sealed class GeneratingEventBus : IEventBus
+internal sealed class GeneratingEventBus : IEventBus, IRowEvents
 {
 	/// <summary>Publishes a <see cref="WorkflowSnapshot" /> to all current subscribers. Safe to call from any thread.</summary>
 	public void Publish(WorkflowSnapshot workflow)

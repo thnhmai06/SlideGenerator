@@ -12,8 +12,8 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Domain.Workflows;
 using CommunityToolkit.Mvvm.ComponentModel;
-using SlideGenerator.Domain.Generation.Jobs;
 using SlideGenerator.Host.Desktop.Services.Localization;
 using SlideGenerator.Host.Desktop.Services.Progress;
 

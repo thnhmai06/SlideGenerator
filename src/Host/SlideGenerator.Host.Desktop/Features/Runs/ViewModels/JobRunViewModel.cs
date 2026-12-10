@@ -12,10 +12,9 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Application.Recipes.Models;
+using SlideGenerator.Domain.Workflows;
 using CommunityToolkit.Mvvm.ComponentModel;
-using SlideGenerator.Application.Generation;
-using SlideGenerator.Application.Generation.Models;
-using SlideGenerator.Domain.Generation.Jobs;
 
 namespace SlideGenerator.Host.Desktop.Features.Runs.ViewModels;
 
@@ -45,7 +44,7 @@ public sealed partial class JobRunViewModel : ObservableObject
 
 	[ObservableProperty] private JobStatus _jobStatus;
 	[ObservableProperty] private string _outputPath;
-	[ObservableProperty] private JobPhase _phase;
+	[ObservableProperty] private string _phase;
 	[ObservableProperty] private int? _totalRows;
 
 	/// <summary>Constructs a row from an initial <see cref="JobSummary" /> fetched at load time.</summary>
@@ -73,7 +72,7 @@ public sealed partial class JobRunViewModel : ObservableObject
 		Phase = snapshot.Phase;
 		CurrentIndex = snapshot.CurrentIndex;
 		TotalRows = snapshot.TotalRows;
-		OutputPath = snapshot.OutputPath;
+		OutputPath = snapshot.Resource;
 		if (snapshot.JobStatus is JobStatus.Complete or JobStatus.Cancelled or JobStatus.Error)
 			CompletedAt = snapshot.Timestamp;
 	}

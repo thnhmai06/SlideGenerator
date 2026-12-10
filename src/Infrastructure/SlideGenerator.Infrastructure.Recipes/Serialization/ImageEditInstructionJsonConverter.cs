@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Infrastructure.Recipes
+ * Project: SlideGenerator.Infrastructure.Generation
  * File: ImageEditInstructionJsonConverter.cs
  *
  * This file is part of this solution.
@@ -17,7 +17,7 @@ using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
-using SlideGenerator.Domain.Images.Cropping;
+using SlideGenerator.Domain.Imaging.Cropping;
 using SlideGenerator.Domain.Recipes;
 
 namespace SlideGenerator.Infrastructure.Recipes.Serialization;

@@ -6,6 +6,7 @@
 		<IsPackable>false</IsPackable>
 	</PropertyGroup>
 	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.Http" Version="11.0.1"/>
 		<PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1"/>
 		<PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.1"/>
 		<PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1" PrivateAssets="all"/>
@@ -14,12 +15,16 @@
 		<ProjectReference Include="..\..\Application\SlideGenerator.Application.Recipes\SlideGenerator.Application.Recipes.csproj"/>
 		<ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Documents\SlideGenerator.Domain.Documents.csproj"/>
 		<ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Images\SlideGenerator.Domain.Images.csproj"/>
+		<ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Imaging\SlideGenerator.Domain.Imaging.csproj"/>
+		<ProjectReference Include="..\..\Application\SlideGenerator.Application.Settings\SlideGenerator.Application.Settings.csproj"/>
+		<ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Settings\SlideGenerator.Domain.Settings.csproj"/>
 		<ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Recipes\SlideGenerator.Domain.Recipes.csproj"/>
 		<ProjectReference Include="..\SlideGenerator.Infrastructure.Shared\SlideGenerator.Infrastructure.Shared.csproj"/>
 		<ProjectReference Include="..\SlideGenerator.Infrastructure.Persistence\SlideGenerator.Infrastructure.Persistence.csproj"/>
 		<ProjectReference Include="..\..\SlideGenerator.Shared\SlideGenerator.Shared.csproj"/>
 	</ItemGroup>
 	<ItemGroup>
+		<InternalsVisibleTo Include="SlideGenerator.Infrastructure.Workflows.Tests"/>
 		<InternalsVisibleTo Include="SlideGenerator.Application.Recipes"/>
 		<InternalsVisibleTo Include="SlideGenerator.Application.Recipes.Tests"/>
 		<InternalsVisibleTo Include="SlideGenerator.Domain.Recipes"/>

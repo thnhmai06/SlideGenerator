@@ -12,8 +12,10 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Application.Recipes.Ports;
+using SlideGenerator.Application.Workflows.Ports;
+using SlideGenerator.Application.Logging.Ports;
 using Microsoft.Extensions.DependencyInjection;
-using SlideGenerator.Application.Generation.Ports;
 using SlideGenerator.Host.Desktop.Features.About.Services;
 using SlideGenerator.Host.Desktop.Features.About.ViewModels;
 using SlideGenerator.Host.Desktop.Features.RecipeEditor.Services;
@@ -45,6 +47,7 @@ public static class Registration
 	{
 		services.AddSingleton<GeneratingEventBus>();
 		services.AddSingleton<IEventBus>(sp => sp.GetRequiredService<GeneratingEventBus>());
+		services.AddSingleton<IRowEvents>(sp => sp.GetRequiredService<GeneratingEventBus>());
 
 		services.AddSingleton<LogNotifier>();
 		services.AddSingleton<ILogNotifier>(sp => sp.GetRequiredService<LogNotifier>());

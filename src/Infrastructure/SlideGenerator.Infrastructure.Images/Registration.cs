@@ -14,7 +14,6 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using SlideGenerator.Application.Images.Ports;
-using SlideGenerator.Infrastructure.Images.Adapters;
 using SlideGenerator.Infrastructure.Images.Services;
 
 namespace SlideGenerator.Infrastructure.Images;
@@ -30,8 +29,6 @@ public static class Registration
 		public IServiceCollection AddImageServices()
 		{
 			services.AddSingleton<IImageLoader, VipsImageLoader>();
-			services.AddSingleton<IInterestCropper, LibvipsInterestCropper>();
-			services.AddSingleton<IFaceDetector>(new YuNetPool(() => (uint)Environment.ProcessorCount));
 			return services;
 		}
 	}

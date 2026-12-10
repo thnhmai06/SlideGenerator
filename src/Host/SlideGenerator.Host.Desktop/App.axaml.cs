@@ -12,14 +12,13 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Application.Recipes.Services;
 using System.Diagnostics;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Serilog;
-using SlideGenerator.Application.Generation;
-using SlideGenerator.Application.Generation.Services;
 using SlideGenerator.Application.Settings;
 using SlideGenerator.Application.Settings.Ports;
 using SlideGenerator.Host.Desktop.Bootstrap;

@@ -15,12 +15,12 @@
 using System.Drawing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
-using SlideGenerator.Application.Documents.Logic;
+using SlideGenerator.Application.Recipes.Logic;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Infrastructure.Documents.Services;
 using Xunit;
 using MustacheEngine = SlideGenerator.Infrastructure.Documents.Services.MustacheEngine;
-using TextComposer = SlideGenerator.Application.Documents.Logic.TextComposer;
+using TextComposer = SlideGenerator.Application.Recipes.Logic.TextComposer;
 
 namespace SlideGenerator.Infrastructure.Documents.Tests.Unit;
 

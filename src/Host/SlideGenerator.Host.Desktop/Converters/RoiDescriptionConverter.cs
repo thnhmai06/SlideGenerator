@@ -14,7 +14,7 @@
 
 using System.Globalization;
 using Avalonia.Data.Converters;
-using SlideGenerator.Domain.Images.Cropping;
+using SlideGenerator.Domain.Imaging.Cropping;
 using SlideGenerator.Host.Desktop.Services.Localization;
 
 namespace SlideGenerator.Host.Desktop.Converters;

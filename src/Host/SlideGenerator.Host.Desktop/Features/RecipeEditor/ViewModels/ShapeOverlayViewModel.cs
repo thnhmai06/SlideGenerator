@@ -17,7 +17,7 @@ using Avalonia;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SlideGenerator.Domain.Documents.Presentations;
-using SlideGenerator.Domain.Images.Cropping;
+using SlideGenerator.Domain.Imaging.Cropping;
 using SlideGenerator.Domain.Recipes;
 using SlideGenerator.Host.Desktop.Features.RecipeEditor.Models;
 

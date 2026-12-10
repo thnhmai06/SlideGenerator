@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Shared;
 using SlideGenerator.Application.Documents.Ports;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Infrastructure.Documents.Adapters.Presentations;

@@ -12,7 +12,8 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Domain.Generation.Requests;
+
+using SlideGenerator.Domain.Workflows;
 
 namespace SlideGenerator.Host.Desktop.Features.Recipes.ViewModels;
 

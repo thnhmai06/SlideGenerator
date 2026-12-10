@@ -18,7 +18,7 @@ using CsvHelper;
 using CsvHelper.Configuration;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
-using SlideGenerator.Application.Documents.Logic;
+using SlideGenerator.Application.Recipes.Logic;
 using SlideGenerator.Infrastructure.Documents.Adapters.Presentations;
 using SlideGenerator.Infrastructure.Documents.Services;
 using SlideGenerator.Infrastructure.Documents.Tests.Integration.Models;
@@ -30,7 +30,7 @@ using Slide = Syncfusion.Presentation.ISlide;
 using SfIPresentation = Syncfusion.Presentation.IPresentation;
 using SfIShape = Syncfusion.Presentation.IShape;
 using SfPresentation = Syncfusion.Presentation.Presentation;
-using TextComposer = SlideGenerator.Application.Documents.Logic.TextComposer;
+using TextComposer = SlideGenerator.Application.Recipes.Logic.TextComposer;
 
 namespace SlideGenerator.Infrastructure.Documents.Tests.Integration;
 

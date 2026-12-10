@@ -12,11 +12,11 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Application.Recipes.Models;
+using SlideGenerator.Domain.Recipes;
+using SlideGenerator.Domain.Workflows;
+using SlideGenerator.Application.Logging.Models;
 using FluentAssertions;
-using SlideGenerator.Application.Generation;
-using SlideGenerator.Application.Generation.Models;
-using SlideGenerator.Domain.Generation.Jobs;
-using SlideGenerator.Domain.Generation.Workflows;
 using SlideGenerator.Host.Desktop.Services.Progress;
 using Xunit;
 
@@ -32,8 +32,7 @@ public sealed class ProgressHubTests
 {
 	private static JobSnapshot Job(string workflowId, int jobId, int currentIndex)
 	{
-		return new JobSnapshot(workflowId, jobId, JobStatus.Running, JobPhase.FillingText, currentIndex,
-			new JobSpecification("wb", "Sheet1", null, null, "ppt", 1, [], [], "out.pptx"), DateTimeOffset.UtcNow);
+		return new JobSnapshot(workflowId, jobId, JobStatus.Running, "FillingText", currentIndex, "plan", "out.pptx", DateTimeOffset.UtcNow);
 	}
 
 	private static RowProgress Row(string workflowId, int jobId, int rowIndex, RowStatus status)
@@ -112,13 +111,13 @@ public sealed class ProgressHubTests
 		var eventBus = new GeneratingEventBus();
 		using var hub = new ProgressHub(eventBus, new LogNotifier());
 
-		eventBus.Publish(new WorkflowSnapshot("req", JobStatus.Running, DateTimeOffset.UtcNow));
-		eventBus.Publish(new WorkflowSnapshot("req", JobStatus.Paused, DateTimeOffset.UtcNow));
-		eventBus.Publish(new WorkflowSnapshot("other", JobStatus.Running, DateTimeOffset.UtcNow));
+		eventBus.Publish(new WorkflowSnapshot("req", WorkflowStatus.Running, DateTimeOffset.UtcNow));
+		eventBus.Publish(new WorkflowSnapshot("req", WorkflowStatus.Paused, DateTimeOffset.UtcNow));
+		eventBus.Publish(new WorkflowSnapshot("other", WorkflowStatus.Running, DateTimeOffset.UtcNow));
 		hub.Drain();
 
 		hub.Workflows.Should().HaveCount(2);
-		hub.Workflows.Single(w => w.WorkflowId == "req").Status.Should().Be(JobStatus.Paused);
+		hub.Workflows.Single(w => w.WorkflowId == "req").Status.Should().Be(WorkflowStatus.Paused);
 	}
 
 	/// <summary>A drain with nothing published does not add empty/placeholder entries.</summary>

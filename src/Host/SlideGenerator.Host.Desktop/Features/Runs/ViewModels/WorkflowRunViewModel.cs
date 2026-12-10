@@ -12,17 +12,15 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Application.Recipes.Models;
+using SlideGenerator.Application.Recipes.Services;
+using SlideGenerator.Domain.Workflows;
+using SlideGenerator.Application.Logging.Models;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using SlideGenerator.Application.Generation;
-using SlideGenerator.Application.Generation.Models;
-using SlideGenerator.Application.Generation.Services;
-using SlideGenerator.Domain.Generation.Jobs;
-using SlideGenerator.Domain.Generation.Requests;
-using SlideGenerator.Domain.Generation.Workflows;
 using SlideGenerator.Host.Desktop.Services.Dialogs;
 using SlideGenerator.Host.Desktop.Services.Localization;
 
@@ -86,7 +84,7 @@ public sealed partial class WorkflowRunViewModel : ObservableObject
 	/// <summary>Records the workflow-level pause flag from <paramref name="snapshot" /> and re-derives the display status.</summary>
 	public void ApplyLiveWorkflowUpdate(WorkflowSnapshot snapshot)
 	{
-		_isWorkflowPaused = snapshot.Status == JobStatus.Paused;
+		_isWorkflowPaused = snapshot.Status == WorkflowStatus.Paused;
 		Status = DeriveDisplayStatus();
 	}
 

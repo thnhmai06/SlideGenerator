@@ -12,9 +12,8 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Application.Generation;
-using SlideGenerator.Application.Generation.Models;
-using SlideGenerator.Application.Generation.Ports;
+using SlideGenerator.Application.Logging.Models;
+using SlideGenerator.Application.Logging.Ports;
 
 namespace SlideGenerator.Host.Desktop.Services.Progress;
 

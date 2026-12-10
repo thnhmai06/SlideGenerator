@@ -15,6 +15,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using SlideGenerator.Application.Workflows.Ports;
 using SlideGenerator.Application.Workflows.Services;
+using SlideGenerator.Domain.Workflows;
 
 namespace SlideGenerator.Application.Workflows;
 
@@ -32,6 +33,21 @@ public static class Registration
 		where TKey : notnull
 	{
 		services.AddSingleton<IWorkflowEngine<TKey, TState>, WorkflowEngine<TKey, TState>>();
+		return services;
+	}
+
+	/// <summary>
+	///     Adds the job layer: the workflow that runs the jobs of a workflow concurrently, its observer, crash-resume,
+	///     and the controller. Needs a <see cref="JobGate" />, an <see cref="IJobRunner" /> and the repositories from
+	///     the container.
+	/// </summary>
+	public static IServiceCollection AddJobWorkflows(this IServiceCollection services)
+	{
+		services.AddSingleton<JobsWorkflow>();
+		services.AddSingleton<IWorkflowObserver<string, WorkflowSnapshot>, WorkflowObserver>();
+		services.AddSingleton<IWorkflowResumeSource<string, WorkflowSnapshot>, JobsResumeSource>();
+		services.AddWorkflowEngine<string, WorkflowSnapshot>();
+		services.AddSingleton<IWorkflowController, WorkflowController>();
 		return services;
 	}
 }

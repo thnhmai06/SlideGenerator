@@ -12,12 +12,11 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Application.Recipes.Models;
+using SlideGenerator.Application.Recipes.Services;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using SlideGenerator.Application.Generation;
-using SlideGenerator.Application.Generation.Models;
-using SlideGenerator.Application.Generation.Services;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Host.Desktop.Services.Dialogs;
 using SlideGenerator.Host.Desktop.Services.Localization;

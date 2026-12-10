@@ -12,16 +12,13 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Application.Recipes.Models;
+using SlideGenerator.Application.Recipes.Services;
+using SlideGenerator.Domain.Workflows;
 using System.Collections.ObjectModel;
 using FluentAssertions;
 using NSubstitute;
-using SlideGenerator.Application.Generation;
-using SlideGenerator.Application.Generation.Models;
-using SlideGenerator.Application.Generation.Services;
 using SlideGenerator.Domain.Documents.Presentations;
-using SlideGenerator.Domain.Generation.Jobs;
-using SlideGenerator.Domain.Generation.Requests;
-using SlideGenerator.Domain.Generation.Workflows;
 using SlideGenerator.Host.Desktop.Features.Runs.Models;
 using SlideGenerator.Host.Desktop.Features.Runs.ViewModels;
 using SlideGenerator.Host.Desktop.Services.Dialogs;
@@ -50,7 +47,7 @@ public sealed class RunsViewModelFilterTests
 				[0] = new()
 				{
 					JobStatus = JobStatus.Complete,
-					Phase = JobPhase.Done,
+					Phase = "Done",
 					CurrentIndex = 0,
 					OutputPath = "out.pptx",
 					Logs = []

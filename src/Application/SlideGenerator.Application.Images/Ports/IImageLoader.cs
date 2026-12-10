@@ -12,8 +12,6 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Application.Images.Logic;
-using SlideGenerator.Application.Images.Services;
 using SlideGenerator.Domain.Images;
 
 namespace SlideGenerator.Application.Images.Ports;
@@ -29,6 +27,13 @@ public interface IImageLoader
 	/// <param name="path">The file path to the image.</param>
 	/// <returns>A new <see cref="Image" /> instance.</returns>
 	Image Open(string path);
+
+	/// <summary>
+	///     Loads an <see cref="Image" /> from an encoded stream (for example PNG bytes).
+	/// </summary>
+	/// <param name="stream">The stream holding the encoded image; it is read fully and not kept.</param>
+	/// <returns>A new <see cref="Image" /> instance.</returns>
+	Image Open(Stream stream);
 
 
 	/// <summary>

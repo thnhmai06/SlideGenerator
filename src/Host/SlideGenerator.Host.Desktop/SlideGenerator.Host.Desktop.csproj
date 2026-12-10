@@ -41,20 +41,23 @@
 	<ItemGroup>
 		<ProjectReference Include="..\..\Application\SlideGenerator.Application.Cloud\SlideGenerator.Application.Cloud.csproj"/>
 		<ProjectReference Include="..\..\Application\SlideGenerator.Application.Documents\SlideGenerator.Application.Documents.csproj"/>
-		<ProjectReference Include="..\..\Application\SlideGenerator.Application.Generation\SlideGenerator.Application.Generation.csproj"/>
+		<ProjectReference Include="..\..\Application\SlideGenerator.Application.Logging\SlideGenerator.Application.Logging.csproj"/>
 		<ProjectReference Include="..\..\Application\SlideGenerator.Application.Images\SlideGenerator.Application.Images.csproj"/>
+		<ProjectReference Include="..\..\Application\SlideGenerator.Application.Imaging\SlideGenerator.Application.Imaging.csproj"/>
 		<ProjectReference Include="..\..\Application\SlideGenerator.Application.Recipes\SlideGenerator.Application.Recipes.csproj"/>
 		<ProjectReference Include="..\..\Application\SlideGenerator.Application.Settings\SlideGenerator.Application.Settings.csproj"/>
 		<ProjectReference Include="..\..\Application\SlideGenerator.Application.Workflows\SlideGenerator.Application.Workflows.csproj"/>
 		<ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Documents\SlideGenerator.Domain.Documents.csproj"/>
-		<ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Generation\SlideGenerator.Domain.Generation.csproj"/>
+		<ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Workflows\SlideGenerator.Domain.Workflows.csproj"/>
 		<ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Images\SlideGenerator.Domain.Images.csproj"/>
+		<ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Imaging\SlideGenerator.Domain.Imaging.csproj"/>
 		<ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Recipes\SlideGenerator.Domain.Recipes.csproj"/>
 		<ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Settings\SlideGenerator.Domain.Settings.csproj"/>
 		<ProjectReference Include="..\..\Infrastructure\SlideGenerator.Infrastructure.Cloud\SlideGenerator.Infrastructure.Cloud.csproj"/>
 		<ProjectReference Include="..\..\Infrastructure\SlideGenerator.Infrastructure.Documents\SlideGenerator.Infrastructure.Documents.csproj"/>
-		<ProjectReference Include="..\..\Infrastructure\SlideGenerator.Infrastructure.Generation\SlideGenerator.Infrastructure.Generation.csproj"/>
+		<ProjectReference Include="..\..\Infrastructure\SlideGenerator.Infrastructure.Workflows\SlideGenerator.Infrastructure.Workflows.csproj"/>
 		<ProjectReference Include="..\..\Infrastructure\SlideGenerator.Infrastructure.Images\SlideGenerator.Infrastructure.Images.csproj"/>
+		<ProjectReference Include="..\..\Infrastructure\SlideGenerator.Infrastructure.Imaging\SlideGenerator.Infrastructure.Imaging.csproj"/>
 		<ProjectReference Include="..\..\Infrastructure\SlideGenerator.Infrastructure.Recipes\SlideGenerator.Infrastructure.Recipes.csproj"/>
 		<ProjectReference Include="..\..\Infrastructure\SlideGenerator.Infrastructure.Settings\SlideGenerator.Infrastructure.Settings.csproj"/>
 		<ProjectReference Include="..\..\Infrastructure\SlideGenerator.Infrastructure.Shared\SlideGenerator.Infrastructure.Shared.csproj"/>

@@ -12,10 +12,10 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Application.Recipes.Models;
+using SlideGenerator.Domain.Recipes;
+using SlideGenerator.Domain.Workflows;
 using FluentAssertions;
-using SlideGenerator.Application.Generation;
-using SlideGenerator.Application.Generation.Models;
-using SlideGenerator.Domain.Generation.Jobs;
 using SlideGenerator.Host.Desktop.Features.Runs.ViewModels;
 using Xunit;
 
@@ -28,9 +28,9 @@ namespace SlideGenerator.Host.Desktop.Tests;
 /// </summary>
 public sealed class JobRunViewModelTests
 {
-	private static JobSpecification MakeSpec(string outputPath = "out.pptx")
+	private static OutputPlan MakeSpec(string outputPath = "out.pptx")
 	{
-		return new JobSpecification("wb.xlsx", "Sheet1", null, null, "template.pptx", 1, [], [], outputPath);
+		return new OutputPlan("wb.xlsx", "Sheet1", null, null, "template.pptx", 1, [], [], outputPath);
 	}
 
 	[Fact]
@@ -39,7 +39,7 @@ public sealed class JobRunViewModelTests
 		var summary = new JobSummary
 		{
 			JobStatus = JobStatus.Running,
-			Phase = JobPhase.FillingText,
+			Phase = "FillingText",
 			CurrentIndex = 5,
 			TotalRows = 42,
 			OutputPath = "out.pptx",
@@ -57,7 +57,7 @@ public sealed class JobRunViewModelTests
 		var summary = new JobSummary
 		{
 			JobStatus = JobStatus.Pending,
-			Phase = JobPhase.CreatingOutput,
+			Phase = "CreatingOutput",
 			CurrentIndex = 0,
 			TotalRows = null,
 			OutputPath = "out.pptx",
@@ -74,18 +74,18 @@ public sealed class JobRunViewModelTests
 	{
 		var summary = new JobSummary
 		{
-			JobStatus = JobStatus.Running, Phase = JobPhase.FillingText, CurrentIndex = 1,
+			JobStatus = JobStatus.Running, Phase = "FillingText", CurrentIndex = 1,
 			TotalRows = null, OutputPath = "out.pptx", Logs = []
 		};
 		var vm = new JobRunViewModel(0, summary);
-		var snapshot = new JobSnapshot("req-1", 0, JobStatus.Running, JobPhase.FillingImages, 7,
-			MakeSpec(), DateTimeOffset.UtcNow, 100);
+		var snapshot = new JobSnapshot("req-1", 0, JobStatus.Running, "FillingImages", 7,
+			"plan", "out.pptx", DateTimeOffset.UtcNow, 100);
 
 		vm.ApplyLiveUpdate(snapshot);
 
 		vm.TotalRows.Should().Be(100);
 		vm.CurrentIndex.Should().Be(7);
-		vm.Phase.Should().Be(JobPhase.FillingImages);
+		vm.Phase.Should().Be("FillingImages");
 	}
 
 	[Fact]
@@ -93,13 +93,13 @@ public sealed class JobRunViewModelTests
 	{
 		var summary = new JobSummary
 		{
-			JobStatus = JobStatus.Running, Phase = JobPhase.FillingImages, CurrentIndex = 5,
+			JobStatus = JobStatus.Running, Phase = "FillingImages", CurrentIndex = 5,
 			TotalRows = 10, OutputPath = "out.pptx", Logs = []
 		};
 		var vm = new JobRunViewModel(0, summary);
 		var completedAt = DateTimeOffset.UtcNow;
-		var snapshot = new JobSnapshot("req-1", 0, JobStatus.Complete, JobPhase.Done, 10,
-			MakeSpec(), completedAt, 10);
+		var snapshot = new JobSnapshot("req-1", 0, JobStatus.Complete, "Done", 10,
+			"plan", "out.pptx", completedAt, 10);
 
 		vm.ApplyLiveUpdate(snapshot);
 
@@ -111,7 +111,7 @@ public sealed class JobRunViewModelTests
 	{
 		var summary = new JobSummary
 		{
-			JobStatus = JobStatus.Running, Phase = JobPhase.FillingImages, CurrentIndex = 0,
+			JobStatus = JobStatus.Running, Phase = "FillingImages", CurrentIndex = 0,
 			TotalRows = 10, OutputPath = "out.pptx", Logs = []
 		};
 		var vm = new JobRunViewModel(0, summary);

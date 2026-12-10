@@ -32,6 +32,7 @@
 	<ItemGroup>
 		<ProjectReference Include="..\..\..\src\Domain\SlideGenerator.Domain.Documents\SlideGenerator.Domain.Documents.csproj"/>
 		<ProjectReference Include="..\..\..\src\Domain\SlideGenerator.Domain.Images\SlideGenerator.Domain.Images.csproj"/>
+		<ProjectReference Include="..\..\..\src\Domain\SlideGenerator.Domain.Imaging\SlideGenerator.Domain.Imaging.csproj"/>
 		<ProjectReference Include="..\..\..\src\Domain\SlideGenerator.Domain.Recipes\SlideGenerator.Domain.Recipes.csproj"/>
 		<ProjectReference Include="..\..\..\src\SlideGenerator.Shared\SlideGenerator.Shared.csproj"/>
 	</ItemGroup>

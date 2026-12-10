@@ -27,6 +27,13 @@ internal sealed class VipsImageLoader : IImageLoader
 		return new VipsImage(NetVipsImage.NewFromFile(path));
 	}
 
+	public Image Open(Stream stream)
+	{
+		using var buffer = new MemoryStream();
+		stream.CopyTo(buffer);
+		return new VipsImage(NetVipsImage.NewFromBuffer(buffer.ToArray()));
+	}
+
 	public ImageMetadata GetMetadata(string path)
 	{
 		using var img = NetVipsImage.NewFromFile(path); // NetVips lazy-loading

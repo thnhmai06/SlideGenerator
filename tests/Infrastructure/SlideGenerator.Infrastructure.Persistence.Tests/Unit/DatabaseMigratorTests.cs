@@ -14,7 +14,7 @@
 
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
-using SlideGenerator.Infrastructure.Generation.Persistence;
+using SlideGenerator.Infrastructure.Workflows.Persistence;
 using SlideGenerator.Infrastructure.Recipes.Persistence;
 using Xunit;
 
@@ -61,8 +61,6 @@ public sealed class DatabaseMigratorTests : IDisposable
 	/// <summary>Every table has the same columns, types, defaults and keys as the old DbUp script produced.</summary>
 	[Theory]
 	[InlineData("Recipes")]
-	[InlineData("Workflows")]
-	[InlineData("Jobs")]
 	public void Migrate_FreshDatabase_MatchesTheLegacySchema(string table)
 	{
 		var legacy = Builder("legacy.db");
@@ -76,7 +74,7 @@ public sealed class DatabaseMigratorTests : IDisposable
 
 	/// <summary>A database created by the old script keeps its rows and is adopted without re-creating tables.</summary>
 	[Fact]
-	public void Migrate_LegacyDatabaseWithData_KeepsDataAndRecordsTheInitialMigration()
+	public void Migrate_LegacyDatabaseWithData_KeepsRecipesAndReplacesTheWorkflowTables()
 	{
 		var builder = Builder("adopt.db");
 		CreateLegacy(builder);
@@ -89,8 +87,9 @@ public sealed class DatabaseMigratorTests : IDisposable
 
 		act.Should().NotThrow();
 		Query(builder, "SELECT Name FROM Recipes", r => r.GetString(0)).Should().Equal("kept");
-		Query(builder, "SELECT WorkflowId FROM Workflows", r => r.GetString(0)).Should().Equal("w1");
-		Query(builder, "SELECT COUNT(*) FROM __EFMigrationsHistory_Generation", r => r.GetInt32(0)).Single()
+		Columns(builder, "Workflows").Should().Contain(c => c.StartsWith("Properties|"));
+		Query(builder, "SELECT COUNT(*) FROM Workflows", r => r.GetInt32(0)).Single().Should().Be(0);
+		Query(builder, "SELECT COUNT(*) FROM __EFMigrationsHistory_Workflows", r => r.GetInt32(0)).Single()
 			.Should().Be(1);
 		Query(builder, "SELECT COUNT(*) FROM __EFMigrationsHistory_Recipes", r => r.GetInt32(0)).Single()
 			.Should().Be(1);
@@ -103,8 +102,8 @@ public sealed class DatabaseMigratorTests : IDisposable
 
 	private static void MigrateAll(SqliteConnectionStringBuilder builder)
 	{
-		GenerationDbContext.Migrate(builder);
 		RecipesDbContext.Migrate(builder);
+		WorkflowsDbContext.Migrate(builder);
 	}
 
 	private static void CreateLegacy(SqliteConnectionStringBuilder builder)

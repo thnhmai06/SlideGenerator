@@ -16,15 +16,8 @@
 		<PackageReference Include="Microsoft.Testing.Extensions.TrxReport" Version="2.5.3" PrivateAssets="all"/>
 		<PackageReference Include="NSubstitute" Version="6.2.0"/>
 		<PackageReference Include="FluentAssertions" Version="8.11.0"/>
-		<PackageReference Include="OpenCvSharp4" Version="4.13.0.20260602"/>
 		<PackageReference Include="NetVips" Version="3.2.0"/>
 		<PackageReference Remove="coverlet.collector"/>
-	</ItemGroup>
-	<ItemGroup>
-		<Content Include="../../../src/Infrastructure/SlideGenerator.Infrastructure.Images/ML/YuNet.onnx">
-			<Link>ML/YuNet.onnx</Link>
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-		</Content>
 	</ItemGroup>
 	<ItemGroup>
 		<ProjectReference Include="..\..\..\src\Application\SlideGenerator.Application.Images\SlideGenerator.Application.Images.csproj"/>

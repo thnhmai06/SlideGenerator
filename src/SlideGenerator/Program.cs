@@ -25,10 +25,10 @@ using Serilog.Events;
 using Serilog.Exceptions;
 using SlideGenerator.Host.Desktop;
 using SlideGenerator.Host.Desktop.Bootstrap;
-using SlideGenerator.Infrastructure.Shared.Adapters;
+using SlideGenerator.Infrastructure.Logging.Adapters;
 using SlideGenerator.Infrastructure.Shared.Services;
 using Velopack;
-using Registration = SlideGenerator.Infrastructure.Generation.Registration;
+using Registration = SlideGenerator.Infrastructure.Workflows.Registration;
 
 namespace SlideGenerator;
 
@@ -68,8 +68,8 @@ internal static class Program
 
 		Directory.CreateDirectory(NameAndPaths.DataFolder.FolderPath);
 		var database = new SqliteConnectionStringBuilder(NameAndPaths.DataFolder.DataFile.ConnectionString);
-		Registration.MigrateDatabase(database);
 		Infrastructure.Recipes.Registration.MigrateDatabase(database);
+		Registration.MigrateDatabase(database);
 
 		PrintMetadata();
 		RegisterExceptionHandlers();

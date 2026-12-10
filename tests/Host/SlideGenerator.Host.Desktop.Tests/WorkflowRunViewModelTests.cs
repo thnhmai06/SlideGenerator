@@ -12,15 +12,13 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Application.Recipes.Models;
+using SlideGenerator.Application.Recipes.Services;
+using SlideGenerator.Domain.Recipes;
+using SlideGenerator.Domain.Workflows;
 using FluentAssertions;
 using NSubstitute;
-using SlideGenerator.Application.Generation;
-using SlideGenerator.Application.Generation.Models;
-using SlideGenerator.Application.Generation.Services;
 using SlideGenerator.Domain.Documents.Presentations;
-using SlideGenerator.Domain.Generation.Jobs;
-using SlideGenerator.Domain.Generation.Requests;
-using SlideGenerator.Domain.Generation.Workflows;
 using SlideGenerator.Host.Desktop.Features.Runs.ViewModels;
 using SlideGenerator.Host.Desktop.Services.Dialogs;
 using Xunit;
@@ -36,9 +34,9 @@ public sealed class WorkflowRunViewModelTests
 {
 	private const string WorkflowId = "req-1";
 
-	private static JobSpecification MakeSpec(string outputPath = "out.pptx")
+	private static OutputPlan MakeSpec(string outputPath = "out.pptx")
 	{
-		return new JobSpecification("wb.xlsx", "Sheet1", null, null, "template.pptx", 1, [], [], outputPath);
+		return new OutputPlan("wb.xlsx", "Sheet1", null, null, "template.pptx", 1, [], [], outputPath);
 	}
 
 	private static Summary MakeSummary(RequestStatus status, params JobStatus[] jobStatuses)
@@ -47,7 +45,7 @@ public sealed class WorkflowRunViewModelTests
 			.Select((jobStatus, index) => (Id: index, Summary: new JobSummary
 			{
 				JobStatus = jobStatus,
-				Phase = JobPhase.FillingText,
+				Phase = "FillingText",
 				CurrentIndex = 0,
 				OutputPath = $"out{index}.pptx",
 				Logs = []
@@ -66,7 +64,7 @@ public sealed class WorkflowRunViewModelTests
 
 	private static JobSnapshot MakeSnapshot(int jobId, JobStatus status, DateTimeOffset timestamp)
 	{
-		return new JobSnapshot(WorkflowId, jobId, status, JobPhase.Done, 0, MakeSpec(), timestamp);
+		return new JobSnapshot(WorkflowId, jobId, status, "Done", 0, "plan", MakeSpec().OutputPath, timestamp);
 	}
 
 	private static WorkflowRunViewModel CreateViewModel(RequestStatus status, params JobStatus[] jobStatuses)
@@ -111,10 +109,10 @@ public sealed class WorkflowRunViewModelTests
 	{
 		var vm = CreateViewModel(RequestStatus.Running, JobStatus.Running);
 
-		vm.ApplyLiveWorkflowUpdate(new WorkflowSnapshot(WorkflowId, JobStatus.Paused, DateTimeOffset.UtcNow));
+		vm.ApplyLiveWorkflowUpdate(new WorkflowSnapshot(WorkflowId, WorkflowStatus.Paused, DateTimeOffset.UtcNow));
 		vm.Status.Should().Be(RequestStatus.Paused);
 
-		vm.ApplyLiveWorkflowUpdate(new WorkflowSnapshot(WorkflowId, JobStatus.Running, DateTimeOffset.UtcNow));
+		vm.ApplyLiveWorkflowUpdate(new WorkflowSnapshot(WorkflowId, WorkflowStatus.Running, DateTimeOffset.UtcNow));
 		vm.Status.Should().Be(RequestStatus.Running);
 	}
 

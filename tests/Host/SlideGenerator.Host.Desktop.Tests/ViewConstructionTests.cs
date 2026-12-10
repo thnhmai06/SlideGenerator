@@ -12,21 +12,20 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Application.Recipes.Models;
+using SlideGenerator.Application.Recipes.Services;
+using SlideGenerator.Domain.Workflows;
+using SlideGenerator.Application.Logging.Models;
 using SlideGenerator.Domain.Recipes;
 using System.Collections.ObjectModel;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using NSubstitute;
-using SlideGenerator.Application.Generation;
-using SlideGenerator.Application.Generation.Models;
-using SlideGenerator.Application.Generation.Services;
 using SlideGenerator.Application.Recipes;
 using SlideGenerator.Application.Recipes.Persistence;
 using SlideGenerator.Application.Recipes.Ports;
 using SlideGenerator.Application.Settings;
 using SlideGenerator.Application.Settings.Ports;
-using SlideGenerator.Domain.Generation.Jobs;
-using SlideGenerator.Domain.Generation.Workflows;
 using SlideGenerator.Domain.Settings;
 using SlideGenerator.Host.Desktop.Features.About.Models;
 using SlideGenerator.Host.Desktop.Features.About.Services;

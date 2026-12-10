@@ -15,6 +15,8 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using SlideGenerator.Application.Recipes;
+using SlideGenerator.Application.Recipes.Logic;
+using SlideGenerator.Application.Settings.Ports;
 using SlideGenerator.Application.Recipes.Persistence;
 using SlideGenerator.Application.Recipes.Ports;
 using SlideGenerator.Infrastructure.Recipes.Persistence;
@@ -45,6 +47,13 @@ public static class Registration
 			RecipesDbContext.CreateFactory(sp.GetRequiredService<SqliteConnectionStringBuilder>()));
 		services.AddSingleton<IRecipeRepository, SqliteRecipeRepository>();
 		services.AddSingleton<IRecipePackageService, RecipePackageService>();
+		services.AddSingleton<IPlanCodec, PlanCodec>();
+		services.AddHttpClient(HttpClients.Download)
+			.ConfigurePrimaryHttpMessageHandler(sp =>
+			{
+				var proxy = sp.GetRequiredService<ISettingProvider>().Current.Network.Proxy;
+				return new HttpClientHandler { UseProxy = proxy.UseProxy, Proxy = proxy.GetWebProxy() };
+			});
 		return services;
 	}
 }

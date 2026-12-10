@@ -4,8 +4,9 @@
              xmlns:models="clr-namespace:SlideGenerator.Host.Desktop.Features.Runs.Models"
              xmlns:conv="clr-namespace:SlideGenerator.Host.Desktop.Converters"
              xmlns:loc="clr-namespace:SlideGenerator.Host.Desktop.Services.Localization"
-             xmlns:gen="clr-namespace:SlideGenerator.Application.Generation;assembly=SlideGenerator.Application.Generation"
-             xmlns:prog="clr-namespace:SlideGenerator.Application.Generation.Models;assembly=SlideGenerator.Application.Generation"
+             xmlns:gen="clr-namespace:SlideGenerator.Application.Recipes;assembly=SlideGenerator.Application.Recipes"
+             xmlns:prog="clr-namespace:SlideGenerator.Application.Recipes.Models;assembly=SlideGenerator.Application.Recipes"
+             xmlns:logs="clr-namespace:SlideGenerator.Application.Logging.Models;assembly=SlideGenerator.Application.Logging"
              x:Class="SlideGenerator.Host.Desktop.Features.Runs.Views.RunsView"
              x:DataType="vm:RunsViewModel">
 	<Grid RowDefinitions="Auto,*" Background="{DynamicResource SurfaceBackgroundBrush}">
@@ -153,7 +154,7 @@
 							<ItemsControl x:Name="LogItems" ItemsSource="{Binding SelectedRequest.Logs}"
 							              Margin="{StaticResource PaddingPanel}" LayoutUpdated="OnLogItemsLayoutUpdated">
 								<ItemsControl.ItemTemplate>
-									<DataTemplate x:DataType="prog:LogEntry">
+									<DataTemplate x:DataType="logs:LogEntry">
 										<TextBlock Classes="mono" FontSize="{StaticResource FontSizeXs}"
 										           Foreground="{Binding Level, Converter={x:Static conv:LogLevelBrushConverter.Instance}}">
 											<Run Text="{Binding Timestamp}" />
