@@ -25,7 +25,7 @@ public interface ITemplateEngine
 	/// </summary>
 	/// <param name="templateText">The text content of the template from which to scan and extract placeholders.</param>
 	/// <returns>A set of unique placeholder identifiers present within the provided template text.</returns>
-	HashSet<string> ScanPlaceholders(string templateText);
+	IReadOnlySet<string> ScanPlaceholders(string templateText);
 
 	/// <summary>
 	///     Renders the provided template text by replacing placeholders with their corresponding resolved values.

@@ -112,6 +112,76 @@ public sealed partial class TextComposer(ITemplateEngine templateEngine)
 
 	#endregion
 
+	#region Step 2: Two-pointer segment scan
+
+	/// <summary>
+	///     Scans the input string for contiguous segments and categorizes them
+	///     based on the content and structure of the text, such as static text
+	///     or tags.
+	/// </summary>
+	/// <param name="flat">The input string to scan and segmentize.</param>
+	/// <returns>
+	///     A list of segments, where each segment contains metadata
+	///     like start position, length, content, and categorization (e.g.,
+	///     static text or tag).
+	/// </returns>
+	private static List<FlatSegment> ScanSegments(string flat)
+	{
+		var segments = new List<FlatSegment>();
+		var i = 0;
+		var lastEnd = 0;
+
+		while (i < flat.Length)
+		{
+			if (flat[i] != '{' || i + 1 >= flat.Length || flat[i + 1] != '{')
+			{
+				i++;
+				continue;
+			}
+
+			if (i > lastEnd)
+				segments.Add(new FlatSegment(lastEnd, i - lastEnd, flat[lastEnd..i], SegmentKind.StaticText));
+
+			var isTriple = i + 2 < flat.Length && flat[i + 2] == '{';
+			var closing = isTriple ? "}}}" : "}}";
+			var closeIdx = flat.IndexOf(closing, i + (isTriple ? 3 : 2), StringComparison.Ordinal);
+
+			if (closeIdx < 0)
+			{
+				i++;
+				continue;
+			}
+
+			var tagEnd = closeIdx + closing.Length;
+			var content = flat[i..tagEnd];
+			segments.Add(new FlatSegment(i, tagEnd - i, content, ClassifyTag(content)));
+			lastEnd = i = tagEnd;
+		}
+
+		if (lastEnd < flat.Length)
+			segments.Add(new FlatSegment(lastEnd, flat.Length - lastEnd, flat[lastEnd..], SegmentKind.StaticText));
+
+		return segments;
+	}
+
+	/// <summary>
+	///     Classifies the type of tag based on its content.
+	/// </summary>
+	/// <param name="tagContent">The raw content of the tag, including surrounding braces.</param>
+	/// <returns>
+	///     A <see cref="SegmentKind" /> enum value indicating the type of the tag: either
+	///     <see cref="SegmentKind.StructuralTag" /> or <see cref="SegmentKind.RenderableTag" />.
+	/// </returns>
+	private static SegmentKind ClassifyTag(string tagContent)
+	{
+		var inner = tagContent.TrimStart('{').TrimEnd('}').Trim();
+		return inner.StartsWith('#') || inner.StartsWith('^') || inner.StartsWith('/')
+			? SegmentKind.StructuralTag
+			: SegmentKind.RenderableTag;
+	}
+
+	#endregion
+
 	#region Step 3: Coverage ratio
 
 	/// <summary>
@@ -191,161 +261,6 @@ public sealed partial class TextComposer(ITemplateEngine templateEngine)
 			while (pbIdx < paraEnds.Count && paraEnds[pbIdx].Position <= upToPosition)
 				sb.Append($"<pb_{paraEnds[pbIdx++].ParagraphIndex}/>");
 		}
-	}
-
-	#endregion
-
-	#region Internal data structures
-
-	/// <summary>
-	///     Represents a span of text originating from a specific text part within a paragraph,
-	///     providing metadata for its position and length within a flattened text structure.
-	/// </summary>
-	/// <remarks>
-	///     A <c>PartSpan</c> describes a segment of text extracted from an <see cref="TextPart" />.
-	///     It is used to map portions of text within a flattened representation back to their
-	///     original sources during text transformations, ensuring that formatting and structure
-	///     are preserved when reconstructing shapes or paragraphs.
-	/// </remarks>
-	private record PartSpan(TextPart Source, int GlobalStart, int Length);
-
-	/// <summary>
-	///     Represents the positional endpoint of a paragraph within a flattened text structure,
-	///     combining the paragraph's index and the cumulative character position at the paragraph's end.
-	/// </summary>
-	/// <remarks>
-	///     Instances of this record are created during text flattening and are used to identify
-	///     the boundaries of paragraphs for further processing and reconstruction tasks.
-	/// </remarks>
-	private record ParagraphEnd(int ParagraphIndex, int Position);
-
-	/// <summary>
-	///     Represents the different types of text segments that can be identified within
-	///     a flattened template string.
-	/// </summary>
-	/// <remarks>
-	///     This enum is used to classify contiguous portions of text within a template
-	///     during parsing, allowing for differentiation between static text, renderable
-	///     placeholders, and structural elements.
-	/// </remarks>
-	private enum SegmentKind
-	{
-		/// <summary>
-		///     Static text segments that are neither placeholders nor structural elements.
-		/// </summary>
-		StaticText,
-
-		/// <summary>
-		///     Placeholders that can be replaced with dynamic content.
-		/// </summary>
-		RenderableTag,
-
-		/// <summary>
-		///     Tags that represent control structures, such as sections or loops.
-		/// </summary>
-		StructuralTag
-	}
-
-	/// <summary>
-	///     Represents a contiguous segment derived from a flattened text string,
-	///     capturing its start position, length, content, and classification.
-	/// </summary>
-	/// <remarks>
-	///     FlatSegment serves as a building block for parsing and analyzing templates
-	///     by breaking a logical input string into distinct parts: static text,
-	///     renderable tags, or structural tags. Each segment identifies its position
-	///     and size, facilitating structured reconstruction or processing of the text.
-	/// </remarks>
-	private record FlatSegment(int Start, int Length, string Content, SegmentKind Kind);
-
-	/// <summary>
-	///     Represents a mapping of a text part to its coverage ratio relative to a segment within a composition process.
-	/// </summary>
-	/// <remarks>
-	///     This record is primarily used to track how much of a given text part contributes to a specific segment.
-	///     The ratio value indicates the proportion of the text part that overlaps with the segment, enabling proportional
-	///     distribution of content during text rendering and formatting.
-	/// </remarks>
-	private record CoverageEntry(TextPart Source, double Ratio);
-
-	#endregion
-
-	#region Compiled regexes
-
-	// Matches <pb_N/> paragraph-break sentinels injected by BuildMarkedTemplate.
-	private static readonly Regex ParagraphBreakRegex = ParagraphBreakPattern();
-
-	[GeneratedRegex(@"<pb_(\d+)/>", RegexOptions.Compiled)]
-	private static partial Regex ParagraphBreakPattern();
-
-	#endregion
-
-	#region Step 2: Two-pointer segment scan
-
-	/// <summary>
-	///     Scans the input string for contiguous segments and categorizes them
-	///     based on the content and structure of the text, such as static text
-	///     or tags.
-	/// </summary>
-	/// <param name="flat">The input string to scan and segmentize.</param>
-	/// <returns>
-	///     A list of segments, where each segment contains metadata
-	///     like start position, length, content, and categorization (e.g.,
-	///     static text or tag).
-	/// </returns>
-	private static List<FlatSegment> ScanSegments(string flat)
-	{
-		var segments = new List<FlatSegment>();
-		var i = 0;
-		var lastEnd = 0;
-
-		while (i < flat.Length)
-		{
-			if (flat[i] != '{' || i + 1 >= flat.Length || flat[i + 1] != '{')
-			{
-				i++;
-				continue;
-			}
-
-			if (i > lastEnd)
-				segments.Add(new FlatSegment(lastEnd, i - lastEnd, flat[lastEnd..i], SegmentKind.StaticText));
-
-			var isTriple = i + 2 < flat.Length && flat[i + 2] == '{';
-			var closing = isTriple ? "}}}" : "}}";
-			var closeIdx = flat.IndexOf(closing, i + (isTriple ? 3 : 2), StringComparison.Ordinal);
-
-			if (closeIdx < 0)
-			{
-				i++;
-				continue;
-			}
-
-			var tagEnd = closeIdx + closing.Length;
-			var content = flat[i..tagEnd];
-			segments.Add(new FlatSegment(i, tagEnd - i, content, ClassifyTag(content)));
-			lastEnd = i = tagEnd;
-		}
-
-		if (lastEnd < flat.Length)
-			segments.Add(new FlatSegment(lastEnd, flat.Length - lastEnd, flat[lastEnd..], SegmentKind.StaticText));
-
-		return segments;
-	}
-
-	/// <summary>
-	///     Classifies the type of tag based on its content.
-	/// </summary>
-	/// <param name="tagContent">The raw content of the tag, including surrounding braces.</param>
-	/// <returns>
-	///     A <see cref="SegmentKind" /> enum value indicating the type of the tag: either
-	///     <see cref="SegmentKind.StructuralTag" /> or <see cref="SegmentKind.RenderableTag" />.
-	/// </returns>
-	private static SegmentKind ClassifyTag(string tagContent)
-	{
-		var inner = tagContent.TrimStart('{').TrimEnd('}').Trim();
-		return inner.StartsWith('#') || inner.StartsWith('^') || inner.StartsWith('/')
-			? SegmentKind.StructuralTag
-			: SegmentKind.RenderableTag;
 	}
 
 	#endregion
@@ -577,6 +492,91 @@ public sealed partial class TextComposer(ITemplateEngine templateEngine)
 			i = closeIdx + closingTag.Length;
 		}
 	}
+
+	#endregion
+
+	#region Internal data structures
+
+	/// <summary>
+	///     Represents a span of text originating from a specific text part within a paragraph,
+	///     providing metadata for its position and length within a flattened text structure.
+	/// </summary>
+	/// <remarks>
+	///     A <c>PartSpan</c> describes a segment of text extracted from an <see cref="TextPart" />.
+	///     It is used to map portions of text within a flattened representation back to their
+	///     original sources during text transformations, ensuring that formatting and structure
+	///     are preserved when reconstructing shapes or paragraphs.
+	/// </remarks>
+	private record PartSpan(TextPart Source, int GlobalStart, int Length);
+
+	/// <summary>
+	///     Represents the positional endpoint of a paragraph within a flattened text structure,
+	///     combining the paragraph's index and the cumulative character position at the paragraph's end.
+	/// </summary>
+	/// <remarks>
+	///     Instances of this record are created during text flattening and are used to identify
+	///     the boundaries of paragraphs for further processing and reconstruction tasks.
+	/// </remarks>
+	private record ParagraphEnd(int ParagraphIndex, int Position);
+
+	/// <summary>
+	///     Represents the different types of text segments that can be identified within
+	///     a flattened template string.
+	/// </summary>
+	/// <remarks>
+	///     This enum is used to classify contiguous portions of text within a template
+	///     during parsing, allowing for differentiation between static text, renderable
+	///     placeholders, and structural elements.
+	/// </remarks>
+	private enum SegmentKind
+	{
+		/// <summary>
+		///     Static text segments that are neither placeholders nor structural elements.
+		/// </summary>
+		StaticText,
+
+		/// <summary>
+		///     Placeholders that can be replaced with dynamic content.
+		/// </summary>
+		RenderableTag,
+
+		/// <summary>
+		///     Tags that represent control structures, such as sections or loops.
+		/// </summary>
+		StructuralTag
+	}
+
+	/// <summary>
+	///     Represents a contiguous segment derived from a flattened text string,
+	///     capturing its start position, length, content, and classification.
+	/// </summary>
+	/// <remarks>
+	///     FlatSegment serves as a building block for parsing and analyzing templates
+	///     by breaking a logical input string into distinct parts: static text,
+	///     renderable tags, or structural tags. Each segment identifies its position
+	///     and size, facilitating structured reconstruction or processing of the text.
+	/// </remarks>
+	private record FlatSegment(int Start, int Length, string Content, SegmentKind Kind);
+
+	/// <summary>
+	///     Represents a mapping of a text part to its coverage ratio relative to a segment within a composition process.
+	/// </summary>
+	/// <remarks>
+	///     This record is primarily used to track how much of a given text part contributes to a specific segment.
+	///     The ratio value indicates the proportion of the text part that overlaps with the segment, enabling proportional
+	///     distribution of content during text rendering and formatting.
+	/// </remarks>
+	private record CoverageEntry(TextPart Source, double Ratio);
+
+	#endregion
+
+	#region Compiled regexes
+
+	// Matches <pb_N/> paragraph-break sentinels injected by BuildMarkedTemplate.
+	private static readonly Regex ParagraphBreakRegex = ParagraphBreakPattern();
+
+	[GeneratedRegex(@"<pb_(\d+)/>", RegexOptions.Compiled)]
+	private static partial Regex ParagraphBreakPattern();
 
 	#endregion
 }

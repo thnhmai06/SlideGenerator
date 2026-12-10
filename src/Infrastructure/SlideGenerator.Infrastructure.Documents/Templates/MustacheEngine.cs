@@ -52,9 +52,9 @@ internal sealed partial class MustacheEngine(ILogger<MustacheEngine>? logger = n
 	private static readonly Regex TagRegex = TagPattern();
 
 	/// <inheritdoc />
-	public HashSet<string> ScanPlaceholders(string templateText)
+	public IReadOnlySet<string> ScanPlaceholders(string templateText)
 	{
-		if (string.IsNullOrWhiteSpace(templateText)) return [];
+		if (string.IsNullOrWhiteSpace(templateText)) return new HashSet<string>();
 
 		logger?.LogDebug("Scanning template text for mustache placeholders");
 
