@@ -1,7 +1,4 @@
 <Solution>
-	<Folder Name="/Sources/Shared/">
-		<Project Path="src/SlideGenerator.Shared/SlideGenerator.Shared.csproj" />
-	</Folder>
 	<Folder Name="/Sources/Domain/">
 		<Project Path="src/Domain/SlideGenerator.Domain.Documents/SlideGenerator.Domain.Documents.csproj" />
 		<Project Path="src/Domain/SlideGenerator.Domain.Workflows/SlideGenerator.Domain.Workflows.csproj" />
@@ -12,6 +9,7 @@
 		<Project Path="src/Domain/SlideGenerator.Domain.Settings/SlideGenerator.Domain.Settings.csproj" />
 	</Folder>
 	<Folder Name="/Sources/">
+		<Project Path="src/SlideGenerator.Shared/SlideGenerator.Shared.csproj" />
 		<Project Path="src/SlideGenerator/SlideGenerator.csproj" />
 	</Folder>
 	<Folder Name="/Sources/Application/">
@@ -40,16 +38,15 @@
 	<Folder Name="/Sources/Host/">
 		<Project Path="src/Host/SlideGenerator.Host.Desktop/SlideGenerator.Host.Desktop.csproj" />
 	</Folder>
-	<Folder Name="/Tests/Shared/">
-		<Project Path="tests/SlideGenerator.Shared.Tests/SlideGenerator.Shared.Tests.csproj" />
-		<Project Path="tests/SlideGenerator.Architecture.Tests/SlideGenerator.Architecture.Tests.csproj" />
-		<Project Path="tests/SlideGenerator.Tests/SlideGenerator.Tests.csproj" />
-	</Folder>
 	<Folder Name="/Tests/Domain/">
 		<Project Path="tests/Domain/SlideGenerator.Domain.Workflows.Tests/SlideGenerator.Domain.Workflows.Tests.csproj" />
 		<Project Path="tests/Domain/SlideGenerator.Domain.Recipes.Tests/SlideGenerator.Domain.Recipes.Tests.csproj" />
 	</Folder>
-	<Folder Name="/Tests/" />
+	<Folder Name="/Tests/">
+		<Project Path="tests/SlideGenerator.Architecture.Tests/SlideGenerator.Architecture.Tests.csproj" />
+		<Project Path="tests/SlideGenerator.Shared.Tests/SlideGenerator.Shared.Tests.csproj" />
+		<Project Path="tests/SlideGenerator.Tests/SlideGenerator.Tests.csproj" />
+	</Folder>
 	<Folder Name="/Tests/Application/">
 		<Project Path="tests/Application/SlideGenerator.Application.Recipes.Tests/SlideGenerator.Application.Recipes.Tests.csproj" />
 		<Project Path="tests/Application/SlideGenerator.Application.Imaging.Tests/SlideGenerator.Application.Imaging.Tests.csproj" />
