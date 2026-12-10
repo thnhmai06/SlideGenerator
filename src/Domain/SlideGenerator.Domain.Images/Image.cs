@@ -13,6 +13,7 @@
  */
 
 using System.Drawing;
+using System.Runtime.InteropServices;
 
 namespace SlideGenerator.Domain.Images;
 
@@ -35,7 +36,7 @@ public readonly record struct ImagePixels(ReadOnlyMemory<byte> Data, ImageMetada
 	/// </summary>
 	public byte[] ToArray()
 	{
-		return System.Runtime.InteropServices.MemoryMarshal.TryGetArray(Data, out var segment)
+		return MemoryMarshal.TryGetArray(Data, out var segment)
 		       && segment.Offset == 0 && segment.Count == segment.Array!.Length
 			? segment.Array
 			: Data.ToArray();
@@ -67,14 +68,15 @@ public abstract class Image : IDisposable, ICloneable
 	public abstract Image Resize(Size size);
 
 	/// <summary>
-	///     Writes the image to the specified .png file path asynchronously.
+	///     Reads the pixels as 8-bit interleaved bytes, without compressing them.
 	/// </summary>
-	/// <param name="path">The target file path.</param>
-	/// <returns>A task representing the asynchronous write operation.</returns>
-	/// <summary>Reads the pixels as 8-bit interleaved bytes, without compressing them.</summary>
+	/// <returns>The pixel data together with the image size and band count.</returns>
 	public abstract ImagePixels ToPixels();
 
-	/// <summary>Writes the image as PNG to <paramref name="path" />.</summary>
+	/// <summary>
+	///     Writes the image in PNG format to a file.
+	/// </summary>
+	/// <param name="path">The target file path.</param>
 	public abstract void ToPng(string path);
 
 	/// <summary>
