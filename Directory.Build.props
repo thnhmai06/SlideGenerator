@@ -18,4 +18,31 @@
 			<PrivateAssets>all</PrivateAssets>
 		</ProjectReference>
 	</ItemDefinitionGroup>
+	<UsingTask TaskName="LoadDotEnv" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+		<ParameterGroup>
+			<EnvFile ParameterType="System.String" Required="true"/>
+			<Keys ParameterType="System.String" Required="true"/>
+		</ParameterGroup>
+		<Task>
+			<Using Namespace="System.IO"/>
+			<Code Type="Fragment" Language="cs"><![CDATA[
+				var wanted = Keys.Split(';');
+				foreach (var line in File.ReadAllLines(EnvFile))
+				{
+					var i = line.IndexOf('=');
+					if (i <= 0 || line.TrimStart().StartsWith("#")) continue;
+					var key = line.Substring(0, i).Trim();
+					if (System.Array.IndexOf(wanted, key) < 0) continue;
+					var value = line.Substring(i + 1).Trim();
+					if (value.Length > 1 && (value[0] == '"' || value[0] == '\'')) value = value.Substring(1, value.IndexOf(value[0], 1) - 1);
+					else { var c = value.IndexOf(" #"); if (c >= 0) value = value.Substring(0, c).TrimEnd(); }
+					if (value.Length > 0) System.Environment.SetEnvironmentVariable(key, value);
+				}
+			]]></Code>
+		</Task>
+	</UsingTask>
+
+	<Target Name="LoadGitHubCredentials" BeforeTargets="Restore;_GenerateRestoreGraph" Condition="Exists('$(MSBuildThisFileDirectory).env')">
+		<LoadDotEnv EnvFile="$(MSBuildThisFileDirectory).env" Keys="GITHUB_USERNAME;GITHUB_TOKEN"/>
+	</Target>
 </Project>
