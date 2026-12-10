@@ -23,7 +23,6 @@ using SlideGenerator.Application.Settings.Ports;
 using SlideGenerator.Domain.Cloud;
 using SlideGenerator.Domain.Images;
 using SlideGenerator.Domain.Settings;
-using SlideGenerator.Infrastructure.Shared.Services;
 using SlideGenerator.Infrastructure.Storage.Services;
 using SlideGenerator.Shared;
 using Xunit;

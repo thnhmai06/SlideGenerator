@@ -51,7 +51,6 @@
 		<ProjectReference Include="..\Infrastructure\SlideGenerator.Infrastructure.Images\SlideGenerator.Infrastructure.Images.csproj"/>
 		<ProjectReference Include="..\Infrastructure\SlideGenerator.Infrastructure.Recipes\SlideGenerator.Infrastructure.Recipes.csproj"/>
 		<ProjectReference Include="..\Infrastructure\SlideGenerator.Infrastructure.Settings\SlideGenerator.Infrastructure.Settings.csproj"/>
-		<ProjectReference Include="..\Infrastructure\SlideGenerator.Infrastructure.Shared\SlideGenerator.Infrastructure.Shared.csproj"/>
 		<ProjectReference Include="..\Infrastructure\SlideGenerator.Infrastructure.Storage\SlideGenerator.Infrastructure.Storage.csproj"/>
 		<ProjectReference Include="..\Infrastructure\SlideGenerator.Infrastructure.Logging\SlideGenerator.Infrastructure.Logging.csproj"/>
 	</ItemGroup>

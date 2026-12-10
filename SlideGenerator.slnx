@@ -41,8 +41,6 @@
 		<Project
 			Path="src/Infrastructure/SlideGenerator.Infrastructure.Settings/SlideGenerator.Infrastructure.Settings.csproj"/>
 		<Project
-			Path="src/Infrastructure/SlideGenerator.Infrastructure.Shared/SlideGenerator.Infrastructure.Shared.csproj"/>
-		<Project
 			Path="src/Infrastructure/SlideGenerator.Infrastructure.Storage/SlideGenerator.Infrastructure.Storage.csproj"/>
 	</Folder>
 	<Folder Name="/Sources/Host/">

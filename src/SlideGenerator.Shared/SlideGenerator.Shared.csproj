@@ -9,8 +9,7 @@
 		<InternalsVisibleTo Include="SlideGenerator.Host.Desktop"/>
 		<InternalsVisibleTo Include="SlideGenerator.Host.Desktop.Tests"/>
 		<InternalsVisibleTo Include="SlideGenerator.Infrastructure.Persistence"/>
-		<InternalsVisibleTo Include="SlideGenerator.Infrastructure.Shared"/>
-		<InternalsVisibleTo Include="SlideGenerator.Infrastructure.Shared.Tests"/>
+		<InternalsVisibleTo Include="SlideGenerator.Infrastructure.Storage"/>
 		<InternalsVisibleTo Include="SlideGenerator.Shared.Tests"/>
 	</ItemGroup>
 </Project>

@@ -14,7 +14,6 @@
 
 using FluentAssertions;
 using SlideGenerator.Application.Recipes.Logic;
-using SlideGenerator.Infrastructure.Shared.Services;
 using SlideGenerator.Infrastructure.Storage.Services;
 using Xunit;
 

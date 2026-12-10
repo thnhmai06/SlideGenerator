@@ -48,9 +48,8 @@ using SlideGenerator.Infrastructure.Images;
 using SlideGenerator.Infrastructure.Logging;
 using SlideGenerator.Infrastructure.Persistence.Services;
 using SlideGenerator.Infrastructure.Recipes.Services;
-using SlideGenerator.Infrastructure.Shared;
 using SlideGenerator.Infrastructure.Storage;
-using SlideGenerator.Infrastructure.Shared.Services;
+using SlideGenerator.Infrastructure.Storage.Services;
 using SlideGenerator.Infrastructure.Workflows.Persistence;
 using LogFileReader = SlideGenerator.Infrastructure.Logging.Services.LogFileReader;
 

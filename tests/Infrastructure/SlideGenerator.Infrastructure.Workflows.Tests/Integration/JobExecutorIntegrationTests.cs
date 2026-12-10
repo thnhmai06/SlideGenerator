@@ -37,7 +37,6 @@ using SlideGenerator.Domain.Workflows;
 using SlideGenerator.Infrastructure.Documents;
 using SlideGenerator.Infrastructure.Images;
 using SlideGenerator.Infrastructure.Recipes.Services;
-using SlideGenerator.Infrastructure.Shared.Services;
 using SlideGenerator.Infrastructure.Storage.Services;
 using Xunit;
 

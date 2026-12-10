@@ -24,7 +24,7 @@
 		<ProjectReference Include="..\..\..\src\Application\SlideGenerator.Application.Settings\SlideGenerator.Application.Settings.csproj"/>
 		<ProjectReference Include="..\..\..\src\Domain\SlideGenerator.Domain.Settings\SlideGenerator.Domain.Settings.csproj"/>
 		<ProjectReference Include="..\..\..\src\Infrastructure\SlideGenerator.Infrastructure.Settings\SlideGenerator.Infrastructure.Settings.csproj"/>
-		<ProjectReference Include="..\..\..\src\Infrastructure\SlideGenerator.Infrastructure.Shared\SlideGenerator.Infrastructure.Shared.csproj"/>
+		<ProjectReference Include="..\..\..\src\Infrastructure\SlideGenerator.Infrastructure.Storage\SlideGenerator.Infrastructure.Storage.csproj"/>
 		<ProjectReference Include="..\..\..\src\SlideGenerator.Shared\SlideGenerator.Shared.csproj"/>
 	</ItemGroup>
 </Project>

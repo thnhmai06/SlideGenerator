@@ -18,7 +18,7 @@ using System.Text.Json.Serialization;
 using Serilog;
 using SlideGenerator.Host.Desktop.Bootstrap;
 using SlideGenerator.Host.Desktop.Features.About.Models;
-using SlideGenerator.Infrastructure.Shared.Services;
+using SlideGenerator.Infrastructure.Storage.Services;
 
 namespace SlideGenerator.Host.Desktop.Features.About.Services;
 

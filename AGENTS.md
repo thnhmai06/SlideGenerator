@@ -129,7 +129,8 @@ named `SlideGenerator.{Layer}.{Module}`.
 │   │   ├── Generation     GenerationDbContext (+ migrations), repositories, AppWorkspace, Progress
 │   │   ├── Recipes        RecipesDbContext (+ migrations), repository, *.recipe packages, JSON format
 │   │   ├── Persistence    DatabaseMigrator (shared by the module contexts)
-│   │   └── Shared         Serilog file/console formats, NameAndPaths, LocalFileStore
+│   │   ├── Logging        Serilog file/console formats
+│   │   └── Storage        NameAndPaths, LocalFileStore, AppWorkspace
 │   └── Host/SlideGenerator.Host.Desktop — Avalonia UI library (MVVM, Features/, Services/, Shell/, Bootstrap/)
 ├── tests/                              — one test project per source project with logic, mirroring src
 │   ├── SlideGenerator.Architecture.Tests   layer rules checked on the csproj files
@@ -182,7 +183,7 @@ Avalonia UI through the `IService` facade.
   `SlideCount`, `Created`); a value derived from state is a property, not a `GetXxx()` method; a small value is a
   `readonly record struct`, and its helper types (identifier, enum, summary) live in the main type's file.
 - A module's Infrastructure project implements its own Application contracts and does not reference another module's
-  Infrastructure (the shared helper project `Infrastructure.Persistence` and `Infrastructure.Shared` are the exception).
+  Infrastructure (the shared helper projects `Infrastructure.Persistence` and `Infrastructure.Storage` are the exception).
 - Every `ProjectReference` carries `PrivateAssets="all"` (`Directory.Build.props`), so packages never flow to
   referencing
   projects: each project, exe and test project declares the packages it uses.
@@ -663,7 +664,7 @@ directory) when running portable. Both branches are wrapped in `Path.GetFullPath
 sanitization. **Do not remove those wrappers.** `NameAndPaths.IsPortable` is checked at each property access (no
 caching).
 
-`NameAndPaths` lives in `SlideGenerator.Infrastructure.Shared/Services/NameAndPaths.cs`; Application code sees only
+`NameAndPaths` lives in `SlideGenerator.Infrastructure.Storage/Services/NameAndPaths.cs`; Application code sees only
 `IWorkspace` (temp root, workflow log folder). Layout under `UserPath`:
 
 ```

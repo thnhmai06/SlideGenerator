@@ -27,7 +27,7 @@ using SlideGenerator.Host.Desktop.Services.Localization;
 using SlideGenerator.Host.Desktop.Services.Progress;
 using SlideGenerator.Host.Desktop.Services.Theme;
 using SlideGenerator.Host.Desktop.Shell;
-using SlideGenerator.Infrastructure.Shared.Services;
+using SlideGenerator.Infrastructure.Storage.Services;
 
 namespace SlideGenerator.Host.Desktop;
 

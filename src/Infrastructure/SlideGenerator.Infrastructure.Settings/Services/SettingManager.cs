@@ -16,7 +16,7 @@ using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using SlideGenerator.Application.Settings.Ports;
 using SlideGenerator.Domain.Settings;
-using SlideGenerator.Infrastructure.Shared.Services;
+using SlideGenerator.Infrastructure.Storage.Services;
 
 namespace SlideGenerator.Infrastructure.Settings.Services;
 

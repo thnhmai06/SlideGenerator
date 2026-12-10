@@ -26,7 +26,7 @@ using Serilog.Exceptions;
 using SlideGenerator.Host.Desktop;
 using SlideGenerator.Host.Desktop.Bootstrap;
 using SlideGenerator.Infrastructure.Logging.Adapters;
-using SlideGenerator.Infrastructure.Shared.Services;
+using SlideGenerator.Infrastructure.Storage.Services;
 using Velopack;
 using Registration = SlideGenerator.Infrastructure.Workflows.Registration;
 

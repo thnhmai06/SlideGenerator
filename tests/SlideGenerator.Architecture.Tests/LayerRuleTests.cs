@@ -93,7 +93,7 @@ public sealed class LayerRuleTests
 	[Fact]
 	public void InfrastructureModules_DoNotReferenceEachOther()
 	{
-		string[] shared = ["Persistence", "Shared"];
+		string[] shared = ["Persistence", "Storage"];
 		var found = Projects.Where(p => p.Layer == "Infrastructure").SelectMany(p =>
 			p.References.Where(r => r.StartsWith("SlideGenerator.Infrastructure.")
 			                        && !shared.Contains(r["SlideGenerator.Infrastructure.".Length..]))

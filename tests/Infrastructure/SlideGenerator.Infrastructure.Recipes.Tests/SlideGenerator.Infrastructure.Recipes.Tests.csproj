@@ -37,7 +37,7 @@
 		<ProjectReference Include="..\..\..\src\Domain\SlideGenerator.Domain.Recipes\SlideGenerator.Domain.Recipes.csproj"/>
 		<ProjectReference Include="..\..\..\src\Infrastructure\SlideGenerator.Infrastructure.Persistence\SlideGenerator.Infrastructure.Persistence.csproj"/>
 		<ProjectReference Include="..\..\..\src\Infrastructure\SlideGenerator.Infrastructure.Recipes\SlideGenerator.Infrastructure.Recipes.csproj"/>
-		<ProjectReference Include="..\..\..\src\Infrastructure\SlideGenerator.Infrastructure.Shared\SlideGenerator.Infrastructure.Shared.csproj"/>
+		<ProjectReference Include="..\..\..\src\Infrastructure\SlideGenerator.Infrastructure.Storage\SlideGenerator.Infrastructure.Storage.csproj"/>
 		<ProjectReference Include="..\..\..\src\SlideGenerator.Shared\SlideGenerator.Shared.csproj"/>
 	</ItemGroup>
 </Project>

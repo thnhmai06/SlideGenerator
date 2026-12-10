@@ -15,7 +15,7 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using SlideGenerator.Application.Workflows.Persistence;
-using SlideGenerator.Infrastructure.Shared.Services;
+using SlideGenerator.Infrastructure.Storage.Services;
 using SlideGenerator.Infrastructure.Workflows.Persistence;
 
 namespace SlideGenerator.Infrastructure.Workflows;

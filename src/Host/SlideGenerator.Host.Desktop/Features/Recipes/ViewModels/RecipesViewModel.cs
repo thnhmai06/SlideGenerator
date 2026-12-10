@@ -26,7 +26,7 @@ using SlideGenerator.Host.Desktop.Features.RecipeEditor.ViewModels;
 using SlideGenerator.Host.Desktop.Services.Dialogs;
 using SlideGenerator.Host.Desktop.Services.Localization;
 using SlideGenerator.Infrastructure.Recipes.Serialization;
-using SlideGenerator.Infrastructure.Shared.Services;
+using SlideGenerator.Infrastructure.Storage.Services;
 using RecipeModel = SlideGenerator.Domain.Recipes.Recipe;
 
 

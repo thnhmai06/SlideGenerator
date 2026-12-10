@@ -16,7 +16,6 @@ using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
 using SlideGenerator.Application.Recipes.Logic;
-using SlideGenerator.Infrastructure.Shared.Services;
 using SlideGenerator.Infrastructure.Storage.Services;
 using Xunit;
 

@@ -14,7 +14,7 @@
 
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
-using SlideGenerator.Infrastructure.Shared.Services;
+using SlideGenerator.Infrastructure.Storage.Services;
 
 namespace SlideGenerator.Host.Desktop.Services.Appearance;
 

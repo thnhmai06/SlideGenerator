@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Infrastructure.Shared
+ * Project: SlideGenerator.Infrastructure.Storage
  * File: NameAndPaths.cs
  *
  * This file is part of this solution.
@@ -14,7 +14,7 @@
 
 using Microsoft.Data.Sqlite;
 
-namespace SlideGenerator.Infrastructure.Shared.Services;
+namespace SlideGenerator.Infrastructure.Storage.Services;
 
 /// <summary>
 ///     Defines naming conventions and constant values related to application settings.
