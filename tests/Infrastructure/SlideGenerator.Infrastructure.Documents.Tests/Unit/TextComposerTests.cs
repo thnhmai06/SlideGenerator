@@ -15,9 +15,7 @@
 using System.Drawing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
-using SlideGenerator.Application.Recipes.Logic;
 using SlideGenerator.Domain.Documents.Presentations;
-using SlideGenerator.Infrastructure.Documents.Services;
 using Xunit;
 using MustacheEngine = SlideGenerator.Infrastructure.Documents.Services.MustacheEngine;
 using TextComposer = SlideGenerator.Application.Recipes.Logic.TextComposer;
@@ -522,6 +520,12 @@ internal sealed class FakeShape : Shape
 	public override RectangleF Bounds => RectangleF.Empty;
 
 	/// <inheritdoc />
+	public override IEnumerable<Paragraph> Paragraphs => _paragraphs;
+
+	/// <inheritdoc />
+	public override int ParagraphCount => _paragraphs.Count;
+
+	/// <inheritdoc />
 	public override Stream? OpenImage()
 	{
 		return _image == null ? null : new MemoryStream(_image, false);
@@ -534,12 +538,6 @@ internal sealed class FakeShape : Shape
 		image.CopyTo(buffer);
 		_image = buffer.ToArray();
 	}
-
-	/// <inheritdoc />
-	public override IEnumerable<Paragraph> Paragraphs => _paragraphs;
-
-	/// <inheritdoc />
-	public override int ParagraphCount => _paragraphs.Count;
 
 	/// <inheritdoc />
 	public override Paragraph AddParagraph()

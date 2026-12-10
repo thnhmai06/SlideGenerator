@@ -14,19 +14,16 @@
 
 using System.Collections.Concurrent;
 using Microsoft.Extensions.Logging;
-using SlideGenerator.Application.Cloud;
+using Polly;
+using Polly.Retry;
 using SlideGenerator.Application.Cloud.Ports;
 using SlideGenerator.Application.Images.Ports;
 using SlideGenerator.Application.Recipes.Logic;
-using SlideGenerator.Application.Settings;
 using SlideGenerator.Application.Settings.Ports;
-using SlideGenerator.Application.Storage;
 using SlideGenerator.Application.Storage.Ports;
 using SlideGenerator.Domain.Cloud;
-using Polly;
-using SlideGenerator.Shared;
-using Polly.Retry;
 using SlideGenerator.Domain.Settings;
+using SlideGenerator.Shared;
 
 namespace SlideGenerator.Application.Recipes.Services;
 
@@ -240,7 +237,8 @@ internal sealed class ImageCache(
 		try
 		{
 			return await RetryAsync(
-				retry, () => cloudClient.InspectAsync(source, httpClient, _cts.Token), _cts.Token).ConfigureAwait(false);
+					retry, () => cloudClient.InspectAsync(source, httpClient, _cts.Token), _cts.Token)
+				.ConfigureAwait(false);
 		}
 		catch (OperationCanceledException) when (_cts.IsCancellationRequested)
 		{
@@ -287,7 +285,8 @@ internal sealed class ImageCache(
 					{
 						try
 						{
-							await cloudClient.DownloadToFileAsync(information.Uri, tmp, maxBytes, httpClient, _cts.Token)
+							await cloudClient
+								.DownloadToFileAsync(information.Uri, tmp, maxBytes, httpClient, _cts.Token)
 								.ConfigureAwait(false);
 							return tmp;
 						}

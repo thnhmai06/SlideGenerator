@@ -12,14 +12,14 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Application.Recipes.Models;
-using SlideGenerator.Application.Recipes.Services;
-using SlideGenerator.Domain.Recipes;
-using SlideGenerator.Domain.Workflows;
 using FluentAssertions;
 using NSubstitute;
+using SlideGenerator.Application.Recipes.Models;
+using SlideGenerator.Application.Recipes.Services;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
+using SlideGenerator.Domain.Recipes;
+using SlideGenerator.Domain.Workflows;
 using SlideGenerator.Host.Desktop.Features.Runs.ViewModels;
 using SlideGenerator.Host.Desktop.Services.Dialogs;
 using Xunit;

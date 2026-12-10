@@ -12,11 +12,10 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Application.Workflows.Persistence;
-using SlideGenerator.Domain.Workflows;
 using Microsoft.Extensions.Logging;
-using SlideGenerator.Application.Workflows;
+using SlideGenerator.Application.Workflows.Persistence;
 using SlideGenerator.Application.Workflows.Ports;
+using SlideGenerator.Domain.Workflows;
 
 namespace SlideGenerator.Application.Workflows.Services;
 

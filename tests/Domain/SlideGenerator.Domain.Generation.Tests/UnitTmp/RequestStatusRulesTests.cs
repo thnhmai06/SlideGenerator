@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Domain.Generation.Tests
+ * Project: SlideGenerator.Domain.Workflows.Tests
  * File: RequestStatusRulesTests.cs
  *
  * This file is part of this solution.

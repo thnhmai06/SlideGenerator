@@ -113,76 +113,6 @@ public sealed partial class TextComposer(ITemplateEngine templateEngine)
 
 	#endregion
 
-	#region Step 2: Two-pointer segment scan
-
-	/// <summary>
-	///     Scans the input string for contiguous segments and categorizes them
-	///     based on the content and structure of the text, such as static text
-	///     or tags.
-	/// </summary>
-	/// <param name="flat">The input string to scan and segmentize.</param>
-	/// <returns>
-	///     A list of segments, where each segment contains metadata
-	///     like start position, length, content, and categorization (e.g.,
-	///     static text or tag).
-	/// </returns>
-	private static List<FlatSegment> ScanSegments(string flat)
-	{
-		var segments = new List<FlatSegment>();
-		var i = 0;
-		var lastEnd = 0;
-
-		while (i < flat.Length)
-		{
-			if (flat[i] != '{' || i + 1 >= flat.Length || flat[i + 1] != '{')
-			{
-				i++;
-				continue;
-			}
-
-			if (i > lastEnd)
-				segments.Add(new FlatSegment(lastEnd, i - lastEnd, flat[lastEnd..i], SegmentKind.StaticText));
-
-			var isTriple = i + 2 < flat.Length && flat[i + 2] == '{';
-			var closing = isTriple ? "}}}" : "}}";
-			var closeIdx = flat.IndexOf(closing, i + (isTriple ? 3 : 2), StringComparison.Ordinal);
-
-			if (closeIdx < 0)
-			{
-				i++;
-				continue;
-			}
-
-			var tagEnd = closeIdx + closing.Length;
-			var content = flat[i..tagEnd];
-			segments.Add(new FlatSegment(i, tagEnd - i, content, ClassifyTag(content)));
-			lastEnd = i = tagEnd;
-		}
-
-		if (lastEnd < flat.Length)
-			segments.Add(new FlatSegment(lastEnd, flat.Length - lastEnd, flat[lastEnd..], SegmentKind.StaticText));
-
-		return segments;
-	}
-
-	/// <summary>
-	///     Classifies the type of tag based on its content.
-	/// </summary>
-	/// <param name="tagContent">The raw content of the tag, including surrounding braces.</param>
-	/// <returns>
-	///     A <see cref="SegmentKind" /> enum value indicating the type of the tag: either
-	///     <see cref="SegmentKind.StructuralTag" /> or <see cref="SegmentKind.RenderableTag" />.
-	/// </returns>
-	private static SegmentKind ClassifyTag(string tagContent)
-	{
-		var inner = tagContent.TrimStart('{').TrimEnd('}').Trim();
-		return inner.StartsWith('#') || inner.StartsWith('^') || inner.StartsWith('/')
-			? SegmentKind.StructuralTag
-			: SegmentKind.RenderableTag;
-	}
-
-	#endregion
-
 	#region Step 3: Coverage ratio
 
 	/// <summary>
@@ -262,6 +192,76 @@ public sealed partial class TextComposer(ITemplateEngine templateEngine)
 			while (pbIdx < paraEnds.Count && paraEnds[pbIdx].Position <= upToPosition)
 				sb.Append($"<pb_{paraEnds[pbIdx++].ParagraphIndex}/>");
 		}
+	}
+
+	#endregion
+
+	#region Step 2: Two-pointer segment scan
+
+	/// <summary>
+	///     Scans the input string for contiguous segments and categorizes them
+	///     based on the content and structure of the text, such as static text
+	///     or tags.
+	/// </summary>
+	/// <param name="flat">The input string to scan and segmentize.</param>
+	/// <returns>
+	///     A list of segments, where each segment contains metadata
+	///     like start position, length, content, and categorization (e.g.,
+	///     static text or tag).
+	/// </returns>
+	private static List<FlatSegment> ScanSegments(string flat)
+	{
+		var segments = new List<FlatSegment>();
+		var i = 0;
+		var lastEnd = 0;
+
+		while (i < flat.Length)
+		{
+			if (flat[i] != '{' || i + 1 >= flat.Length || flat[i + 1] != '{')
+			{
+				i++;
+				continue;
+			}
+
+			if (i > lastEnd)
+				segments.Add(new FlatSegment(lastEnd, i - lastEnd, flat[lastEnd..i], SegmentKind.StaticText));
+
+			var isTriple = i + 2 < flat.Length && flat[i + 2] == '{';
+			var closing = isTriple ? "}}}" : "}}";
+			var closeIdx = flat.IndexOf(closing, i + (isTriple ? 3 : 2), StringComparison.Ordinal);
+
+			if (closeIdx < 0)
+			{
+				i++;
+				continue;
+			}
+
+			var tagEnd = closeIdx + closing.Length;
+			var content = flat[i..tagEnd];
+			segments.Add(new FlatSegment(i, tagEnd - i, content, ClassifyTag(content)));
+			lastEnd = i = tagEnd;
+		}
+
+		if (lastEnd < flat.Length)
+			segments.Add(new FlatSegment(lastEnd, flat.Length - lastEnd, flat[lastEnd..], SegmentKind.StaticText));
+
+		return segments;
+	}
+
+	/// <summary>
+	///     Classifies the type of tag based on its content.
+	/// </summary>
+	/// <param name="tagContent">The raw content of the tag, including surrounding braces.</param>
+	/// <returns>
+	///     A <see cref="SegmentKind" /> enum value indicating the type of the tag: either
+	///     <see cref="SegmentKind.StructuralTag" /> or <see cref="SegmentKind.RenderableTag" />.
+	/// </returns>
+	private static SegmentKind ClassifyTag(string tagContent)
+	{
+		var inner = tagContent.TrimStart('{').TrimEnd('}').Trim();
+		return inner.StartsWith('#') || inner.StartsWith('^') || inner.StartsWith('/')
+			? SegmentKind.StructuralTag
+			: SegmentKind.RenderableTag;
 	}
 
 	#endregion

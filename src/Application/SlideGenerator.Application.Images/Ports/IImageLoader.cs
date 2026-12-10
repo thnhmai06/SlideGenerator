@@ -49,12 +49,12 @@ public interface IImageLoader
 	/// </summary>
 	/// <param name="path">The file path to the image.</param>
 	/// <param name="metadata">
-	///     When this method returns, contains an <see cref="SlideGenerator.Domain.Images.ImageMetadata" /> instance containing metadata about the image,
+	///     When this method returns, contains an <see cref="SlideGenerator.Domain.Images.ImageMetadata" /> instance containing
+	///     metadata about the image,
 	///     if the operation was successful; otherwise, <c>null</c>.
 	/// </param>
 	/// <returns>
 	///     <c>true</c> if the metadata was successfully retrieved; otherwise, <c>false</c>.
 	/// </returns>
 	bool TryGetMetadata(string path, out ImageMetadata metadata);
-
 }

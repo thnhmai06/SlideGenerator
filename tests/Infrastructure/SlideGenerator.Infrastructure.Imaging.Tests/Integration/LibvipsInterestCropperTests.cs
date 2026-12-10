@@ -17,7 +17,6 @@ using FluentAssertions;
 using NSubstitute;
 using SlideGenerator.Domain.Images;
 using SlideGenerator.Domain.Imaging.Cropping;
-using SlideGenerator.Infrastructure.Imaging.Adapters;
 using SlideGenerator.Infrastructure.Images.Adapters;
 using SlideGenerator.Infrastructure.Images.Services;
 using SlideGenerator.Infrastructure.Imaging.Services;
@@ -55,7 +54,8 @@ public sealed class LibvipsInterestCropperTests
 	{
 		using var native = NetVipsImage.Black(width, height, 3);
 		var mock = Substitute.For<Image>();
-		mock.ToPixels().Returns(new ImagePixels(native.WriteToMemory<byte>(), new ImageMetadata(new Size(width, height), 3)));
+		mock.ToPixels()
+			.Returns(new ImagePixels(native.WriteToMemory<byte>(), new ImageMetadata(new Size(width, height), 3)));
 		return mock;
 	}
 
@@ -142,9 +142,9 @@ public sealed class LibvipsInterestCropperTests
 		using var result = _cropper.Crop(src, target, InterestType.All)!;
 
 		// All modes preserve the full field of view — output fits within target, not necessarily exact
-		result.Metadata.Size.Width.Should().BeLessThanOrEqualTo((target.Width * 2),
+		result.Metadata.Size.Width.Should().BeLessThanOrEqualTo(target.Width * 2,
 			"All mode scales to preserve content; result width stays in a reasonable range");
-		result.Metadata.Size.Height.Should().BeLessThanOrEqualTo((target.Height * 2),
+		result.Metadata.Size.Height.Should().BeLessThanOrEqualTo(target.Height * 2,
 			"All mode scales to preserve content; result height stays in a reasonable range");
 		result.Metadata.Size.Width.Should().BeGreaterThan(0);
 		result.Metadata.Size.Height.Should().BeGreaterThan(0);

@@ -12,12 +12,11 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Application.Logging.Ports;
 using SlideGenerator.Application.Workflows.Models;
 using SlideGenerator.Application.Workflows.Persistence;
-using SlideGenerator.Domain.Workflows;
-using SlideGenerator.Application.Logging;
-using SlideGenerator.Application.Logging.Ports;
 using SlideGenerator.Application.Workflows.Ports;
+using SlideGenerator.Domain.Workflows;
 
 namespace SlideGenerator.Application.Workflows.Services;
 
@@ -101,7 +100,8 @@ internal sealed class WorkflowController(
 		await jobsRepository.FlushAsync(ct).ConfigureAwait(false);
 
 		var runner = new LoggingWorkflowRunner(logPath, jobsWorkflow, fileLoggerFactory, logNotifier);
-		await engine.StartWorkflowAsync(workflowId, new WorkflowSnapshot(workflowId, WorkflowStatus.Pending, now), runner,
+		await engine.StartWorkflowAsync(workflowId, new WorkflowSnapshot(workflowId, WorkflowStatus.Pending, now),
+				runner,
 				ct)
 			.ConfigureAwait(false);
 	}

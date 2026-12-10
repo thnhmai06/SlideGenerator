@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Infrastructure.Generation.Tests
+ * Project: SlideGenerator.Infrastructure.Workflows.Tests
  * File: JobExecutorIntegrationTests.cs
  *
  * This file is part of this solution.
@@ -12,37 +12,33 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Application.Recipes.Ports;
-using SlideGenerator.Application.Recipes.Services;
-using SlideGenerator.Infrastructure.Recipes.Services;
-using SlideGenerator.Application.Workflows.Ports;
-using SlideGenerator.Domain.Workflows;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
-using SlideGenerator.Application.Recipes;
-using SlideGenerator.Application.Imaging.Ports;
-using SlideGenerator.Application.Documents;
-using SlideGenerator.Application.Imaging;
-using SlideGenerator.Application.Cloud;
 using SlideGenerator.Application.Cloud.Ports;
-using SlideGenerator.Application.Recipes.Logic;
 using SlideGenerator.Application.Documents.Ports;
-using SlideGenerator.Application.Imaging.Logic;
 using SlideGenerator.Application.Images.Ports;
+using SlideGenerator.Application.Imaging;
+using SlideGenerator.Application.Imaging.Ports;
 using SlideGenerator.Application.Imaging.Services;
-using SlideGenerator.Application.Settings;
+using SlideGenerator.Application.Recipes;
+using SlideGenerator.Application.Recipes.Logic;
+using SlideGenerator.Application.Recipes.Ports;
+using SlideGenerator.Application.Recipes.Services;
 using SlideGenerator.Application.Settings.Ports;
+using SlideGenerator.Application.Workflows.Ports;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Imaging.Cropping;
 using SlideGenerator.Domain.Recipes;
 using SlideGenerator.Domain.Settings;
+using SlideGenerator.Domain.Workflows;
 using SlideGenerator.Infrastructure.Documents;
 using SlideGenerator.Infrastructure.Images;
 using SlideGenerator.Infrastructure.Imaging;
+using SlideGenerator.Infrastructure.Recipes.Services;
 using SlideGenerator.Infrastructure.Shared.Services;
 using Xunit;
 
@@ -171,7 +167,8 @@ public sealed class JobExecutorIntegrationTests : IDisposable
 		var initial = new JobSnapshot("req-1", 0, JobStatus.Pending, GenerationPhase.CreatingOutput, 0,
 			codec.Write(spec), spec.OutputPath, DateTimeOffset.UtcNow);
 
-		var result = await executor.RunAsync(initial, new FakeJobContext(), cache, TestContext.Current.CancellationToken);
+		var result =
+			await executor.RunAsync(initial, new FakeJobContext(), cache, TestContext.Current.CancellationToken);
 
 		result.JobStatus.Should().Be(JobStatus.Complete);
 		result.Phase.Should().Be(GenerationPhase.Done);

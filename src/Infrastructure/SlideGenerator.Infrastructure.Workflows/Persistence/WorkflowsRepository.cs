@@ -12,11 +12,11 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using System.Globalization;
+using Microsoft.EntityFrameworkCore;
 using SlideGenerator.Application.Workflows.Models;
 using SlideGenerator.Application.Workflows.Persistence;
 using SlideGenerator.Domain.Workflows;
-using System.Globalization;
-using Microsoft.EntityFrameworkCore;
 
 namespace SlideGenerator.Infrastructure.Workflows.Persistence;
 
@@ -51,7 +51,8 @@ internal sealed class WorkflowsRepository(IDbContextFactory<WorkflowsDbContext> 
 	/// <inheritdoc />
 	public async Task<IReadOnlyList<WorkflowRecord>> GetNonTerminalAsync(CancellationToken ct = default)
 	{
-		string[] active = [nameof(WorkflowStatus.Pending), nameof(WorkflowStatus.Running), nameof(WorkflowStatus.Paused)];
+		string[] active =
+			[nameof(WorkflowStatus.Pending), nameof(WorkflowStatus.Running), nameof(WorkflowStatus.Paused)];
 		await using var db = await factory.CreateDbContextAsync(ct).ConfigureAwait(false);
 		var rows = await db.Workflows.AsNoTracking().Where(r => active.Contains(r.Status)).ToListAsync(ct)
 			.ConfigureAwait(false);

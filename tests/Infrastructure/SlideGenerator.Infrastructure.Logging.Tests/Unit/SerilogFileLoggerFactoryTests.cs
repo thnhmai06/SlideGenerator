@@ -17,7 +17,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Serilog;
 using Serilog.Context;
-using SlideGenerator.Application.Logging;
 using SlideGenerator.Application.Logging.Models;
 using SlideGenerator.Application.Logging.Ports;
 using SlideGenerator.Infrastructure.Logging.Services;

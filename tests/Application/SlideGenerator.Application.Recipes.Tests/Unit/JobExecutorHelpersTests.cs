@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Application.Generation.Tests
+ * Project: SlideGenerator.Application.Recipes.Tests
  * File: JobExecutorHelpersTests.cs
  *
  * This file is part of this solution.
@@ -12,10 +12,10 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Application.Recipes.Services;
 using FluentAssertions;
 using NSubstitute;
 using SlideGenerator.Application.Documents.Logic;
+using SlideGenerator.Application.Recipes.Services;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Recipes;
 using Xunit;

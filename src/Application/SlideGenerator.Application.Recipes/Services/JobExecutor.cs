@@ -12,24 +12,23 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Application.Recipes.Models;
-using SlideGenerator.Application.Recipes.Ports;
-using SlideGenerator.Application.Workflows.Ports;
-using SlideGenerator.Domain.Workflows;
 using System.Diagnostics;
 using System.Drawing;
 using Microsoft.Extensions.Logging;
 using SlideGenerator.Application.Documents.Logic;
-using SlideGenerator.Application.Recipes.Logic;
 using SlideGenerator.Application.Documents.Ports;
 using SlideGenerator.Application.Images.Ports;
 using SlideGenerator.Application.Imaging.Services;
-using SlideGenerator.Application.Storage;
+using SlideGenerator.Application.Recipes.Logic;
+using SlideGenerator.Application.Recipes.Models;
+using SlideGenerator.Application.Recipes.Ports;
 using SlideGenerator.Application.Storage.Ports;
+using SlideGenerator.Application.Workflows.Ports;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Images;
 using SlideGenerator.Domain.Recipes;
+using SlideGenerator.Domain.Workflows;
 using Math = System.Math;
 
 namespace SlideGenerator.Application.Recipes.Services;
@@ -88,7 +87,8 @@ internal sealed class JobExecutor(
 			                ?? throw new InvalidOperationException(
 				                $"Sheet '{spec.Source.Worksheet.Name}' not found in '{spec.Source.Workbook.Path}'.");
 
-			var headerToIndex = WorksheetRows.FilterColumns(WorksheetRows.BuildHeaderToIndexMap(worksheet), spec.Source.UsedColumns);
+			var headerToIndex = WorksheetRows.FilterColumns(WorksheetRows.BuildHeaderToIndexMap(worksheet),
+				spec.Source.UsedColumns);
 			var dataCount = Math.Max(0, worksheet.RowCount - 1);
 			dataRows = (spec.Source.RowFilter?.GetIndices(dataCount) ?? Enumerable.Range(1, dataCount)).ToList();
 			rows = WorksheetRows.ReadRows(worksheet, headerToIndex, dataRows);
@@ -153,7 +153,8 @@ internal sealed class JobExecutor(
 
 			startIndex = Math.Clamp(startIndex, 0, dataRows.Count);
 
-			await RunGeneratingAsync(initial, images, workflowId, jobId, spec, rows, templateSlide, templateShapesByIdentifier,
+			await RunGeneratingAsync(initial, images, workflowId, jobId, spec, rows, templateSlide,
+					templateShapesByIdentifier,
 					output, startIndex, dataRows, context, jobLogger, ct)
 				.ConfigureAwait(false);
 
@@ -304,7 +305,8 @@ internal sealed class JobExecutor(
 						Math.Max(1,
 							(int)Math.Round(templateShape.Bounds.Height, MidpointRounding.AwayFromZero)));
 
-					await using var imageData = await ResolveShapeImageAsync(source, spec.AllowLocalPaths, instruction, targetSize,
+					await using var imageData = await ResolveShapeImageAsync(source, spec.AllowLocalPaths, instruction,
+						targetSize,
 						images, dataRow + 1, workflowId, jobId, jobLogger, ct).ConfigureAwait(false);
 					if (imageData != null) targetShape.SetImage(imageData);
 				}
@@ -313,10 +315,10 @@ internal sealed class JobExecutor(
 			// Live progress only: the persisted index must never run ahead of the working file.
 			ReportRow(workflowId, jobId, dataRow + 1, RowStatus.Done);
 			context.Publish(job with
-				{
-					JobStatus = JobStatus.Running, Phase = GenerationPhase.Generating, CurrentIndex = i + 1,
-					Timestamp = DateTimeOffset.UtcNow, TotalRows = dataRows.Count
-				});
+			{
+				JobStatus = JobStatus.Running, Phase = GenerationPhase.Generating, CurrentIndex = i + 1,
+				Timestamp = DateTimeOffset.UtcNow, TotalRows = dataRows.Count
+			});
 
 			var isLast = i == dataRows.Count - 1;
 			if (isLast || i + 1 - lastSavedIndex >= SaveEveryRows || sinceSave.Elapsed >= SaveEveryInterval)
@@ -327,10 +329,10 @@ internal sealed class JobExecutor(
 				sinceSave.Restart();
 				await context.ReportAsync(
 					job with
-						{
-							JobStatus = JobStatus.Running, Phase = GenerationPhase.Generating,
-							CurrentIndex = lastSavedIndex, Timestamp = DateTimeOffset.UtcNow, TotalRows = dataRows.Count
-						},
+					{
+						JobStatus = JobStatus.Running, Phase = GenerationPhase.Generating,
+						CurrentIndex = lastSavedIndex, Timestamp = DateTimeOffset.UtcNow, TotalRows = dataRows.Count
+					},
 					false, ct).ConfigureAwait(false);
 			}
 		}

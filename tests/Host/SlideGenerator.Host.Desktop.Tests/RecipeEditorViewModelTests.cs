@@ -16,7 +16,6 @@ using System.Drawing;
 using Avalonia.Platform.Storage;
 using FluentAssertions;
 using NSubstitute;
-using SlideGenerator.Application.Recipes;
 using SlideGenerator.Application.Recipes.Persistence;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;

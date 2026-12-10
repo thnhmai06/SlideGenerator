@@ -83,7 +83,9 @@ public sealed partial class TemplatePickerViewModel : ObservableObject
 			var previews = await LoadPreviewsAsync(_presentationId!.Value).ConfigureAwait(true);
 			for (var i = 0; i < summary.Slides.Count; i++)
 			{
-				var preview = i < previews.Count && previews[i] is { } previewPath ? PreviewBitmap.Load(previewPath) : null;
+				var preview = i < previews.Count && previews[i] is { } previewPath
+					? PreviewBitmap.Load(previewPath)
+					: null;
 				Slides.Add(new TemplateSlideRow(summary.Slides[i], preview));
 			}
 		}

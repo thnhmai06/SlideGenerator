@@ -68,7 +68,10 @@ internal sealed class RowFilterJsonConverter : JsonConverter<RowFilter>
 		writer.WriteEndObject();
 	}
 
-	/// <summary>Reads an integer member; a missing member reads as 0, a member of another type is a <see cref="JsonException" />.</summary>
+	/// <summary>
+	///     Reads an integer member; a missing member reads as 0, a member of another type is a
+	///     <see cref="JsonException" />.
+	/// </summary>
 	private static int ReadInt(JsonElement root, string name)
 	{
 		if (!root.TryGetProperty(name, out var element)) return 0;

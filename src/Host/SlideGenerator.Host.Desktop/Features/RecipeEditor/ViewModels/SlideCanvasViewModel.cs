@@ -12,7 +12,6 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Application.Recipes.Models;
 using System.Collections.ObjectModel;
 using System.Drawing;
 using Avalonia.Media.Imaging;
@@ -37,13 +36,13 @@ namespace SlideGenerator.Host.Desktop.Features.RecipeEditor.ViewModels;
 /// </summary>
 public sealed partial class SlideCanvasViewModel : ObservableObject
 {
+	private readonly IPresentationService? _presentationService;
 	[ObservableProperty] private Size _canvasSize;
 
 	[ObservableProperty] private Bitmap? _preview;
+	private CancellationTokenSource? _previewCts;
 	[ObservableProperty] private ShapeOverlayViewModel? _selectedOverlay;
 	[ObservableProperty] private SizeF _slideSize;
-	private readonly IPresentationService? _presentationService;
-	private CancellationTokenSource? _previewCts;
 	private HashSet<string> _touched = [];
 
 	/// <summary>Constructs the ViewModel; without a <paramref name="presentationService" /> no preview is shown.</summary>
@@ -132,7 +131,7 @@ public sealed partial class SlideCanvasViewModel : ObservableObject
 			Preview = bitmap;
 		}
 		catch (Exception ex) when (ex is OperationCanceledException or IOException or InvalidOperationException
-		                               or UnauthorizedAccessException)
+			                           or UnauthorizedAccessException)
 		{
 			// Superseded, or the file is unreadable: the preview is cosmetic, the canvas stays blank.
 		}

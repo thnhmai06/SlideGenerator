@@ -17,21 +17,20 @@ using Microsoft.Extensions.DependencyInjection;
 using Serilog;
 using Serilog.Events;
 using Serilog.Exceptions;
-using SlideGenerator.Application.Recipes;
 using SlideGenerator.Application.Cloud;
-using SlideGenerator.Application.Documents;
 using SlideGenerator.Application.Imaging;
+using SlideGenerator.Application.Recipes;
+using SlideGenerator.Application.Workflows;
 using SlideGenerator.Host.Desktop;
 using SlideGenerator.Infrastructure.Cloud;
 using SlideGenerator.Infrastructure.Documents;
-using SlideGenerator.Infrastructure.Workflows;
-using SlideGenerator.Application.Workflows;
 using SlideGenerator.Infrastructure.Images;
 using SlideGenerator.Infrastructure.Imaging;
+using SlideGenerator.Infrastructure.Logging;
 using SlideGenerator.Infrastructure.Recipes;
 using SlideGenerator.Infrastructure.Settings;
-using SlideGenerator.Infrastructure.Logging;
 using SlideGenerator.Infrastructure.Shared;
+using SlideGenerator.Infrastructure.Workflows;
 
 namespace SlideGenerator;
 

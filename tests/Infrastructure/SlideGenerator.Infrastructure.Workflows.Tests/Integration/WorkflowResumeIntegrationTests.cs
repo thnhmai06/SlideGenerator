@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Infrastructure.Generation.Tests
+ * Project: SlideGenerator.Infrastructure.Workflows.Tests
  * File: WorkflowResumeIntegrationTests.cs
  *
  * This file is part of this solution.
@@ -12,13 +12,12 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Application.Recipes.Logic;
-using SlideGenerator.Domain.Workflows;
 using System.Text;
 using FluentAssertions;
-using SlideGenerator.Application.Workflows;
+using SlideGenerator.Application.Recipes.Logic;
 using SlideGenerator.Application.Workflows.Models;
 using SlideGenerator.Domain.Recipes;
+using SlideGenerator.Domain.Workflows;
 using Xunit;
 
 namespace SlideGenerator.Infrastructure.Workflows.Tests.Integration;
@@ -35,10 +34,12 @@ namespace SlideGenerator.Infrastructure.Workflows.Tests.Integration;
 /// </summary>
 public sealed class WorkflowResumeIntegrationTests
 {
-	private static readonly string[] PhaseOrder = [GenerationPhase.CreatingOutput, GenerationPhase.Generating, GenerationPhase.Done];
-
 	// Mirrors JobExecutor.SaveEveryRows: the first periodic save of the working file happens after this many rows.
 	private const int FirstSaveRow = 10;
+
+	private static readonly string[] PhaseOrder =
+		[GenerationPhase.CreatingOutput, GenerationPhase.Generating, GenerationPhase.Done];
+
 	private static readonly TimeSpan TestTimeout = TimeSpan.FromSeconds(60);
 
 	/// <summary>
@@ -188,7 +189,8 @@ public sealed class WorkflowResumeIntegrationTests
 				.Where(j => j.WorkflowId == workflowId)
 				.ToList();
 			resumedSnapshots.Should().NotBeEmpty("the resumed run reports job progress");
-			resumedSnapshots.Should().NotContain(j => Array.IndexOf(PhaseOrder, j.Phase) < Array.IndexOf(PhaseOrder, midSnapshot.Phase),
+			resumedSnapshots.Should().NotContain(
+				j => Array.IndexOf(PhaseOrder, j.Phase) < Array.IndexOf(PhaseOrder, midSnapshot.Phase),
 				$"the resumed run continues from the persisted phase ({midSnapshot.Phase}) and never re-runs an earlier one");
 			resumedSnapshots.Where(j => j.Phase == midSnapshot.Phase)
 				.Should().OnlyContain(j => j.CurrentIndex >= midSnapshot.CurrentIndex,

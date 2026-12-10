@@ -32,23 +32,44 @@ internal sealed class DiskFileStore : IFileStore
 	}
 
 	/// <inheritdoc />
-	public bool FileExists(string path) => throw new NotSupportedException();
+	public bool FileExists(string path)
+	{
+		throw new NotSupportedException();
+	}
 
 	/// <inheritdoc />
-	public bool DirectoryExists(string path) => throw new NotSupportedException();
+	public bool DirectoryExists(string path)
+	{
+		throw new NotSupportedException();
+	}
 
 	/// <inheritdoc />
-	public void CreateDirectory(string path) => throw new NotSupportedException();
+	public void CreateDirectory(string path)
+	{
+		throw new NotSupportedException();
+	}
 
 	/// <inheritdoc />
-	public string[] GetDirectories(string path) => throw new NotSupportedException();
+	public string[] GetDirectories(string path)
+	{
+		throw new NotSupportedException();
+	}
 
 	/// <inheritdoc />
-	public void CopyFile(string source, string destination, bool overwrite) => throw new NotSupportedException();
+	public void CopyFile(string source, string destination, bool overwrite)
+	{
+		throw new NotSupportedException();
+	}
 
 	/// <inheritdoc />
-	public void MoveFile(string source, string destination, bool overwrite) => throw new NotSupportedException();
+	public void MoveFile(string source, string destination, bool overwrite)
+	{
+		throw new NotSupportedException();
+	}
 
 	/// <inheritdoc />
-	public void DeleteDirectory(string path, bool recursive) => throw new NotSupportedException();
+	public void DeleteDirectory(string path, bool recursive)
+	{
+		throw new NotSupportedException();
+	}
 }

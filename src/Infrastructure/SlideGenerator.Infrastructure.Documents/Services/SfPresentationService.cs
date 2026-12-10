@@ -12,10 +12,10 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Shared;
 using SlideGenerator.Application.Documents.Ports;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Infrastructure.Documents.Adapters.Presentations;
+using SlideGenerator.Shared;
 using Syncfusion.Presentation;
 using Syncfusion.PresentationRenderer;
 using Presentation = SlideGenerator.Domain.Documents.Presentations.Presentation;
@@ -93,7 +93,8 @@ internal sealed class SfPresentationService(ITemplateEngine templateEngine) : IP
 		var presentation = Syncfusion.Presentation.Presentation.Open(fileStream, identifier.Password);
 		ConfigureFontFallback(presentation);
 
-		return new SfPresentation(presentation, identifier, templateEngine, PreviewFolder.For(identifier.Path), fileStream);
+		return new SfPresentation(presentation, identifier, templateEngine, PreviewFolder.For(identifier.Path),
+			fileStream);
 	}
 
 	// Without a fallback/substitute font, resolving a font missing on this machine (or a script the

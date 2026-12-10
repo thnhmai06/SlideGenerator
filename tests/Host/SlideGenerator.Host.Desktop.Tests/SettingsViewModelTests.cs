@@ -14,7 +14,6 @@
 
 using FluentAssertions;
 using NSubstitute;
-using SlideGenerator.Application.Settings;
 using SlideGenerator.Application.Settings.Ports;
 using SlideGenerator.Domain.Settings;
 using SlideGenerator.Host.Desktop.Features.Settings.ViewModels;

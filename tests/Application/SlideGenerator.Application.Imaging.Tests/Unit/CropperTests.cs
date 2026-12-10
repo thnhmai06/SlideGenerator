@@ -3,7 +3,7 @@
  *
  * Solution: SlideGenerator
  * Project: SlideGenerator.Application.Imaging.Tests
- * File: SmartCropperTests.cs
+ * File: CropperTests.cs
  *
  * This file is part of this solution.
  * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
@@ -17,8 +17,6 @@ using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using SlideGenerator.Application.Imaging.Ports;
-using SlideGenerator.Application.Imaging.Logic;
-using SlideGenerator.Application.Images.Ports;
 using SlideGenerator.Application.Imaging.Services;
 using SlideGenerator.Domain.Images;
 using SlideGenerator.Domain.Imaging.Cropping;

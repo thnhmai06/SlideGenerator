@@ -12,7 +12,6 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-
 using SlideGenerator.Domain.Workflows;
 
 namespace SlideGenerator.Application.Workflows.Ports;
@@ -39,5 +38,4 @@ public interface IEventBus
 
 	/// <summary>Publishes a <see cref="JobSnapshot" /> event to all registered observers.</summary>
 	void Publish(JobSnapshot job);
-
 }

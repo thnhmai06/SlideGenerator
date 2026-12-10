@@ -14,7 +14,6 @@
 
 using System.Net;
 using FluentAssertions;
-using SlideGenerator.Infrastructure.Cloud.Services;
 using SlideGenerator.Infrastructure.Cloud.Tests.Helpers;
 using Xunit;
 using GoogleDriveResolver = SlideGenerator.Infrastructure.Cloud.Services.GoogleDriveResolver;

@@ -141,7 +141,7 @@ public sealed class VipsImageLoaderTests : IDisposable
 		var success = _loader.TryGetMetadata(path, out var info);
 
 		success.Should().BeTrue();
-				info.Size.Width.Should().Be(64);
+		info.Size.Width.Should().Be(64);
 		info.Size.Height.Should().Be(48);
 	}
 

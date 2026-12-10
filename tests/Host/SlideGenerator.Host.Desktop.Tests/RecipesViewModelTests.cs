@@ -12,12 +12,11 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Application.Recipes.Services;
 using FluentAssertions;
 using NSubstitute;
-using SlideGenerator.Application.Recipes;
 using SlideGenerator.Application.Recipes.Persistence;
 using SlideGenerator.Application.Recipes.Ports;
+using SlideGenerator.Application.Recipes.Services;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Recipes;
@@ -139,9 +138,11 @@ public sealed class RecipesViewModelTests
 		var entry = MakeEntry(5, 3, 2, workbookA, workbookB);
 		repository.GetAsync(5, Arg.Any<CancellationToken>()).Returns(entry);
 		summaryCache.GetWorkbookAsync(workbookA, false, Arg.Any<CancellationToken>())
-			.Returns(new WorkbookSummary(new WorkbookIdentifier("a.xlsx"), [new WorksheetSummary(new WorksheetIdentifier("Sheet1"), 10)]));
+			.Returns(new WorkbookSummary(new WorkbookIdentifier("a.xlsx"),
+				[new WorksheetSummary(new WorksheetIdentifier("Sheet1"), 10)]));
 		summaryCache.GetWorkbookAsync(workbookB, false, Arg.Any<CancellationToken>())
-			.Returns(new WorkbookSummary(new WorkbookIdentifier("b.xlsx"), [new WorksheetSummary(new WorksheetIdentifier("Sheet1"), 20)]));
+			.Returns(new WorkbookSummary(new WorkbookIdentifier("b.xlsx"),
+				[new WorksheetSummary(new WorksheetIdentifier("Sheet1"), 20)]));
 		var vm = CreateViewModel(repository, summaryCache);
 
 		vm.SelectedRecipe = new RecipeListItemViewModel(entry, repository, Substitute.For<IRecipePackageService>(),

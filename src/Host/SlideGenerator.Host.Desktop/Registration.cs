@@ -12,10 +12,10 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using Microsoft.Extensions.DependencyInjection;
+using SlideGenerator.Application.Logging.Ports;
 using SlideGenerator.Application.Recipes.Ports;
 using SlideGenerator.Application.Workflows.Ports;
-using SlideGenerator.Application.Logging.Ports;
-using Microsoft.Extensions.DependencyInjection;
 using SlideGenerator.Host.Desktop.Features.About.Services;
 using SlideGenerator.Host.Desktop.Features.About.ViewModels;
 using SlideGenerator.Host.Desktop.Features.RecipeEditor.Services;

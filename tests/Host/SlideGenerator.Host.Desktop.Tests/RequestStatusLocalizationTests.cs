@@ -12,9 +12,9 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Domain.Workflows;
 using System.Xml.Linq;
 using FluentAssertions;
+using SlideGenerator.Domain.Workflows;
 using Xunit;
 
 namespace SlideGenerator.Host.Desktop.Tests;

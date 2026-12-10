@@ -11,10 +11,11 @@
  * Licensed under the Apache License 2.0.
  * See the LICENSE file in the project root for full license information.
  */
+
 using System.Drawing;
 using System.Numerics;
-using Math = System.Math;
 using SlideGenerator.Shared;
+using Math = System.Math;
 
 namespace SlideGenerator.Application.Imaging.Logic;
 

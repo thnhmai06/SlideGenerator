@@ -12,11 +12,9 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-
 using Microsoft.Extensions.DependencyInjection;
 using SlideGenerator.Application.Recipes.Logic;
 using SlideGenerator.Application.Recipes.Services;
-using SlideGenerator.Application.Settings;
 using SlideGenerator.Application.Settings.Ports;
 using SlideGenerator.Application.Workflows.Ports;
 using SlideGenerator.Application.Workflows.Services;

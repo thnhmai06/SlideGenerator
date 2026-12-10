@@ -40,10 +40,6 @@ public abstract class ReadOnlyShape
 	/// <summary>Gets the paragraphs to expose through <see cref="Paragraphs" />.</summary>
 	protected abstract IEnumerable<ReadOnlyParagraph> ReadOnlyParagraphs { get; }
 
-	/// <summary>Opens the picture of the shape for reading.</summary>
-	/// <returns>A readable stream positioned at 0 that the caller disposes, or <see langword="null" /> when the shape holds no picture.</returns>
-	public abstract Stream? OpenImage();
-
 	/// <summary>Gets whether the shape holds a picture, without reading its bytes.</summary>
 	public virtual bool HasImage
 	{
@@ -53,20 +49,27 @@ public abstract class ReadOnlyShape
 			return image != null;
 		}
 	}
+
+	/// <summary>Opens the picture of the shape for reading.</summary>
+	/// <returns>
+	///     A readable stream positioned at 0 that the caller disposes, or <see langword="null" /> when the shape holds no
+	///     picture.
+	/// </returns>
+	public abstract Stream? OpenImage();
 }
 
 /// <summary>A shape of a slide whose picture and paragraphs can be changed.</summary>
 public abstract class Shape : ReadOnlyShape
 {
-	/// <summary>Replaces the picture of the shape.</summary>
-	/// <param name="image">The encoded picture, read from its current position to the end.</param>
-	public abstract void SetImage(Stream image);
-
 	/// <summary>Gets the paragraphs of the shape.</summary>
 	public new abstract IEnumerable<Paragraph> Paragraphs { get; }
 
 	/// <inheritdoc />
 	protected sealed override IEnumerable<ReadOnlyParagraph> ReadOnlyParagraphs => Paragraphs;
+
+	/// <summary>Replaces the picture of the shape.</summary>
+	/// <param name="image">The encoded picture, read from its current position to the end.</param>
+	public abstract void SetImage(Stream image);
 
 	/// <summary>Appends an empty paragraph and returns it.</summary>
 	public abstract Paragraph AddParagraph();

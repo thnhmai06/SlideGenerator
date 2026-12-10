@@ -12,9 +12,6 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using FluentAssertions;
-using Xunit;
-
 namespace SlideGenerator.Shared.Tests;
 
 /// <summary>
@@ -23,6 +20,4 @@ namespace SlideGenerator.Shared.Tests;
 /// </summary>
 public sealed class MathTests
 {
-
-
 }

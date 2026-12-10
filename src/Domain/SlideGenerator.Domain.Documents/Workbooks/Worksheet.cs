@@ -77,7 +77,9 @@ public readonly record struct WorksheetIdentifier(string Name);
 /// <summary>Holds the header and the first data rows of a worksheet.</summary>
 /// <param name="Headers">The cell texts of the header row.</param>
 /// <param name="Rows">The cell texts of the previewed data rows.</param>
-public readonly record struct WorksheetPreview(IReadOnlyList<string> Headers, IReadOnlyList<IReadOnlyList<string>> Rows);
+public readonly record struct WorksheetPreview(
+	IReadOnlyList<string> Headers,
+	IReadOnlyList<IReadOnlyList<string>> Rows);
 
 /// <summary>Describes a worksheet of a workbook.</summary>
 /// <param name="Worksheet">Identifies the summarized worksheet.</param>

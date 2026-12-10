@@ -14,11 +14,10 @@
 
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
-using SlideGenerator.Application.Recipes;
 using SlideGenerator.Application.Recipes.Logic;
-using SlideGenerator.Application.Settings.Ports;
 using SlideGenerator.Application.Recipes.Persistence;
 using SlideGenerator.Application.Recipes.Ports;
+using SlideGenerator.Application.Settings.Ports;
 using SlideGenerator.Infrastructure.Recipes.Persistence;
 using SlideGenerator.Infrastructure.Recipes.Services;
 using SlideGenerator.Infrastructure.Shared.Services;

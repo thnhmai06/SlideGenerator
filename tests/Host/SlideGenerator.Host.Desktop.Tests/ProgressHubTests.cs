@@ -12,11 +12,10 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Application.Recipes.Models;
-using SlideGenerator.Domain.Recipes;
-using SlideGenerator.Domain.Workflows;
-using SlideGenerator.Application.Logging.Models;
 using FluentAssertions;
+using SlideGenerator.Application.Logging.Models;
+using SlideGenerator.Application.Recipes.Models;
+using SlideGenerator.Domain.Workflows;
 using SlideGenerator.Host.Desktop.Services.Progress;
 using Xunit;
 
@@ -32,7 +31,8 @@ public sealed class ProgressHubTests
 {
 	private static JobSnapshot Job(string workflowId, int jobId, int currentIndex)
 	{
-		return new JobSnapshot(workflowId, jobId, JobStatus.Running, "FillingText", currentIndex, "plan", "out.pptx", DateTimeOffset.UtcNow);
+		return new JobSnapshot(workflowId, jobId, JobStatus.Running, "FillingText", currentIndex, "plan", "out.pptx",
+			DateTimeOffset.UtcNow);
 	}
 
 	private static RowProgress Row(string workflowId, int jobId, int rowIndex, RowStatus status)

@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Application.Generation.Tests
+ * Project: SlideGenerator.Application.Recipes.Tests
  * File: ImageCacheTests.cs
  *
  * This file is part of this solution.
@@ -12,15 +12,13 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Application.Recipes.Services;
 using System.Drawing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
-using SlideGenerator.Application.Cloud;
 using SlideGenerator.Application.Cloud.Ports;
 using SlideGenerator.Application.Images.Ports;
-using SlideGenerator.Application.Settings;
+using SlideGenerator.Application.Recipes.Services;
 using SlideGenerator.Application.Settings.Ports;
 using SlideGenerator.Domain.Cloud;
 using SlideGenerator.Domain.Images;
@@ -268,7 +266,8 @@ public sealed class ImageCacheTests : IDisposable
 	{
 		var uri = new Uri("https://example.com/missing");
 		var cloud = Substitute.For<ICloudClient>();
-		cloud.InspectAsync(uri, Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>()).Returns((ContentInformation?)null);
+		cloud.InspectAsync(uri, Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>())
+			.Returns((ContentInformation?)null);
 
 		using var cache = new ImageCache(new LocalFileStore(),
 			CreateCacheFolder(),
@@ -460,7 +459,8 @@ public sealed class ImageCacheTests : IDisposable
 	{
 		var uri = new Uri("https://example.com/missing");
 		var cloud = Substitute.For<ICloudClient>();
-		cloud.InspectAsync(uri, Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>()).Returns((ContentInformation?)null);
+		cloud.InspectAsync(uri, Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>())
+			.Returns((ContentInformation?)null);
 
 		using var cache = new ImageCache(new LocalFileStore(),
 			CreateCacheFolder(),

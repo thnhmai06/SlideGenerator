@@ -13,9 +13,8 @@
  */
 
 using Microsoft.Extensions.Logging.Abstractions;
-using SlideGenerator.Application.Imaging.Ports;
-using SlideGenerator.Application.Imaging.Logic;
 using SlideGenerator.Application.Images.Ports;
+using SlideGenerator.Application.Imaging.Ports;
 using SlideGenerator.Application.Imaging.Services;
 using SlideGenerator.Infrastructure.Images.Services;
 using SlideGenerator.Infrastructure.Imaging.Adapters;

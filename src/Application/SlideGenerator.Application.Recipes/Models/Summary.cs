@@ -12,8 +12,8 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Domain.Workflows;
 using SlideGenerator.Application.Logging.Models;
+using SlideGenerator.Domain.Workflows;
 
 namespace SlideGenerator.Application.Recipes.Models;
 

@@ -32,6 +32,9 @@ public abstract class ReadOnlyPresentation : IDisposable
 	/// <summary>Gets the slides to expose through <see cref="Slides" />.</summary>
 	protected abstract IEnumerable<ReadOnlySlide> ReadOnlySlides { get; }
 
+	/// <inheritdoc />
+	public abstract void Dispose();
+
 	/// <summary>Describes the presentation and its slides.</summary>
 	public PresentationSummary Summarize()
 	{
@@ -40,9 +43,6 @@ public abstract class ReadOnlyPresentation : IDisposable
 			.ToList();
 		return new PresentationSummary(Identifier, slides);
 	}
-
-	/// <inheritdoc />
-	public abstract void Dispose();
 }
 
 /// <summary>A presentation whose slides can be added and removed.</summary>

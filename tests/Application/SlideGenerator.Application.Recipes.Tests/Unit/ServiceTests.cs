@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Application.Generation.Tests
+ * Project: SlideGenerator.Application.Recipes.Tests
  * File: ServiceTests.cs
  *
  * This file is part of this solution.
@@ -12,24 +12,23 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using FluentAssertions;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
+using SlideGenerator.Application.Logging.Ports;
 using SlideGenerator.Application.Recipes.Models;
+using SlideGenerator.Application.Recipes.Persistence;
 using SlideGenerator.Application.Recipes.Ports;
 using SlideGenerator.Application.Recipes.Services;
 using SlideGenerator.Application.Storage.Ports;
 using SlideGenerator.Application.Workflows.Models;
 using SlideGenerator.Application.Workflows.Persistence;
 using SlideGenerator.Application.Workflows.Services;
-using SlideGenerator.Domain.Workflows;
-using SlideGenerator.Application.Logging.Ports;
-using FluentAssertions;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
-using NSubstitute;
-using SlideGenerator.Application.Recipes;
-using SlideGenerator.Application.Recipes.Persistence;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Recipes;
+using SlideGenerator.Domain.Workflows;
 using SlideGenerator.Infrastructure.Shared.Services;
 using Xunit;
 
@@ -321,7 +320,8 @@ public sealed class ServicePreviewAndLoggingTests : IDisposable
 
 	private Service CreateService()
 	{
-		return new Service(new StubCodec(), _workflowController, _recipeRepository, _workflowsRepository, _jobsRepository,
+		return new Service(new StubCodec(), _workflowController, _recipeRepository, _workflowsRepository,
+			_jobsRepository,
 			_logFileReader, new LocalFileStore(), Substitute.For<IWorkspace>(), _logger);
 	}
 
@@ -424,7 +424,8 @@ public sealed class ServicePreviewAndLoggingTests : IDisposable
 		SetupRecipe(recipe);
 		var request = new Request(1, "Test", PresentationType.Pptx, Path.GetTempPath());
 		var plannedPath = Service.BuildJobs(recipe, request)[0].OutputPath;
-		var activeJob = new JobSnapshot("other-request", 0, JobStatus.Running, "FillingImages", 5, "plan", plannedPath, DateTimeOffset.UtcNow);
+		var activeJob = new JobSnapshot("other-request", 0, JobStatus.Running, "FillingImages", 5, "plan", plannedPath,
+			DateTimeOffset.UtcNow);
 		_jobsRepository.GetNonTerminalAsync(Arg.Any<CancellationToken>())
 			.Returns(Task.FromResult<IReadOnlyList<JobSnapshot>>([activeJob]));
 
@@ -605,7 +606,8 @@ public sealed class ServicePreviewAndLoggingTests : IDisposable
 	public async Task ListActiveAsync_IncludeLogsFalse_NeverReadsLogFileAndOmitsLogs()
 	{
 		const string workflowId = "req-1";
-		var job = new JobSnapshot(workflowId, 0, JobStatus.Running, "FillingText", 3, "plan", "out.pptx", DateTimeOffset.UtcNow);
+		var job = new JobSnapshot(workflowId, 0, JobStatus.Running, "FillingText", 3, "plan", "out.pptx",
+			DateTimeOffset.UtcNow);
 		_jobsRepository.GetAllAsync(Arg.Any<CancellationToken>())
 			.Returns(Task.FromResult<IReadOnlyList<JobSnapshot>>([job]));
 		_workflowsRepository.GetAsync(workflowId, Arg.Any<CancellationToken>())
@@ -645,7 +647,8 @@ public sealed class ServicePreviewAndLoggingTests : IDisposable
 
 		WorkflowRecord Record(string workflowId)
 		{
-			return new WorkflowRecord(workflowId, "Test", "request", "unused.log", DateTimeOffset.UtcNow, WorkflowStatus.Complete);
+			return new WorkflowRecord(workflowId, "Test", "request", "unused.log", DateTimeOffset.UtcNow,
+				WorkflowStatus.Complete);
 		}
 
 		_workflowsRepository.GetAsync(errored, Arg.Any<CancellationToken>()).Returns(Record(errored));
@@ -676,7 +679,8 @@ public sealed class ServicePreviewAndLoggingTests : IDisposable
 		];
 		_jobsRepository.GetByWorkflowIdAsync(workflowId, Arg.Any<CancellationToken>()).Returns(Task.FromResult(jobs));
 		_workflowsRepository.GetAsync(workflowId, Arg.Any<CancellationToken>())
-			.Returns(new WorkflowRecord(workflowId, "Test", "request", "unused.log", DateTimeOffset.UtcNow, workflowStatus));
+			.Returns(new WorkflowRecord(workflowId, "Test", "request", "unused.log", DateTimeOffset.UtcNow,
+				workflowStatus));
 	}
 
 	/// <summary>A running workflow is paused with exactly one workflow-level call, never one call per job.</summary>
@@ -739,7 +743,8 @@ public sealed class ServicePreviewAndLoggingTests : IDisposable
 			.Returns(Task.FromResult<IReadOnlyList<JobSnapshot>>([]));
 
 		var workflowId = await CreateService()
-			.CreateAsync(new Request(1, "Test", PresentationType.Pptx, Path.GetTempPath()), TestContext.Current.CancellationToken);
+			.CreateAsync(new Request(1, "Test", PresentationType.Pptx, Path.GetTempPath()),
+				TestContext.Current.CancellationToken);
 
 		await _workflowsRepository.Received(1).CreateAsync(
 			Arg.Is<WorkflowRecord>(r => r.WorkflowId == workflowId && r.Status == WorkflowStatus.Pending),
@@ -865,7 +870,8 @@ public sealed class ServicePreviewAndLoggingTests : IDisposable
 		{
 			SetupWorkflow(workflowId, WorkflowStatus.Complete, JobStatus.Complete);
 			_workflowsRepository.GetAsync(workflowId, Arg.Any<CancellationToken>())
-				.Returns(new WorkflowRecord(workflowId, "Test", "request", logPath, DateTimeOffset.UtcNow, WorkflowStatus.Complete));
+				.Returns(new WorkflowRecord(workflowId, "Test", "request", logPath, DateTimeOffset.UtcNow,
+					WorkflowStatus.Complete));
 
 			var deleted = await CreateService().DeleteAsync(workflowId, TestContext.Current.CancellationToken);
 
@@ -886,7 +892,8 @@ public sealed class ServicePreviewAndLoggingTests : IDisposable
 		var logPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.log");
 		SetupWorkflow(workflowId, WorkflowStatus.Complete, JobStatus.Complete);
 		_workflowsRepository.GetAsync(workflowId, Arg.Any<CancellationToken>())
-			.Returns(new WorkflowRecord(workflowId, "Test", "request", logPath, DateTimeOffset.UtcNow, WorkflowStatus.Complete));
+			.Returns(new WorkflowRecord(workflowId, "Test", "request", logPath, DateTimeOffset.UtcNow,
+				WorkflowStatus.Complete));
 
 		var deleted = await CreateService().DeleteAsync(workflowId, TestContext.Current.CancellationToken);
 
@@ -926,9 +933,9 @@ public sealed class ServicePreviewAndLoggingTests : IDisposable
 		try
 		{
 			var spec = new OutputPlan(
-			new WorksheetSource(new WorkbookIdentifier("wb"), new WorksheetIdentifier("Sheet1")),
-			new PresentationSource(new PresentationIdentifier("ppt"), new SlideIdentifier(1)),
-			[], [], "out.pptx");
+				new WorksheetSource(new WorkbookIdentifier("wb"), new WorksheetIdentifier("Sheet1")),
+				new PresentationSource(new PresentationIdentifier("ppt"), new SlideIdentifier(1)),
+				[], [], "out.pptx");
 			IReadOnlyList<JobSnapshot> jobs =
 			[
 				new(firstId, 0, JobStatus.Complete, "Done", 1, "plan", "out.pptx", DateTimeOffset.UtcNow),
@@ -936,9 +943,11 @@ public sealed class ServicePreviewAndLoggingTests : IDisposable
 			];
 			_jobsRepository.GetAllAsync(Arg.Any<CancellationToken>()).Returns(Task.FromResult(jobs));
 			_workflowsRepository.GetAsync(firstId, Arg.Any<CancellationToken>())
-				.Returns(new WorkflowRecord(firstId, "Test", "request", firstLog, DateTimeOffset.UtcNow, WorkflowStatus.Complete));
+				.Returns(new WorkflowRecord(firstId, "Test", "request", firstLog, DateTimeOffset.UtcNow,
+					WorkflowStatus.Complete));
 			_workflowsRepository.GetAsync(secondId, Arg.Any<CancellationToken>())
-				.Returns(new WorkflowRecord(secondId, "Test", "request", secondLog, DateTimeOffset.UtcNow, WorkflowStatus.Complete));
+				.Returns(new WorkflowRecord(secondId, "Test", "request", secondLog, DateTimeOffset.UtcNow,
+					WorkflowStatus.Complete));
 
 			var deleted = await CreateService().DeleteAllCompletedAsync(TestContext.Current.CancellationToken);
 

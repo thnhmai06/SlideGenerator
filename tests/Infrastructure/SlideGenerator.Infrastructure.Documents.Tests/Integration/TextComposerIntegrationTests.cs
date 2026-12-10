@@ -13,13 +13,10 @@
  */
 
 using System.Collections;
-using System.Globalization;
 using System.Text.Json;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
-using SlideGenerator.Application.Recipes.Logic;
 using SlideGenerator.Infrastructure.Documents.Adapters.Presentations;
-using SlideGenerator.Infrastructure.Documents.Services;
 using SlideGenerator.Infrastructure.Documents.Tests.Integration.Models;
 using Syncfusion.Licensing;
 using Syncfusion.Presentation;

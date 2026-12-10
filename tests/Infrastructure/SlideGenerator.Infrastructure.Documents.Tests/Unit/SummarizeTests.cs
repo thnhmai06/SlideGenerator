@@ -30,7 +30,7 @@ public sealed class SummarizeTests
 	[Fact]
 	public void Summarize_WorksheetWithManyRows_CapsThePreviewRows()
 	{
-		var sheet = new FakeWorksheet("Sheet1", rowCount: 100);
+		var sheet = new FakeWorksheet("Sheet1", 100);
 
 		var summary = sheet.Summarize(true);
 
@@ -45,7 +45,7 @@ public sealed class SummarizeTests
 	[Fact]
 	public void Summarize_WorksheetWithoutPreview_ReadsOnlyTheHeader()
 	{
-		var sheet = new FakeWorksheet("Sheet1", rowCount: 10);
+		var sheet = new FakeWorksheet("Sheet1", 10);
 
 		var summary = sheet.Summarize(false);
 

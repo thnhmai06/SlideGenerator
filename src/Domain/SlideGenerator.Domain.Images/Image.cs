@@ -2,8 +2,8 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Application.Images
- * File: IImage.cs
+ * Project: SlideGenerator.Domain.Images
+ * File: Image.cs
  *
  * This file is part of this solution.
  * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
@@ -53,6 +53,10 @@ public abstract class Image : IDisposable, ICloneable
 {
 	public abstract ImageMetadata Metadata { get; }
 
+	public abstract object Clone();
+
+	public abstract void Dispose();
+
 	/// <summary>
 	///     Returns a new image cropped to the specified region. The original image is not modified.
 	/// </summary>
@@ -84,8 +88,4 @@ public abstract class Image : IDisposable, ICloneable
 	/// </summary>
 	/// <param name="destination">The writable stream that receives the PNG data; it is left open.</param>
 	public abstract void ToPng(Stream destination);
-
-	public abstract void Dispose();
-
-	public abstract object Clone();
 }

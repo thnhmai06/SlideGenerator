@@ -18,7 +18,6 @@ using System.Drawing;
 using FluentAssertions;
 using NSubstitute;
 using SlideGenerator.Application.Imaging.Ports;
-using SlideGenerator.Application.Images.Ports;
 using SlideGenerator.Domain.Images;
 using SlideGenerator.Domain.Imaging.Faces;
 using SlideGenerator.Infrastructure.Imaging.Adapters;

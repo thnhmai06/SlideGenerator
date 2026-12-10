@@ -2,7 +2,6 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:SlideGenerator.Host.Desktop.Features.Recipes.ViewModels"
         xmlns:conv="clr-namespace:SlideGenerator.Host.Desktop.Converters"
-        xmlns:gen="clr-namespace:SlideGenerator.Application.Recipes;assembly=SlideGenerator.Application.Recipes"
         xmlns:pres="clr-namespace:SlideGenerator.Domain.Documents.Presentations;assembly=SlideGenerator.Domain.Documents"
         xmlns:loc="clr-namespace:SlideGenerator.Host.Desktop.Services.Localization"
         xmlns:models="clr-namespace:SlideGenerator.Application.Recipes.Models;assembly=SlideGenerator.Application.Recipes"

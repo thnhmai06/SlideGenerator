@@ -12,8 +12,6 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Application.Imaging.Logic;
-using SlideGenerator.Application.Imaging.Services;
 using SlideGenerator.Domain.Images;
 using SlideGenerator.Domain.Imaging.Faces;
 

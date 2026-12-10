@@ -31,7 +31,7 @@ internal sealed class CloudClient(
 	IFileStore files,
 	ILogger<CloudClient>? logger = null) : ICloudClient
 {
-	private readonly ImmutableArray<CloudResolver> _resolvers = [..resolvers];
+	private readonly ImmutableArray<CloudResolver> _resolvers = [.. resolvers];
 
 	/// <inheritdoc />
 	/// <remarks>

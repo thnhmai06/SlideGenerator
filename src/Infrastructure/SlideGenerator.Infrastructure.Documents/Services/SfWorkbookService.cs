@@ -12,10 +12,10 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Shared;
 using SlideGenerator.Application.Documents.Ports;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Infrastructure.Documents.Adapters.Workbooks;
+using SlideGenerator.Shared;
 using Syncfusion.XlsIO;
 using Workbook = SlideGenerator.Domain.Documents.Workbooks.Workbook;
 

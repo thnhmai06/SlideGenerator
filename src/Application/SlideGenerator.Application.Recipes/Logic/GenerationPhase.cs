@@ -12,7 +12,6 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-
 namespace SlideGenerator.Application.Recipes.Logic;
 
 /// <summary>The names of the phases a generation job goes through; what a job persists as its phase.</summary>

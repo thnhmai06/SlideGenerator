@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Application.Generation.Tests
+ * Project: SlideGenerator.Application.Workflows.Tests
  * File: JobGateTests.cs
  *
  * This file is part of this solution.
@@ -12,8 +12,8 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Application.Workflows.Services;
 using FluentAssertions;
+using SlideGenerator.Application.Workflows.Services;
 using Xunit;
 
 namespace SlideGenerator.Application.Recipes.Tests.Unit;

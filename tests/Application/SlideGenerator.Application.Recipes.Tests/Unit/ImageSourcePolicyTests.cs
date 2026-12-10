@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Application.Generation.Tests
+ * Project: SlideGenerator.Application.Recipes.Tests
  * File: ImageSourcePolicyTests.cs
  *
  * This file is part of this solution.
@@ -12,8 +12,8 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Application.Recipes.Logic;
 using FluentAssertions;
+using SlideGenerator.Application.Recipes.Logic;
 using SlideGenerator.Infrastructure.Shared.Services;
 using Xunit;
 

@@ -12,15 +12,15 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Application.Recipes.Models;
-using SlideGenerator.Application.Recipes.Services;
-using SlideGenerator.Domain.Workflows;
-using SlideGenerator.Application.Logging.Models;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using SlideGenerator.Application.Logging.Models;
+using SlideGenerator.Application.Recipes.Models;
+using SlideGenerator.Application.Recipes.Services;
+using SlideGenerator.Domain.Workflows;
 using SlideGenerator.Host.Desktop.Services.Dialogs;
 using SlideGenerator.Host.Desktop.Services.Localization;
 

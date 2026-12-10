@@ -12,11 +12,11 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Application.Workflows.Persistence;
-using SlideGenerator.Domain.Workflows;
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using SlideGenerator.Application.Workflows.Persistence;
+using SlideGenerator.Domain.Workflows;
 
 namespace SlideGenerator.Infrastructure.Workflows.Persistence;
 
@@ -80,7 +80,7 @@ internal sealed class JobsRepository(IDbContextFactory<WorkflowsDbContext> facto
 		await using var tx = await db.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
 		// EF Core has no upsert, and "a finished job is never demoted" must hold in the statement itself.
 		foreach (var r in batch.Select(ToRow))
-await db.Database.ExecuteSqlAsync(
+			await db.Database.ExecuteSqlAsync(
 				$"""
 				 INSERT INTO Jobs (
 				     WorkflowId, JobId, Status, Phase, CurrentIndex, TotalRows, Payload, Resource, Timestamp

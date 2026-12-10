@@ -12,7 +12,6 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Infrastructure.Logging.Services;
 using System.Globalization;
 using Serilog.Events;
 using Serilog.Formatting;

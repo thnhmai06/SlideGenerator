@@ -12,7 +12,6 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Application.Storage;
 using SlideGenerator.Application.Storage.Ports;
 
 namespace SlideGenerator.Application.Recipes.Logic;

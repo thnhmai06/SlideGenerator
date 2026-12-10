@@ -12,16 +12,15 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Application.Recipes.Services;
-using SlideGenerator.Domain.Recipes;
 using System.Collections.ObjectModel;
 using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.DependencyInjection;
-using SlideGenerator.Application.Recipes;
 using SlideGenerator.Application.Recipes.Persistence;
 using SlideGenerator.Application.Recipes.Ports;
+using SlideGenerator.Application.Recipes.Services;
+using SlideGenerator.Domain.Recipes;
 using SlideGenerator.Host.Desktop.Features.RecipeEditor.Services;
 using SlideGenerator.Host.Desktop.Features.RecipeEditor.ViewModels;
 using SlideGenerator.Host.Desktop.Services.Dialogs;

@@ -34,6 +34,9 @@ public abstract class ReadOnlySlide : IEquatable<ReadOnlySlide>
 	/// <summary>Gets the shapes to expose through <see cref="Shapes" />.</summary>
 	protected abstract IEnumerable<ReadOnlyShape> ReadOnlyShapes { get; }
 
+	/// <inheritdoc />
+	public abstract bool Equals(ReadOnlySlide? other);
+
 	/// <summary>
 	///     Gets the path of a PNG preview of the slide, rendering it first when none is stored yet.
 	/// </summary>
@@ -49,9 +52,6 @@ public abstract class ReadOnlySlide : IEquatable<ReadOnlySlide>
 			.ToList();
 		return new SlideSummary(Identifier, Placeholders, imageShapes, Size);
 	}
-
-	/// <inheritdoc />
-	public abstract bool Equals(ReadOnlySlide? other);
 
 	/// <summary>Returns an editable copy of the slide.</summary>
 	public abstract Slide Clone();

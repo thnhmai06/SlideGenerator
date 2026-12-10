@@ -32,7 +32,7 @@ public static class PreviewBitmap
 			return new Bitmap(file);
 		}
 		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException
-		                               or InvalidOperationException)
+			                           or InvalidOperationException)
 		{
 			return null;
 		}

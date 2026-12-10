@@ -12,9 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-
 using Microsoft.Extensions.DependencyInjection;
-using SlideGenerator.Application.Imaging.Ports;
 using SlideGenerator.Application.Imaging.Services;
 
 namespace SlideGenerator.Application.Imaging;

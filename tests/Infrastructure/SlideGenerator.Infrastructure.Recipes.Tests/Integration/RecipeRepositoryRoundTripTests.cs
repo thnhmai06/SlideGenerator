@@ -14,7 +14,6 @@
 
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
-using SlideGenerator.Application.Recipes;
 using SlideGenerator.Application.Recipes.Persistence;
 using SlideGenerator.Application.Recipes.Ports;
 using SlideGenerator.Domain.Documents.Presentations;

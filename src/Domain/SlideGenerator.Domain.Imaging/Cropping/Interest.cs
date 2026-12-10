@@ -3,7 +3,7 @@
  *
  * Solution: SlideGenerator
  * Project: SlideGenerator.Domain.Imaging
- * File: InterestType.cs
+ * File: Interest.cs
  *
  * This file is part of this solution.
  * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
@@ -13,7 +13,6 @@
  */
 
 namespace SlideGenerator.Domain.Imaging.Cropping;
-
 
 /// <summary>
 ///     Configures an interest content-aware crop.

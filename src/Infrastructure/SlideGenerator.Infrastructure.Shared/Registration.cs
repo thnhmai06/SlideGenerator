@@ -13,7 +13,6 @@
  */
 
 using Microsoft.Extensions.DependencyInjection;
-using SlideGenerator.Application.Storage;
 using SlideGenerator.Application.Storage.Ports;
 using SlideGenerator.Infrastructure.Shared.Services;
 

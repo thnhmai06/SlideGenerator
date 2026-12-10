@@ -14,13 +14,14 @@
 
 using System.Drawing;
 using SlideGenerator.Domain.Images;
+using Image = SlideGenerator.Domain.Images.Image;
 using NetVipsEnums = NetVips.Enums;
 using NetVipsImage = NetVips.Image;
 
 namespace SlideGenerator.Infrastructure.Images.Adapters;
 
 /// <summary>
-///     Adapter wrapping a <see cref="NetVipsImage" /> that implements <see cref="Image" />.
+///     Adapter wrapping a <see cref="NetVipsImage" /> that implements <see cref="Domain.Images.Image" />.
 /// </summary>
 internal sealed class VipsImage(NetVipsImage core) : Image
 {
@@ -49,7 +50,6 @@ internal sealed class VipsImage(NetVipsImage core) : Image
 		using var trimmed = bytes.ExtractBand(0, bytes.Bands == 2 ? 1 : 3);
 		return new ImagePixels(trimmed.WriteToMemory<byte>(),
 			new ImageMetadata(new Size(trimmed.Width, trimmed.Height), trimmed.Bands));
-
 	}
 
 	public override void ToPng(string path)

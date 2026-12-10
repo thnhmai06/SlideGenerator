@@ -31,7 +31,7 @@ namespace SlideGenerator.Infrastructure.Documents.Tests.Integration;
 public sealed class SlideIntegrationTests
 {
 	private static readonly string TemplatePath = Path.Combine("fixtures", "data", "Template.pptx");
-	private readonly SfPresentationService _opener = new(new MustacheEngine(null));
+	private readonly SfPresentationService _opener = new(new MustacheEngine());
 
 	/// <summary>Registers the Syncfusion license before each test.</summary>
 	public SlideIntegrationTests()

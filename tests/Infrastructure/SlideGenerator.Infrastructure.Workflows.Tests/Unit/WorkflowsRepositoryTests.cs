@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Infrastructure.Generation.Tests
+ * Project: SlideGenerator.Infrastructure.Workflows.Tests
  * File: WorkflowsRepositoryTests.cs
  *
  * This file is part of this solution.
@@ -12,12 +12,11 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using FluentAssertions;
+using Microsoft.Data.Sqlite;
 using SlideGenerator.Application.Recipes.Models;
 using SlideGenerator.Application.Workflows.Models;
 using SlideGenerator.Domain.Workflows;
-using FluentAssertions;
-using Microsoft.Data.Sqlite;
-using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Infrastructure.Workflows.Persistence;
 using Xunit;
 

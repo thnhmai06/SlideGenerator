@@ -15,7 +15,6 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
-using SlideGenerator.Infrastructure.Persistence;
 using SlideGenerator.Infrastructure.Persistence.Services;
 
 namespace SlideGenerator.Infrastructure.Recipes.Persistence;

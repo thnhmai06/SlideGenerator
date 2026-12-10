@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Infrastructure.Generation.Tests
+ * Project: SlideGenerator.Infrastructure.Workflows.Tests
  * File: JobsRepositoryTests.cs
  *
  * This file is part of this solution.
@@ -12,13 +12,12 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Application.Recipes.Logic;
-using SlideGenerator.Domain.Workflows;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
-using SlideGenerator.Domain.Documents.Workbooks;
+using SlideGenerator.Application.Recipes.Logic;
 using SlideGenerator.Domain.Recipes;
+using SlideGenerator.Domain.Workflows;
 using SlideGenerator.Infrastructure.Workflows.Persistence;
 using Xunit;
 
@@ -62,8 +61,10 @@ public sealed class JobsRepositoryTests : IDisposable
 	[Fact]
 	public async Task GetNonTerminalAsync_ExcludesCompleteAndCancelled()
 	{
-		_repo.Enqueue(new JobSnapshot("req4", 0, JobStatus.Complete, GenerationPhase.Done, 5, "payload", "out.pptx", DateTimeOffset.UtcNow));
-		_repo.Enqueue(new JobSnapshot("req4", 1, JobStatus.Running, GenerationPhase.Generating, 1, "payload", "out.pptx",
+		_repo.Enqueue(new JobSnapshot("req4", 0, JobStatus.Complete, GenerationPhase.Done, 5, "payload", "out.pptx",
+			DateTimeOffset.UtcNow));
+		_repo.Enqueue(new JobSnapshot("req4", 1, JobStatus.Running, GenerationPhase.Generating, 1, "payload",
+			"out.pptx",
 			DateTimeOffset.UtcNow));
 		await _repo.FlushAsync(TestContext.Current.CancellationToken);
 
@@ -76,7 +77,8 @@ public sealed class JobsRepositoryTests : IDisposable
 	[Fact]
 	public async Task DeleteByWorkflowIdAsync_RemovesAllJobsOfThatRequest()
 	{
-		_repo.Enqueue(new JobSnapshot("req5", 0, JobStatus.Complete, GenerationPhase.Done, 1, "payload", "out.pptx", DateTimeOffset.UtcNow));
+		_repo.Enqueue(new JobSnapshot("req5", 0, JobStatus.Complete, GenerationPhase.Done, 1, "payload", "out.pptx",
+			DateTimeOffset.UtcNow));
 		await _repo.FlushAsync(TestContext.Current.CancellationToken);
 
 		await _repo.DeleteByWorkflowIdAsync("req5", TestContext.Current.CancellationToken);
@@ -109,7 +111,8 @@ public sealed class JobsRepositoryTests : IDisposable
 	[Fact]
 	public async Task EnqueueWithoutTotalRows_RoundTripsNull()
 	{
-		var record = new JobSnapshot("req7", 0, JobStatus.Pending, GenerationPhase.CreatingOutput, 0, "payload", "out.pptx",
+		var record = new JobSnapshot("req7", 0, JobStatus.Pending, GenerationPhase.CreatingOutput, 0, "payload",
+			"out.pptx",
 			DateTimeOffset.UtcNow);
 		_repo.Enqueue(record);
 		await _repo.FlushAsync(TestContext.Current.CancellationToken);
@@ -129,10 +132,12 @@ public sealed class JobsRepositoryTests : IDisposable
 	[InlineData(JobStatus.Error)]
 	public async Task Enqueue_RunningSnapshotAfterTerminalRow_LeavesTheTerminalRowUnchanged(JobStatus terminal)
 	{
-		_repo.Enqueue(new JobSnapshot("req8", 0, terminal, GenerationPhase.Done, 3, "payload", "out.pptx", DateTimeOffset.UtcNow));
+		_repo.Enqueue(new JobSnapshot("req8", 0, terminal, GenerationPhase.Done, 3, "payload", "out.pptx",
+			DateTimeOffset.UtcNow));
 		await _repo.FlushAsync(TestContext.Current.CancellationToken);
 
-		_repo.Enqueue(new JobSnapshot("req8", 0, JobStatus.Running, GenerationPhase.Generating, 5, "payload", "out.pptx",
+		_repo.Enqueue(new JobSnapshot("req8", 0, JobStatus.Running, GenerationPhase.Generating, 5, "payload",
+			"out.pptx",
 			DateTimeOffset.UtcNow));
 		await _repo.FlushAsync(TestContext.Current.CancellationToken);
 
@@ -147,7 +152,8 @@ public sealed class JobsRepositoryTests : IDisposable
 	[Fact]
 	public async Task Enqueue_RunningThenComplete_UpdatesTheRow()
 	{
-		_repo.Enqueue(new JobSnapshot("req9", 0, JobStatus.Running, GenerationPhase.Generating, 2, "payload", "out.pptx",
+		_repo.Enqueue(new JobSnapshot("req9", 0, JobStatus.Running, GenerationPhase.Generating, 2, "payload",
+			"out.pptx",
 			DateTimeOffset.UtcNow));
 		await _repo.FlushAsync(TestContext.Current.CancellationToken);
 

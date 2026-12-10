@@ -3,7 +3,7 @@
  *
  * Solution: SlideGenerator
  * Project: SlideGenerator.Application.Imaging
- * File: SmartCropper.cs
+ * File: Cropper.cs
  *
  * This file is part of this solution.
  * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
@@ -14,7 +14,6 @@
 
 using System.Drawing;
 using Microsoft.Extensions.Logging;
-using SlideGenerator.Application.Imaging.Logic;
 using SlideGenerator.Application.Imaging.Ports;
 using SlideGenerator.Domain.Images;
 using SlideGenerator.Domain.Imaging.Cropping;

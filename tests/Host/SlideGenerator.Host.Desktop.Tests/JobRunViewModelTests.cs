@@ -12,12 +12,12 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using FluentAssertions;
 using SlideGenerator.Application.Recipes.Models;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Recipes;
 using SlideGenerator.Domain.Workflows;
-using FluentAssertions;
 using SlideGenerator.Host.Desktop.Features.Runs.ViewModels;
 using Xunit;
 

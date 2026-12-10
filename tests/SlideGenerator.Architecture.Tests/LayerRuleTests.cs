@@ -32,6 +32,23 @@ public sealed class LayerRuleTests
 
 	private static readonly Project[] Projects = LoadProjects();
 
+	/// <summary>
+	///     Allowed Application-to-Application references per module (Domain and Shared are always allowed).
+	///     Modules depend on one another only along these edges.
+	/// </summary>
+	private static readonly Dictionary<string, string[]> ApplicationEdges = new()
+	{
+		["Cloud"] = [],
+		["Documents"] = [],
+		["Images"] = [],
+		["Imaging"] = ["Images"],
+		["Logging"] = [],
+		["Settings"] = [],
+		["Storage"] = [],
+		["Workflows"] = ["Logging", "Storage"],
+		["Recipes"] = ["Cloud", "Documents", "Images", "Imaging", "Logging", "Settings", "Storage", "Workflows"]
+	};
+
 	/// <summary>Domain projects reference only Domain projects and the shared kernel.</summary>
 	[Fact]
 	public void Domain_ReferencesOnlyDomainAndShared()
@@ -56,23 +73,6 @@ public sealed class LayerRuleTests
 	{
 		Violations("Infrastructure", r => r.StartsWith("SlideGenerator.Host.")).Should().BeEmpty();
 	}
-
-	/// <summary>
-	///     Allowed Application-to-Application references per module (Domain and Shared are always allowed).
-	///     Modules depend on one another only along these edges.
-	/// </summary>
-	private static readonly Dictionary<string, string[]> ApplicationEdges = new()
-	{
-		["Cloud"] = [],
-		["Documents"] = [],
-		["Images"] = [],
-		["Imaging"] = ["Images"],
-		["Logging"] = [],
-		["Settings"] = [],
-		["Storage"] = [],
-		["Workflows"] = ["Logging", "Storage"],
-		["Recipes"] = ["Cloud", "Documents", "Images", "Imaging", "Logging", "Settings", "Storage", "Workflows"]
-	};
 
 	/// <summary>Application modules reference only the modules the module map allows.</summary>
 	[Fact]

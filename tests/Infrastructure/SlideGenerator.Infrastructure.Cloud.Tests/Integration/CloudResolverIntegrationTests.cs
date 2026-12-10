@@ -12,14 +12,12 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Application.Cloud.Services;
-using SlideGenerator.Shared;
-using SlideGenerator.Infrastructure.Cloud.Services;
-using SlideGenerator.Infrastructure.Cloud.Tests.Helpers;
 using FluentAssertions;
+using SlideGenerator.Application.Cloud.Services;
 using SlideGenerator.Infrastructure.Cloud.Services;
 using SlideGenerator.Infrastructure.Cloud.Tests.Helpers;
 using SlideGenerator.Infrastructure.Cloud.Tests.Integration.Models;
+using SlideGenerator.Shared;
 using Xunit;
 
 namespace SlideGenerator.Infrastructure.Cloud.Tests.Integration;

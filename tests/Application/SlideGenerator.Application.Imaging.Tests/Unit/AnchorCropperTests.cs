@@ -17,8 +17,6 @@ using System.Numerics;
 using FluentAssertions;
 using NSubstitute;
 using SlideGenerator.Application.Imaging.Ports;
-using SlideGenerator.Application.Imaging.Logic;
-using SlideGenerator.Application.Images.Ports;
 using SlideGenerator.Application.Imaging.Services;
 using SlideGenerator.Domain.Images;
 using SlideGenerator.Domain.Imaging.Cropping;
@@ -259,7 +257,8 @@ public sealed class AnchorCropperTests
 	private void SetFaces(params Face[] faces)
 	{
 		_faceDetector.DetectAsync(Arg.Any<Image>())
-			.Returns(Task.FromResult<IReadOnlyList<DetectedFace>>([.. faces.Select(face => new DetectedFace(face, 1f))]));
+			.Returns(
+				Task.FromResult<IReadOnlyList<DetectedFace>>([.. faces.Select(face => new DetectedFace(face, 1f))]));
 	}
 
 	#endregion

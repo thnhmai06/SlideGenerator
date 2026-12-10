@@ -14,7 +14,6 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using SlideGenerator.Application.Settings;
 using SlideGenerator.Application.Settings.Ports;
 using SlideGenerator.Domain.Settings;
 using SlideGenerator.Host.Desktop.Services.Appearance;
@@ -186,7 +185,8 @@ public sealed partial class SettingsViewModel : ObservableObject
 					UseProxy = UseProxy, ProxyAddress = ProxyAddress, Username = ProxyUsername,
 					Password = ProxyPassword, Domain = ProxyDomain
 				},
-				Retry = new Setting.RetrySetting { MaxRetries = MaxRetries, Timeout = RetryTimeoutSeconds, MaxRetryDelay = MaxRetryDelaySeconds },
+				Retry = new Setting.RetrySetting
+					{ MaxRetries = MaxRetries, Timeout = RetryTimeoutSeconds, MaxRetryDelay = MaxRetryDelaySeconds },
 				MaxDownloadBytes = MaxDownloadMegabytes * 1024 * 1024
 			}
 		};

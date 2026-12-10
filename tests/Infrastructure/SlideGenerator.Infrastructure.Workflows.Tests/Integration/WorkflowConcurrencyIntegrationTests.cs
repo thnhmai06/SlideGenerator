@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Infrastructure.Generation.Tests
+ * Project: SlideGenerator.Infrastructure.Workflows.Tests
  * File: WorkflowConcurrencyIntegrationTests.cs
  *
  * This file is part of this solution.
@@ -12,15 +12,13 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Application.Recipes.Logic;
-using SlideGenerator.Domain.Workflows;
-using SlideGenerator.Application.Logging.Models;
 using FluentAssertions;
-using SlideGenerator.Application.Workflows;
+using SlideGenerator.Application.Recipes.Logic;
 using SlideGenerator.Application.Workflows.Models;
 using SlideGenerator.Application.Workflows.Services;
 using SlideGenerator.Domain.Recipes;
 using SlideGenerator.Domain.Settings;
+using SlideGenerator.Domain.Workflows;
 using Xunit;
 
 namespace SlideGenerator.Infrastructure.Workflows.Tests.Integration;

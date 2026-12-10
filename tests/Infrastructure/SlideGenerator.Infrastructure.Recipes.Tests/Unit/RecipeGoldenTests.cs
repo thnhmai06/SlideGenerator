@@ -111,7 +111,8 @@ public sealed class RecipeGoldenTests
 	[Fact]
 	public void Deserialize_RowFilterWithMissingOrMistypedMember_DefaultsOrThrowsJsonException()
 	{
-		var missing = JsonSerializer.Deserialize<RowFilter>("""{"mode":"IndexRange"}""", RecipePackageFormat.Data.Recipe.Format);
+		var missing =
+			JsonSerializer.Deserialize<RowFilter>("""{"mode":"IndexRange"}""", RecipePackageFormat.Data.Recipe.Format);
 		var act = () => JsonSerializer.Deserialize<RowFilter>("""{"mode":"IndexRange","start":"x"}""",
 			RecipePackageFormat.Data.Recipe.Format);
 

@@ -12,7 +12,6 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-
 using Microsoft.Extensions.Logging;
 using SlideGenerator.Domain.Workflows;
 

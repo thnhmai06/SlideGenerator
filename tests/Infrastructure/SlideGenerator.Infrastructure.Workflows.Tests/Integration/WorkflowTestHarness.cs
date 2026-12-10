@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Infrastructure.Generation.Tests
+ * Project: SlideGenerator.Infrastructure.Workflows.Tests
  * File: WorkflowTestHarness.cs
  *
  * This file is part of this solution.
@@ -12,51 +12,46 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Application.Recipes.Logic;
-using SlideGenerator.Application.Recipes.Models;
-using SlideGenerator.Application.Recipes.Services;
-using SlideGenerator.Application.Storage.Ports;
-using SlideGenerator.Application.Workflows.Persistence;
-using SlideGenerator.Domain.Workflows;
-using SlideGenerator.Application.Recipes;
-using SlideGenerator.Application.Logging.Models;
-using SlideGenerator.Application.Logging.Ports;
 using System.Collections.Concurrent;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Serilog;
 using Serilog.Events;
-using SlideGenerator.Application.Imaging.Ports;
-using SlideGenerator.Application.Documents;
-using SlideGenerator.Application.Imaging;
 using SlideGenerator.Application.Cloud;
 using SlideGenerator.Application.Cloud.Ports;
 using SlideGenerator.Application.Documents.Ports;
-using SlideGenerator.Application.Images.Ports;
-using SlideGenerator.Application.Settings;
+using SlideGenerator.Application.Imaging;
+using SlideGenerator.Application.Imaging.Ports;
+using SlideGenerator.Application.Logging.Models;
+using SlideGenerator.Application.Logging.Ports;
+using SlideGenerator.Application.Recipes;
+using SlideGenerator.Application.Recipes.Logic;
+using SlideGenerator.Application.Recipes.Models;
+using SlideGenerator.Application.Recipes.Ports;
+using SlideGenerator.Application.Recipes.Services;
 using SlideGenerator.Application.Settings.Ports;
+using SlideGenerator.Application.Storage.Ports;
 using SlideGenerator.Application.Workflows;
 using SlideGenerator.Application.Workflows.Models;
-using SlideGenerator.Application.Recipes.Ports;
-using SlideGenerator.Application.Workflows.Models;
+using SlideGenerator.Application.Workflows.Persistence;
 using SlideGenerator.Application.Workflows.Ports;
-using SlideGenerator.Infrastructure.Recipes.Services;
 using SlideGenerator.Application.Workflows.Services;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Recipes;
 using SlideGenerator.Domain.Settings;
+using SlideGenerator.Domain.Workflows;
 using SlideGenerator.Infrastructure.Cloud;
 using SlideGenerator.Infrastructure.Documents;
-using SlideGenerator.Infrastructure.Workflows.Persistence;
 using SlideGenerator.Infrastructure.Images;
 using SlideGenerator.Infrastructure.Imaging;
-using SlideGenerator.Infrastructure.Persistence;
-using SlideGenerator.Infrastructure.Persistence.Services;
 using SlideGenerator.Infrastructure.Logging;
+using SlideGenerator.Infrastructure.Persistence.Services;
+using SlideGenerator.Infrastructure.Recipes.Services;
 using SlideGenerator.Infrastructure.Shared;
 using SlideGenerator.Infrastructure.Shared.Services;
+using SlideGenerator.Infrastructure.Workflows.Persistence;
 using LogFileReader = SlideGenerator.Infrastructure.Logging.Services.LogFileReader;
 
 namespace SlideGenerator.Infrastructure.Workflows.Tests.Integration;
@@ -86,6 +81,8 @@ namespace SlideGenerator.Infrastructure.Workflows.Tests.Integration;
 /// </remarks>
 internal sealed class WorkflowTestHarness : IAsyncDisposable
 {
+	private const string LicenseVariable = "SYNCFUSION_LICENSE_KEY";
+
 	/// <summary>The two test fixtures are read-only and shared across every test.</summary>
 	private static readonly string WorkbookPath =
 		Path.GetFullPath(Path.Combine("fixtures", "data", "Data.xlsx"));
@@ -301,8 +298,6 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 		var key = Environment.GetEnvironmentVariable(LicenseVariable) ?? ReadDotEnvKey();
 		return !string.IsNullOrWhiteSpace(key) && key != "empty";
 	}
-
-	private const string LicenseVariable = "SYNCFUSION_LICENSE_KEY";
 
 	/// <summary>Reads <see cref="LicenseVariable" /> from the nearest <c>.env</c> above the test binaries, if any.</summary>
 	private static string? ReadDotEnvKey()

@@ -13,8 +13,6 @@
  */
 
 using System.Drawing;
-using SlideGenerator.Application.Imaging.Logic;
-using SlideGenerator.Application.Imaging.Services;
 using SlideGenerator.Domain.Images;
 using SlideGenerator.Domain.Imaging.Cropping;
 

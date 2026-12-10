@@ -12,13 +12,11 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Application.Recipes.Models;
 using System.Collections.ObjectModel;
 using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SlideGenerator.Application.Documents.Ports;
-using SlideGenerator.Application.Recipes;
 using SlideGenerator.Application.Recipes.Persistence;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Recipes;
@@ -375,7 +373,7 @@ public sealed partial class RecipeEditorViewModel : ObservableObject
 	public RecipeModel ToRecipe()
 	{
 		ProjectCurrentSessionEdits();
-		return new Recipe(Mappings: Sessions.Select(s => s.Mapping).ToList());
+		return new Recipe(Sessions.Select(s => s.Mapping).ToList());
 	}
 
 	/// <summary>Opens the template picker; on a pick, appends a new mapping (no sources/instructions yet) and selects it.</summary>

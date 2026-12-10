@@ -12,11 +12,11 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Application.Workflows.Persistence;
-using SlideGenerator.Domain.Workflows;
 using Microsoft.Extensions.Logging;
 using SlideGenerator.Application.Workflows.Models;
+using SlideGenerator.Application.Workflows.Persistence;
 using SlideGenerator.Application.Workflows.Ports;
+using SlideGenerator.Domain.Workflows;
 
 namespace SlideGenerator.Application.Workflows.Services;
 
@@ -35,19 +35,22 @@ internal sealed class WorkflowObserver(
 	/// <inheritdoc />
 	public Task OnProgressAsync(string key, WorkflowSnapshot state, bool durable, CancellationToken ct)
 	{
-		return PersistAndPublishAsync(state with { Status = WorkflowStatus.Running, Timestamp = DateTimeOffset.UtcNow }, ct);
+		return PersistAndPublishAsync(state with { Status = WorkflowStatus.Running, Timestamp = DateTimeOffset.UtcNow },
+			ct);
 	}
 
 	/// <inheritdoc />
 	public Task OnPausedAsync(string key, WorkflowSnapshot state, CancellationToken ct)
 	{
-		return PersistAndPublishAsync(state with { Status = WorkflowStatus.Paused, Timestamp = DateTimeOffset.UtcNow }, ct);
+		return PersistAndPublishAsync(state with { Status = WorkflowStatus.Paused, Timestamp = DateTimeOffset.UtcNow },
+			ct);
 	}
 
 	/// <inheritdoc />
 	public Task OnResumedAsync(string key, WorkflowSnapshot state, CancellationToken ct)
 	{
-		return PersistAndPublishAsync(state with { Status = WorkflowStatus.Running, Timestamp = DateTimeOffset.UtcNow }, ct);
+		return PersistAndPublishAsync(state with { Status = WorkflowStatus.Running, Timestamp = DateTimeOffset.UtcNow },
+			ct);
 	}
 
 	/// <inheritdoc />
