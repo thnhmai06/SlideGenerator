@@ -34,9 +34,10 @@ internal sealed class LibvipsInterestCropper(IImageLoader loader) : IInterestCro
 	{
 		if (targetSize.Width <= 0 || targetSize.Height <= 0) return null;
 
-		using var png = new MemoryStream();
-		image.ToPng(png);
-		using var cropped = NetVipsImage.ThumbnailBuffer(png.ToArray(), targetSize.Width,
+		var pixels = image.ToPixels();
+		using var source = NetVipsImage.NewFromMemory(pixels.Data, pixels.Width, pixels.Height, pixels.Bands,
+			NetVipsEnums.BandFormat.Uchar);
+		using var cropped = source.ThumbnailImage(targetSize.Width,
 			height: targetSize.Height, crop: mode.ToVips(), size: NetVipsEnums.Size.Both);
 		using var result = new MemoryStream(cropped.WriteToBuffer(".png"));
 		return loader.Open(result);

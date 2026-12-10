@@ -47,17 +47,15 @@ public sealed class LibvipsInterestCropperTests
 	}
 
 	/// <summary>
-	///     Creates a mock <see cref="Image" /> whose <see cref="Image.ToPng(Stream)" /> writes the
-	///     PNG bytes of a real black image, but is NOT a <see cref="VipsImage" /> instance.
-	///     This exercises the <c>ThumbnailBuffer</c> fallback path in <see cref="LibvipsInterestCropper" />.
+	///     Creates a mock <see cref="Image" /> whose <see cref="Image.ToPixels" /> returns the
+	///     pixels of a real black image, but is NOT a <see cref="VipsImage" /> instance.
+	///     This exercises the <c>pixel-buffer path in <see cref="LibvipsInterestCropper" />.
 	/// </summary>
 	private static Image MakeNonVipsPngImage(int width, int height)
 	{
 		using var native = NetVipsImage.Black(width, height, 3);
-		var bytes = native.WriteToBuffer(".png");
-
 		var mock = Substitute.For<Image>();
-		mock.When(i => i.ToPng(Arg.Any<Stream>())).Do(c => c.Arg<Stream>().Write(bytes));
+		mock.ToPixels().Returns(new ImagePixels(native.WriteToMemory(), width, height, 3));
 		return mock;
 	}
 
@@ -178,14 +176,14 @@ public sealed class LibvipsInterestCropperTests
 	///     the image bytes.
 	/// </summary>
 	[Fact]
-	public void Crop_NonVipsImage_CallsToPng()
+	public void Crop_NonVipsImage_ReadsRawPixels()
 	{
 		var src = MakeNonVipsPngImage(100, 80);
 		var target = new Size(50, 50);
 
 		using var _ = _cropper.Crop(src, target, InterestType.Entropy);
 
-		src.Received(1).ToPng(Arg.Any<Stream>());
+		src.Received(1).ToPixels();
 	}
 
 	#endregion

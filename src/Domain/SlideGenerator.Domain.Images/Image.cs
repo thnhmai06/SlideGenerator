@@ -23,6 +23,12 @@ namespace SlideGenerator.Domain.Images;
 public readonly record struct ImageMetadata(Size Size);
 
 /// <summary>
+///     Uncompressed 8-bit pixels of an image, row by row and interleaved per pixel (R, G, B and optionally A for
+///     <see cref="Bands" /> of 3 or 4; one grey band for 1).
+/// </summary>
+public readonly record struct ImagePixels(byte[] Data, int Width, int Height, int Bands);
+
+/// <summary>
 ///     Represents an abstract image that can be manipulated and queried.
 /// </summary>
 /// <remarks>
@@ -51,6 +57,10 @@ public abstract class Image : IDisposable, ICloneable
 	/// </summary>
 	/// <param name="path">The target file path.</param>
 	/// <returns>A task representing the asynchronous write operation.</returns>
+	/// <summary>Reads the pixels as 8-bit interleaved bytes, without compressing them.</summary>
+	public abstract ImagePixels ToPixels();
+
+	/// <summary>Writes the image as PNG to <paramref name="path" />.</summary>
 	public abstract void ToPng(string path);
 
 	/// <summary>

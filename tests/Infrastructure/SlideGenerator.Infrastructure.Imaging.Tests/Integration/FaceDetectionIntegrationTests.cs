@@ -147,14 +147,14 @@ public sealed class FaceDetectionIntegrationTests(FaceDatasetFixture dataset, Im
 
 	/// <summary>
 	///     Verifies that <see cref="IFaceDetector.DetectAsync" /> returns an empty list without
-	///     throwing when the image bytes are corrupt (not a valid PNG), exercising the fallback
+	///     throwing when the image bytes are corrupt (not enough pixel data), exercising the fallback
 	///     path where OpenCV cannot decode the Mat.
 	/// </summary>
 	[Fact]
 	public async Task DetectAsync_CorruptPngBytes_ReturnsEmptyListWithoutThrowing()
 	{
 		var image = Substitute.For<Image>();
-		image.When(i => i.ToPng(Arg.Any<Stream>())).Do(c => c.Arg<Stream>().Write([0x00, 0x01, 0x02, 0x03]));
+		image.ToPixels().Returns(new ImagePixels([0x00, 0x01, 0x02, 0x03], 8, 8, 3));
 
 		var act = () => services.FaceDetector.DetectAsync(image);
 

@@ -23,7 +23,10 @@ using SlideGenerator.Application.Settings.Ports;
 using SlideGenerator.Application.Storage;
 using SlideGenerator.Application.Storage.Ports;
 using SlideGenerator.Domain.Cloud;
+using Polly;
 using SlideGenerator.Shared;
+using Polly.Retry;
+using SlideGenerator.Domain.Settings;
 
 namespace SlideGenerator.Application.Recipes.Services;
 
@@ -202,6 +205,31 @@ internal sealed class ImageCache(
 	}
 
 	/// <summary>
+	///     Runs <paramref name="action" /> with the network retry setting: an exception or a <see langword="null" />
+	///     result is retried with exponential backoff and jitter; cancellation is never retried. The last
+	///     attempt's exception propagates, its <see langword="null" /> result is returned.
+	/// </summary>
+	private static async Task<T?> RetryAsync<T>(Setting.RetrySetting retry, Func<Task<T?>> action,
+		CancellationToken ct)
+	{
+		if (retry.MaxRetries < 1) return await action().ConfigureAwait(false); // Polly needs at least one retry.
+
+		var pipeline = new ResiliencePipelineBuilder<T?>()
+			.AddRetry(new RetryStrategyOptions<T?>
+			{
+				MaxRetryAttempts = retry.MaxRetries,
+				Delay = TimeSpan.FromSeconds(1),
+				BackoffType = DelayBackoffType.Exponential,
+				UseJitter = true,
+				MaxDelay = TimeSpan.FromSeconds(retry.MaxRetryDelay),
+				ShouldHandle = new PredicateBuilder<T?>().Handle<Exception>(e => e is not OperationCanceledException)
+					.HandleResult(result => result is null)
+			})
+			.Build();
+		return await pipeline.ExecuteAsync(async _ => await action().ConfigureAwait(false), ct).ConfigureAwait(false);
+	}
+
+	/// <summary>
 	///     Inspects <paramref name="source" /> once and caches the result. Any non-cancellation failure is
 	///     logged and surfaced as <see langword="null" /> so callers do not retry.
 	/// </summary>
@@ -211,11 +239,8 @@ internal sealed class ImageCache(
 		var retry = settingProvider.Current.Network.Retry;
 		try
 		{
-			return await Retry.ExecuteWithBackoffAsync(
-				retry.MaxRetries,
-				TimeSpan.FromSeconds(retry.MaxRetryDelay),
-				() => cloudClient.InspectAsync(source, httpClient, _cts.Token),
-				_cts.Token).ConfigureAwait(false);
+			return await RetryAsync(
+				retry, () => cloudClient.InspectAsync(source, httpClient, _cts.Token), _cts.Token).ConfigureAwait(false);
 		}
 		catch (OperationCanceledException) when (_cts.IsCancellationRequested)
 		{
@@ -256,9 +281,8 @@ internal sealed class ImageCache(
 			var rejected = false;
 			try
 			{
-				await Retry.ExecuteWithBackoffAsync(
-					retry.MaxRetries,
-					TimeSpan.FromSeconds(retry.MaxRetryDelay),
+				await RetryAsync(
+					retry,
 					async () =>
 					{
 						try

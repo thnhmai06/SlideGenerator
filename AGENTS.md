@@ -150,7 +150,7 @@ cropping; may depend on Images), **Recipes** (recipe definition, planner, per-ro
 `JobsWorkflow`, `JobGate`, `WorkflowController`, repositories; jobs carry an opaque `Payload`/`Resource` and a string
 `Phase`, and the work is supplied through `IJobRunner`/`IJobScope`), **Logging** (ports in Application, Serilog in
 Infrastructure). `Domain.Workflows` holds `JobStatus`, `WorkflowStatus`, `JobSnapshot`, `WorkflowSnapshot`, `RequestStatus`.
-`Application.Recipes` serializes plans through the `IPlanCodec` port (implemented in `Infrastructure.Recipes`). No `Utilities`
+`Application.Recipes` serializes plans through the `IPlanCodec` port (implemented in `Infrastructure.Recipes`). Network retry uses Polly (`ImageCache.RetryAsync`); `Image.ToPixels()` gives Imaging raw pixels without a PNG round trip; `Architecture.Tests` enforce the module edges. No `Utilities`
 files: helpers are named for what they do and live in their module (or `SlideGenerator.Shared` when general).
 The former `Generation` module no longer exists. The `Workflows`/`Jobs` tables were redesigned (opaque payload columns):
 `WorkflowsDbContext.Migrate` drops the old tables and journals once, so earlier run history is not carried over; the

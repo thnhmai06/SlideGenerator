@@ -59,21 +59,30 @@ internal sealed class YuNet : IFaceDetector
 		_core = FaceDetectorYN.Create(ModelPath, string.Empty, _inputSize, Rules.FaceConfidence);
 	}
 
-	/// <summary>
-	///     Decodes <paramref name="image" /> through a PNG round trip (the fallback for non-libvips images).
-	/// </summary>
-	private static Mat? FromPng(Image image)
+	/// <summary>Builds a BGR matrix from the raw pixels of <paramref name="image" />.</summary>
+	private static Mat? FromPixels(Image image)
 	{
-		using var png = new MemoryStream();
-		image.ToPng(png);
-		return png.Length == 0 ? null : Mat.FromImageData(png.ToArray());
+		var pixels = image.ToPixels();
+		if (pixels.Data is null || pixels.Width <= 0 || pixels.Height <= 0
+		    || pixels.Data.Length < pixels.Width * pixels.Height * pixels.Bands) return null;
+		var type = pixels.Bands switch { 1 => MatType.CV_8UC1, 4 => MatType.CV_8UC4, _ => MatType.CV_8UC3 };
+		using var raw = Mat.FromPixelData(pixels.Height, pixels.Width, type, pixels.Data);
+		var bgr = new Mat();
+		var code = pixels.Bands switch
+		{
+			1 => ColorConversionCodes.GRAY2BGR,
+			4 => ColorConversionCodes.RGBA2BGR,
+			_ => ColorConversionCodes.RGB2BGR
+		};
+		Cv2.CvtColor(raw, bgr, code);
+		return bgr;
 	}
 
 
 	public Task<IReadOnlyList<DetectedFace>> DetectAsync(Image image)
 	{
 		var faces = new List<DetectedFace>();
-		using var mat = FromPng(image);
+		using var mat = FromPixels(image);
 		if (mat == null || mat.Empty()) return Task.FromResult<IReadOnlyList<DetectedFace>>(faces);
 
 		var padInfo = ResizeAndPadMat(mat);

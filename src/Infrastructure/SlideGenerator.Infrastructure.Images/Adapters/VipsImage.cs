@@ -38,6 +38,12 @@ internal sealed class VipsImage(NetVipsImage core) : Image
 		return new VipsImage(core.ThumbnailImage(s.Width, s.Height, NetVipsEnums.Size.Force));
 	}
 
+	public override ImagePixels ToPixels()
+	{
+		using var bytes = core.Cast(NetVips.Enums.BandFormat.Uchar);
+		return new ImagePixels(bytes.WriteToMemory(), bytes.Width, bytes.Height, bytes.Bands);
+	}
+
 	public override void ToPng(string path)
 	{
 		core.WriteToFile(path);
