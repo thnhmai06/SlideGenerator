@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Application.Workflows
+ * Project: SlideGenerator.Domain.Workflows
  * File: JobProgress.cs
  *
  * This file is part of this solution.
@@ -12,7 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-namespace SlideGenerator.Application.Workflows.Models;
+namespace SlideGenerator.Domain.Workflows.Jobs;
 
 /// <summary>What a client can show about a job's progress; derived from its state, never persisted on its own.</summary>
 /// <param name="Phase">The current phase, free text owned by the job kind.</param>

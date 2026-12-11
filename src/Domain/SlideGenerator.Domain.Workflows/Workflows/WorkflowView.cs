@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Application.Workflows
+ * Project: SlideGenerator.Domain.Workflows
  * File: WorkflowView.cs
  *
  * This file is part of this solution.
@@ -13,9 +13,8 @@
  */
 
 using SlideGenerator.Domain.Workflows.Jobs;
-using SlideGenerator.Domain.Workflows.Workflows;
 
-namespace SlideGenerator.Application.Workflows.Models;
+namespace SlideGenerator.Domain.Workflows.Workflows;
 
 /// <summary>A detached snapshot of a workflow for clients.</summary>
 /// <param name="Id">The workflow id.</param>

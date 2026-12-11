@@ -114,11 +114,11 @@ named `SlideGenerator.{Layer}.{Module}`.
 │   ├── Domain/                          — business rules, synchronous, no I/O
 │   │   ├── Cloud, Documents, Images, Settings
 │   │   ├── Recipes        Recipe, Mapping, Instructions, RowFilter, RecipeEntry/RecipeInput, OutputPlan, GenerationPhase
-│   │   └── Workflows      WorkflowId, WorkflowStatus, JobStatus
+│   │   └── Workflows      WorkflowId, WorkflowStatus, JobStatus, ControlResult, WorkflowRecord/JobRecord, WorkflowView/JobView, JobProgress, RowStatus/RowStage
 │   ├── Application/                     — contracts that need third-party implementations, plus what is buildable from them
 │   │   ├── Cloud, Documents, Images, Logging, Storage, Settings   ports (IFileStore, IWorkspace, ISettingManager …) and their messages
 │   │   ├── Recipes        GenerationWorkflow, SlideJob, GenerationPlanner, ImageCache, recipe ports, messages/handlers
-│   │   └── Workflows      Workflow, Job<TState>, Runtime, JobGate, store/codec ports, messages/handlers/events
+│   │   └── Workflows      Workflow, Job<TState>, Runtime, JobGate, store/codec ports, Models (JobRun, WorkflowContext, WorkflowDetail, WorkflowFilter, WorkflowLog), messages/handlers/events
 │   ├── Infrastructure/                  — implementations with a technology
 │   │   ├── Cloud, Documents (Syncfusion + Stubble), Images (NetVips + OpenCV), Settings, Logging (Serilog), Storage
 │   │   ├── Recipes        RecipesDbContext (+ migrations), repository, *.recipe packages, JSON format and converters

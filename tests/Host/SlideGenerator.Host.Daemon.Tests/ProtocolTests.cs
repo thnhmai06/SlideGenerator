@@ -20,7 +20,6 @@ using SlideGenerator.Application.Documents.Messages;
 using SlideGenerator.Application.Recipes.Messages;
 using SlideGenerator.Application.Settings.Messages;
 using SlideGenerator.Application.Workflows.Messages;
-using SlideGenerator.Application.Workflows.Models;
 using SlideGenerator.Domain.Settings;
 using SlideGenerator.Domain.Workflows.Jobs;
 using SlideGenerator.Domain.Workflows.Workflows;

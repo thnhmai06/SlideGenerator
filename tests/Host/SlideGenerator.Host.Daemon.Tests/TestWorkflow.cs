@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Domain.Workflows.Jobs;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using SlideGenerator.Application.Workflows.Models;

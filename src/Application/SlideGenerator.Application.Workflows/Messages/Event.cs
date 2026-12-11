@@ -13,7 +13,6 @@
  */
 
 using Mediator;
-using SlideGenerator.Application.Workflows.Models;
 using SlideGenerator.Domain.Workflows.Jobs;
 using SlideGenerator.Domain.Workflows.Workflows;
 

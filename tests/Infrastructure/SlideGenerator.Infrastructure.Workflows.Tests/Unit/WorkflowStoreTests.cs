@@ -16,7 +16,6 @@
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
-using SlideGenerator.Application.Workflows.Models;
 using SlideGenerator.Domain.Workflows.Jobs;
 using SlideGenerator.Domain.Workflows.Workflows;
 using SlideGenerator.Infrastructure.Workflows.Persistence;

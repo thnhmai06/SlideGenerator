@@ -12,6 +12,8 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Domain.Workflows.Jobs;
+
 namespace SlideGenerator.Application.Workflows.Ports;
 
 /// <summary>Lets a running job publish the live progress of its rows.</summary>
@@ -22,5 +24,5 @@ public interface IRowReporter
 	/// <param name="status">What happens to the row.</param>
 	/// <param name="stage">The sub-action in progress, if any.</param>
 	/// <param name="note">A detail such as the URL being downloaded.</param>
-	void Report(int row, Models.RowStatus status, Models.RowStage stage = Models.RowStage.None, string? note = null);
+	void Report(int row, RowStatus status, RowStage stage = RowStage.None, string? note = null);
 }

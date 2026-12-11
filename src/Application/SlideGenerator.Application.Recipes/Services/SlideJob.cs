@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Domain.Workflows.Jobs;
 using System.Diagnostics;
 using System.Drawing;
 using Microsoft.Extensions.Logging;
@@ -26,12 +27,6 @@ using SlideGenerator.Domain.Recipes;
 using Math = System.Math;
 
 namespace SlideGenerator.Application.Recipes.Services;
-
-/// <summary>What a <see cref="SlideJob" /> saves: enough to continue from the last saved slide.</summary>
-/// <param name="Phase">Where the job is in producing its output.</param>
-/// <param name="CurrentRow">The number of rows whose slide is already saved in the working file.</param>
-/// <param name="TotalRows">The number of rows to generate; <see langword="null" /> until the job has started.</param>
-public readonly record struct SlideJobState(GenerationPhase Phase, int CurrentRow, int? TotalRows);
 
 /// <summary>
 ///     Produces one output presentation: one slide per selected row of one worksheet, written to a

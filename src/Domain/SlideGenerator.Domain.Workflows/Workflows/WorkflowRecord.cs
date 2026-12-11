@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Application.Workflows
+ * Project: SlideGenerator.Domain.Workflows
  * File: WorkflowRecord.cs
  *
  * This file is part of this solution.
@@ -13,13 +13,12 @@
  */
 
 using SlideGenerator.Domain.Workflows.Jobs;
-using SlideGenerator.Domain.Workflows.Workflows;
 
-namespace SlideGenerator.Application.Workflows.Models;
+namespace SlideGenerator.Domain.Workflows.Workflows;
 
 /// <summary>The persisted form of a workflow.</summary>
 /// <param name="Id">The workflow id.</param>
-/// <param name="Kind">The discriminator that picks the <see cref="Ports.IWorkflowFactory" /> to restore it.</param>
+/// <param name="Kind">The discriminator that picks the <c>IWorkflowFactory</c> to restore it.</param>
 /// <param name="Name">The display name.</param>
 /// <param name="Input">The workflow's input record, serialized by the state codec.</param>
 /// <param name="Status">The persisted status.</param>

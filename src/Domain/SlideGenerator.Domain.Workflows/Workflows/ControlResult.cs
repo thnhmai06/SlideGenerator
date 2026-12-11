@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Application.Workflows
+ * Project: SlideGenerator.Domain.Workflows
  * File: ControlResult.cs
  *
  * This file is part of this solution.
@@ -12,7 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-namespace SlideGenerator.Application.Workflows.Models;
+namespace SlideGenerator.Domain.Workflows.Workflows;
 
 /// <summary>The outcome of asking a workflow to pause, resume or stop.</summary>
 public enum ControlResult : byte

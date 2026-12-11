@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Application.Workflows
+ * Project: SlideGenerator.Domain.Workflows
  * File: RowStage.cs
  *
  * This file is part of this solution.
@@ -12,9 +12,9 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-namespace SlideGenerator.Application.Workflows.Models;
+namespace SlideGenerator.Domain.Workflows.Jobs;
 
-/// <summary>Identifies a granular sub-action reported mid-execution via <see cref="Messages.RowProgressed.Stage" />.</summary>
+/// <summary>Identifies a granular sub-action reported mid-execution via <c>RowProgressed.Stage</c>.</summary>
 public enum RowStage
 {
 	None,

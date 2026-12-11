@@ -23,6 +23,7 @@ using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Recipes;
 using SlideGenerator.Domain.Settings;
+using SlideGenerator.Domain.Workflows.Workflows;
 
 namespace SlideGenerator.Protocol;
 

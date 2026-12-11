@@ -14,7 +14,6 @@
 
 using FluentAssertions;
 using SlideGenerator.Application.Workflows.Messages;
-using SlideGenerator.Application.Workflows.Models;
 using SlideGenerator.Domain.Workflows.Jobs;
 using SlideGenerator.Domain.Workflows.Workflows;
 using Xunit;
