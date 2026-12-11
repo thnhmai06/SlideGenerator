@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Application.Workflows
+ * Project: SlideGenerator.Domain.Workflows
  * File: IRowReporter.cs
  *
  * This file is part of this solution.
@@ -12,9 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Domain.Workflows.Jobs;
-
-namespace SlideGenerator.Application.Workflows.Ports;
+namespace SlideGenerator.Domain.Workflows.Jobs;
 
 /// <summary>Lets a running job publish the live progress of its rows.</summary>
 public interface IRowReporter

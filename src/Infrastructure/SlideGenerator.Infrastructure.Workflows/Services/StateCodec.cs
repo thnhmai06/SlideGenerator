@@ -48,4 +48,16 @@ internal sealed class StateCodec : IStateCodec
 	{
 		return JsonSerializer.Deserialize<T>(json, _options) ?? throw new JsonException("The stored state is empty.");
 	}
+
+	/// <inheritdoc />
+	public string Write(object value, Type type)
+	{
+		return JsonSerializer.Serialize(value, type, _options);
+	}
+
+	/// <inheritdoc />
+	public object Read(Type type, string json)
+	{
+		return JsonSerializer.Deserialize(json, type, _options) ?? throw new JsonException("The stored state is empty.");
+	}
 }

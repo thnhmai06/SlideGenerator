@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Application.Workflows
+ * Project: SlideGenerator.Domain.Workflows
  * File: Job.cs
  *
  * This file is part of this solution.
@@ -12,14 +12,9 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using Microsoft.Extensions.Logging;
-using SlideGenerator.Application.Workflows.Messages;
-using SlideGenerator.Application.Workflows.Models;
-using SlideGenerator.Application.Workflows.Ports;
-using SlideGenerator.Domain.Workflows.Jobs;
 using SlideGenerator.Domain.Workflows.Workflows;
 
-namespace SlideGenerator.Application.Workflows.Services;
+namespace SlideGenerator.Domain.Workflows.Jobs;
 
 /// <summary>
 ///     One unit of work inside a <see cref="Workflow" />. Only the job writes its state; only its workflow writes
@@ -29,7 +24,7 @@ public abstract class Job
 {
 	private readonly Lock _lock = new();
 
-	internal Job()
+	protected Job()
 	{
 	}
 
@@ -61,38 +56,44 @@ public abstract class Job
 	/// <summary>The workflow that owns the job.</summary>
 	public Workflow Workflow { get; internal set; } = null!;
 
-	internal IReadOnlyList<Job> Dependencies { get; set; } = [];
+	/// <summary>The jobs of the workflow that must complete before this one starts.</summary>
+	public IReadOnlyList<Job> Dependencies { get; internal set; } = [];
 
-	internal Func<bool>? Condition { get; set; }
+	/// <summary>A condition checked when the dependencies are done; when false the job is skipped.</summary>
+	public Func<bool>? Condition { get; internal set; }
 
 	/// <summary>Whether the job takes a slot of the shared gate while it runs.</summary>
-	internal virtual bool UsesGate => true;
+	public virtual bool UsesGate => true;
 
 	/// <summary>The progress clients can show, derived from the current state.</summary>
-	internal abstract JobProgress Progress { get; }
+	public abstract JobProgress Progress { get; }
+
+	/// <summary>The type of the saved state, or <see langword="null" /> when the job keeps none.</summary>
+	public virtual Type? StateType => null;
+
+	/// <summary>The saved state boxed, or <see langword="null" /> when the job keeps none.</summary>
+	public virtual object? BoxedState => null;
+
+	/// <summary>Puts back a state that was persisted; used only when a stored workflow is restored.</summary>
+	/// <param name="state">A boxed <see cref="StateType" />.</param>
+	public virtual void Restore(object state)
+	{
+	}
 
 	/// <summary>The work. It resumes from its state when <see cref="JobRun.IsRecovery" /> is set.</summary>
 	/// <param name="run">What the job sees of its workflow.</param>
 	/// <param name="ct">Cancelled on pause and on stop; the job lets <see cref="OperationCanceledException" /> escape.</param>
-	protected internal abstract Task RunAsync(JobRun run, CancellationToken ct);
+	public abstract Task RunAsync(JobRun run, CancellationToken ct);
 
 	/// <summary>Called when the workflow is stopped: drops the partial work the job left behind.</summary>
-	/// <param name="logger">The workflow's logger.</param>
-	protected internal virtual ValueTask DiscardAsync(ILogger logger)
+	/// <param name="run">What the job sees of its workflow.</param>
+	public virtual ValueTask DiscardAsync(JobRun run)
 	{
 		return default;
 	}
 
-	internal abstract string WriteState(IStateCodec codec);
-
-	internal abstract void ReadState(IStateCodec codec, string json);
-
-	internal JobRecord ToRecord(WorkflowContext context)
-	{
-		return new JobRecord(Workflow.Id, Index, Kind, Status, WriteState(context.Codec), context.Clock.GetUtcNow());
-	}
-
-	internal JobView ToView()
+	/// <summary>Takes a snapshot of the job.</summary>
+	public JobView ToView()
 	{
 		var progress = Progress;
 		return new JobView(Index, Kind, Status, progress.Phase, progress.Current, progress.Total, progress.Output);
@@ -118,7 +119,23 @@ public abstract class Job<TState> : Job where TState : struct
 		}
 	}
 
-	internal override JobProgress Progress => Describe(State);
+	/// <inheritdoc />
+	public override JobProgress Progress => Describe(State);
+
+	/// <inheritdoc />
+	public override Type? StateType => typeof(TState);
+
+	/// <inheritdoc />
+	public override object? BoxedState => State;
+
+	/// <inheritdoc />
+	public override void Restore(object state)
+	{
+		lock (_stateLock)
+		{
+			_state = (TState)state;
+		}
+	}
 
 	/// <summary>Describes a state for clients. The default reports nothing.</summary>
 	/// <param name="state">The state to describe.</param>
@@ -127,7 +144,7 @@ public abstract class Job<TState> : Job where TState : struct
 		return JobProgress.None;
 	}
 
-	/// <summary>Sets the state, persists it and publishes a progress event.</summary>
+	/// <summary>Sets the state and tells the workflow's observer to persist it and publish the progress.</summary>
 	/// <param name="state">The new state.</param>
 	/// <param name="durable">Write it now instead of queueing it.</param>
 	protected async Task SaveAsync(TState state, bool durable = false)
@@ -137,43 +154,14 @@ public abstract class Job<TState> : Job where TState : struct
 			_state = state;
 		}
 
-		var context = Workflow.Context;
-		var record = ToRecord(context);
-		if (durable)
-			await context.Store.SaveNowAsync(record).ConfigureAwait(false);
-		else
-			context.Store.Save(record);
-
-		Publish(state, context);
+		if (Workflow.Observer is { } observer)
+			await observer.SavedAsync(this, Describe(state), durable).ConfigureAwait(false);
 	}
 
 	/// <summary>Publishes a progress event for a state without saving it.</summary>
 	/// <param name="state">The state to show.</param>
 	protected void Show(TState state)
 	{
-		Publish(state, Workflow.Context);
-	}
-
-	internal override string WriteState(IStateCodec codec)
-	{
-		return codec.Write(State);
-	}
-
-	internal override void ReadState(IStateCodec codec, string json)
-	{
-		if (json.Length == 0)
-			return;
-
-		var state = codec.Read<TState>(json);
-		lock (_stateLock)
-		{
-			_state = state;
-		}
-	}
-
-	private void Publish(TState state, WorkflowContext context)
-	{
-		var progress = Describe(state);
-		context.Events.Publish(new JobProgressed(Workflow.Id, Index, progress.Phase, progress.Current, progress.Total));
+		Workflow.Observer?.Shown(this, Describe(state));
 	}
 }

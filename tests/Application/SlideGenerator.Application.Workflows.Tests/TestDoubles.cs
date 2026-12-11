@@ -20,6 +20,7 @@ using SlideGenerator.Application.Workflows.Messages;
 using SlideGenerator.Application.Workflows.Models;
 using SlideGenerator.Application.Workflows.Ports;
 using SlideGenerator.Application.Workflows.Services;
+using SlideGenerator.Domain.Workflows.Jobs;
 using SlideGenerator.Domain.Workflows.Workflows;
 
 namespace SlideGenerator.Application.Workflows.Tests;
@@ -31,7 +32,7 @@ public readonly record struct Counter(int Value);
 /// <summary>A job whose work is a delegate, so each test scripts exactly what it needs.</summary>
 /// <param name="name">A label recorded in traces.</param>
 /// <param name="body">The work; by default the job completes at once.</param>
-public sealed class TestJob(string name, Func<TestJob, JobRun, CancellationToken, Task>? body = null) : Job<Counter>
+public sealed class TestJob(string name, Func<TestJob, LoggedRun, CancellationToken, Task>? body = null) : LoggedJob<Counter>
 {
 	/// <summary>Completes when the body calls <see cref="BlockAsync" />.</summary>
 	public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -62,14 +63,14 @@ public sealed class TestJob(string name, Func<TestJob, JobRun, CancellationToken
 	}
 
 	/// <inheritdoc />
-	protected internal override Task RunAsync(JobRun run, CancellationToken ct)
+	protected override Task RunAsync(LoggedRun run, CancellationToken ct)
 	{
 		Runs.Enqueue(run.IsRecovery);
 		return body?.Invoke(this, run, ct) ?? Task.CompletedTask;
 	}
 
 	/// <inheritdoc />
-	protected internal override ValueTask DiscardAsync(ILogger logger)
+	protected override ValueTask DiscardAsync(LoggedRun run)
 	{
 		Discarded = true;
 		return default;
@@ -99,17 +100,14 @@ public sealed class TestWorkflow(WorkflowId id, string name) : Workflow(id, name
 	/// <summary>Adds a child workflow.</summary>
 	public SubWorkflowJob Nest(Workflow child, Job[]? after = null)
 	{
-		return AddChild(child, after);
+		return Add(new SubWorkflowJob(child), after);
 	}
 
 	/// <inheritdoc />
-	protected override string SerializeInput(IStateCodec codec)
-	{
-		return "{}";
-	}
+	public override object Input => new object();
 
 	/// <inheritdoc />
-	protected override ValueTask OnFinishedAsync()
+	public override ValueTask OnFinishedAsync()
 	{
 		Interlocked.Increment(ref FinishedCalls);
 		return default;
@@ -253,6 +251,18 @@ public sealed class JsonCodec : IStateCodec
 	public T Read<T>(string json)
 	{
 		return JsonSerializer.Deserialize<T>(json)!;
+	}
+
+	/// <inheritdoc />
+	public string Write(object value, Type type)
+	{
+		return JsonSerializer.Serialize(value, type);
+	}
+
+	/// <inheritdoc />
+	public object Read(Type type, string json)
+	{
+		return JsonSerializer.Deserialize(json, type)!;
 	}
 }
 

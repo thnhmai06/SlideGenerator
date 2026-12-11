@@ -111,14 +111,14 @@ named `SlideGenerator.{Layer}.{Module}`.
 │   ├── SlideGenerator.Shared/           — shared kernel: Sha256, Naming, TextNormalization, Math (no business rules)
 │   ├── SlideGenerator.Protocol/         — wire contract: pipe name, MessageCatalog, ProtocolJson, JSON-RPC method names
 │   ├── SlideGenerator.Client/           — DaemonClient: connect to (or start) the daemon, send requests, receive events
-│   ├── Domain/                          — business rules, synchronous, no I/O
+│   ├── Domain/                          — business rules, no I/O (may declare async members and hooks; their implementations live outside)
 │   │   ├── Cloud, Documents, Images, Settings
 │   │   ├── Recipes        Recipe, Mapping, Instructions, RowFilter, RecipeEntry/RecipeInput, OutputPlan, GenerationPhase
-│   │   └── Workflows      WorkflowId, WorkflowStatus, JobStatus, ControlResult, WorkflowRecord/JobRecord, WorkflowView/JobView, JobProgress, RowStatus/RowStage
+│   │   └── Workflows      WorkflowId, WorkflowStatus, JobStatus, ControlResult, WorkflowRecord/JobRecord, WorkflowView/JobView, JobProgress, RowStatus/RowStage, abstract Workflow, Job/Job<TState>, JobRun, IRowReporter, IJobObserver
 │   ├── Application/                     — contracts that need third-party implementations, plus what is buildable from them
 │   │   ├── Cloud, Documents, Images, Logging, Storage, Settings   ports (IFileStore, IWorkspace, ISettingManager …) and their messages
 │   │   ├── Recipes        GenerationWorkflow, SlideJob, GenerationPlanner, ImageCache, recipe ports, messages/handlers
-│   │   └── Workflows      Workflow, Job<TState>, Runtime, JobGate, store/codec ports, Models (JobRun, WorkflowContext, WorkflowDetail, WorkflowFilter, WorkflowLog), messages/handlers/events
+│   │   └── Workflows      Runtime, WorkflowRunner, LoggedJob<TState>, SubWorkflowJob, JobGate, store/codec ports, Models (LoggedRun, WorkflowContext, WorkflowDetail, WorkflowFilter, WorkflowLog), messages/handlers/events
 │   ├── Infrastructure/                  — implementations with a technology
 │   │   ├── Cloud, Documents (Syncfusion + Stubble), Images (NetVips + OpenCV), Settings, Logging (Serilog), Storage
 │   │   ├── Recipes        RecipesDbContext (+ migrations), repository, *.recipe packages, JSON format and converters
@@ -232,18 +232,28 @@ starts the daemon, then retries for up to 10 seconds.
 
 ## Workflows: objects, not state records
 
-`SlideGenerator.Application.Workflows` holds real objects, written in the osuBasil style: an object owns its state and
-its behaviour, a context record carries its dependencies, and nothing outside writes its fields.
+The abstract model lives in `SlideGenerator.Domain.Workflows`; the executor lives in `SlideGenerator.Application.Workflows`.
+Real objects, written in the osuBasil style: an object owns its state and its behaviour, and nothing outside writes its
+fields. Domain has no package, so it knows no logger, store, gate, event or Mediator.
 
-- **`Job` / `Job<TState>`** — the smallest unit of work and the unit of recovery. `TState` is a `record struct` the job
-  owns (`State`, changed only by the job through `SaveAsync(state, durable)`; `Show(state)` is live only). `RunAsync`
-  must continue from `State`; `JobRun` tells it `IsRecovery`, gives it a scoped logger and `Rows` (an `IRowReporter`).
-  `DiscardAsync` drops partial work when the workflow is stopped. A job's `Status` is written only by its workflow.
-- **`Workflow`** — a set of jobs and how they run. A concrete workflow declares its jobs in its constructor from a
-  persisted input, so the same input always gives the same jobs and `Index` is stable: `Add(job, after: [...], when: ...)`
-  builds a dependency graph; `AddChild(workflow, …)` adds a sub-workflow as one job. It owns `Status`, `PauseAsync`,
-  `ResumeAsync`, `StopAsync` (each returns a `ControlResult`) and the hooks `OnRunStartingAsync`, `OnRunEndedAsync`,
+- **`Job` / `Job<TState>`** (Domain) — the smallest unit of work and the unit of recovery. `TState` is a `record struct`
+  the job owns (`State`, changed only by the job through `SaveAsync(state, durable)`; `Show(state)` is live only).
+  `RunAsync(JobRun, ct)` must continue from `State`; `JobRun` carries only `IsRecovery` and `Rows` (an `IRowReporter`).
+  `DiscardAsync(JobRun)` drops partial work when the workflow is stopped. A job's `Status` is written only by its
+  workflow (`Workflow.SetJobStatus`). `SaveAsync`/`Show` reach the outside through the workflow's `IJobObserver`
+  (the one seam; the runner implements it: store write + `JobProgressed`).
+- **`LoggedJob<TState>`** (Application) — base of jobs that log (`SlideJob`): the runner always passes a `LoggedRun`
+  (`JobRun` + the workflow's scoped `ILogger`; the `.log` is opened once, by the runner), and the job overrides
+  `RunAsync(LoggedRun, ct)` / `DiscardAsync(LoggedRun)`.
+- **`Workflow`** (Domain) — a set of jobs. A concrete workflow declares its jobs in its constructor from a persisted
+  input (`Input`), so the same input always gives the same jobs and `Index` is stable: `Add(job, after: [...], when: ...)`
+  builds a dependency graph; `Add(new SubWorkflowJob(child), …)` (Application) adds a sub-workflow as one job. It owns
+  `Status`, `Created`, `Finished`, the transition rules (`TryBegin`, `TryRequest(Pause|Stop)` = allowed-or-not,
+  `SetStatus`, `Evaluate(job)` = wait/skip/ready, `Outcome`) and the hooks `OnRunStartingAsync`, `OnRunEndedAsync`,
   `OnFinishedAsync`.
+- **`WorkflowRunner`** (Application, one per live workflow, created by `Runtime`) — the run loop, `JobGate`
+  acquisition, store writes, events and logging. It exposes `PauseAsync`, `ResumeAsync`, `StopAsync` (each returns a
+  `ControlResult`; `WorkflowControl` forwards them from a `Workflow`) and runs a `SubWorkflowJob`'s child itself.
 - **Run rules.** A job starts when its dependencies are `Complete`; it is `Skipped` when its `when` is false or a
   dependency `Failed`/`Skipped`; each job takes a `JobGate` slot first. An exception fails only that job. The workflow
   ends `Complete`, or `Failed` if any job failed. **Pause = cancel the run token**: running jobs stop, become `Paused`,
@@ -462,7 +472,7 @@ unit test directly:
 - `ImageCache` with fake `ICloudClient` / `IImageLoader` (dedupe, validation, size cap, cancellation, orphan cleanup).
 - `BufferedRepository<TKey,TValue>` with a fake `UpsertBatchAsync`, and `WorkflowStore` / `StateCodec` against a real
   SQLite DB.
-- `Workflow`, `Job<TState>` and `Runtime` with fake jobs and an in-memory `IWorkflowStore`
+- `Workflow`, `Job<TState>`, `WorkflowRunner` and `Runtime` with fake jobs and an in-memory `IWorkflowStore`
   (`Application.Workflows.Tests`): graph ordering, skip on failed dependency, pause and restart from state, stop and
   discard, recovery to `Paused`, shutdown pauses; and `JobGate` (slot sharing, swap-not-resize).
 - `GenerationPlanner` and the message handlers against mocked ports.

@@ -32,7 +32,7 @@ namespace SlideGenerator.Application.Recipes.Services;
 ///     Produces one output presentation: one slide per selected row of one worksheet, written to a
 ///     <c>.partial</c> working file that replaces the final file only once every row succeeded.
 /// </summary>
-public sealed class SlideJob : Job<SlideJobState>
+public sealed class SlideJob : LoggedJob<SlideJobState>
 {
 	// The working file is saved after at most this many generated rows …
 	private const int SaveEveryRows = 10;
@@ -63,14 +63,14 @@ public sealed class SlideJob : Job<SlideJobState>
 	}
 
 	/// <inheritdoc />
-	protected override ValueTask DiscardAsync(ILogger logger)
+	protected override ValueTask DiscardAsync(LoggedRun run)
 	{
-		JobOutput.DiscardPartial(_services.Files, Output.OutputPath, logger);
+		JobOutput.DiscardPartial(_services.Files, Output.OutputPath, run.Logger);
 		return default;
 	}
 
 	/// <inheritdoc />
-	protected override async Task RunAsync(JobRun run, CancellationToken ct)
+	protected override async Task RunAsync(LoggedRun run, CancellationToken ct)
 	{
 		var logger = run.Logger;
 		var files = _services.Files;
@@ -215,7 +215,7 @@ public sealed class SlideJob : Job<SlideJobState>
 	#region Generating — one pipeline per row
 
 	private async Task GenerateAsync(
-		JobRun run, IReadOnlyList<IReadOnlyDictionary<ColumnIdentifier, string>> rows, Slide templateSlide,
+		LoggedRun run, IReadOnlyList<IReadOnlyDictionary<ColumnIdentifier, string>> rows, Slide templateSlide,
 		IReadOnlyDictionary<ShapeIdentifier, Shape> templateShapesByIdentifier, Presentation presentation,
 		int startIndex, IReadOnlyList<int> dataRows, CancellationToken ct)
 	{
@@ -306,7 +306,7 @@ public sealed class SlideJob : Job<SlideJobState>
 	#region Image helpers
 
 	private async Task<MemoryStream?> ResolveShapeImageAsync(
-		string source, ImageInstruction instruction, Size targetSize, ImageCache images, int row, JobRun run,
+		string source, ImageInstruction instruction, Size targetSize, ImageCache images, int row, LoggedRun run,
 		CancellationToken ct)
 	{
 		var files = _services.Files;

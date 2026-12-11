@@ -34,7 +34,7 @@ public sealed class GenerationWorkflow : Workflow
 	}
 
 	/// <summary>What was requested.</summary>
-	public GenerationInput Input { get; }
+	public override GenerationInput Input { get; }
 
 	/// <summary>The jobs, one per output; none depends on another.</summary>
 	public IReadOnlyList<SlideJob> Slides { get; }
@@ -49,20 +49,14 @@ public sealed class GenerationWorkflow : Workflow
 	internal ImageCache Images => _images ?? throw new InvalidOperationException("The workflow is not running.");
 
 	/// <inheritdoc />
-	protected override string SerializeInput(IStateCodec codec)
-	{
-		return codec.Write(Input);
-	}
-
-	/// <inheritdoc />
-	protected override ValueTask OnRunStartingAsync(CancellationToken ct)
+	public override ValueTask OnRunStartingAsync(CancellationToken ct)
 	{
 		_images = _caches.Create(Id);
 		return default;
 	}
 
 	/// <inheritdoc />
-	protected override ValueTask OnRunEndedAsync()
+	public override ValueTask OnRunEndedAsync()
 	{
 		_images?.Dispose();
 		_images = null;
@@ -70,7 +64,7 @@ public sealed class GenerationWorkflow : Workflow
 	}
 
 	/// <inheritdoc />
-	protected override ValueTask OnFinishedAsync()
+	public override ValueTask OnFinishedAsync()
 	{
 		_caches.DeleteFolder(Id);
 		return default;

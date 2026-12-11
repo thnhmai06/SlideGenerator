@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Application.Workflows.Services;
 using FluentAssertions;
 using SlideGenerator.Domain.Recipes;
 using SlideGenerator.Domain.Workflows.Jobs;

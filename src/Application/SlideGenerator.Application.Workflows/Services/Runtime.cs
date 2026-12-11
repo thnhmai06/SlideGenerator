@@ -28,18 +28,18 @@ namespace SlideGenerator.Application.Workflows.Services;
 /// <param name="factories">One factory per workflow kind.</param>
 public sealed class Runtime(WorkflowContext context, IEnumerable<IWorkflowFactory> factories)
 {
-	private readonly ConcurrentDictionary<WorkflowId, Workflow> _live = new();
+	private readonly ConcurrentDictionary<WorkflowId, WorkflowRunner> _live = new();
 	private readonly Dictionary<string, IWorkflowFactory> _factories = factories.ToDictionary(factory => factory.Kind);
 
 	/// <summary>Every live workflow, finished ones included.</summary>
-	public IReadOnlyCollection<Workflow> All => [.. _live.Values];
+	public IReadOnlyCollection<Workflow> All => [.. _live.Values.Select(runner => runner.Workflow)];
 
 	/// <summary>Finds a live workflow.</summary>
 	/// <param name="id">The workflow id.</param>
 	/// <returns>The workflow, or <see langword="null" /> when there is none.</returns>
 	public Workflow? Find(WorkflowId id)
 	{
-		return _live.GetValueOrDefault(id);
+		return _live.GetValueOrDefault(id)?.Workflow;
 	}
 
 	/// <summary>Takes a snapshot of the live workflows that match a filter.</summary>
@@ -57,35 +57,35 @@ public sealed class Runtime(WorkflowContext context, IEnumerable<IWorkflowFactor
 	/// <param name="id">The workflow id.</param>
 	public Task<ControlResult> PauseAsync(WorkflowId id)
 	{
-		return ControlAsync(id, workflow => workflow.PauseAsync());
+		return ControlAsync(id, runner => runner.PauseAsync());
 	}
 
 	/// <summary>Resumes a workflow.</summary>
 	/// <param name="id">The workflow id.</param>
 	public Task<ControlResult> ResumeAsync(WorkflowId id)
 	{
-		return ControlAsync(id, workflow => workflow.ResumeAsync());
+		return ControlAsync(id, runner => runner.ResumeAsync());
 	}
 
 	/// <summary>Stops a workflow.</summary>
 	/// <param name="id">The workflow id.</param>
 	public Task<ControlResult> StopAsync(WorkflowId id)
 	{
-		return ControlAsync(id, workflow => workflow.StopAsync());
+		return ControlAsync(id, runner => runner.StopAsync());
 	}
 
 	/// <summary>Pauses every workflow that can be paused.</summary>
 	/// <returns>How many paused.</returns>
 	public Task<int> PauseAllAsync()
 	{
-		return CountDoneAsync(All, workflow => workflow.PauseAsync());
+		return CountDoneAsync(runner => runner.PauseAsync());
 	}
 
 	/// <summary>Stops every workflow that can be stopped.</summary>
 	/// <returns>How many stopped.</returns>
 	public Task<int> StopAllAsync()
 	{
-		return CountDoneAsync(All, workflow => workflow.StopAsync());
+		return CountDoneAsync(runner => runner.StopAsync());
 	}
 
 	/// <summary>Deletes every finished workflow.</summary>
@@ -102,12 +102,12 @@ public sealed class Runtime(WorkflowContext context, IEnumerable<IWorkflowFactor
 	/// <returns>The same workflow, already running.</returns>
 	public async Task<Workflow> StartAsync(Workflow workflow)
 	{
-		workflow.Attach(context);
-		if (!_live.TryAdd(workflow.Id, workflow))
+		var runner = new WorkflowRunner(workflow, context);
+		if (!_live.TryAdd(workflow.Id, runner))
 			throw new InvalidOperationException($"Workflow {workflow.Id} is already in the runtime.");
 
-		await workflow.AddToStoreAsync().ConfigureAwait(false);
-		workflow.Begin();
+		await runner.AddToStoreAsync().ConfigureAwait(false);
+		runner.Begin();
 		return workflow;
 	}
 
@@ -116,11 +116,11 @@ public sealed class Runtime(WorkflowContext context, IEnumerable<IWorkflowFactor
 	/// <returns><see langword="false" /> when there is no such workflow.</returns>
 	public async Task<bool> DeleteAsync(WorkflowId id)
 	{
-		if (!_live.TryGetValue(id, out var workflow))
+		if (!_live.TryGetValue(id, out var runner))
 			return false;
 
-		await workflow.StopAsync().ConfigureAwait(false);
-		await workflow.WaitIdleAsync().ConfigureAwait(false);
+		await runner.StopAsync().ConfigureAwait(false);
+		await runner.WaitIdleAsync().ConfigureAwait(false);
 		_live.TryRemove(id, out _);
 		await context.Store.DeleteAsync(id).ConfigureAwait(false);
 		context.DropLog(id);
@@ -142,9 +142,9 @@ public sealed class Runtime(WorkflowContext context, IEnumerable<IWorkflowFactor
 				continue;
 
 			var workflow = factory.Restore(record);
-			workflow.Attach(context);
-			await workflow.RestoreAsync(record, jobs).ConfigureAwait(false);
-			_live[workflow.Id] = workflow;
+			var runner = new WorkflowRunner(workflow, context);
+			await runner.RestoreAsync(record, jobs).ConfigureAwait(false);
+			_live[workflow.Id] = runner;
 			context.Events.Publish(new WorkflowAdded(workflow.ToView()));
 		}
 	}
@@ -152,21 +152,20 @@ public sealed class Runtime(WorkflowContext context, IEnumerable<IWorkflowFactor
 	/// <summary>Pauses every running workflow, so the next start resumes them like after a crash, and flushes the store.</summary>
 	public async Task ShutdownAsync()
 	{
-		await Task.WhenAll(_live.Values.Select(workflow => workflow.PauseAsync())).ConfigureAwait(false);
+		await Task.WhenAll(_live.Values.Select(runner => runner.PauseAsync())).ConfigureAwait(false);
 		await context.Store.FlushAsync().ConfigureAwait(false);
 	}
 
-	private async Task<ControlResult> ControlAsync(WorkflowId id, Func<Workflow, Task<ControlResult>> action)
+	private async Task<ControlResult> ControlAsync(WorkflowId id, Func<WorkflowRunner, Task<ControlResult>> action)
 	{
-		return Find(id) is { } workflow
-			? await action(workflow).ConfigureAwait(false)
+		return _live.GetValueOrDefault(id) is { } runner
+			? await action(runner).ConfigureAwait(false)
 			: ControlResult.NotFound;
 	}
 
-	private static async Task<int> CountDoneAsync(IEnumerable<Workflow> workflows,
-		Func<Workflow, Task<ControlResult>> action)
+	private async Task<int> CountDoneAsync(Func<WorkflowRunner, Task<ControlResult>> action)
 	{
-		var results = await Task.WhenAll(workflows.Select(action)).ConfigureAwait(false);
+		var results = await Task.WhenAll(_live.Values.Select(action)).ConfigureAwait(false);
 		return results.Count(result => result == ControlResult.Done);
 	}
 }

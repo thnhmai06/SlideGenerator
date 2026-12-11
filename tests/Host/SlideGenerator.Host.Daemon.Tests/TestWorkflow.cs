@@ -27,7 +27,7 @@ namespace SlideGenerator.Host.Daemon.Tests;
 public readonly record struct Counter(int Value);
 
 /// <summary>A job that saves one step, then waits until its gate opens or it is cancelled.</summary>
-public sealed class GatedJob : Job<Counter>
+public sealed class GatedJob : LoggedJob<Counter>
 {
 	/// <summary>Completes once the job reached the gate.</summary>
 	public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -48,7 +48,7 @@ public sealed class GatedJob : Job<Counter>
 	}
 
 	/// <inheritdoc />
-	protected override async Task RunAsync(JobRun run, CancellationToken ct)
+	protected override async Task RunAsync(LoggedRun run, CancellationToken ct)
 	{
 		await SaveAsync(new Counter(1));
 		Started.TrySetResult();
@@ -82,10 +82,7 @@ public sealed class GatedWorkflow : Workflow
 	public override string Kind => "test";
 
 	/// <inheritdoc />
-	protected override string SerializeInput(IStateCodec codec)
-	{
-		return "{}";
-	}
+	public override object Input => new object();
 }
 
 /// <summary>Registers <see cref="GatedWorkflow" /> as the kind <c>test</c>.</summary>
@@ -114,5 +111,17 @@ public sealed class JsonCodec : IStateCodec
 	public T Read<T>(string json)
 	{
 		return JsonSerializer.Deserialize<T>(json)!;
+	}
+
+	/// <inheritdoc />
+	public string Write(object value, Type type)
+	{
+		return JsonSerializer.Serialize(value, type);
+	}
+
+	/// <inheritdoc />
+	public object Read(Type type, string json)
+	{
+		return JsonSerializer.Deserialize(json, type)!;
 	}
 }

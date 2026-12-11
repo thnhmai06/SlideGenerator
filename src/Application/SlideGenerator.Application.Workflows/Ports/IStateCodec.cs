@@ -22,4 +22,10 @@ public interface IStateCodec
 
 	/// <summary>Deserializes a value written by <see cref="Write{T}" />.</summary>
 	T Read<T>(string json);
+
+	/// <summary>Serializes a value whose type is only known at run time.</summary>
+	string Write(object value, Type type);
+
+	/// <summary>Deserializes a value written by <see cref="Write(object, Type)" />.</summary>
+	object Read(Type type, string json);
 }

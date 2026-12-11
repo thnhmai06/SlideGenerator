@@ -400,3 +400,10 @@ Deviations from the spec:
 - `LogWritten` was not built: nothing produces log entries to publish yet.
 - `Protocol` uses the internal JSON converters of `Infrastructure.Recipes` through `InternalsVisibleTo`.
 - The single-instance lock is per user and applies to the daemon (and later the UI) only.
+
+Follow-up: model and runner split. `Workflow`, `Job`/`Job<TState>`, `JobRun`, `IRowReporter` and the seam `IJobObserver` moved to
+`Domain.Workflows` (no package; no logger). The run loop, gate, store, events and log moved to `Application.Workflows`'
+`WorkflowRunner`, one per live workflow, owned by `Runtime`. Deviations: `Workflow.Input` (object) replaces
+`SerializeInput(IStateCodec)` and `IStateCodec` gained non-generic `Write(object, Type)` / `Read(Type, string)`; `AddChild`
+is gone (`Add(new SubWorkflowJob(child))`, `SubWorkflowJob` stays in Application); jobs that log derive `LoggedJob<TState>` and
+receive a `LoggedRun` (`JobRun` + the runner's scoped logger); the hooks are public so the runner can call them.
