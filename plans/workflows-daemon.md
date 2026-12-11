@@ -267,7 +267,7 @@ public sealed class SlideJob(OutputPlan output, SlideServices services) : Job<Sl
 | Workflows | `PauseWorkflow(Id)`, `ResumeWorkflow(Id)`, `StopWorkflow(Id)` → `ControlResult`; `PauseAll`, `StopAll` → `int`; `DeleteWorkflow(Id)` → `bool`; `DeleteFinished` → `int`; `ListWorkflows(WorkflowFilter)` → `IReadOnlyList<WorkflowView>`; `GetWorkflow(Id, bool IncludeLogs)` → `WorkflowDetail?` |
 | Recipes / generation | `PreviewGeneration(Request)` → `IReadOnlyList<PlannedJob>`; `StartGeneration(Request)` → `StartResult`; `ListRecipes` → `IReadOnlyList<RecipeInfo>`; `GetRecipe(int)` → `RecipeEntry?`; `AddRecipe(RecipeInput)`, `UpdateRecipe(int, RecipeInput)` → `RecipeInfo`; `DeleteRecipe(int)` → `bool`; `ExportRecipe(int, string Path)`; `ImportRecipe(string Path)` → `RecipeInfo` |
 | Settings | `GetSettings` → `Setting`; `UpdateSettings(Setting)`; `ResetSettings` → `Setting` |
-| Documents | `SummarizeWorkbook(string Path)` → `WorkbookSummary`; `SummarizePresentation(string Path)` → `PresentationSummary`; `RenderSlidePreview(string Path, int Slide)` → `string?` (PNG path) |
+| Documents | `SummarizeWorkbook(WorkbookIdentifier Workbook)` → `WorkbookSummary`; `SummarizePresentation(PresentationIdentifier Presentation)` → `PresentationSummary`; `RenderSlidePreview(PresentationIdentifier Presentation, SlideIdentifier Slide)` → `string?` (PNG path) |
 
 **Events:**
 - `WorkflowAdded(WorkflowView)`

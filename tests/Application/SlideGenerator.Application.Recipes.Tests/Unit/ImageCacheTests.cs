@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Domain.Workflows.Workflows;
 using System.Drawing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -505,9 +506,10 @@ public sealed class ImageCacheTests : IDisposable
 		var root = Path.Combine(_tempRoot, "root");
 		Directory.CreateDirectory(root);
 
-		var active = "active-workflow";
-		var inactive1 = "old-workflow-1";
-		var inactive2 = "OLD-WORKFLOW-2"; // different case — must still be removed
+		var activeId = WorkflowId.New();
+		var active = activeId.ToString().ToUpperInvariant(); // different case — must still be kept
+		var inactive1 = WorkflowId.New().ToString();
+		var inactive2 = "not-a-workflow-id";
 
 		Directory.CreateDirectory(Path.Combine(root, active));
 		Directory.CreateDirectory(Path.Combine(root, inactive1));
@@ -516,12 +518,11 @@ public sealed class ImageCacheTests : IDisposable
 		File.WriteAllBytes(Path.Combine(root, inactive1, "garbage"), new byte[] { 2 });
 		File.WriteAllBytes(Path.Combine(root, inactive2, "garbage"), new byte[] { 3 });
 
-		ImageCache.DeleteOrphans(new LocalFileStore(), root,
-			new HashSet<string>(StringComparer.OrdinalIgnoreCase) { active });
+		ImageCache.DeleteOrphans(new LocalFileStore(), root, new HashSet<WorkflowId> { activeId });
 
 		Directory.Exists(Path.Combine(root, active)).Should().BeTrue("active workflows keep their folders");
 		Directory.Exists(Path.Combine(root, inactive1)).Should().BeFalse("orphan folder removed");
-		Directory.Exists(Path.Combine(root, inactive2)).Should().BeFalse("case-insensitive match: orphan removed");
+		Directory.Exists(Path.Combine(root, inactive2)).Should().BeFalse("a name that is not a workflow id is orphaned");
 	}
 
 	/// <summary>Helper: a real PNG-header-shaped byte buffer (loader validity is controlled by the fake).</summary>

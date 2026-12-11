@@ -124,8 +124,8 @@ internal sealed class GenerationPlanner(
 
 		return
 		[
-			.. outputs.Select(output => new PlannedJob(output.OutputPath, output.Source.Workbook.Path,
-				output.Source.Worksheet.Name,
+			.. outputs.Select(output => new PlannedJob(output.OutputPath, output.Source.Workbook,
+				output.Source.Worksheet,
 				duplicates.Contains(output.OutputPath) ? ConflictKind.DuplicateWithinRequest
 				: active.Contains(output.OutputPath) ? ConflictKind.ConflictsWithActiveRequest
 				: files.FileExists(output.OutputPath) ? ConflictKind.OverwritesExistingFile

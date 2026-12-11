@@ -37,9 +37,9 @@ internal sealed class SfWorkbook(
 		get { return value.Worksheets.Select(worksheet => new SfWorksheet(worksheet)); }
 	}
 
-	public override Worksheet? GetWorksheet(string name)
+	public override Worksheet? GetWorksheet(WorksheetIdentifier worksheet)
 	{
-		var ws = value.Worksheets[name];
+		var ws = value.Worksheets[worksheet.Name];
 		return ws != null ? new SfWorksheet(ws) : null;
 	}
 

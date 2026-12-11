@@ -140,7 +140,7 @@ public sealed class GenerationPlannerTests : IDisposable
 
 		var planned = await _planner.PreviewAsync(RequestFor(), TestContext.Current.CancellationToken);
 
-		planned.Select(job => job.WorksheetName).Should().Equal("A", "B");
+		planned.Select(job => job.Worksheet).Should().Equal(new WorksheetIdentifier("A"), new WorksheetIdentifier("B"));
 		planned.Should().OnlyContain(job => !job.IsBlocked && job.ConflictKind == ConflictKind.None);
 	}
 

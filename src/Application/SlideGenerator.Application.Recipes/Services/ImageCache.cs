@@ -135,10 +135,10 @@ internal sealed class ImageCache(
 
 	/// <summary>
 	///     Deletes every immediate sub-directory of <paramref name="rootPath" /> (when it exists) whose name
-	///     is not in <paramref name="activeWorkflowIds" /> (case-insensitive). Each folder is removed
+	///     is not in <paramref name="activeWorkflowIds" /> (a folder name that is not a workflow id is orphaned). Each folder is removed
 	///     best-effort — a failed folder is logged and the next one continues.
 	/// </summary>
-	public static void DeleteOrphans(IFileStore files, string rootPath, IReadOnlySet<string> activeWorkflowIds)
+	public static void DeleteOrphans(IFileStore files, string rootPath, IReadOnlySet<WorkflowId> activeWorkflowIds)
 	{
 		if (!files.DirectoryExists(rootPath)) return;
 
@@ -156,7 +156,7 @@ internal sealed class ImageCache(
 		foreach (var entry in entries)
 		{
 			var name = Path.GetFileName(entry);
-			if (activeWorkflowIds.Contains(name)) continue;
+			if (Guid.TryParse(name, out var id) && activeWorkflowIds.Contains(new WorkflowId(id))) continue;
 
 			try
 			{
@@ -401,7 +401,7 @@ internal sealed class ImageCacheFactory(
 	}
 
 	/// <summary>Removes every workflow folder under the temp root that does not belong to an active workflow.</summary>
-	public void DeleteOrphans(IReadOnlySet<string> activeWorkflowIds)
+	public void DeleteOrphans(IReadOnlySet<WorkflowId> activeWorkflowIds)
 	{
 		ImageCache.DeleteOrphans(files, workspace.TempRoot, activeWorkflowIds);
 	}

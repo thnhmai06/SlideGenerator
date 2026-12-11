@@ -133,7 +133,7 @@ public sealed class DaemonTests
 		daemon.Port<IWorkbookService>().SummarizeWorkbookAsync(default!, default, default)
 			.ThrowsAsyncForAnyArgs(new FileNotFoundException("gone"));
 
-		var act = () => client.Client.SendAsync(new SummarizeWorkbook("/missing.xlsx"));
+		var act = () => client.Client.SendAsync(new SummarizeWorkbook(new Domain.Documents.Workbooks.WorkbookIdentifier("/missing.xlsx")));
 
 		var error = (await act.Should().ThrowAsync<DaemonException>()).Which;
 		error.Code.Should().Be(RpcContract.HandlerFailed);

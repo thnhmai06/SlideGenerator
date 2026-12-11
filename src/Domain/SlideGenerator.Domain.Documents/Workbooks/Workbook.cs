@@ -36,14 +36,14 @@ public abstract class ReadOnlyWorkbook : IDisposable
 		return new WorkbookSummary(Identifier, Worksheets.Select(sheet => sheet.Summarize(getPreview)).ToList());
 	}
 
-	/// <summary>Returns the worksheet named <paramref name="name" />, or <see langword="null" /> when there is none.</summary>
-	public ReadOnlyWorksheet? GetWorksheet(string name)
+	/// <summary>Returns the worksheet <paramref name="worksheet" />, or <see langword="null" /> when there is none.</summary>
+	public ReadOnlyWorksheet? GetWorksheet(WorksheetIdentifier worksheet)
 	{
-		return GetReadOnlyWorksheet(name);
+		return GetReadOnlyWorksheet(worksheet);
 	}
 
 	/// <summary>Finds the worksheet to expose through <see cref="GetWorksheet" />.</summary>
-	protected abstract ReadOnlyWorksheet? GetReadOnlyWorksheet(string name);
+	protected abstract ReadOnlyWorksheet? GetReadOnlyWorksheet(WorksheetIdentifier worksheet);
 }
 
 /// <summary>A workbook whose worksheets can be changed.</summary>
@@ -55,16 +55,16 @@ public abstract class Workbook : ReadOnlyWorkbook
 	/// <inheritdoc />
 	protected sealed override IEnumerable<ReadOnlyWorksheet> ReadOnlyWorksheets => Worksheets;
 
-	/// <summary>Returns the worksheet named <paramref name="name" />, or <see langword="null" /> when there is none.</summary>
-	public new abstract Worksheet? GetWorksheet(string name);
+	/// <summary>Returns the worksheet <paramref name="worksheet" />, or <see langword="null" /> when there is none.</summary>
+	public new abstract Worksheet? GetWorksheet(WorksheetIdentifier worksheet);
 
 	/// <summary>Saves the workbook back to the file it was opened from.</summary>
 	public abstract void Save();
 
 	/// <inheritdoc />
-	protected sealed override ReadOnlyWorksheet? GetReadOnlyWorksheet(string name)
+	protected sealed override ReadOnlyWorksheet? GetReadOnlyWorksheet(WorksheetIdentifier worksheet)
 	{
-		return GetWorksheet(name);
+		return GetWorksheet(worksheet);
 	}
 }
 

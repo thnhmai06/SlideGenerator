@@ -28,30 +28,30 @@ public sealed class DocumentHandlerTests
 {
 	private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-	/// <summary>A workbook path is made absolute before it reaches the service.</summary>
+	/// <summary>The workbook identifier reaches the service unchanged.</summary>
 	[Fact]
-	public async Task Handle_SummarizeWorkbook_AsksServiceWithAbsolutePath()
+	public async Task Handle_SummarizeWorkbook_PassesIdentifierToService()
 	{
 		var service = Substitute.For<IWorkbookService>();
-		var summary = new WorkbookSummary(new WorkbookIdentifier(Path.GetFullPath("data.xlsx")), []);
-		service.SummarizeWorkbookAsync(new WorkbookIdentifier(Path.GetFullPath("data.xlsx")), Arg.Any<bool>(), Ct)
+		var summary = new WorkbookSummary(new WorkbookIdentifier("data.xlsx"), []);
+		service.SummarizeWorkbookAsync(new WorkbookIdentifier("data.xlsx"), Arg.Any<bool>(), Ct)
 			.Returns(summary);
 
-		var result = await new SummarizeWorkbookHandler(service).Handle(new SummarizeWorkbook("data.xlsx"), Ct);
+		var result = await new SummarizeWorkbookHandler(service).Handle(new SummarizeWorkbook(new WorkbookIdentifier("data.xlsx")), Ct);
 
 		result.Should().BeSameAs(summary);
 	}
 
-	/// <summary>A presentation path is made absolute before it reaches the service.</summary>
+	/// <summary>The presentation identifier reaches the service unchanged.</summary>
 	[Fact]
-	public async Task Handle_SummarizePresentation_AsksServiceWithAbsolutePath()
+	public async Task Handle_SummarizePresentation_PassesIdentifierToService()
 	{
 		var service = Substitute.For<IPresentationService>();
-		var summary = new PresentationSummary(new PresentationIdentifier(Path.GetFullPath("deck.pptx")), []);
-		service.SummarizePresentationAsync(new PresentationIdentifier(Path.GetFullPath("deck.pptx")), Ct)
+		var summary = new PresentationSummary(new PresentationIdentifier("deck.pptx"), []);
+		service.SummarizePresentationAsync(new PresentationIdentifier("deck.pptx"), Ct)
 			.Returns(summary);
 
-		var result = await new SummarizePresentationHandler(service).Handle(new SummarizePresentation("deck.pptx"), Ct);
+		var result = await new SummarizePresentationHandler(service).Handle(new SummarizePresentation(new PresentationIdentifier("deck.pptx")), Ct);
 
 		result.Should().BeSameAs(summary);
 	}
@@ -66,10 +66,10 @@ public sealed class DocumentHandlerTests
 		var presentation = Substitute.For<Presentation>();
 		presentation.Slides.Returns([first, second]);
 		var service = Substitute.For<IPresentationService>();
-		service.OpenPresentationReadOnlyAsync(new PresentationIdentifier(Path.GetFullPath("deck.pptx")), Ct)
+		service.OpenPresentationReadOnlyAsync(new PresentationIdentifier("deck.pptx"), Ct)
 			.Returns(presentation);
 
-		var result = await new RenderSlidePreviewHandler(service).Handle(new RenderSlidePreview("deck.pptx", 2), Ct);
+		var result = await new RenderSlidePreviewHandler(service).Handle(new RenderSlidePreview(new PresentationIdentifier("deck.pptx"), new SlideIdentifier(2)), Ct);
 
 		result.Should().Be("second.png");
 		first.DidNotReceive().GetPreview();
@@ -85,7 +85,7 @@ public sealed class DocumentHandlerTests
 		var service = Substitute.For<IPresentationService>();
 		service.OpenPresentationReadOnlyAsync(Arg.Any<PresentationIdentifier>(), Ct).Returns(presentation);
 
-		(await new RenderSlidePreviewHandler(service).Handle(new RenderSlidePreview("deck.pptx", 3), Ct))
+		(await new RenderSlidePreviewHandler(service).Handle(new RenderSlidePreview(new PresentationIdentifier("deck.pptx"), new SlideIdentifier(3)), Ct))
 			.Should().BeNull();
 	}
 }

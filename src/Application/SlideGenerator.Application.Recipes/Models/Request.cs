@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Documents.Presentations;
 
 namespace SlideGenerator.Application.Recipes.Models;
@@ -98,14 +99,14 @@ public enum JobProblem
 ///     the request is actually submitted.
 /// </summary>
 /// <param name="OutputPath">Absolute path this job would write its output presentation to.</param>
-/// <param name="WorkbookPath">Absolute path to the source workbook this job reads from.</param>
-/// <param name="WorksheetName">Name of the source worksheet within <see cref="WorkbookPath" />.</param>
+/// <param name="Workbook">The source workbook this job reads from.</param>
+/// <param name="Worksheet">The source worksheet within <paramref name="Workbook" />.</param>
 /// <param name="ConflictKind">Why <see cref="OutputPath" /> is unusable, or <see cref="ConflictKind.None" /> if it is not.</param>
 /// <param name="Problem">Why this job cannot run as configured, or <see cref="JobProblem.None" />.</param>
 public sealed record PlannedJob(
 	string OutputPath,
-	string WorkbookPath,
-	string WorksheetName,
+	WorkbookIdentifier Workbook,
+	WorksheetIdentifier Worksheet,
 	ConflictKind ConflictKind,
 	JobProblem Problem = JobProblem.None)
 {

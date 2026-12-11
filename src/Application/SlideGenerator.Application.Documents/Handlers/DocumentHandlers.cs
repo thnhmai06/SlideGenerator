@@ -27,7 +27,7 @@ public sealed class SummarizeWorkbookHandler(IWorkbookService workbooks)
 	/// <inheritdoc />
 	public async ValueTask<WorkbookSummary> Handle(SummarizeWorkbook request, CancellationToken ct)
 	{
-		return await workbooks.SummarizeWorkbookAsync(new WorkbookIdentifier(Path.GetFullPath(request.Path)), ct: ct)
+		return await workbooks.SummarizeWorkbookAsync(request.Workbook, ct: ct)
 			.ConfigureAwait(false);
 	}
 }
@@ -40,7 +40,7 @@ public sealed class SummarizePresentationHandler(IPresentationService presentati
 	public async ValueTask<PresentationSummary> Handle(SummarizePresentation request, CancellationToken ct)
 	{
 		return await presentations
-			.SummarizePresentationAsync(new PresentationIdentifier(Path.GetFullPath(request.Path)), ct)
+			.SummarizePresentationAsync(request.Presentation, ct)
 			.ConfigureAwait(false);
 	}
 }
@@ -53,8 +53,8 @@ public sealed class RenderSlidePreviewHandler(IPresentationService presentations
 	public async ValueTask<string?> Handle(RenderSlidePreview request, CancellationToken ct)
 	{
 		using var presentation = await presentations
-			.OpenPresentationReadOnlyAsync(new PresentationIdentifier(Path.GetFullPath(request.Path)), ct)
+			.OpenPresentationReadOnlyAsync(request.Presentation, ct)
 			.ConfigureAwait(false);
-		return presentation.Slides.ElementAtOrDefault(request.Slide - 1)?.GetPreview();
+		return presentation.Slides.ElementAtOrDefault(request.Slide.Index - 1)?.GetPreview();
 	}
 }

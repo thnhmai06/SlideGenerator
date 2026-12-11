@@ -99,7 +99,7 @@ public sealed class SlideJob : LoggedJob<SlideJobState>
 		using (var workbook = await _services.Workbooks.OpenWorkbookReadOnlyAsync(
 			       Output.Source.Workbook, ct).ConfigureAwait(false))
 		{
-			var worksheet = workbook.GetWorksheet(Output.Source.Worksheet.Name)
+			var worksheet = workbook.GetWorksheet(Output.Source.Worksheet)
 			                ?? throw new InvalidOperationException(
 				                $"Sheet '{Output.Source.Worksheet.Name}' not found in '{Output.Source.Workbook.Path}'.");
 
