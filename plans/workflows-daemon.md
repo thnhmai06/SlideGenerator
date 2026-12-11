@@ -383,3 +383,20 @@ Objects publish through an `IEventPublisher` they get from their context record.
 Rename the `Recipes` module to `Generation`. It holds the whole business process that turns raw inputs (workbooks,
 templates, images) into one finished product. Restructure it in the same object-oriented style (recipe objects,
 planner, `SlideJob` internals) on top of this PR's workflows and daemon.
+
+---
+
+# Result log
+
+Implemented on `refactor/workflows-daemon`, in this order: A (workflow objects), B (store and codec), C (generation
+workflow and job), D (messages and handlers), E (protocol, daemon, client, exe), F (Host.Desktop removed), G (AGENTS.md).
+
+Deviations from the spec:
+- `ControlResult` also has `NotFound` (unknown workflow id).
+- `Workflow.Add` for a child workflow is `AddChild` (two `Add<T>` overloads would only differ by constraint).
+- Sub-workflow jobs are not persisted; an unfinished child restarts from its first job.
+- `Workflow` has an abstract `SerializeInput(IStateCodec)` instead of a generic `Workflow<TInput>`.
+- `IRowReporter`, `RowStatus` and `RowStage` live in `Application.Workflows`.
+- `LogWritten` was not built: nothing produces log entries to publish yet.
+- `Protocol` uses the internal JSON converters of `Infrastructure.Recipes` through `InternalsVisibleTo`.
+- The single-instance lock is per user and applies to the daemon (and later the UI) only.

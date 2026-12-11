@@ -265,7 +265,7 @@ public sealed class SerilogFileLoggerFactoryTests : IDisposable
 	/// <summary>
 	///     The <c>onLogEvent</c> callback is invoked once per log line written through the factory, carrying
 	///     the rendered message and scope path — the mechanism <c>LoggingWorkload</c> uses to forward log
-	///     lines to the frontend in real time via <c>ILogNotifier</c>.
+	///     lines to clients in real time.
 	/// </summary>
 	[Fact]
 	public void CreateFile_WithOnLogEventCallback_InvokedForEachLogLine()
