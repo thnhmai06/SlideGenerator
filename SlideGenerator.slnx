@@ -63,6 +63,10 @@
 			Path="tests/Application/SlideGenerator.Application.Images.Tests/SlideGenerator.Application.Images.Tests.csproj"/>
 		<Project
 			Path="tests/Application/SlideGenerator.Application.Workflows.Tests/SlideGenerator.Application.Workflows.Tests.csproj"/>
+		<Project
+			Path="tests/Application/SlideGenerator.Application.Settings.Tests/SlideGenerator.Application.Settings.Tests.csproj"/>
+		<Project
+			Path="tests/Application/SlideGenerator.Application.Documents.Tests/SlideGenerator.Application.Documents.Tests.csproj"/>
 	</Folder>
 	<Folder Name="/Tests/Infrastructure/">
 		<Project

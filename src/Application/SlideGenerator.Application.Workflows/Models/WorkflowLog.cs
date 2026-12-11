@@ -28,4 +28,12 @@ public static class WorkflowLog
 
 	/// <summary>All scope names in order, as the file logger factory expects them.</summary>
 	public static IReadOnlyList<string> Scopes { get; } = [WorkflowId, JobIndex, RowIndex];
+
+	/// <summary>Gets the path of a workflow's log file.</summary>
+	/// <param name="folder">The folder that holds the workflow logs.</param>
+	/// <param name="id">The workflow.</param>
+	public static string PathOf(string folder, Domain.Workflows.Workflows.WorkflowId id)
+	{
+		return Path.Combine(folder, $"{id.Value}.log");
+	}
 }

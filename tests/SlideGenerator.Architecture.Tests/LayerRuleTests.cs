@@ -42,7 +42,7 @@ public sealed class LayerRuleTests
 		["Documents"] = [],
 		["Images"] = [],
 		["Logging"] = [],
-		["Settings"] = [],
+		["Settings"] = ["Workflows"],
 		["Storage"] = [],
 		["Workflows"] = ["Logging", "Storage"],
 		["Recipes"] = ["Cloud", "Documents", "Images", "Logging", "Settings", "Storage", "Workflows"]

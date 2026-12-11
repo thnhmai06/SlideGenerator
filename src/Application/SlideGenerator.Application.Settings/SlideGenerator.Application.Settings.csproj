@@ -6,8 +6,10 @@
 		<IsPackable>false</IsPackable>
 	</PropertyGroup>
 	<ItemGroup>
+		<PackageReference Include="Mediator.Abstractions" Version="3.0.2"/>
 	</ItemGroup>
 	<ItemGroup>
+		<ProjectReference Include="..\SlideGenerator.Application.Workflows\SlideGenerator.Application.Workflows.csproj"/>
 		<ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Settings\SlideGenerator.Domain.Settings.csproj"/>
 		<ProjectReference Include="..\..\SlideGenerator.Shared\SlideGenerator.Shared.csproj"/>
 	</ItemGroup>

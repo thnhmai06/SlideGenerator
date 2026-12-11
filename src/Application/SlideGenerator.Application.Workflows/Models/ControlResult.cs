@@ -21,5 +21,8 @@ public enum ControlResult : byte
 	Done,
 
 	/// <summary>The workflow's current status does not allow the request.</summary>
-	NotAllowed
+	NotAllowed,
+
+	/// <summary>There is no workflow with the given id.</summary>
+	NotFound
 }

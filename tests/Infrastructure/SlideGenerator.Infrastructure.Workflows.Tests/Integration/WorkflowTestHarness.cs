@@ -427,4 +427,10 @@ internal sealed class HarnessWorkspace : IWorkspace
 	public string TempRoot { get; }
 
 	public string WorkflowLogFolder { get; }
+
+	public string ImportedWorkbooks => Path.Combine(TempRoot, "imported", "workbooks");
+
+	public string ImportedPresentations => Path.Combine(TempRoot, "imported", "presentations");
+
+	public string ImportedImages => Path.Combine(TempRoot, "imported", "images");
 }

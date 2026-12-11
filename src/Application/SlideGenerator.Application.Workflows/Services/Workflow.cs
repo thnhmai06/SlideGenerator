@@ -65,6 +65,9 @@ public abstract class Workflow(WorkflowId id, string name)
 	/// <summary>The jobs, by index.</summary>
 	public IReadOnlyList<Job> Jobs => _jobs;
 
+	/// <summary>Gets whether the workflow ended for good: complete, failed or cancelled.</summary>
+	public bool IsFinished => Status is WorkflowStatus.Complete or WorkflowStatus.Failed or WorkflowStatus.Cancelled;
+
 	internal WorkflowContext Context =>
 		_context ?? throw new InvalidOperationException("The workflow is not attached to a runtime.");
 

@@ -26,12 +26,28 @@ using SlideGenerator.Shared;
 namespace SlideGenerator.Application.Recipes.Services;
 
 /// <summary>Plans a request into output files, tells what would block it, and starts it when nothing does.</summary>
+public interface IGenerationPlanner
+{
+	/// <summary>Plans a request without starting it. Cheap checks only: no workbook or presentation is opened.</summary>
+	/// <param name="request">What the user asks for.</param>
+	/// <param name="ct">Cancels the lookup of the recipe.</param>
+	/// <returns>One entry per output file, with its conflict and problem.</returns>
+	Task<IReadOnlyList<PlannedJob>> PreviewAsync(Request request, CancellationToken ct = default);
+
+	/// <summary>Starts a request, unless a planned job cannot run or two jobs write the same file.</summary>
+	/// <param name="request">What the user asks for.</param>
+	/// <param name="ct">Cancels the wait for the lock and the lookup of the recipe.</param>
+	/// <returns>The new workflow, or the plan with what blocks it.</returns>
+	Task<StartResult> StartAsync(Request request, CancellationToken ct = default);
+}
+
+/// <inheritdoc cref="IGenerationPlanner" />
 internal sealed class GenerationPlanner(
 	IRecipeRepository recipes,
 	Runtime runtime,
 	GenerationWorkflowFactory factory,
 	IFileStore files,
-	ILogger<GenerationPlanner> logger)
+	ILogger<GenerationPlanner> logger) : IGenerationPlanner
 {
 	private readonly SemaphoreSlim _startLock = new(1, 1);
 

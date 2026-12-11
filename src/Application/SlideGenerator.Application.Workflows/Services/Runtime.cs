@@ -42,6 +42,61 @@ public sealed class Runtime(WorkflowContext context, IEnumerable<IWorkflowFactor
 		return _live.GetValueOrDefault(id);
 	}
 
+	/// <summary>Takes a snapshot of the live workflows that match a filter.</summary>
+	/// <param name="filter">Which workflows to list.</param>
+	public IReadOnlyList<WorkflowView> List(WorkflowFilter filter)
+	{
+		return
+		[
+			.. All.Where(workflow => filter == WorkflowFilter.All || workflow.IsFinished == (filter == WorkflowFilter.Finished))
+				.Select(workflow => workflow.ToView())
+		];
+	}
+
+	/// <summary>Pauses a workflow.</summary>
+	/// <param name="id">The workflow id.</param>
+	public Task<ControlResult> PauseAsync(WorkflowId id)
+	{
+		return ControlAsync(id, workflow => workflow.PauseAsync());
+	}
+
+	/// <summary>Resumes a workflow.</summary>
+	/// <param name="id">The workflow id.</param>
+	public Task<ControlResult> ResumeAsync(WorkflowId id)
+	{
+		return ControlAsync(id, workflow => workflow.ResumeAsync());
+	}
+
+	/// <summary>Stops a workflow.</summary>
+	/// <param name="id">The workflow id.</param>
+	public Task<ControlResult> StopAsync(WorkflowId id)
+	{
+		return ControlAsync(id, workflow => workflow.StopAsync());
+	}
+
+	/// <summary>Pauses every workflow that can be paused.</summary>
+	/// <returns>How many paused.</returns>
+	public Task<int> PauseAllAsync()
+	{
+		return CountDoneAsync(All, workflow => workflow.PauseAsync());
+	}
+
+	/// <summary>Stops every workflow that can be stopped.</summary>
+	/// <returns>How many stopped.</returns>
+	public Task<int> StopAllAsync()
+	{
+		return CountDoneAsync(All, workflow => workflow.StopAsync());
+	}
+
+	/// <summary>Deletes every finished workflow.</summary>
+	/// <returns>How many were deleted.</returns>
+	public async Task<int> DeleteFinishedAsync()
+	{
+		var deleted = await Task.WhenAll(All.Where(workflow => workflow.IsFinished)
+			.Select(workflow => DeleteAsync(workflow.Id))).ConfigureAwait(false);
+		return deleted.Count(done => done);
+	}
+
 	/// <summary>Persists a new workflow with its jobs, then starts running it.</summary>
 	/// <param name="workflow">The workflow to start.</param>
 	/// <returns>The same workflow, already running.</returns>
@@ -99,5 +154,19 @@ public sealed class Runtime(WorkflowContext context, IEnumerable<IWorkflowFactor
 	{
 		await Task.WhenAll(_live.Values.Select(workflow => workflow.PauseAsync())).ConfigureAwait(false);
 		await context.Store.FlushAsync().ConfigureAwait(false);
+	}
+
+	private async Task<ControlResult> ControlAsync(WorkflowId id, Func<Workflow, Task<ControlResult>> action)
+	{
+		return Find(id) is { } workflow
+			? await action(workflow).ConfigureAwait(false)
+			: ControlResult.NotFound;
+	}
+
+	private static async Task<int> CountDoneAsync(IEnumerable<Workflow> workflows,
+		Func<Workflow, Task<ControlResult>> action)
+	{
+		var results = await Task.WhenAll(workflows.Select(action)).ConfigureAwait(false);
+		return results.Count(result => result == ControlResult.Done);
 	}
 }

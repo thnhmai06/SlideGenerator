@@ -42,7 +42,7 @@ public static class Registration
 			services.AddSingleton<SlideServices>();
 			services.AddSingleton<GenerationWorkflowFactory>();
 			services.AddSingleton<IWorkflowFactory>(sp => sp.GetRequiredService<GenerationWorkflowFactory>());
-			services.AddSingleton<GenerationPlanner>();
+			services.AddSingleton<IGenerationPlanner, GenerationPlanner>();
 			return services;
 		}
 	}

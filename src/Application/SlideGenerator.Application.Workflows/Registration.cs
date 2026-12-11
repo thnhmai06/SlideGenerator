@@ -43,7 +43,7 @@ public static class Registration
 			var files = provider.GetRequiredService<IFileStore>();
 			string LogPath(WorkflowId id)
 			{
-				return Path.Combine(workspace.WorkflowLogFolder, $"{id.Value}.log");
+				return WorkflowLog.PathOf(workspace.WorkflowLogFolder, id);
 			}
 
 			return new WorkflowContext(
