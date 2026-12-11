@@ -14,7 +14,7 @@ on:
       - "Taskfile.yml"
       - ".github/workflows/ci.yml"
   pull_request:
-    types: [ opened, synchronize, reopened ]
+    types: [ ready_for_review ]
     paths:
       - "src/**"
       - "tests/**"
