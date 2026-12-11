@@ -14,6 +14,7 @@
 
 using SlideGenerator.Application.Workflows.Services;
 using FluentAssertions;
+using SlideGenerator.Application.Recipes.Messages;
 using SlideGenerator.Application.Recipes.Services;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
@@ -104,5 +105,43 @@ public sealed class SlideJobIntegrationTests
 		using var pictureImage = pictureShape.OpenImage();
 		pictureImage.Should().NotBeNull("the fallback image must have been cropped and assigned");
 		pictureShape.Bounds.Width.Should().BeGreaterThan(50, "Bounds must report real pixel dimensions");
+	}
+
+	/// <summary>
+	///     Every row of a job is reported as <c>Processing</c> and later as <c>Done</c>, under the workflow id and the
+	///     index of the job that generated it.
+	/// </summary>
+	[Fact(DisplayName = "INTEGRATION: every generated row is reported Processing before Done")]
+	public async Task Run_RealFixtures_ReportsEachRowProcessingBeforeDone()
+	{
+		if (!File.Exists(FallbackImagePath))
+			Assert.Skip("faces fixtures not downloaded: run the SlideGenerator.Image.Tests integration tests first");
+
+		if (!WorkflowTestHarness.HasLicense())
+			Assert.Skip("SYNCFUSION_LICENSE_KEY not set: add the secret to run this integration test");
+
+		await using var harness = new WorkflowTestHarness();
+		var spec = new OutputPlan(
+			new WorksheetSource(new WorkbookIdentifier(WorkbookPath), new WorksheetIdentifier("Data"),
+				null, new IndexRangeFilter(1, 3)),
+			new PresentationSource(new PresentationIdentifier(TemplatePath), new SlideIdentifier(1)),
+			[new TextInstruction(new HashSet<string> { "Provider" }, [new ColumnIdentifier("Provider")])],
+			[],
+			Path.Combine(harness.TempRoot, "rows.pptx"));
+
+		var workflow = await harness.StartAsync([spec]);
+		await workflow.WaitIdleAsync().WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
+
+		workflow.Status.Should().Be(WorkflowStatus.Complete, harness.ReadLog(workflow.Id));
+		var job = workflow.Slides.Single();
+		var events = harness.Events.All.OfType<RowProgressed>().ToList();
+		events.Should().OnlyContain(e => e.Id == workflow.Id && e.Job == job.Index);
+		var rows = events.Select(e => e.Row).Distinct().ToList();
+		rows.Should().HaveCount(3);
+		foreach (var row in rows)
+		{
+			var statuses = events.Where(e => e.Row == row && e.Stage == RowStage.None).Select(e => e.Status).ToList();
+			statuses.Should().Equal(RowStatus.Processing, RowStatus.Done);
+		}
 	}
 }

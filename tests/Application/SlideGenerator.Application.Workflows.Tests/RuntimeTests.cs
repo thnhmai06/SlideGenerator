@@ -178,4 +178,54 @@ public sealed class RuntimeTests
 
 		await act.Should().ThrowAsync<InvalidOperationException>();
 	}
+
+	/// <summary>Deleting a paused workflow removes it from the runtime and the store.</summary>
+	[Fact]
+	public async Task Delete_PausedWorkflow_RemovesIt()
+	{
+		var rig = new Rig();
+		var workflow = new TestWorkflow("delete-paused");
+		var job = workflow.Put(new TestJob("job", (self, _, ct) => self.BlockAsync(ct)));
+		await rig.Runtime.StartAsync(workflow);
+		await job.Started.Task.WaitAsync(Limit, Ct);
+		await workflow.PauseAsync();
+
+		var deleted = await rig.Runtime.DeleteAsync(workflow.Id);
+
+		deleted.Should().BeTrue();
+		rig.Runtime.Find(workflow.Id).Should().BeNull();
+		rig.Store.Workflow(workflow.Id).Should().BeNull();
+	}
+
+	/// <summary>Shutdown leaves a workflow that is already paused paused, and still flushes the store.</summary>
+	[Fact]
+	public async Task Shutdown_PausedWorkflow_StaysPaused()
+	{
+		var rig = new Rig();
+		var workflow = new TestWorkflow("shutdown-paused");
+		var job = workflow.Put(new TestJob("job", (self, _, ct) => self.BlockAsync(ct)));
+		await rig.Runtime.StartAsync(workflow);
+		await job.Started.Task.WaitAsync(Limit, Ct);
+		await workflow.PauseAsync();
+
+		await rig.Runtime.ShutdownAsync();
+
+		workflow.Status.Should().Be(WorkflowStatus.Paused);
+		rig.Store.Flushes.Should().BeGreaterThan(0);
+	}
+
+	/// <summary>A workflow can be found and listed as soon as its start returns.</summary>
+	[Fact]
+	public async Task Start_Workflow_IsFoundAndListedAtOnce()
+	{
+		var rig = new Rig();
+		var workflow = new TestWorkflow("found");
+		workflow.Put(new TestJob("job", (self, _, ct) => self.BlockAsync(ct)));
+
+		await rig.Runtime.StartAsync(workflow);
+
+		rig.Runtime.Find(workflow.Id).Should().BeSameAs(workflow);
+		rig.Runtime.All.Should().ContainSingle().Which.Should().BeSameAs(workflow);
+		await workflow.StopAsync();
+	}
 }

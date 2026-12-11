@@ -115,11 +115,11 @@ named `SlideGenerator.{Layer}.{Module}`.
 │   │   ├── Cloud, Documents, Images, Settings
 │   │   ├── Recipes        Recipe, Mapping, Instructions, RowFilter, RecipeEntry/RecipeInput, OutputPlan, GenerationPhase, RowStatus/RowStage
 │   │   └── Workflows      Workflows/ (WorkflowId, WorkflowStatus, WorkflowProgress, WorkflowRecord, Workflow), Jobs/ (JobStatus, JobProgress, JobRecord, Job/Job<TState>), Control/ (ControlOutcome)
-│   ├── Application/                     — contracts that need third-party implementations, plus what is buildable from them
+│   ├── Application/                     — the runtime: live objects, services, ports, messages and handlers
 │   │   ├── Cloud, Documents, Images, Logging, Storage, Settings   ports (IFileStore, IWorkspace, ISettingManager …) and their messages
 │   │   ├── Recipes        GenerationWorkflow, SlideJob, GenerationPlanner, ImageCache, IRowReporter/RowReporter, RowProgressed, recipe ports, messages/handlers
 │   │   └── Workflows      Runtime, WorkflowRunner, live Workflow and Job/Job<TState>, LoggedJob<TState>, SubWorkflowJob, JobGate, store/codec ports, Models (JobRun, LoggedRun, WorkflowView/JobView, WorkflowContext, WorkflowDetail, WorkflowFilter, WorkflowLog), messages/handlers/events
-│   ├── Infrastructure/                  — implementations with a technology
+│   ├── Infrastructure/                  — implementations of Application ports that depend on a third-party library
 │   │   ├── Cloud, Documents (Syncfusion + Stubble), Images (NetVips + OpenCV), Settings, Logging (Serilog), Storage
 │   │   ├── Recipes        RecipesDbContext (+ migrations), repository, *.recipe packages, JSON format and converters
 │   │   ├── Workflows      WorkflowsDbContext (+ migrations), WorkflowStore, StateCodec
@@ -155,6 +155,19 @@ SlideGenerator automates PowerPoint generation from Excel data and templates. On
 (a future UI or CLI) never call the core directly: they send Mediator requests through `DaemonClient` and receive
 Mediator events, over StreamJsonRpc on a per-user named pipe. Two clients see each other's work because every event
 is broadcast to every connected client.
+
+### What each ring holds
+
+- **Domain is the business: what exists even when the system is not running.** Models with their state and the pure
+  rules derived from that state (`Workflow.Evaluate`, `CanPause`, `Outcome`). No lock, no async member, no hook, no
+  runtime flag, and nothing specific to one kind of work in a generic module (no "row" in Workflows). A model a
+  technology must implement declares its operations as synchronous `abstract` members (`Presentation.Save()`), with
+  no body.
+- **Application is the runtime: what exists only while the system runs.** Live objects that wrap a Domain model
+  (same name, another namespace, exposed as `Model`) and add locks, run state and hooks; services (`Runtime`,
+  `WorkflowRunner`, `JobGate`); ports; messages, handlers and views.
+- **Infrastructure only implements Application ports that depend on a third-party library** (EF Core, Syncfusion,
+  NetVips, Serilog, System.Text.Json). A service that needs no such library stays in Application.
 
 ### Dependency rules (enforced by `SlideGenerator.Architecture.Tests`)
 
@@ -267,7 +280,9 @@ knows no logger, store, gate, event or Mediator. A job's `Status` and a job's `S
   dependency `Failed`/`Skipped`; each job takes a `JobGate` slot first. An exception fails only that job. The workflow
   ends `Complete`, or `Failed` if any job failed. **Pause = cancel the run token**: running jobs stop, become `Paused`,
   and the run unwinds (gate slots released, files closed). **Resume** starts the loop again and jobs re-run from their
-  `State` with `IsRecovery = true`. **Stop** cancels, discards partial work and ends `Cancelled`.
+  `State` with `IsRecovery = true`. **Stop** cancels, discards partial work and ends `Cancelled`: every job not yet
+  finished (`Pending`, `Running`, `Paused`), dependents of a cancelled job included, becomes `Cancelled`; only jobs that
+  had started are discarded, and finished jobs keep their status.
 - **Crash = pause.** A job's last persisted `State` is its restart point after a crash exactly as after a pause.
 - **`Runtime`** (singleton) is the only registry of live workflows: `Find`, `All`, `StartAsync`, `DeleteAsync`
   (stops, waits for the run to unwind, deletes rows and log), `RecoverAsync`, `ShutdownAsync`. Recovery loads every
@@ -598,6 +613,9 @@ for this; replicate the pattern in any new service that logs file paths from ext
 - [ ] Each module has a root `Registration.cs` with its DI setup
 - [ ] Dependencies point inward only (Host/exe → Infrastructure → Application → Domain; `Client` → `Protocol` + Application messages);
   `SlideGenerator.Architecture.Tests` stays green
+- [ ] Domain holds only what exists when the system is not running: no `Task`/`ValueTask` member, no `Lock`, no hook,
+  no runtime flag; runtime behaviour lives on the Application live object that wraps the model
+- [ ] Infrastructure implements only ports that need a third-party library
 - [ ] Application code has no `File`/`Directory` call and no framework package; it uses `IFileStore`, `IWorkspace` and
   `ILogger`
 - [ ] Only a job writes its `State` and only its `Workflow` writes the job's `Status`; only the workflow writes its own `Status`

@@ -10,5 +10,6 @@
 	</ItemGroup>
 	<ItemGroup>
 		<InternalsVisibleTo Include="SlideGenerator.Application.Workflows"/>
+		<InternalsVisibleTo Include="SlideGenerator.Domain.Workflows.Tests"/>
 	</ItemGroup>
 </Project>
