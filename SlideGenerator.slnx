@@ -10,6 +10,8 @@
 	<Folder Name="/Sources/">
 		<Project Path="src/SlideGenerator.Shared/SlideGenerator.Shared.csproj"/>
 		<Project Path="src/SlideGenerator/SlideGenerator.csproj"/>
+		<Project Path="src/SlideGenerator.Protocol/SlideGenerator.Protocol.csproj"/>
+		<Project Path="src/SlideGenerator.Client/SlideGenerator.Client.csproj"/>
 	</Folder>
 	<Folder Name="/Sources/Application/">
 		<Project Path="src/Application/SlideGenerator.Application.Cloud/SlideGenerator.Application.Cloud.csproj"/>
@@ -44,7 +46,7 @@
 			Path="src/Infrastructure/SlideGenerator.Infrastructure.Storage/SlideGenerator.Infrastructure.Storage.csproj"/>
 	</Folder>
 	<Folder Name="/Sources/Host/">
-		<Project Path="src/Host/SlideGenerator.Host.Desktop/SlideGenerator.Host.Desktop.csproj"/>
+		<Project Path="src/Host/SlideGenerator.Host.Daemon/SlideGenerator.Host.Daemon.csproj"/>
 	</Folder>
 	<Folder Name="/Tests/Domain/">
 		<Project
@@ -63,6 +65,10 @@
 			Path="tests/Application/SlideGenerator.Application.Images.Tests/SlideGenerator.Application.Images.Tests.csproj"/>
 		<Project
 			Path="tests/Application/SlideGenerator.Application.Workflows.Tests/SlideGenerator.Application.Workflows.Tests.csproj"/>
+		<Project
+			Path="tests/Application/SlideGenerator.Application.Settings.Tests/SlideGenerator.Application.Settings.Tests.csproj"/>
+		<Project
+			Path="tests/Application/SlideGenerator.Application.Documents.Tests/SlideGenerator.Application.Documents.Tests.csproj"/>
 	</Folder>
 	<Folder Name="/Tests/Infrastructure/">
 		<Project
@@ -83,7 +89,7 @@
 			Path="tests/Infrastructure/SlideGenerator.Infrastructure.Settings.Tests/SlideGenerator.Infrastructure.Settings.Tests.csproj"/>
 	</Folder>
 	<Folder Name="/Tests/Host/">
-		<Project Path="tests/Host/SlideGenerator.Host.Desktop.Tests/SlideGenerator.Host.Desktop.Tests.csproj"/>
+		<Project Path="tests/Host/SlideGenerator.Host.Daemon.Tests/SlideGenerator.Host.Daemon.Tests.csproj"/>
 	</Folder>
 	<Folder Name="/Tools/">
 		<Project Path="tools/ApplyCopyright/ApplyCopyright.csproj"/>

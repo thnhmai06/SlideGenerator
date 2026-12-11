@@ -45,8 +45,8 @@ public sealed record Request(
 
 /// <summary>
 ///     Discriminates why a <see cref="PlannedJob" />'s output path is unusable, if at all. Returned by
-///     <see cref="IService.PreviewAsync" /> so a caller can show every conflict before submitting, using the
-///     exact same conflict definition <see cref="IService.CreateAsync" /> enforces at submit time.
+///     <see cref="PreviewGeneration" /> so a caller can show every conflict before submitting, using the
+///     exact same conflict definition <see cref="StartGeneration" /> enforces at submit time.
 /// </summary>
 public enum ConflictKind
 {
@@ -68,7 +68,7 @@ public enum ConflictKind
 
 /// <summary>
 ///     Why a planned job cannot run as configured. Unlike a conflict, it is a defect of the job's own inputs.
-///     Returned by <see cref="IService.PreviewAsync" /> and enforced by <see cref="IService.CreateAsync" />.
+///     Returned by <see cref="PreviewGeneration" /> and enforced by <see cref="StartGeneration" />.
 /// </summary>
 public enum JobProblem
 {
@@ -92,8 +92,8 @@ public enum JobProblem
 }
 
 /// <summary>
-///     One job <see cref="IService.CreateAsync" /> would spawn for a <see cref="Request" />, as computed by
-///     <see cref="IService.PreviewAsync" /> — lets a run confirmation dialog show the full fan-out (one job
+///     One job <see cref="StartGeneration" /> would spawn for a <see cref="Request" />, as computed by
+///     <see cref="PreviewGeneration" /> — lets a run confirmation dialog show the full fan-out (one job
 ///     per worksheet source × mapping, see <c>Service.BuildJobs</c>) and every output-path conflict before
 ///     the request is actually submitted.
 /// </summary>

@@ -15,8 +15,6 @@
 	<ItemGroup>
 		<InternalsVisibleTo Include="SlideGenerator.Application.Cloud"/>
 		<InternalsVisibleTo Include="SlideGenerator.Application.Cloud.Tests"/>
-		<InternalsVisibleTo Include="SlideGenerator.Host.Desktop"/>
-		<InternalsVisibleTo Include="SlideGenerator.Host.Desktop.Tests"/>
 		<InternalsVisibleTo Include="SlideGenerator.Infrastructure.Cloud.Tests"/>
 		<InternalsVisibleTo Include="SlideGenerator.Infrastructure.Persistence"/>
 	</ItemGroup>

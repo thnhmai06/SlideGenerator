@@ -14,9 +14,10 @@
 
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
-using SlideGenerator.Application.Workflows.Persistence;
+using SlideGenerator.Application.Workflows.Ports;
 using SlideGenerator.Infrastructure.Storage.Services;
 using SlideGenerator.Infrastructure.Workflows.Persistence;
+using SlideGenerator.Infrastructure.Workflows.Services;
 
 namespace SlideGenerator.Infrastructure.Workflows;
 
@@ -31,14 +32,14 @@ public static class Registration
 
 	extension(IServiceCollection services)
 	{
-		/// <summary>Registers the workflow and job repositories.</summary>
+		/// <summary>Registers the workflow store and the state codec.</summary>
 		public IServiceCollection AddWorkflowServices()
 		{
 			services.AddSingleton(new SqliteConnectionStringBuilder(NameAndPaths.DataFolder.DataFile.ConnectionString));
 			services.AddSingleton(sp =>
 				WorkflowsDbContext.CreateFactory(sp.GetRequiredService<SqliteConnectionStringBuilder>()));
-			services.AddSingleton<IWorkflowsRepository, WorkflowsRepository>();
-			services.AddSingleton<IJobsRepository, JobsRepository>();
+			services.AddSingleton<IWorkflowStore, WorkflowStore>();
+			services.AddSingleton<IStateCodec, StateCodec>();
 			return services;
 		}
 	}

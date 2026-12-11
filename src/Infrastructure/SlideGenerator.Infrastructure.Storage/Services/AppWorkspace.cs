@@ -24,4 +24,13 @@ internal sealed class AppWorkspace : IWorkspace
 
 	/// <inheritdoc />
 	public string WorkflowLogFolder => NameAndPaths.LogsFolder.WorkflowPath;
+
+	/// <inheritdoc />
+	public string ImportedWorkbooks => NameAndPaths.ImportedFolder.WorkbooksPath;
+
+	/// <inheritdoc />
+	public string ImportedPresentations => NameAndPaths.ImportedFolder.PresentationsPath;
+
+	/// <inheritdoc />
+	public string ImportedImages => NameAndPaths.ImportedFolder.ImagesPath;
 }

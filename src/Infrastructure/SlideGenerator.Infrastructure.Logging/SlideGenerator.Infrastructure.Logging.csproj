@@ -19,7 +19,6 @@
 	</ItemGroup>
 	<ItemGroup>
 		<InternalsVisibleTo Include="SlideGenerator.Infrastructure.Logging.Tests"/>
-		<InternalsVisibleTo Include="SlideGenerator.Host.Desktop"/>
 		<InternalsVisibleTo Include="SlideGenerator.Infrastructure.Workflows.Tests"/>
 		<InternalsVisibleTo Include="SlideGenerator.Shared.Tests"/>
 	</ItemGroup>

@@ -1,0 +1,121 @@
+/*
+ * Copyright (C) 2026 Thành Mai (thnhmai06)
+ *
+ * Solution: SlideGenerator
+ * Project: SlideGenerator.Application.Workflows
+ * File: WorkflowHandlers.cs
+ *
+ * This file is part of this solution.
+ * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
+ *
+ * Licensed under the Apache License 2.0.
+ * See the LICENSE file in the project root for full license information.
+ */
+
+using SlideGenerator.Domain.Workflows.Control;
+using Mediator;
+using SlideGenerator.Application.Logging.Ports;
+using SlideGenerator.Application.Storage.Ports;
+using SlideGenerator.Application.Workflows.Messages;
+using SlideGenerator.Application.Workflows.Models;
+using SlideGenerator.Application.Workflows.Services;
+using SlideGenerator.Domain.Workflows.Workflows;
+
+namespace SlideGenerator.Application.Workflows.Handlers;
+
+/// <summary>Handles <see cref="PauseWorkflow" />.</summary>
+public sealed class PauseWorkflowHandler(Runtime runtime) : IRequestHandler<PauseWorkflow, ControlOutcome>
+{
+	/// <inheritdoc />
+	public async ValueTask<ControlOutcome> Handle(PauseWorkflow request, CancellationToken ct)
+	{
+		return await runtime.PauseAsync(request.Id).ConfigureAwait(false);
+	}
+}
+
+/// <summary>Handles <see cref="ResumeWorkflow" />.</summary>
+public sealed class ResumeWorkflowHandler(Runtime runtime) : IRequestHandler<ResumeWorkflow, ControlOutcome>
+{
+	/// <inheritdoc />
+	public async ValueTask<ControlOutcome> Handle(ResumeWorkflow request, CancellationToken ct)
+	{
+		return await runtime.ResumeAsync(request.Id).ConfigureAwait(false);
+	}
+}
+
+/// <summary>Handles <see cref="StopWorkflow" />.</summary>
+public sealed class StopWorkflowHandler(Runtime runtime) : IRequestHandler<StopWorkflow, ControlOutcome>
+{
+	/// <inheritdoc />
+	public async ValueTask<ControlOutcome> Handle(StopWorkflow request, CancellationToken ct)
+	{
+		return await runtime.StopAsync(request.Id).ConfigureAwait(false);
+	}
+}
+
+/// <summary>Handles <see cref="PauseAll" />.</summary>
+public sealed class PauseAllHandler(Runtime runtime) : IRequestHandler<PauseAll, int>
+{
+	/// <inheritdoc />
+	public async ValueTask<int> Handle(PauseAll request, CancellationToken ct)
+	{
+		return await runtime.PauseAllAsync().ConfigureAwait(false);
+	}
+}
+
+/// <summary>Handles <see cref="StopAll" />.</summary>
+public sealed class StopAllHandler(Runtime runtime) : IRequestHandler<StopAll, int>
+{
+	/// <inheritdoc />
+	public async ValueTask<int> Handle(StopAll request, CancellationToken ct)
+	{
+		return await runtime.StopAllAsync().ConfigureAwait(false);
+	}
+}
+
+/// <summary>Handles <see cref="DeleteWorkflow" />.</summary>
+public sealed class DeleteWorkflowHandler(Runtime runtime) : IRequestHandler<DeleteWorkflow, bool>
+{
+	/// <inheritdoc />
+	public async ValueTask<bool> Handle(DeleteWorkflow request, CancellationToken ct)
+	{
+		return await runtime.DeleteAsync(request.Id).ConfigureAwait(false);
+	}
+}
+
+/// <summary>Handles <see cref="DeleteFinished" />.</summary>
+public sealed class DeleteFinishedHandler(Runtime runtime) : IRequestHandler<DeleteFinished, int>
+{
+	/// <inheritdoc />
+	public async ValueTask<int> Handle(DeleteFinished request, CancellationToken ct)
+	{
+		return await runtime.DeleteFinishedAsync().ConfigureAwait(false);
+	}
+}
+
+/// <summary>Handles <see cref="ListWorkflows" />.</summary>
+public sealed class ListWorkflowsHandler(Runtime runtime) : IRequestHandler<ListWorkflows, IReadOnlyList<WorkflowView>>
+{
+	/// <inheritdoc />
+	public ValueTask<IReadOnlyList<WorkflowView>> Handle(ListWorkflows request, CancellationToken ct)
+	{
+		return ValueTask.FromResult(runtime.List(request.Filter));
+	}
+}
+
+/// <summary>Handles <see cref="GetWorkflow" />.</summary>
+public sealed class GetWorkflowHandler(Runtime runtime, IWorkspace workspace, ILogFileReader logs)
+	: IRequestHandler<GetWorkflow, WorkflowDetail?>
+{
+	/// <inheritdoc />
+	public ValueTask<WorkflowDetail?> Handle(GetWorkflow request, CancellationToken ct)
+	{
+		var workflow = runtime.Find(request.Id);
+		if (workflow is null) return ValueTask.FromResult<WorkflowDetail?>(null);
+
+		var entries = request.IncludeLogs
+			? logs.ReadAll(WorkflowLog.PathOf(workspace.WorkflowLogFolder, request.Id))
+			: [];
+		return ValueTask.FromResult<WorkflowDetail?>(new WorkflowDetail(workflow.ToView(), entries));
+	}
+}

@@ -21,7 +21,7 @@ using SlideGenerator.Application.Cloud;
 using SlideGenerator.Application.Images;
 using SlideGenerator.Application.Recipes;
 using SlideGenerator.Application.Workflows;
-using SlideGenerator.Host.Desktop;
+using SlideGenerator.Host.Daemon;
 using SlideGenerator.Infrastructure.Cloud;
 using SlideGenerator.Infrastructure.Documents;
 using SlideGenerator.Infrastructure.Images;
@@ -36,8 +36,13 @@ namespace SlideGenerator;
 /// <summary>Wires every module's Application and Infrastructure services into the container.</summary>
 internal static class Composition
 {
-	public static void Compose(IServiceCollection services)
+	/// <summary>Registers every module, the workflow runtime and the daemon.</summary>
+	/// <param name="services">The services to add to.</param>
+	/// <param name="configuration">The bootstrap configuration the log levels come from.</param>
+	/// <param name="options">The daemon's listening options; the current user's pipe by default.</param>
+	public static void Compose(IServiceCollection services, IConfiguration configuration, DaemonOptions? options = null)
 	{
+		services.AddSingleton(configuration);
 		Log.Information("Registering Foundation services...");
 		services.AddTransient(sp =>
 		{
@@ -62,8 +67,8 @@ internal static class Composition
 		services.AddRecipeServices();
 
 		Log.Information("Registering Application services...");
-		services.AddJobWorkflows();
 		services.AddWorkflowServices();
-		services.AddDesktopServices();
+		services.AddWorkflowRuntime();
+		services.AddDaemon(options);
 	}
 }

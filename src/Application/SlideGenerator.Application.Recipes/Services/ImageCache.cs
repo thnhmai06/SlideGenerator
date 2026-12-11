@@ -21,6 +21,7 @@ using SlideGenerator.Application.Images.Ports;
 using SlideGenerator.Application.Recipes.Logic;
 using SlideGenerator.Application.Settings.Ports;
 using SlideGenerator.Application.Storage.Ports;
+using SlideGenerator.Domain.Workflows.Workflows;
 using SlideGenerator.Domain.Cloud;
 using SlideGenerator.Domain.Settings;
 using SlideGenerator.Shared;
@@ -62,7 +63,8 @@ internal sealed class ImageCache(
 	private bool _disposed;
 
 	/// <summary>
-	///     Cancels the cache's internal token and deletes the cache folder best-effort. Idempotent.
+	///     Cancels the cache's internal token. The folder stays on disk, so a paused workflow keeps its downloads;
+	///     the workflow deletes it when it finishes (<see cref="ImageCacheFactory.DeleteFolder" />). Idempotent.
 	/// </summary>
 	public void Dispose()
 	{
@@ -76,15 +78,6 @@ internal sealed class ImageCache(
 		catch (ObjectDisposedException)
 		{
 			// Already disposed — nothing to do.
-		}
-
-		try
-		{
-			if (files.DirectoryExists(folder)) files.DeleteDirectory(folder, true);
-		}
-		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-		{
-			logger.LogWarning(ex, "Failed to remove image cache folder '{Folder}'.", folder);
 		}
 
 		// _downloadSlots / _cts are deliberately not disposed: fire-and-forget prefetches may still be unwinding
@@ -379,9 +372,9 @@ internal sealed class ImageCacheFactory(
 	ILoggerFactory loggerFactory)
 {
 	/// <summary>Creates a new cache rooted at <c>%TEMP%\SlideGenerator\{workflowId}</c>.</summary>
-	public ImageCache Create(string workflowId)
+	public ImageCache Create(WorkflowId workflowId)
 	{
-		var folder = Path.Combine(workspace.TempRoot, workflowId);
+		var folder = Path.Combine(workspace.TempRoot, workflowId.ToString());
 		return new ImageCache(
 			files,
 			folder,
@@ -390,6 +383,21 @@ internal sealed class ImageCacheFactory(
 			httpClientFactory,
 			settingProvider,
 			loggerFactory.CreateLogger<ImageCache>());
+	}
+
+	/// <summary>Deletes the downloads of a workflow that has finished, best-effort.</summary>
+	/// <param name="workflowId">The finished workflow.</param>
+	public void DeleteFolder(WorkflowId workflowId)
+	{
+		var folder = Path.Combine(workspace.TempRoot, workflowId.ToString());
+		try
+		{
+			if (files.DirectoryExists(folder)) files.DeleteDirectory(folder, true);
+		}
+		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+		{
+			loggerFactory.CreateLogger<ImageCache>().LogWarning(ex, "Failed to remove image cache folder '{Folder}'.", folder);
+		}
 	}
 
 	/// <summary>Removes every workflow folder under the temp root that does not belong to an active workflow.</summary>

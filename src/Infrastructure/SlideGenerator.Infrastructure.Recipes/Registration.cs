@@ -12,6 +12,8 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using SlideGenerator.Application.Recipes.Logic;
@@ -19,6 +21,7 @@ using SlideGenerator.Application.Recipes.Persistence;
 using SlideGenerator.Application.Recipes.Ports;
 using SlideGenerator.Application.Settings.Ports;
 using SlideGenerator.Infrastructure.Recipes.Persistence;
+using SlideGenerator.Infrastructure.Recipes.Serialization;
 using SlideGenerator.Infrastructure.Recipes.Services;
 using SlideGenerator.Infrastructure.Storage.Services;
 
@@ -46,7 +49,13 @@ public static class Registration
 			RecipesDbContext.CreateFactory(sp.GetRequiredService<SqliteConnectionStringBuilder>()));
 		services.AddSingleton<IRecipeRepository, SqliteRecipeRepository>();
 		services.AddSingleton<IRecipePackageService, RecipePackageService>();
-		services.AddSingleton<IPlanCodec, PlanCodec>();
+		// Picked up by the workflow state codec, so a generation's input and job state are stored in the same shape
+		// as a recipe.
+		services.AddSingleton<JsonConverter, ReadOnlySetJsonConverterFactory>();
+		services.AddSingleton<JsonConverter, RoiOptionJsonConverter>();
+		services.AddSingleton<JsonConverter, RowFilterJsonConverter>();
+		services.AddSingleton<JsonConverter, ImageEditInstructionJsonConverter>();
+		services.AddSingleton<Action<JsonTypeInfo>>(ImageEditInstructionJsonConverter.ConfigureModel);
 		services.AddHttpClient(HttpClients.Download)
 			.ConfigurePrimaryHttpMessageHandler(sp =>
 			{

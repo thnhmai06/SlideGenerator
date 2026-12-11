@@ -1,0 +1,76 @@
+/*
+ * Copyright (C) 2026 Thành Mai (thnhmai06)
+ *
+ * Solution: SlideGenerator
+ * Project: SlideGenerator
+ * File: Daemon.cs
+ *
+ * This file is part of this solution.
+ * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
+ *
+ * Licensed under the Apache License 2.0.
+ * See the LICENSE file in the project root for full license information.
+ */
+
+using Microsoft.Extensions.DependencyInjection;
+using SlideGenerator.Application.Settings.Ports;
+using SlideGenerator.Application.Workflows.Services;
+using SlideGenerator.Domain.Workflows.Workflows;
+using SlideGenerator.Host.Daemon;
+
+namespace SlideGenerator;
+
+/// <summary>The life of the daemon: start, serve, stop.</summary>
+internal static class Daemon
+{
+	/// <summary>
+	///     Loads the settings, recovers the stored workflows, serves clients, and on <paramref name="stop" /> or after
+	///     <paramref name="idleTimeout" /> with no client and no running workflow, pauses the workflows and flushes the store.
+	/// </summary>
+	/// <param name="services">The composed container; the database is already migrated.</param>
+	/// <param name="idleTimeout">How long to wait with nothing to do before stopping.</param>
+	/// <param name="stop">Asks the daemon to stop.</param>
+	public static async Task RunAsync(IServiceProvider services, TimeSpan idleTimeout, CancellationToken stop)
+	{
+		var runtime = services.GetRequiredService<Runtime>();
+		var server = services.GetRequiredService<DaemonServer>();
+		var time = services.GetRequiredService<TimeProvider>();
+
+		await services.GetRequiredService<ISettingManager>().Load().ConfigureAwait(false);
+		await runtime.RecoverAsync(stop).ConfigureAwait(false);
+
+		using var stopServer = CancellationTokenSource.CreateLinkedTokenSource(stop);
+		var serving = server.RunAsync(stopServer.Token);
+		try
+		{
+			var poll = TimeSpan.FromMilliseconds(Math.Clamp(idleTimeout.TotalMilliseconds / 5, 50, 5_000));
+			using var timer = new PeriodicTimer(poll, time);
+			var idleSince = time.GetTimestamp();
+			while (await timer.WaitForNextTickAsync(stop).ConfigureAwait(false))
+			{
+				if (serving.IsCompleted) break;
+				var busy = server.ClientCount > 0 ||
+				           runtime.All.Any(workflow => workflow.Status is WorkflowStatus.Pending or WorkflowStatus.Running);
+				if (busy)
+					idleSince = time.GetTimestamp();
+				else if (time.GetElapsedTime(idleSince) >= idleTimeout)
+					break;
+			}
+		}
+		catch (OperationCanceledException) when (stop.IsCancellationRequested)
+		{
+		}
+		finally
+		{
+			await stopServer.CancelAsync().ConfigureAwait(false);
+			try
+			{
+				await serving.ConfigureAwait(false);
+			}
+			finally
+			{
+				await runtime.ShutdownAsync().ConfigureAwait(false);
+			}
+		}
+	}
+}

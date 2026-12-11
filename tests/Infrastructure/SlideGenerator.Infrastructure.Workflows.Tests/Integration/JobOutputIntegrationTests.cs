@@ -1,4 +1,4 @@
-/*
+﻿/*
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
@@ -12,186 +12,106 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using System.Text;
+using SlideGenerator.Domain.Workflows.Control;
+using SlideGenerator.Application.Workflows.Services;
 using FluentAssertions;
-using SlideGenerator.Application.Recipes.Logic;
-using SlideGenerator.Application.Workflows.Models;
+using SlideGenerator.Application.Recipes.Services;
 using SlideGenerator.Domain.Recipes;
-using SlideGenerator.Domain.Workflows;
 using SlideGenerator.Domain.Workflows.Jobs;
+using SlideGenerator.Domain.Workflows.Workflows;
 using Xunit;
 
 namespace SlideGenerator.Infrastructure.Workflows.Tests.Integration;
 
 /// <summary>
-///     End-to-end checks that a job writes into its working (<c>.partial</c>) file and only replaces the final
-///     result once every row has been generated: an existing result must survive a cancelled run, and a
-///     completed run must swap the new presentation in atomically and leave no working file behind.
+///     A job writes into its working (<c>.partial</c>) file and only replaces the final result once every row has
+///     been generated: an existing result survives a cancelled run, and a completed run swaps the new presentation
+///     in and leaves no working file behind.
 /// </summary>
-[Trait("Category", "Integration")]
 public sealed class JobOutputIntegrationTests
 {
-	// Mirrors JobExecutor.SaveEveryRows: the first periodic save of the working file happens after this many rows.
-	private const int FirstSaveRow = 10;
 	private static readonly TimeSpan TestTimeout = TimeSpan.FromSeconds(60);
 
-	private static readonly byte[] Sentinel = Encoding.UTF8.GetBytes("previous result that must survive");
+	private static readonly byte[] PreviousResult = [1, 2, 3, 4, 5];
 
-	/// <summary>
-	///     Runs a 1-job workflow over an existing result: the previous bytes must be replaced by the freshly
-	///     generated presentation, and the working file must be gone once the job completes.
-	/// </summary>
+	private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+	private static string PartialOf(string outputPath)
+	{
+		return Path.ChangeExtension(outputPath, ".partial.pptx");
+	}
+
+	/// <summary>A completed job replaces an existing result and removes its working file.</summary>
 	[Fact]
 	public async Task Job_Completes_ReplacesAnExistingResultAndLeavesNoWorkingFile()
 	{
 		if (!WorkflowTestHarness.HasLicense())
-			Assert.Skip("SYNCFUSION_LICENSE_KEY not set — add the secret to run this integration test");
+			Assert.Skip("SYNCFUSION_LICENSE_KEY not set: add the secret to run this integration test");
 
-		var ct = TestContext.Current.CancellationToken;
 		await using var harness = new WorkflowTestHarness();
-		var outputPath = Path.Combine(harness.TempRoot, "output.pptx");
-		await File.WriteAllBytesAsync(outputPath, Sentinel, ct);
+		var outputPath = Path.Combine(harness.TempRoot, "result.pptx");
+		await File.WriteAllBytesAsync(outputPath, PreviousResult, Ct);
 
-		var spec = harness.BuildSpec(rowRange: new IndexRangeFilter(1, 3), outputPath: outputPath);
-		var workflowId = await harness.StartAsync([spec], "output-commit", ct);
+		var workflow = await harness.StartAsync([harness.BuildSpec(rowRange: new IndexRangeFilter(1, 3), outputPath: outputPath)]);
+		await workflow.WaitIdleAsync().WaitAsync(TestTimeout, Ct);
 
-		var terminal = await harness.Observer.WaitTerminalAsync(workflowId).WaitAsync(TestTimeout, ct);
-		terminal.Outcome.Should().Be(WorkflowOutcome.Completed);
-
-		var bytes = await File.ReadAllBytesAsync(outputPath, ct);
-		bytes.Length.Should().BeGreaterThan(Sentinel.Length,
-			"the freshly generated presentation replaced the sentinel result");
-		bytes[0].Should().Be((byte)'P', "a valid .pptx is a zip archive");
-		bytes[1].Should().Be((byte)'K', "a valid .pptx is a zip archive");
-		File.Exists(JobOutput.GetPartialPath(outputPath)).Should().BeFalse(
-			"a completed job commits its working file onto the final output path");
+		workflow.Status.Should().Be(WorkflowStatus.Complete, harness.ReadLog(workflow.Id));
+		(await File.ReadAllBytesAsync(outputPath, Ct)).Should().NotEqual(PreviousResult);
+		using var output = await harness.OpenPresentationReadOnlyAsync(outputPath, Ct);
+		output.SlideCount.Should().Be(3);
+		File.Exists(PartialOf(outputPath)).Should().BeFalse();
 	}
 
 	/// <summary>
-	///     Stops a 1-job workflow mid-run: the previous result must stay untouched for the whole run and after
-	///     the stop, the working file must be discarded, and the job row must end Cancelled.
+	///     Stopping a job mid-run keeps the previous result untouched, discards the working file and ends the job
+	///     Cancelled.
 	/// </summary>
 	[Fact]
 	public async Task Job_IsStoppedMidway_KeepsThePreviousResultAndRemovesTheWorkingFile()
 	{
 		if (!WorkflowTestHarness.HasLicense())
-			Assert.Skip("SYNCFUSION_LICENSE_KEY not set — add the secret to run this integration test");
+			Assert.Skip("SYNCFUSION_LICENSE_KEY not set: add the secret to run this integration test");
 
-		var ct = TestContext.Current.CancellationToken;
 		await using var harness = new WorkflowTestHarness();
-		var outputPath = Path.Combine(harness.TempRoot, "output.pptx");
-		await File.WriteAllBytesAsync(outputPath, Sentinel, ct);
-		var partialPath = JobOutput.GetPartialPath(outputPath);
+		var outputPath = Path.Combine(harness.TempRoot, "result.pptx");
+		await File.WriteAllBytesAsync(outputPath, PreviousResult, Ct);
 
-		var spec = harness.BuildSpec(rowRange: new IndexRangeFilter(1, 18), outputPath: outputPath);
-		var workflowId = await harness.StartAsync([spec], "output-cancel", ct);
+		var workflow = await harness.StartAsync([harness.BuildSpec(outputPath: outputPath)]);
+		await WorkflowTestHarness.WaitUntilAsync(() => File.Exists(PartialOf(outputPath)), TestTimeout,
+			"the working file exists", Ct);
+		(await File.ReadAllBytesAsync(outputPath, Ct)).Should().Equal(PreviousResult, "the old result stays during the run");
 
-		await WaitForLiveEventAsync(harness, workflowId,
-			j => j.JobId == 0 && j.JobStatus == JobStatus.Running && j.Phase == GenerationPhase.Generating &&
-			     j.CurrentIndex >= 1,
-			TestTimeout, ct);
+		(await workflow.StopAsync()).Should().Be(ControlOutcome.Done);
 
-		File.Exists(partialPath).Should().BeTrue("a running job writes into its working file");
-		(await File.ReadAllBytesAsync(outputPath, ct)).Should().Equal(Sentinel,
-			"the previous result stays untouched while the new one is still being written");
-
-		(await harness.Controller.StopWorkflowAsync(workflowId, true)).Should().BeTrue();
-
-		(await File.ReadAllBytesAsync(outputPath, ct)).Should().Equal(Sentinel,
-			"a cancelled job never replaces the previous result");
-		File.Exists(partialPath).Should().BeFalse("a cancelled job discards its working file");
-
-		var jobs = await harness.Jobs.GetByWorkflowIdAsync(workflowId, ct);
-		jobs.Should().ContainSingle().Which.JobStatus.Should().Be(JobStatus.Cancelled);
+		workflow.Slides[0].Status.Should().Be(JobStatus.Cancelled);
+		(await File.ReadAllBytesAsync(outputPath, Ct)).Should().Equal(PreviousResult);
+		File.Exists(PartialOf(outputPath)).Should().BeFalse();
 	}
 
 	/// <summary>
-	///     Runs a 1-job workflow over 18 rows, waits until the live row reports reach the first periodic save
-	///     boundary, pauses the job, then reads the durably persisted index and asserts that the working file
-	///     holds at least as many slides as that index claims. This is the "the DB is never ahead of the file"
-	///     invariant.
+	///     The saved row never exceeds the slides held by the working file ("the DB is never ahead of the file"):
+	///     after pausing at the first periodic save, the persisted row is at most the file's slide count.
 	/// </summary>
 	[Fact]
-	public async Task Job_PersistedIndexNeverExceedsTheRowsSavedInTheWorkingFile()
+	public async Task Job_PersistedRowNeverExceedsTheSlidesSavedInTheWorkingFile()
 	{
 		if (!WorkflowTestHarness.HasLicense())
-			Assert.Skip("SYNCFUSION_LICENSE_KEY not set — add the secret to run this integration test");
+			Assert.Skip("SYNCFUSION_LICENSE_KEY not set: add the secret to run this integration test");
 
-		var ct = TestContext.Current.CancellationToken;
 		await using var harness = new WorkflowTestHarness();
+		var outputPath = Path.Combine(harness.TempRoot, "result.pptx");
+		var workflow = await harness.StartAsync([harness.BuildSpec(outputPath: outputPath)]);
+		await WorkflowTestHarness.WaitUntilAsync(() => workflow.Slides[0].State.CurrentRow >= 1, TestTimeout,
+			"the job saved a row", Ct);
 
-		var spec = harness.BuildSpec(rowRange: new IndexRangeFilter(1, 18));
-		var outputPath = spec.OutputPath;
-		var partialPath = JobOutput.GetPartialPath(outputPath);
-		var workflowId = await harness.StartAsync([spec], "output-invariant", ct);
+		(await workflow.PauseAsync()).Should().Be(ControlOutcome.Done);
+		await harness.Store.FlushAsync();
 
-		// Wait for the live row report at/past the first save boundary (row 10; see JobExecutor's SaveEveryRows)
-		// before pausing: the row in flight then finishes its save and the runner parks before the last row
-		// commits, so the working file is guaranteed to exist and to hold the first saved batch.
-		await WaitForLiveEventAsync(harness, workflowId,
-			j => j.Phase == GenerationPhase.Generating && j.CurrentIndex >= FirstSaveRow,
-			TestTimeout, ct);
-
-		(await harness.Controller.PauseWorkflowAsync(workflowId)).Should().BeTrue();
-
-		// The persisted index only advances on a save, so observing it at >= 1 in the DB proves one happened.
-		await harness.WaitForJobsAsync(workflowId,
-			jobs => jobs.Count == 1 && jobs[0].Phase == GenerationPhase.Generating && jobs[0].CurrentIndex >= 1,
-			TestTimeout, ct);
-
-		// Settle: the row in flight at pause time finishes and the runner parks at its next checkpoint.
-		await Task.Delay(300, ct);
-
-		await harness.Jobs.FlushAsync(ct);
-		var persistedIndex = (await harness.Jobs.GetByWorkflowIdAsync(workflowId, ct)).Single().CurrentIndex;
-		persistedIndex.Should().BeGreaterThanOrEqualTo(1);
-
-		File.Exists(partialPath).Should().BeTrue("a paused job keeps its working file");
-
-		// Inspect a copy: the paused job still holds the working file open.
-		var copyPath = Path.Combine(harness.TempRoot, "partial-copy.pptx");
-		File.Copy(partialPath, copyPath, true);
-		int slideCountInFile;
-		using (var presentation = await harness.OpenPresentationReadOnlyAsync(copyPath, ct))
-		{
-			slideCountInFile = presentation.SlideCount;
-		}
-
-		slideCountInFile.Should().BeGreaterThanOrEqualTo(persistedIndex,
-			"the persisted index counts rows already saved in the working file, so the file can never lag behind it");
-
-		(await harness.Controller.ResumeWorkflowAsync(workflowId)).Should().BeTrue();
-		var terminal = await harness.Observer.WaitTerminalAsync(workflowId).WaitAsync(TestTimeout, ct);
-		terminal.Outcome.Should().Be(WorkflowOutcome.Completed);
-	}
-
-	/// <summary>
-	///     Polls the harness's live event bus until an already-published snapshot of
-	///     <paramref name="workflowId" /> matches <paramref name="predicate" />, or the timeout elapses.
-	/// </summary>
-	private static async Task WaitForLiveEventAsync(
-		WorkflowTestHarness harness,
-		string workflowId,
-		Func<JobSnapshot, bool> predicate,
-		TimeSpan timeout,
-		CancellationToken ct)
-	{
-		var deadline = DateTimeOffset.UtcNow + timeout;
-		while (DateTimeOffset.UtcNow < deadline)
-		{
-			foreach (var j in harness.EventBus.Jobs)
-			{
-				if (j.WorkflowId != workflowId) continue;
-				if (predicate(j)) return;
-			}
-
-			await Task.Delay(20, ct);
-		}
-
-		throw new TimeoutException(
-			$"Predicate did not become true within {timeout}. Last snapshot for {workflowId}: " +
-			string.Join(", ", harness.EventBus.Jobs
-				.Where(j => j.WorkflowId == workflowId)
-				.Select(j => $"[{j.JobId} {j.JobStatus} {j.Phase} idx={j.CurrentIndex}]")));
+		var persisted = harness.Codec.Read<SlideJobState>(
+			(await harness.Store.LoadAllAsync()).Single().Jobs.Single().State);
+		persisted.CurrentRow.Should().BeGreaterThanOrEqualTo(1);
+		using var partial = await harness.OpenPresentationReadOnlyAsync(PartialOf(outputPath), Ct);
+		partial.SlideCount.Should().BeGreaterThanOrEqualTo(persisted.CurrentRow,
+			"the database must never be ahead of the working file");
 	}
 }

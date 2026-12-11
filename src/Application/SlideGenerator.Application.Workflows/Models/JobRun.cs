@@ -1,0 +1,22 @@
+/*
+ * Copyright (C) 2026 Thành Mai (thnhmai06)
+ *
+ * Solution: SlideGenerator
+ * Project: SlideGenerator.Domain.Workflows
+ * File: JobRun.cs
+ *
+ * This file is part of this solution.
+ * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
+ *
+ * Licensed under the Apache License 2.0.
+ * See the LICENSE file in the project root for full license information.
+ */
+
+namespace SlideGenerator.Application.Workflows.Models;
+
+/// <summary>What a running job sees of its workflow. The runner may pass a subtype that carries more (a logger).</summary>
+/// <param name="IsRecovery">
+///     <see langword="true" /> when the job ran before in this workflow and did not complete, so it must continue
+///     from its saved state.
+/// </param>
+public record JobRun(bool IsRecovery);

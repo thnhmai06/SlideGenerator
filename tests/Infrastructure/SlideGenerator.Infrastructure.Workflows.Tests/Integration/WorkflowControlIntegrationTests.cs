@@ -1,4 +1,4 @@
-/*
+﻿/*
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
@@ -12,13 +12,10 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using FluentAssertions;
-using SlideGenerator.Application.Recipes.Logic;
-using SlideGenerator.Application.Workflows.Models;
+using SlideGenerator.Domain.Workflows.Control;
 using SlideGenerator.Application.Workflows.Services;
+using FluentAssertions;
 using SlideGenerator.Domain.Recipes;
-using SlideGenerator.Domain.Settings;
-using SlideGenerator.Domain.Workflows;
 using SlideGenerator.Domain.Workflows.Jobs;
 using SlideGenerator.Domain.Workflows.Workflows;
 using Xunit;
@@ -26,234 +23,96 @@ using Xunit;
 namespace SlideGenerator.Infrastructure.Workflows.Tests.Integration;
 
 /// <summary>
-///     End-to-end Request -&gt; Workflow -&gt; Job scenario (b): pause/resume/stop acting on the whole
-///     workflow through the real <see cref="WorkflowController" />, the real
-///     <see cref="WorkflowEngine{TKey,TState}" /> and the real <see cref="PauseGate" />. Verifies that the
-///     cooperative checkpoint halts progress between rows (not mid-row), that a job still queued for a
-///     <see cref="JobGate" /> slot does not actually start while paused, and that a Stop while paused exits
-///     promptly with every job row ending <see cref="JobStatus.Cancelled" /> and the workflow ending
-///     <see cref="WorkflowOutcome.Cancelled" />.
+///     Pause, resume, stop and delete through the real runtime. Pausing cancels the run, so the in-flight job
+///     stops and continues from its last saved state; a job still queued for a gate slot never starts while paused.
 /// </summary>
 public sealed class WorkflowControlIntegrationTests
 {
 	private static readonly TimeSpan TestTimeout = TimeSpan.FromSeconds(60);
-	private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(10);
-	private static readonly TimeSpan PauseObservationWindow = TimeSpan.FromMilliseconds(500);
+
+	private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
 	/// <summary>
-	///     Runs a workflow with <see cref="Setting.PerformanceSetting.MaxConcurrentJobs" /> = 1 (so the second job
-	///     queues behind whichever job holds the single slot), waits until job 0 is demonstrably mid-run
-	///     (<see cref="GenerationPhase.Generating" /> with <see cref="JobSnapshot.CurrentIndex" /> &gt;= 1), pauses the
-	///     workflow, and verifies that:
-	///     <list type="bullet">
-	///         <item>the row that was in flight finishes and the runner then parks at its next checkpoint;</item>
-	///         <item>
-	///             no further job progress happens while paused (no new snapshot, and the sibling job's
-	///             persisted state does not change — a still-queued job stays <see cref="JobStatus.Pending" /> at
-	///             index 0);
-	///         </item>
-	///         <item>after <see cref="WorkflowController.ResumeWorkflowAsync" />, every job completes;</item>
-	///         <item>the workflow's terminal outcome is <see cref="WorkflowOutcome.Completed" />.</item>
-	///     </list>
+	///     With a cap of 1 the second job queues behind the first. Pausing once the first has saved a row parks
+	///     the workflow: no progress while paused, the queued job stays Pending, and resuming completes every job.
 	/// </summary>
-	[Fact(DisplayName = "INTEGRATION: (b) pause stops progress at the next checkpoint, resume completes")]
-	public async Task Pause_HaltsAtNextCheckpoint_ThenResumeCompletes()
+	[Fact(DisplayName = "INTEGRATION: (b) pause stops progress, resume completes")]
+	public async Task Pause_HaltsProgress_ThenResumeCompletes()
 	{
 		if (!WorkflowTestHarness.HasLicense())
-			Assert.Skip("SYNCFUSION_LICENSE_KEY not set — add the secret to run this integration test");
+			Assert.Skip("SYNCFUSION_LICENSE_KEY not set: add the secret to run this integration test");
 
 		await using var harness = new WorkflowTestHarness();
 		harness.Settings.MaxConcurrentJobs = 1;
+		var workflow = await harness.StartAsync([harness.BuildSpec(), harness.BuildSpec()], "pause");
+		var first = workflow.Slides[0];
+		var second = workflow.Slides[1];
 
-		// Two jobs sharing MaxConcurrentJobs=1: one holds the single slot while the other waits for the gate.
-		// The large row range keeps the running job busy long enough to observe it mid-run before pausing.
-		var specs = new[]
-		{
-			harness.BuildSpec(rowRange: new IndexRangeFilter(1, 18)),
-			harness.BuildSpec(rowRange: new IndexRangeFilter(1, 18))
-		};
-		var workflowId = await harness.StartAsync(specs, "pause-resume",
-			TestContext.Current.CancellationToken);
+		await WorkflowTestHarness.WaitUntilAsync(() => first.State.CurrentRow >= 1, TestTimeout,
+			"the first job saved a row", Ct);
+		(await workflow.PauseAsync()).Should().Be(ControlOutcome.Done);
 
-		// Wait until job 0 has published at least one Generating snapshot with CurrentIndex >= 1, i.e. it is
-		// demonstrably inside the row loop rather than still being queued or creating output.
-		await WaitForLiveEventAsync(harness, workflowId,
-			j => j.JobId == 0 && j.Phase == GenerationPhase.Generating && j.CurrentIndex >= 1,
-			TestTimeout, TestContext.Current.CancellationToken);
+		workflow.Status.Should().Be(WorkflowStatus.Paused);
+		first.Status.Should().Be(JobStatus.Paused);
+		second.Status.Should().Be(JobStatus.Pending, "a queued job must not start while the workflow is paused");
 
-		(await harness.Controller.PauseWorkflowAsync(workflowId)).Should().BeTrue();
-		harness.Observer.Paused.Should().ContainSingle(p => p.Key == workflowId);
+		var parkedAt = first.State;
+		var eventCount = harness.Events.All.Count;
+		await Task.Delay(600, Ct);
+		first.State.Should().Be(parkedAt);
+		harness.Events.All.Count.Should().Be(eventCount, "nothing happens while paused");
 
-		// Settle: let the row that was in flight at pause time finish, so the runner parks at its next
-		// checkpoint (pause is cooperative and applies between rows), then record the published count and
-		// the persisted state of both jobs.
-		await Task.Delay(PauseObservationWindow, TestContext.Current.CancellationToken);
+		(await workflow.ResumeAsync()).Should().Be(ControlOutcome.Done);
+		await WorkflowTestHarness.WaitForStatusAsync(workflow, WorkflowStatus.Complete, TestTimeout, Ct);
 
-		var countAtPause = harness.EventBus.Jobs.Count(j => j.WorkflowId == workflowId);
-
-		await harness.Jobs.FlushAsync(TestContext.Current.CancellationToken);
-		var jobsAtPause = (await harness.Jobs.GetByWorkflowIdAsync(workflowId,
-			TestContext.Current.CancellationToken)).ToDictionary(j => j.JobId);
-
-		// The running job (job 0, observed mid-row above) has not finished: it is parked between rows.
-		jobsAtPause[0].Phase.Should().NotBe(GenerationPhase.Done);
-		jobsAtPause[0].JobStatus.Should().NotBe(JobStatus.Complete);
-
-		// Observe a second quiet window: while paused nothing may advance. The gate does not guarantee which
-		// of the two jobs wins the single slot, so job 1 may already have completed before job 0 got it; if it
-		// is still queued it must stay Pending at index 0, and either way its state must not change.
-		await Task.Delay(PauseObservationWindow, TestContext.Current.CancellationToken);
-
-		harness.EventBus.Jobs.Count(j => j.WorkflowId == workflowId).Should().Be(countAtPause,
-			"no job published progress while paused");
-
-		await harness.Jobs.FlushAsync(TestContext.Current.CancellationToken);
-		var jobsAfterPause = (await harness.Jobs.GetByWorkflowIdAsync(workflowId,
-			TestContext.Current.CancellationToken)).ToDictionary(j => j.JobId);
-		jobsAfterPause[1].JobStatus.Should().Be(jobsAtPause[1].JobStatus,
-			"the gate-queued job did not change state while the workflow was paused");
-		jobsAfterPause[1].CurrentIndex.Should().Be(jobsAtPause[1].CurrentIndex,
-			"the gate-queued job did not start while the workflow was paused");
-		jobsAfterPause[1].JobStatus.Should().NotBe(JobStatus.Running,
-			"no job may be running while the workflow is paused");
-
-		// Resume. Wait for the workflow to terminate.
-		(await harness.Controller.ResumeWorkflowAsync(workflowId)).Should().BeTrue();
-		var terminal = await harness.Observer.WaitTerminalAsync(workflowId)
-			.WaitAsync(TestTimeout, TestContext.Current.CancellationToken);
-
-		terminal.Outcome.Should().Be(WorkflowOutcome.Completed);
-		var finalJobs = await harness.Jobs.GetByWorkflowIdAsync(workflowId, TestContext.Current.CancellationToken);
-		finalJobs.Should().OnlyContain(j => j.JobStatus == JobStatus.Complete && j.Phase == GenerationPhase.Done);
+		workflow.Jobs.Should().OnlyContain(job => job.Status == JobStatus.Complete);
+		workflow.Slides.Should().OnlyContain(job => job.State.Phase == GenerationPhase.Done);
 	}
 
 	/// <summary>
-	///     Pauses the workflow and then immediately calls
-	///     <see cref="WorkflowController.StopWorkflowAsync" />. The stop must exit promptly: the workflow
-	///     ends <see cref="WorkflowOutcome.Cancelled" />, every job row ends <see cref="JobStatus.Cancelled" />
-	///     (the in-flight job at its next checkpoint, the queued job without ever starting its first row),
-	///     and the engine's terminal waiter is signalled well under the test timeout.
+	///     Stopping a paused workflow ends it Cancelled: the job that had started and the one that never did are
+	///     both Cancelled, and the working file is gone.
 	/// </summary>
-	[Fact(DisplayName = "INTEGRATION: (b) stop while paused exits promptly with cancelled job rows")]
-	public async Task StopWhilePaused_TerminatesWithCancelledJobRowsPromptly()
+	[Fact(DisplayName = "INTEGRATION: (b) stop while paused cancels every job")]
+	public async Task StopWhilePaused_CancelsEveryJobAndRemovesTheWorkingFile()
 	{
 		if (!WorkflowTestHarness.HasLicense())
-			Assert.Skip("SYNCFUSION_LICENSE_KEY not set — add the secret to run this integration test");
+			Assert.Skip("SYNCFUSION_LICENSE_KEY not set: add the secret to run this integration test");
 
 		await using var harness = new WorkflowTestHarness();
 		harness.Settings.MaxConcurrentJobs = 1;
+		var workflow = await harness.StartAsync([harness.BuildSpec(), harness.BuildSpec()], "stop");
+		var firstOutput = workflow.Slides[0].Output.OutputPath;
 
-		// The big row range keeps job 0 from finishing before the pause even on a fast machine.
-		var specs = new[]
-		{
-			harness.BuildSpec(rowRange: new IndexRangeFilter(1, 18)),
-			harness.BuildSpec(rowRange: new IndexRangeFilter(1, 18))
-		};
-		var workflowId = await harness.StartAsync(specs, "stop-while-paused",
-			TestContext.Current.CancellationToken);
+		await WorkflowTestHarness.WaitUntilAsync(() => workflow.Slides[0].State.CurrentRow >= 1, TestTimeout,
+			"the first job saved a row", Ct);
+		(await workflow.PauseAsync()).Should().Be(ControlOutcome.Done);
 
-		// Wait for the first job to be running.
-		await harness.WaitForJobsAsync(workflowId,
-			jobs => jobs.Count == 2 && jobs.Any(j => j.JobStatus == JobStatus.Running),
-			TestTimeout, TestContext.Current.CancellationToken);
+		(await workflow.StopAsync()).Should().Be(ControlOutcome.Done);
 
-		(await harness.Controller.PauseWorkflowAsync(workflowId)).Should().BeTrue();
-
-		// Brief settle so the pause signal fully propagates to all runner contexts.
-		await Task.Delay(100, TestContext.Current.CancellationToken);
-
-		// Stop while paused.
-		var stopReturned = await harness.Controller.StopWorkflowAsync(workflowId);
-		stopReturned.Should().BeTrue();
-
-		// The engine's terminal waiter must complete within the tight StopTimeout — this verifies the
-		// engine unblocks the pause gate when stop is requested (otherwise the workflow would hang
-		// forever on its next CheckpointAsync).
-		var terminal = await harness.Observer.WaitTerminalAsync(workflowId)
-			.WaitAsync(StopTimeout, TestContext.Current.CancellationToken);
-
-		terminal.Outcome.Should().Be(WorkflowOutcome.Cancelled);
-
-		// Every job row that was not already terminal at the moment of stop must end Cancelled.
-		var finalJobs = await harness.Jobs.GetByWorkflowIdAsync(workflowId, TestContext.Current.CancellationToken);
-		finalJobs.Should().HaveCount(2);
-		finalJobs.Should().OnlyContain(j => j.JobStatus == JobStatus.Cancelled,
-			"AGENTS.md: 'cancelling the workflow marks every job that has not finished Cancelled'");
+		workflow.Status.Should().Be(WorkflowStatus.Cancelled);
+		workflow.Jobs.Should().OnlyContain(job => job.Status == JobStatus.Cancelled);
+		File.Exists(Path.ChangeExtension(firstOutput, ".partial.pptx")).Should().BeFalse();
+		File.Exists(firstOutput).Should().BeFalse("a stopped job never commits its output");
+		(await harness.Store.LoadAllAsync()).Single().Workflow.Status.Should().Be(WorkflowStatus.Cancelled);
 	}
 
-	/// <summary>
-	///     Stops the workflow with <c>waitForExit: true</c>: the call may only return once the runner has unwound
-	///     and its terminal outcome was forwarded, so the workflow and every job row are <em>immediately</em>
-	///     readable as <see cref="JobStatus.Cancelled" /> with no waiting on the observer and no later re-write.
-	///     A second stop then reports the workflow is no longer registered.
-	/// </summary>
-	[Fact(DisplayName = "INTEGRATION: (b) stop with wait-for-exit commits cancelled rows before returning")]
-	public async Task StopWaitForExit_ReturnsOnlyAfterWorkflowAndJobRowsAreCancelled()
+	/// <summary>Deleting a running workflow stops it, waits for it to unwind, then removes its rows.</summary>
+	[Fact(DisplayName = "INTEGRATION: (b) delete stops, waits and removes the rows")]
+	public async Task Delete_RunningWorkflow_StopsItAndRemovesItsRows()
 	{
 		if (!WorkflowTestHarness.HasLicense())
-			Assert.Skip("SYNCFUSION_LICENSE_KEY not set — add the secret to run this integration test");
+			Assert.Skip("SYNCFUSION_LICENSE_KEY not set: add the secret to run this integration test");
 
 		await using var harness = new WorkflowTestHarness();
-		harness.Settings.MaxConcurrentJobs = 1;
+		var workflow = await harness.StartAsync([harness.BuildSpec()], "delete");
+		await WorkflowTestHarness.WaitUntilAsync(() => workflow.Slides[0].Status == JobStatus.Running, TestTimeout,
+			"the job is running", Ct);
 
-		var specs = new[]
-		{
-			harness.BuildSpec(rowRange: new IndexRangeFilter(1, 18)),
-			harness.BuildSpec(rowRange: new IndexRangeFilter(1, 18))
-		};
-		var workflowId = await harness.StartAsync(specs, "stop-wait-exit",
-			TestContext.Current.CancellationToken);
+		(await harness.Runtime.DeleteAsync(workflow.Id)).Should().BeTrue();
 
-		await harness.WaitForJobsAsync(workflowId,
-			jobs => jobs.Count == 2 && jobs.Any(j => j.JobStatus == JobStatus.Running),
-			TestTimeout, TestContext.Current.CancellationToken);
-
-		(await harness.Controller.StopWorkflowAsync(workflowId, true)).Should().BeTrue();
-
-		// Deliberately no harness.Observer.WaitTerminalAsync here: waitForExit promises the terminal callback has
-		// already been forwarded, so the persisted rows must be readable right away.
-		var workflow = await harness.Workflows.GetAsync(workflowId, TestContext.Current.CancellationToken);
-		workflow.Should().NotBeNull();
-		workflow!.Status.Should().Be(WorkflowStatus.Cancelled);
-
-		var jobs = await harness.Jobs.GetByWorkflowIdAsync(workflowId, TestContext.Current.CancellationToken);
-		jobs.Should().HaveCount(2);
-		jobs.Should().OnlyContain(j => j.JobStatus == JobStatus.Cancelled,
-			"the workflow had fully exited before StopWorkflowAsync returned");
-
-		(await harness.Controller.StopWorkflowAsync(workflowId)).Should().BeFalse(
-			"the workflow is no longer registered once it has exited");
-	}
-
-	/// <summary>
-	///     Polls the harness's event bus (20 ms delay between passes) until an already-published snapshot of
-	///     <paramref name="workflowId" /> matches <paramref name="predicate" />, or the timeout elapses. The bus
-	///     is live (every <see cref="JobExecutor" /> report passes through it), so this is a simple polling
-	///     sync point on the runner's progress.
-	/// </summary>
-	private static async Task WaitForLiveEventAsync(
-		WorkflowTestHarness harness,
-		string workflowId,
-		Func<JobSnapshot, bool> predicate,
-		TimeSpan timeout,
-		CancellationToken ct)
-	{
-		var deadline = DateTimeOffset.UtcNow + timeout;
-		while (DateTimeOffset.UtcNow < deadline)
-		{
-			foreach (var j in harness.EventBus.Jobs)
-			{
-				if (j.WorkflowId != workflowId) continue;
-				if (predicate(j)) return;
-			}
-
-			await Task.Delay(20, ct);
-		}
-
-		throw new TimeoutException(
-			$"Predicate did not become true within {timeout}. Last snapshot for {workflowId}: " +
-			string.Join(", ", harness.EventBus.Jobs
-				.Where(j => j.WorkflowId == workflowId)
-				.Select(j => $"[{j.JobId} {j.JobStatus} {j.Phase} idx={j.CurrentIndex}]")));
+		harness.Runtime.Find(workflow.Id).Should().BeNull();
+		(await harness.Store.LoadAllAsync()).Should().BeEmpty();
+		(await harness.Runtime.DeleteAsync(workflow.Id)).Should().BeFalse("it is no longer in the runtime");
 	}
 }

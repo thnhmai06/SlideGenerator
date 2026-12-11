@@ -478,9 +478,9 @@ public sealed class ImageCacheTests : IDisposable
 		await Task.Delay(NoProgressWindow, TestContext.Current.CancellationToken);
 	}
 
-	/// <summary>Dispose removes the cache folder.</summary>
+	/// <summary>Dispose keeps the cache folder: a paused workflow keeps its downloads.</summary>
 	[Fact]
-	public void Dispose_RemovesTheFolder()
+	public void Dispose_KeepsTheFolder()
 	{
 		var folder = CreateCacheFolder();
 		File.WriteAllBytes(Path.Combine(folder, "marker"), new byte[] { 1 });
@@ -495,7 +495,7 @@ public sealed class ImageCacheTests : IDisposable
 
 		cache.Dispose();
 
-		Directory.Exists(folder).Should().BeFalse();
+		Directory.Exists(folder).Should().BeTrue();
 	}
 
 	/// <summary>Only the folders of inactive workflows are removed by <see cref="ImageCache.DeleteOrphans" />.</summary>

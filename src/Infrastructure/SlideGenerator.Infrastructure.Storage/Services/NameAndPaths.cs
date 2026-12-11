@@ -31,6 +31,9 @@ public static class NameAndPaths
 #else
 		false;
 #endif
+	/// <summary>Environment variable that moves <c>UserPath</c> elsewhere (the tests use a temporary folder).</summary>
+	public const string UserPathVariable = "SLIDEGENERATOR_USER_PATH";
+
 	/// <summary>
 	///     Gets the base path for application-local data (executable directory).
 	/// </summary>
@@ -41,11 +44,13 @@ public static class NameAndPaths
 	///     Returns <see cref="BasePath" /> when running in portable mode.
 	/// </summary>
 	private static string UserPath =>
-		Portable
-			? BasePath
-			: Path.GetFullPath(Path.Combine(
-				Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), // %LOCALAPPDATA%
-				Application.Name));
+		Environment.GetEnvironmentVariable(UserPathVariable) is { Length: > 0 } overridden
+			? Path.GetFullPath(overridden)
+			: Portable
+				? BasePath
+				: Path.GetFullPath(Path.Combine(
+					Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), // %LOCALAPPDATA%
+					Application.Name));
 
 	/// <summary>
 	///     Ensures that all required application directories (data, logs, assets) exist on the disk.
@@ -87,9 +92,10 @@ public static class NameAndPaths
 	public static class AppLocker
 	{
 		/// <summary>
-		///     Gets the name of the system-wide mutex used for single-instance detection.
+		///     Gets the name of the mutex used for single-instance detection of the daemon. It carries the user name,
+		///     so each user of a machine gets a daemon of their own.
 		/// </summary>
-		public const string MutexName = $"{Application.Name}-Instance";
+		public static string MutexName => $"{Application.Name}-Daemon-{Environment.UserName}";
 
 		/// <summary>
 		///     Gets the path to the single-instance PID lock file.
@@ -189,7 +195,7 @@ public static class NameAndPaths
 			/// <summary>
 			///     Gets the SQLite connection string for the shared database.
 			/// </summary>
-			public static readonly string ConnectionString =
+			public static string ConnectionString =>
 				new SqliteConnectionStringBuilder { DataSource = FilePath }.ConnectionString;
 
 			/// <summary>

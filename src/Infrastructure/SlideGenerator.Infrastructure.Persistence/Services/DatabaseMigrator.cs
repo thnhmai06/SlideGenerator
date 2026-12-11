@@ -12,7 +12,6 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 namespace SlideGenerator.Infrastructure.Persistence.Services;
@@ -23,46 +22,13 @@ namespace SlideGenerator.Infrastructure.Persistence.Services;
 /// </summary>
 public static class DatabaseMigrator
 {
-	/// <summary>
-	///     Brings the database of <paramref name="context" /> up to date. A database created by the former DbUp
-	///     script (it has a <c>SchemaVersions</c> journal and no history table yet) already holds the initial schema,
-	///     so that migration is recorded as applied instead of being run again over existing tables.
-	/// </summary>
+	/// <summary>Brings the database of <paramref name="context" /> up to date in write-ahead-log mode.</summary>
 	/// <param name="context">The module's context; its connection string selects the database.</param>
-	/// <param name="historyTable">The module's migration history table name.</param>
-	public static void Migrate(DbContext context, string historyTable)
+	public static void Migrate(DbContext context)
 	{
-		var initial = context.Database.GetMigrations().First();
-		using (var conn = new SqliteConnection(context.Database.GetConnectionString()))
-		{
-			conn.Open();
-			// Write-ahead logging is a database-file setting and a no-op inside a migration transaction.
-			Run(conn, "PRAGMA journal_mode=WAL;");
-			if (Exists(conn, "SchemaVersions") && !Exists(conn, historyTable))
-			{
-				var version = typeof(DbContext).Assembly.GetName().Version!.ToString(3);
-				Run(conn,
-					$"CREATE TABLE \"{historyTable}\" (MigrationId TEXT NOT NULL CONSTRAINT PK_{historyTable} PRIMARY KEY, ProductVersion TEXT NOT NULL);");
-				Run(conn,
-					$"INSERT INTO \"{historyTable}\" (MigrationId, ProductVersion) VALUES ('{initial}', '{version}');");
-			}
-		}
-
+		// The one SQL statement of the code base: EF Core and Microsoft.Data.Sqlite expose no API for the journal mode,
+		// a database-file setting that is a no-op inside the migration transaction.
+		context.Database.ExecuteSql($"PRAGMA journal_mode=WAL;");
 		context.Database.Migrate();
-	}
-
-	private static bool Exists(SqliteConnection conn, string table)
-	{
-		using var cmd = conn.CreateCommand();
-		cmd.CommandText = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = $name";
-		cmd.Parameters.AddWithValue("$name", table);
-		return cmd.ExecuteScalar() is not null;
-	}
-
-	private static void Run(SqliteConnection conn, string sql)
-	{
-		using var cmd = conn.CreateCommand();
-		cmd.CommandText = sql;
-		cmd.ExecuteNonQuery();
 	}
 }

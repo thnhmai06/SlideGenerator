@@ -24,4 +24,13 @@ public interface IWorkspace
 
 	/// <summary>Gets the folder that holds one <c>.log</c> file per workflow.</summary>
 	string WorkflowLogFolder { get; }
+
+	/// <summary>Gets the folder that receives the workbooks shipped in imported recipe packages.</summary>
+	string ImportedWorkbooks { get; }
+
+	/// <summary>Gets the folder that receives the presentations shipped in imported recipe packages.</summary>
+	string ImportedPresentations { get; }
+
+	/// <summary>Gets the folder that receives the fallback images shipped in imported recipe packages.</summary>
+	string ImportedImages { get; }
 }

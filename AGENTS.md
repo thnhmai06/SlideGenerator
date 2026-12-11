@@ -74,8 +74,8 @@ dotnet build SlideGenerator.slnx
 # Build release
 dotnet build SlideGenerator.slnx -c Release
 
-# Run the desktop app
-dotnet run --project src/SlideGenerator/SlideGenerator.csproj
+# Run the daemon (headless; stops on Ctrl+C)
+dotnet run --project src/SlideGenerator/SlideGenerator.csproj -- serve
 
 # Run all tests (license-gated tests skip without the key, see below)
 dotnet test SlideGenerator.slnx
@@ -107,72 +107,75 @@ named `SlideGenerator.{Layer}.{Module}`.
 
 ```
 ├── src/
-│   ├── SlideGenerator/                  — the exe (composition root): Program, Composition, SingleInstanceLock, appsettings.json
+│   ├── SlideGenerator/                  — the exe (composition root): Program, Daemon, Composition, SingleInstanceLock, appsettings.json
 │   ├── SlideGenerator.Shared/           — shared kernel: Sha256, Naming, TextNormalization, Math (no business rules)
-│   ├── Domain/                          — business rules, synchronous, no I/O
-│   │   ├── Cloud          ContentInformation
-│   │   ├── Documents      Presentation/Slide/Shape/Paragraph/TextPart + Workbook/Worksheet abstract classes, their
-│   │   │                  identifiers/types, and the WorkbookSummary / PresentationSummary models
-│   │   ├── Generation     JobSpecification, JobSnapshot, JobStatus, JobPhase, WorkflowSnapshot, Request
-│   │   ├── Images         cropping options (RoiOption …), Face / DetectedFace
-│   │   ├── Recipes        Recipe, Mapping, Instructions, RowFilter, RecipeEntry/RecipeInput
-│   │   └── Settings       Setting (+ Network/Performance)
-│   ├── Application/                     — contracts that need third-party implementations, plus what is buildable from them
-│   │   ├── Cloud, Documents, Images, Logging, Storage     technical ports (IFileStore is the file-system port);
-│   │   │                  Documents: IWorkbookService / IPresentationService open and summarize documents
-│   │   ├── Generation     IService, Service, JobExecutor, ImageCache, workflow controller, persistence/progress contracts
-│   │   ├── Recipes        IRecipeRepository, IRecipePackageService
-│   │   ├── Settings       ISettingManager
-│   │   └── Workflows      generic Workflow Engine (WorkflowEngine, PauseGate, IWorkflowRunner …)
-│   ├── Infrastructure/                  — implementations with a technology
-│   │   ├── Cloud, Documents (Syncfusion + Stubble), Images (NetVips + OpenCV), Settings
-│   │   ├── Generation     GenerationDbContext (+ migrations), repositories, AppWorkspace, Progress
-│   │   ├── Recipes        RecipesDbContext (+ migrations), repository, *.recipe packages, JSON format
-│   │   ├── Persistence    DatabaseMigrator (shared by the module contexts)
-│   │   ├── Logging        Serilog file/console formats
-│   │   └── Storage        NameAndPaths, LocalFileStore, AppWorkspace
-│   └── Host/SlideGenerator.Host.Desktop — Avalonia UI library (MVVM, Features/, Services/, Shell/, Bootstrap/)
+│   ├── SlideGenerator.Protocol/         — wire contract: pipe name, MessageCatalog, ProtocolJson, JSON-RPC method names
+│   ├── SlideGenerator.Client/           — DaemonClient: connect to (or start) the daemon, send requests, receive events
+│   ├── Domain/                          — business rules, no I/O: models with state and the pure rules derived from it (no lock, async, hook or runtime flag)
+│   │   ├── Cloud, Documents, Images, Settings
+│   │   ├── Recipes        Recipe, Mapping, Instructions, RowFilter, RecipeEntry/RecipeInput, OutputPlan, GenerationPhase, RowStatus/RowStage
+│   │   └── Workflows      Workflows/ (WorkflowId, WorkflowStatus, WorkflowProgress, WorkflowRecord, Workflow), Jobs/ (JobStatus, JobProgress, JobRecord, Job/Job<TState>), Control/ (ControlOutcome)
+│   ├── Application/                     — the runtime: live objects, services, ports, messages and handlers
+│   │   ├── Cloud, Documents, Images, Logging, Storage, Settings   ports (IFileStore, IWorkspace, ISettingManager …) and their messages
+│   │   ├── Recipes        GenerationWorkflow, SlideJob, GenerationPlanner, ImageCache, IRowReporter/RowReporter, RowProgressed, recipe ports, messages/handlers
+│   │   └── Workflows      Runtime, WorkflowRunner, live Workflow and Job/Job<TState>, LoggedJob<TState>, SubWorkflowJob, JobGate, store/codec ports, Models (JobRun, LoggedRun, WorkflowView/JobView, WorkflowContext, WorkflowDetail, WorkflowFilter, WorkflowLog), messages/handlers/events
+│   ├── Infrastructure/                  — implementations of Application ports that depend on a third-party library
+│   │   ├── Cloud, Documents (Syncfusion + Stubble), Images (NetVips + OpenCV), Settings, Logging (Serilog), Storage
+│   │   ├── Recipes        RecipesDbContext (+ migrations), repository, *.recipe packages, JSON format and converters
+│   │   ├── Workflows      WorkflowsDbContext (+ migrations), WorkflowStore, StateCodec
+│   │   └── Persistence    DatabaseMigrator (shared by the module contexts)
+│   └── Host/SlideGenerator.Host.Daemon  — named-pipe server, client sessions, Mediator host
 ├── tests/                              — one test project per source project with logic, mirroring src
 │   ├── SlideGenerator.Architecture.Tests   layer rules checked on the csproj files
-│   ├── SlideGenerator.Tests                tests of the exe project
-│   └── fixtures/                           shared data; golden/ pins the persisted JSON shapes, legacy-schema-001.sql the old schema
+│   ├── SlideGenerator.Tests                tests of the exe project (composition, in-process daemon)
+│   └── fixtures/                           shared data; golden/ pins the persisted JSON shapes
 ├── scripts/ApplyCopyright/             — build-time tool (in the slnx, not a module)
-├── plans/                              — clean-architecture.md (the refactor plan and its result log); not source of truth for code
+├── plans/                              — workflows-daemon.md (the design spec of the daemon rewrite); not source of truth for code
 └── .github/                            — workflows (ci, codeql, qodana, sponsors), codeql config, CODEOWNERS
 ```
-### Module map (current)
 
-Domain/Application/Infrastructure are split per module: **Cloud** (storage + download), **Documents** (Presentation/Workbook
-definitions and ports), **Images** (`Image`, `IImageLoader`, NetVips, plus cropping, face detection and interest
-cropping), **Recipes** (recipe definition, planner, per-row generation `JobExecutor`, `RecipeJobRunner`,
-`TextComposer`, `ImageCache`; Domain holds `OutputPlan`), **Settings**, **Workflows** (generic engine plus a job layer:
-`JobsWorkflow`, `JobGate`, `WorkflowController`, repositories; jobs carry an opaque `Payload`/`Resource` and a string
-`Phase`, and the work is supplied through `IJobRunner`/`IJobScope`), **Logging** (ports in Application, Serilog in
-Infrastructure). `Domain.Workflows` holds `JobStatus`, `WorkflowStatus`, `JobSnapshot`, `WorkflowSnapshot`, `RequestStatus`.
-`Application.Recipes` serializes plans through the `IPlanCodec` port (implemented in `Infrastructure.Recipes`). Network retry uses Polly (`ImageCache.RetryAsync`); `Image.ToPixels()` gives the cropper raw pixels without a PNG round trip; `Architecture.Tests` enforce the module edges. No `Utilities`
-files: helpers are named for what they do and live in their module (or `SlideGenerator.Shared` when general).
-The former `Generation` module no longer exists. The `Workflows`/`Jobs` tables were redesigned (opaque payload columns):
-`WorkflowsDbContext.Migrate` drops the old tables and journals once, so earlier run history is not carried over; the
-`Recipes` table is unchanged. Migrate `Recipes` before `Workflows`.
+`Application.Recipes` serializes nothing itself: persisted shapes go through the `IStateCodec` port (implemented in
+`Infrastructure.Workflows`, which also collects every `JsonConverter` that other Infrastructure modules register in DI).
+Network retry uses Polly (`ImageCache.RetryAsync`); `Image.ToPixels()` gives the cropper raw pixels without a PNG round
+trip; `Architecture.Tests` enforce the module edges. No `Utilities` files: helpers are named for what they do and live
+in their module (or `SlideGenerator.Shared` when general). The `Recipes` module will be renamed `Generation` in a later
+change.
 
+There is **no UI in this repository** at the moment: `Host.Desktop` was removed and the UI will be rewritten as a
+separate client of the daemon.
 
-The host is the Avalonia application started by `src/SlideGenerator`, a single in-process process. **There is no IPC
-layer.** ViewModels depend on `SlideGenerator.Application.Recipes.Services.IService` and friends directly.
+Modules removed in the past and not to be reintroduced by accident: WorkflowCore (and Elsa), `Cryptography`,
+`Coordinator`, `Acquisition`, `Collector`, the Recipe `Node`/`Edge` graph model, DbUp and Dapper (EF Core replaced
+them), the generic `WorkflowEngine`, the `IService` facade and `Host.Desktop`.
 
-Modules removed in the past and not to be reintroduced by accident: WorkflowCore, `Cryptography`, `Coordinator`,
-`Acquisition`, `Collector`, the Recipe `Node`/`Edge` graph model, DbUp and Dapper (EF Core replaced them).
+## Architecture: a headless daemon, Clean Architecture inside
 
-## Architecture: Clean Architecture, modular monolith per ring
+SlideGenerator automates PowerPoint generation from Excel data and templates. One process — the **daemon**
+(`SlideGenerator serve`, the default command of the exe) — owns the engine, the database and the Mediator. Clients
+(a future UI or CLI) never call the core directly: they send Mediator requests through `DaemonClient` and receive
+Mediator events, over StreamJsonRpc on a per-user named pipe. Two clients see each other's work because every event
+is broadcast to every connected client.
 
-SlideGenerator automates PowerPoint generation from Excel data and templates. Each request runs as one `Workflow`
-(a plain in-process `Task`, managed by a generic Workflow Engine) that fans out into concurrent `Job`s, driven from the
-Avalonia UI through the `IService` facade.
+### What each ring holds
+
+- **Domain is the business: what exists even when the system is not running.** Models with their state and the pure
+  rules derived from that state (`Workflow.Evaluate`, `CanPause`, `Outcome`). No lock, no async member, no hook, no
+  runtime flag, and nothing specific to one kind of work in a generic module (no "row" in Workflows). A model a
+  technology must implement declares its operations as synchronous `abstract` members (`Presentation.Save()`), with
+  no body.
+- **Application is the runtime: what exists only while the system runs.** Live objects that wrap a Domain model
+  (same name, another namespace, exposed as `Model`) and add locks, run state and hooks; services (`Runtime`,
+  `WorkflowRunner`, `JobGate`); ports; messages, handlers and views.
+- **Infrastructure only implements Application ports that depend on a third-party library** (EF Core, Syncfusion,
+  NetVips, Serilog, System.Text.Json). A service that needs no such library stays in Application.
 
 ### Dependency rules (enforced by `SlideGenerator.Architecture.Tests`)
 
 - Source dependencies point inward: Host/exe → Infrastructure → Application → Domain. Domain references only Domain and
-  `SlideGenerator.Shared`; Application references only Domain, Application and Shared; Infrastructure never references
-  the Host.
+  `SlideGenerator.Shared`; Application references only Domain, Application and Shared (plus `Mediator.Abstractions`);
+  Infrastructure never references the Host.
+- `SlideGenerator.Client` references `Protocol` and the Application message projects only. `Protocol` reaches
+  `Infrastructure.Recipes` only for its JSON converters (`InternalsVisibleTo`); nothing else does.
 - Domain and Application carry no framework or I/O package: no Serilog, Syncfusion, NetVips, OpenCV, SQLite, EF, Dapper,
   DbUp, Avalonia or `System.Text.Json`. File access goes through `IFileStore`; the paths of the user's folders through
   `IWorkspace`; logging through `Microsoft.Extensions.Logging` and `IFileLoggerFactory`.
@@ -185,21 +188,15 @@ Avalonia UI through the `IService` facade.
 - A module's Infrastructure project implements its own Application contracts and does not reference another module's
   Infrastructure (the shared helper projects `Infrastructure.Persistence` and `Infrastructure.Storage` are the exception).
 - Every `ProjectReference` carries `PrivateAssets="all"` (`Directory.Build.props`), so packages never flow to
-  referencing
-  projects: each project, exe and test project declares the packages it uses.
-- Predictable failures are outcome enums/results; exceptions are for abnormal situations.
-- Known deviation: `Host.Desktop` still references Infrastructure projects (ViewModels use `NameAndPaths`, recipe
-  persistence and format types, settings and progress types). Cutting that needs those types behind Application
-  contracts.
+  referencing projects: each project, exe and test project declares the packages it uses.
+- Predictable failures are outcome enums/results (`ControlOutcome`, `StartResult`); exceptions are for abnormal
+  situations.
 
 ### DI registration
 
 A service implemented in Application is registered by that module's `Registration.cs` in Application, never by an
-Infrastructure module; an Infrastructure module registers only the contracts it implements.
-
-Each module has a root `Registration.cs`. The exe wires them in `src/SlideGenerator/Composition.cs`, which `Program`
-passes
-to the Host as `new App(Composition.Compose)`:
+Infrastructure module; an Infrastructure module registers only the contracts it implements. The exe wires them in
+`src/SlideGenerator/Composition.cs`:
 
 | Module                    | Extension method                                                                           |
 |---------------------------|--------------------------------------------------------------------------------------------|
@@ -209,276 +206,202 @@ to the Host as `new App(Composition.Compose)`:
 | Infrastructure.Cloud      | `AddCloudServices()`                                                                       |
 | Infrastructure.Documents  | `AddDocumentServices()` (also registers the Syncfusion license)                            |
 | Infrastructure.Images     | `AddImageServices()`                                                                       |
-| Infrastructure.Recipes    | `AddRecipeServices()`                                                                      |
-| Application.Workflows     | `AddWorkflowEngine<TKey,TState>()` — generic, called from `AddJobWorkflows()` (job layer, in Application.Workflows) and `AddRecipeApplication()` (the generation use case)     |
-| Application.Recipes    | `AddJobWorkflows()` (job layer, in Application.Workflows) and `AddRecipeApplication()` (the generation use case)                                                               |
-| Application.Images        | `AddImageApplication()` — `ICropper` and its anchor cropper (needs `IInterestCropper` and `IFaceDetector` from Infrastructure) |
-| Application.Documents     | `AddDocumentApplication()` — `TextComposer` (needs `ITemplateEngine` from Infrastructure)  |
-| Infrastructure.Workflows | `AddWorkflowServices()`                                                            |
-| Host.Desktop              | `AddDesktopServices()` (event bus, progress hub, localization, theme, dialogs, ViewModels) |
+| Infrastructure.Recipes    | `AddRecipeServices()` (also registers its `JsonConverter`s for the state codec)            |
+| Infrastructure.Workflows  | `AddWorkflowServices()` — `IWorkflowStore`, `IStateCodec`                                  |
+| Application.Workflows     | `AddWorkflowRuntime()` — `Runtime`, `JobGate`, event publisher                              |
+| Application.Recipes       | `AddRecipeApplication()` — planner, `GenerationWorkflowFactory`, image cache, handlers      |
+| Application.Images        | `AddImageApplication()` — `ICropper` and its anchor cropper                                 |
+| Application.Documents     | `AddDocumentApplication()` — `TextComposer`                                                 |
+| Host.Daemon               | `AddDaemon()` — Mediator, `BroadcastPublisher`, `DaemonServer`                              |
 
-Extension-member (C# 14 `extension(IServiceCollection services)`) vs classic `this IServiceCollection` syntax: match the
-file you are editing. A container built by hand (the integration `WorkflowTestHarness`) must register every dependency a
-new constructor parameter needs — compile does not catch a missing registration and only the license-gated tests fail.
+Mediator (martinothamar, source generated) lives in the daemon assembly with singleton lifetime and resolves every
+handler eagerly, so a handler whose ports are not registered breaks start-up: `SlideGenerator.Tests` composes the real
+container with `ValidateOnBuild` to catch this. A container built by hand (the integration `WorkflowTestHarness`, the
+daemon test harness) must register every dependency a new constructor parameter needs — compile does not catch a
+missing registration.
 
 ### Startup / shutdown sequence
 
 `Program.Main` (`src/SlideGenerator/Program.cs`):
 
 1. `VelopackApp.Build().Run()` (install/update hooks, may exit the process).
-2. Build bootstrap configuration (`appsettings.json`, env vars, command line).
-3. Single-instance guard (`SingleInstanceLock`).
+2. Build bootstrap configuration (`appsettings.json`, env vars, command line). `serve` (or no command) runs the
+   daemon; any other command exits with code 2.
+3. Single-instance guard (`SingleInstanceLock`): one daemon **per user** (the mutex name carries the user name and the
+   pid file lives under the user's `UserPath`). A second daemon of the same user exits quietly. Only the daemon and
+   the UI take this lock; a CLI would take none.
 4. `BootstrapSystemLogger` — Serilog file + **stderr** console sink, sets static `Log.Logger`. Not passed through DI.
-5. Migrate the shared `Data.db`: `Registration.MigrateDatabase` of `Infrastructure.Workflows` and
-   `Infrastructure.Recipes`
-   (EF Core migrations, one history table per module; creates `Data/` first).
-6. Register process-wide exception handlers, then start Avalonia's classic desktop lifetime with
-   `App(Composition.Compose)`.
+5. Migrate the shared `Data.db`: `Registration.MigrateDatabase` of `Infrastructure.Recipes` **then**
+   `Infrastructure.Workflows` (EF Core migrations, one history table per module; creates `Data/` first).
+6. `Daemon.RunAsync`: compose the container → load settings → `Runtime.RecoverAsync()` → listen on the pipe.
 
-`App.InitializeAsync` then: `NameAndPaths.InitializeDirectories()` → **resolve `IProgressHub` first** → load settings →
-apply theme/language → `IService.InitializeAsync()` (crash-resume) → fire-and-forget update check.
-`IProgressHub` must be constructed (subscribed) **before** `IService.InitializeAsync()`: crash-resumed workflows are
-scheduled
-immediately and a late subscriber would miss their first events.
-On shutdown (`ShutdownRequested`), `IService.ShutdownAsync()` runs, then settings are saved. Shutdown **cancels** every
-running workflow: its jobs end `Cancelled` and their `.partial` files are deleted, so a normal close does not resume on
-the next start — only a crash/kill leaves resumable `Pending`/`Running` rows.
+The daemon stops on SIGINT/SIGTERM, or after 5 minutes with no connected client and no running workflow.
+Stopping calls `Runtime.ShutdownAsync()`, which **pauses** every running workflow (no work is discarded) and flushes the
+store, then exits 0. A normal stop therefore behaves like a crash: the next start recovers those workflows as
+`Paused`, and nothing resumes by itself.
 
-## Request → Workflow → Job flow
+`DaemonClient.ConnectOrStartAsync` connects to the pipe and, if nothing listens, calls a caller-supplied action that
+starts the daemon, then retries for up to 10 seconds.
 
-One **Request** (what the user submits in the Run dialog) is executed by one **Workflow**, which contains one **Job**
-per worksheet/presentation pair — a Job produces exactly one output `.pptx`.
+## Workflows: objects, not state records
 
-`IService` (`Application.Recipes/Services/Service.cs`) is the only surface the UI uses:
+The business model lives in `SlideGenerator.Domain.Workflows`; the live objects and the executor live in
+`SlideGenerator.Application.Workflows`. Domain is what exists even when the system is not running: models with state
+and pure rules derived from it, with no lock, async, hook, observer or runtime flag. Application is what exists only
+while the system runs. Following the osuBasil `Room` pattern, the Application `Workflow` and `Job`/`Job<TState>` have
+the **same names** as their Domain models (another namespace) and wrap them as `Model`. Domain has no package, so it
+knows no logger, store, gate, event or Mediator. A job's `Status` and a job's `State` are `internal` to Domain
+(`InternalsVisibleTo` Application.Workflows): only the workflow writes the status, only the job writes its state.
 
-- `PreviewAsync(request)` — computes the job list and, per job, a `ConflictKind` (output-path collision, or the
-  non-blocking `OverwritesExistingFile` warning) and a `JobProblem` (`WorkbookNotFound`, `TemplateNotFound`,
-  `InvalidTemplateSlide`, `InvalidRowFilter`; a blocked job has `PlannedJob.IsBlocked`). Cheap checks only — never opens
-  a
-  workbook/presentation. Spawns nothing and never throws on conflicts.
-- `CreateAsync(request)` — reads the recipe, flattens it to jobs, rejects any job with a `JobProblem` or an output-path
-  conflict, persists the `WorkflowRecord` (status `Pending`), then makes a **single**
-  `IWorkflowController.StartWorkflowAsync` call that persists one `Pending` job row per job and starts the workflow.
-  Calls are serialized by a `SemaphoreSlim` so two concurrent requests cannot both pass the conflict check. Returns
-  immediately; not throttled by `MaxConcurrentJobs`. Sheet existence and slide-index upper bound are only checked when
-  the job starts.
-- `StopAsync` / `PauseAsync` / `ResumeAsync(workflowId)` — act on the **whole workflow** (one controller call, never
-  one per job) when its current status makes it eligible, returning `PartialResult(1,0)` or `PartialResult(0,1)`
-  (skipped). `StopAllAsync` / `PauseAllAsync` are bulk variants. There is no per-job control.
-- `ListActiveAsync` / `ListCompletedAsync(includeLogs)` — `IReadOnlyDictionary<string, Summary>` keyed by workflow id.
-  Pass `includeLogs: false` for list views (reading/parsing the `.log` file is the expensive part).
-- `DeleteAsync` (stops the workflow first and **waits for it to exit**, so no running job can re-create rows after the
-  delete) / `DeleteAllCompletedAsync`. Both also delete the workflow's `.log` file.
+- **Domain `Job` / `Job<TState>`** (`Jobs/`) — `Index`, `Kind`, `Status`, `Dependencies`, `Condition`, the `Workflow`
+  back-reference, and for `Job<TState>` the `State` (a `record struct`) and `Describe(state)` → `JobProgress`.
+- **Domain `Workflow`** (`Workflows/`) — `Id`, `Name`, `Kind`, `Input`, `Status`, `Created`, `Finished`, `Jobs`,
+  `Add(job, after, when)` (the dependency graph), `Evaluate(job)` = wait/skip/ready, `Outcome`, `IsFinished`,
+  `Progress` (`WorkflowProgress`: completed/total jobs) and the control rules `CanPause`, `CanResume`, `CanStop`
+  derived from `Status`; `ControlOutcome` (`Done`, `NotAllowed`, `NotFound`) is in `Control/`.
+- **Application `Job` / `Job<TState>`** — the live job: `RunAsync(JobRun, ct)` must continue from `State`; `JobRun`
+  carries only `IsRecovery`. `DiscardAsync(JobRun)` drops partial work when the workflow is stopped. `SaveAsync(state,
+  durable)` sets the state and has the workflow's runner write the store and publish `JobProgressed`; `Show(state)` is
+  live only. It also owns `UsesGate`, the state lock and the state restore used by recovery. A job gets its kind and
+  its `describe` function in the constructor (`base("generation.slides", state => ...)`).
+- **`LoggedJob<TState>`** (Application) — base of jobs that log (`SlideJob`): the runner always passes a `LoggedRun`
+  (`JobRun` + the workflow's scoped `ILogger`; the `.log` is opened once, by the runner), and the job overrides
+  `RunAsync(LoggedRun, ct)` / `DiscardAsync(LoggedRun)`.
+- **Application `Workflow`** — a concrete workflow declares its jobs in its constructor from a persisted input, so
+  the same input always gives the same jobs and `Index` is stable: `Add(job, after: [...], when: ...)`;
+  `Add(new SubWorkflowJob(child), …)` adds a sub-workflow as one job. It owns the lock, the stop reason
+  (`StopReason`), the transitions (`TryBegin`, `TryRequest(Pause|Stop)` = Domain `CanPause`/`CanStop` plus the reason
+  check, `SetStatus`, `InheritReason`), `ToView()` and the hooks `OnRunStartingAsync`, `OnRunEndedAsync`,
+  `OnFinishedAsync`.
+- **`WorkflowRunner`** (Application, one per live workflow, created by `Runtime`) — the run loop, `JobGate`
+  acquisition, store writes, events and logging. It exposes `PauseAsync`, `ResumeAsync`, `StopAsync` (each returns a
+  `ControlOutcome`; `WorkflowControl` forwards them from a `Workflow`) and runs a `SubWorkflowJob`'s child itself.
+- **Run rules.** A job starts when its dependencies are `Complete`; it is `Skipped` when its `when` is false or a
+  dependency `Failed`/`Skipped`; each job takes a `JobGate` slot first. An exception fails only that job. The workflow
+  ends `Complete`, or `Failed` if any job failed. **Pause = cancel the run token**: running jobs stop, become `Paused`,
+  and the run unwinds (gate slots released, files closed). **Resume** starts the loop again and jobs re-run from their
+  `State` with `IsRecovery = true`. **Stop** cancels, discards partial work and ends `Cancelled`: every job not yet
+  finished (`Pending`, `Running`, `Paused`), dependents of a cancelled job included, becomes `Cancelled`; only jobs that
+  had started are discarded, and finished jobs keep their status.
+- **Crash = pause.** A job's last persisted `State` is its restart point after a crash exactly as after a pause.
+- **`Runtime`** (singleton) is the only registry of live workflows: `Find`, `All`, `StartAsync`, `DeleteAsync`
+  (stops, waits for the run to unwind, deletes rows and log), `RecoverAsync`, `ShutdownAsync`. Recovery loads every
+  stored workflow through the `IWorkflowFactory` registered for its `Kind`, restores each job's state with
+  `IStateCodec`, and rewrites `Pending`/`Running` to `Paused`.
+- **`JobGate`** caps **jobs across all workflows** with `MaxConcurrentJobs` (default 5, `Setting.PerformanceSetting`).
+  On every `AcquireAsync` it re-reads the limit (values below 1 count as 1) and swaps in a **new** semaphore only when
+  the value changed; each lease releases the exact instance it acquired from, so a swap mid-job cannot cause
+  `SemaphoreFullException`. A paused workflow holds no slot. Sub-workflows take none (a limit of 1 would deadlock).
+- **Persistence ports**: `IWorkflowStore` (`AddAsync` flushed, `Save` buffered, `SaveNowAsync`, `SetStatusAsync`,
+  `LoadAllAsync`, `DeleteAsync`, `FlushAsync`) and `IStateCodec`. A store write that throws inside a job is logged and
+  fails that job without hanging the workflow.
+- A sub-workflow's own jobs are not persisted: a child that did not complete restarts from its first job after a restart.
 
-**Identity**: `workflowId` is a GUID minted in `CreateAsync` (it is also the id that groups the workflow's jobs);
-`JobId` is a plain 0-based `int` ordinal within the workflow.
+## Messages and events (Mediator)
 
-**Building jobs** (`Service.BuildJobs`): one `JobSpecification` per (mapping × worksheet source) pair, every value
-already resolved (workbook path, sheet, template presentation + slide index, instructions, `UsedColumns`, `RowFilter`).
-Output path = `{SaveFolder}/{workbook name}/{sanitized sheet name}{ext}`. A job needs nothing else to run or resume — no
-recipe or workbook lookup — so editing/deleting a recipe never affects existing workflows.
+Everything a client does or sees is a message. Requests are records implementing `IRequest<T>`, events derive from
+`Event : INotification` (it carries `Timestamp`). Messages live in `Messages/` of the owning Application module,
+handlers in `Handlers/` beside them; each handler makes one call into an object or port and takes only identifiers and
+values (the handler looks the live object up itself). Objects publish events through `IEventPublisher`
+(`EventPublisher(Lazy<IPublisher>, TimeProvider)`), never through `IPublisher` directly.
 
-**Conflict guard**: no recipe-level lock; multiple active workflows for the same recipe are allowed. Instead
-`CreateAsync` throws if two jobs of the request share an output path (`FindDuplicateOutputPath`) or if a job's output
-path equals one claimed by an already Pending/Running/Paused job of another workflow (`GetActiveOutputPathsAsync`).
+| Module | Requests |
+|---|---|
+| Workflows | `PauseWorkflow`, `ResumeWorkflow`, `StopWorkflow` → `ControlOutcome` (`Done`, `NotAllowed`, `NotFound`); `PauseAll`, `StopAll` → `int`; `DeleteWorkflow` → `bool`; `DeleteFinished` → `int`; `ListWorkflows(WorkflowFilter)` → `WorkflowView` list; `GetWorkflow(id, includeLogs)` → `WorkflowDetail?` |
+| Recipes | `PreviewGeneration(Request)` → `PlannedJob` list; `StartGeneration(Request)` → `StartResult` (`Started(WorkflowId)` or `Blocked(PlannedJob list)`); `ListRecipes`, `GetRecipe`, `AddRecipe`, `UpdateRecipe`, `DeleteRecipe`, `ExportRecipe`, `ImportRecipe` |
+| Settings | `GetSettings`, `UpdateSettings`, `ResetSettings` |
+| Documents | `SummarizeWorkbook`, `SummarizePresentation`, `RenderSlidePreview` → PNG path |
 
-**Status** is two-level. A workflow stores its own lifecycle status (`Workflows.Status`: Pending / Running / Paused /
-Complete / Cancelled / Error — the `JobStatus` enum is reused), assigned only by `WorkflowObserver`. A job's
-status (`Jobs.Status`) is assigned only by `JobsWorkflow`. The status shown for a request is **derived**
-and never persisted: `RequestStatusRules.Derive` (`Application.Recipes/RequestStatus.cs`, shared by `Service` and the
-Desktop
-UI) → any Running/Pending job → `Running` (or `Paused` when the workflow itself is stored as `Paused`, since pause acts
-on the workflow without rewriting job rows); else any Paused → `Paused`; else all Cancelled → `Cancelled`; else all
-Error → `Error`; else some Error → `CompletedWithError`; else `Complete`. `ListCompletedAsync` returns every request
-that
-is not `Running`/`Paused`. `Summary.Phase` (`WorkflowPhase`) is recomputed on every list call (`DeriveWorkflowPhase`).
+Events: `WorkflowAdded`, `WorkflowStatusChanged`, `WorkflowDeleted`, `JobStatusChanged`, `JobProgressed`,
+`RowProgressed`, `RecipeChanged`, `RecipeDeleted`, `SettingsChanged`. Messages carry values and references (ids, paths)
+only — never image bytes. Paths from outside go through `Path.GetFullPath` at handler entry.
 
-## Workflow Engine (`SlideGenerator.Application.Workflows`)
+**Transport.** `SlideGenerator.Protocol` defines the pipe name `SlideGenerator-{user}`, opened with
+`PipeOptions.CurrentUserOnly | Asynchronous`, the JSON-RPC method `send(message, body)` and the server notification
+`event(type, body)` (StreamJsonRpc, `SystemTextJsonFormatter`). **`MessageCatalog` is an explicit allow-list** of every
+request and event name; wire input is never resolved with `Type.GetType`. A catalog test fails when a message type is
+missing. Unknown names and invalid bodies become JSON-RPC errors; a handler failure returns only a truncated message.
+Each client session has a bounded queue (10 000 events); a client that falls behind is disconnected and re-queries.
+A client disconnecting never affects running workflows. Adding a message means: the record, its handler, one catalog line.
 
-Fully generic and domain-free: no `Job*`/`Workflow*` Generation types, Syncfusion, settings or SQLite references. It
-runs
-one unit — a *workflow* — and knows nothing about jobs.
+## Slide generation (`Application.Recipes`)
 
-- `IWorkflowEngine<TKey,TState>` / `WorkflowEngine<TKey,TState>` — `InitializeAsync(resumeSource)`, `ShutdownAsync`,
-  `StartWorkflowAsync`, `PauseAsync`, `ResumeAsync`, `StopAsync(key, waitForExit = false)` (with `waitForExit` it
-  returns
-  only once the workflow task has fully unwound). Each workflow runs on its own `Task.Run`, tracked in an
-  in-memory `ConcurrentDictionary`. Starting a duplicate key throws. The engine imposes **no** concurrency limit.
-- `IWorkflowRunner<TState>.RunAsync(initial, IWorkflowContext<TState>, ct)` — the domain half. `IWorkflowContext` offers
-  `IsResume`, `ReportAsync(state, durable, ct)` and `CheckpointAsync(ct)`.
-- `IWorkflowObserver<TKey,TState>` — `OnProgressAsync`, `OnPausedAsync`, `OnResumedAsync`, `OnTerminalAsync`. The engine
-  never inspects `TState`; every transition is forwarded here. The "starting execution" tick is published before the
-  runner starts.
-- `IWorkflowResumeSource<TKey,TState>` → `PendingWorkflow` list for crash recovery.
+`GenerationPlanner` turns a `Request` into a plan. `PreviewGeneration` computes the job list and, per job, a
+`ConflictKind` (output-path collision, or the non-blocking `OverwritesExistingFile`) and a `JobProblem`
+(`WorkbookNotFound`, `TemplateNotFound`, `InvalidTemplateSlide`, `InvalidRowFilter`; `PlannedJob.IsBlocked`). Cheap
+checks only — it never opens a workbook/presentation and never throws on conflicts. `StartGeneration` flattens the
+recipe (one `OutputPlan` per mapping × worksheet source, output path
+`{SaveFolder}/{workbook name}/{sanitized sheet name}{ext}`), rejects any problem or conflict with
+`Blocked`, and otherwise starts one `GenerationWorkflow`. Calls are serialized by a `SemaphoreSlim`; conflicts with
+other workflows are found by reading the non-terminal `SlideJob`s from `Runtime.All`. A `GenerationInput`
+(`Request` + `OutputPlan`s) is persisted as the workflow's input, so editing or deleting a recipe never affects
+existing workflows. Sheet existence and slide-index bounds are only checked when a job starts.
 
-**Pause/stop** use `PauseGate` (one per running workflow, engine-owned): `Pause()`/`Resume()` toggle a swappable
-`TaskCompletionSource`; the runner calls `CheckpointAsync` before each row, so pausing is cooperative and happens
-**between rows**, never mid-row. Every job of a workflow shares the workflow's gate. `StopAsync` cancels the workflow's
-CTS *and* resumes the gate so a paused workflow observes the cancellation immediately. `ShutdownAsync` does the same for
-every
-workflow, then awaits them all.
+`GenerationWorkflow` (`Kind` `"generation"`) holds one `SlideJob` per output, all independent. `OnRunStartingAsync`
+opens the shared `ImageCache`, `OnRunEndedAsync` disposes it (a pause keeps the downloads on disk), and
+`OnFinishedAsync` deletes the cache folder `Cache/Workflows/{id}`.
 
-**State ownership**: `RunAsync` is the only place that creates a new `TState`. On normal completion its *return value*
-is the terminal state; on cancel/fault the terminal state is the last one passed to `ReportAsync` (cached per running
-workflow). Outcome mapping: `Completed` / `Cancelled` (`OperationCanceledException` while cancellation was requested) /
-`Faulted` (anything else, logged).
-
-## Slide generation (`Application.Recipes` runs, `Application.Workflows` schedules)
-
-**Concurrency (`MaxConcurrentJobs`)** is the *only* concurrency/RAM control (default 5, `Setting.PerformanceSetting`).
-It caps **jobs across all workflows**: `JobGate` (`Services/Jobs/JobGate.cs`) wraps a `SemaphoreSlim`. On every `AcquireAsync` it
-re-reads the limit (values below 1 are treated as 1) and swaps in a **new** semaphore only when the value changed;
-each lease releases the exact instance it acquired from, so a swap mid-job cannot cause `SemaphoreFullException`. A
-paused
-workflow keeps its running jobs' slots (they hold their workbook/presentation open). There are no per-operation gates
-(download/edit/save). A settings change applies to jobs that start afterwards.
-
-`WorkflowController` (`Services/Workflows/WorkflowController.cs`, `IWorkflowController`) is a thin adapter: `StartWorkflowAsync`
-persists one `Pending` job row per job and **flushes it immediately** (so conflict checks see them right away), wraps
-`JobsWorkflow` in a `LoggingWorkflowRunner`, and hands it to the engine. `ShutdownAsync` shuts the engine
-down *then* flushes the jobs repository.
-
-`JobsWorkflow : IWorkflowRunner<WorkflowSnapshot>` (`Services/Workflows/`) loads the workflow's unfinished jobs
-(Pending/Running/Paused rows) and runs them concurrently through `JobExecutor`, each throttled by `JobGate` and each
-checkpointing through the workflow's gate (also once right after acquiring a slot, so a job queued while paused does not
-start). It is the only place a job's `JobStatus` is assigned: reports → `Running`, finish → `Complete`, an exception →
-`Error` (the siblings keep going), cancellation → `Cancelled` (rethrown so the engine reports the workflow cancelled).
-It owns one `ImageCache` for the whole workflow (see below), disposed when `RunAsync` unwinds — a pause does not unwind,
-so a paused workflow keeps its downloads. A job that does not complete always discards its `.partial` working file.
-
-`JobExecutor` (`Services/Jobs/JobExecutor.cs`) runs one job:
+`SlideJob` (`Kind` `"generation.slides"`, state `SlideJobState(Phase, CurrentRow, TotalRows)`) runs:
 
 ```
-CreatingOutput → Generating (→ Done)
+CreatingOutput → Generating → Committing (→ Done)
 ```
 
-- **Rows are read once.** The source workbook is opened, the used columns of the header map (`UsedColumns`, `null` =
-  all)
-  and the selected rows are read into memory (`Utilities.ReadRows`), and the workbook is disposed before any slide work.
+- **Rows are read once.** The source workbook is opened, the used columns of the header map (`UsedColumns`, `null` = all)
+  and the selected rows are read into memory, and the workbook is disposed before any slide work.
 - **Working file.** The job never writes to its final output path directly. It writes `{name}.partial.pptx` next to it
-  (`JobOutput.GetPartialPath`; the extension is kept because the presentation opener derives the type from it) and, once
-  every row succeeded, saves, disposes and `File.Move(overwrite: true)` onto the final path. An existing result
-  therefore
-  survives a failed/cancelled run, and a `.partial` is never mistaken for a result. A crash keeps the `.partial` so the
-  job can resume from it. `PreflightCleanup` runs only when `!context.IsResume` and only removes the partial.
-- **CreatingOutput**: copy the template to the working path and strip its slides (or reopen the existing partial on
-  resume).
+  (`JobOutput.GetPartialPath`) and, once every row succeeded, saves, disposes and moves it onto the final path
+  (`IFileStore.MoveFile`, overwrite). An existing result therefore survives a failed/cancelled run, and a `.partial` is
+  never mistaken for a result. A paused or crashed job keeps the `.partial` so it resumes from it.
+  `PreflightCleanup` runs only when `!run.IsRecovery`; `DiscardAsync` removes the partial on stop.
 - **Generating** — one pipeline **per row**, in order: append the row's cloned template slide (reused if a resume finds
-  it already saved), fill its text (`BuildRowTextValues` + `TextComposer`; for each `TextInstruction` the first
-  non-empty
-  cell across its columns wins), then its images (below). Before each row: `ct.ThrowIfCancellationRequested()` +
-  `context.CheckpointAsync(ct)` — never mid-row.
-- **Save cadence.** The working file is saved every `SaveEveryRows` (10) rows or `SaveEveryInterval` (5 s), and after
-  the
-  last row. `CurrentIndex` is persisted (`ReportAsync`, non-durable) **only after a save**, so the database is never
-  ahead
-  of the file: it always counts rows whose slide is already saved. Live per-row progress goes through
-  `IJobContext.Publish` (event bus only, not persisted).
+  it already saved), fill its text (`TextComposer`; for each `TextInstruction` the first non-empty cell across its
+  columns wins), then its images. Before each row `ct.ThrowIfCancellationRequested()` — a pause is cancellation, so
+  there is no checkpoint call; rows done since the last save (up to 10) are redone on resume.
+- **Save cadence.** The working file is saved every 10 rows or 5 s, and after the last row. `SaveAsync(state)` runs
+  **only after a save**, so the database is never ahead of the file: `CurrentRow` counts rows whose slide is saved.
+  Live per-row progress goes out through the job's own `IRowReporter` (`RowReporter`, built from `IEventPublisher`; Recipes module) as `RowProgressed` (never persisted).
 - **Images.** `ImageSourcePolicy.Classify(cell, allowLocalPaths)` decides what a cell may mean: an existing local file
-  (only when the request allows local paths), an absolute `http`/`https` URL with a dotted DNS or IP host, or `Ignored`
-  — free text, single-label hosts, UNC paths, `file://` and `ftp://` never reach the network. URLs go through the
-  workflow's `ImageCache`; the result is cropped with `ISmartCropper`, falling back to `FallbackImagePath` (the recipe
-  author's own file, exempt from the policy). A failed crop is logged and skipped, not fatal.
+  (only when the request allows local paths), an absolute `http`/`https` URL with a dotted DNS or IP host, or `Ignored`.
+  URLs go through the workflow's `ImageCache`; the result is cropped with `ICropper`, falling back to
+  `FallbackImagePath` (the recipe author's own file, exempt from the policy). A failed crop is logged and skipped.
 
-`ImageCache` (`Services/Jobs/ImageCache.cs`, built by `ImageCacheFactory`) is one per workflow, shared by all of its jobs, rooted
-at
-`{UserPath}\Cache\Workflows\{workflowId}`. Inspection (`ICloudClient.InspectAsync`) and download are on demand and
-deduplicated (`Lazy<Task>` keyed by URL), both with retry/backoff from `Network.Retry`; downloads are bounded (4
-parallel) and go
-through `ICloudClient.DownloadToFileAsync` (`MaxDownloadBytes` cap) into `{hash}.tmp`, are **validated as a real image**
-(`IImageLoader.TryGetInfo`) and only then moved to their final name. `Prefetch` warms the next 3 rows. A caller's
-cancellation cancels only its own wait, never the shared work. `WorkflowController.InitializeAsync` deletes cache
-folders
-of workflows that are not about to be resumed.
+`ImageCache` is one per workflow, shared by its jobs, rooted at `{UserPath}/Cache/Workflows/{workflowId}`. Inspection
+and download are on demand and deduplicated (`Lazy<Task>` keyed by URL), with retry/backoff from `Network.Retry`;
+downloads are bounded (4 parallel), capped by `MaxDownloadBytes`, written to `{hash}.tmp`, **validated as a real image**
+and only then moved to their final name. `Prefetch` warms the next 3 rows. `Dispose` does not delete the folder.
 
 The template presentation handle must stay open for the whole run (Syncfusion's `ISlide.Clone()` still resolves
-layout/master through its source). `IJobContext` (internal, in `JobExecutor.cs`) is what a job sees of its workflow:
-`IsResume`, a logger, the shared `Images` cache, `ReportAsync(JobSnapshot, durable)`, `Publish(JobSnapshot)` and
-`CheckpointAsync`.
+layout/master through its source).
 
-`JobPhase`: `CreatingOutput`, `Generating`, `Done` (the terminal stamp, never "run") are the live values;
-`CreatingSlides` / `FillingText` / `FillingImages` are legacy members kept only so job rows written by older builds
-still parse — a job resumed from one restarts at row 0 (the work is idempotent). `JobSnapshot` = `JobSpecification` +
-`JobStatus` / `Phase` / `CurrentIndex` / `Timestamp` / `TotalRows` (nullable; known once the job starts, drives the UI's
-determinate progress bar). `WorkflowSnapshot` = `WorkflowId` + `Status` + `Timestamp` (the engine's `TState`).
+## Logs and persistence
 
-**`WorkflowObserver`** maps engine callbacks onto the workflow's own status: `OnProgress` → `Running`,
-`OnPaused` → `Paused`, `OnResumed` → `Running`, `OnTerminal` → `Complete`/`Cancelled`/`Error`; each persists via
-`IWorkflowsRepository.UpdateStatusAsync` then `eventBus.Publish(WorkflowSnapshot)`.
+Log lines go to one `.log` file per workflow (`{WorkflowLogFolder}/{id}.log`, under `Logs/Workflows/`), opened through
+`IFileLoggerFactory` with scope names `WorkflowId → JobIndex → RowIndex`; `FileLogFormatter` writes the scope path into
+each line and `GetWorkflow(includeLogs: true)` reads it back through `ILogFileReader` (regex parse). Logs are
+deliberately not cached in RAM.
 
-**Crash-resume**: `JobsResumeSource` loads every Pending/Running/Paused workflow row
-(`IWorkflowsRepository.GetNonTerminalAsync`) and rebuilds a `LoggingWorkflowRunner` using the persisted `LogPath` (so
-the
-resumed run keeps appending to the same `.log`). When it runs, `JobsWorkflow` re-reads the workflow's
-unfinished job rows: `Phase` + `CurrentIndex` say where each job continues; the embedded `JobSpecification` says what to
-do. A workflow that was `Paused` before the crash resumes as plain `Running`.
-
-Any exception during a job's rows propagates and fails **that job only** (→ `Error`); rows are not individually
-try/caught.
-
-## Progress, logs and persistence
-
-**Event flow** (all in-process; there is no JSON-RPC notification layer any more):
-
-```
-JobsWorkflow ─Publish(JobSnapshot)──► IEventBus ─┐
-JobExecutor ────────────ReportRow──────────────► IEventBus ─┼─► GeneratingEventBus (Desktop) ─► ProgressHub ─► ViewModels
-WorkflowObserver ─Publish(WorkflowSnapshot)► IEventBus ┘
-LoggingWorkflowRunner ─► ILogNotifier ─► LogNotifier (Desktop) ─────────────────────────────────► ProgressHub
-```
-
-- Contracts (`IEventBus`, `ILogNotifier`, `RowProgress`, `RowStatus`, `RowStage`, `WorkflowPhase`) live in
-  `Application.Recipes/Ports/` and `Models/`; the module depends only on these interfaces. The concrete `GeneratingEventBus` /
-  `LogNotifier`
-  live in `Host.Desktop/Services/Progress/` and are registered both as concrete types and as the interfaces (so
-  `ProgressHub`
-  can subscribe to the C# events).
-- `ProgressHub` (`IProgressHub`) drains every **250 ms** on the UI `DispatcherTimer`: workflows coalesce by
-  `WorkflowId`, jobs by `(WorkflowId, JobId)`, rows by `(WorkflowId, JobId, RowIndex)` (last write wins); logs are
-  append-only (never dropped). `WorkflowRunViewModel` keeps the workflow-level pause flag from `Workflows` snapshots and
-  derives its display status from that plus its jobs.
-- `RowProgress` is **never persisted** — live only.
-
-**Logging scopes**: log lines go to one `.log` file per workflow (`WorkflowRecord.LogPath`, under `Logs/Workflows/`,
-shared by all of its jobs). `LoggingWorkflowRunner` opens **one** `IFileLoggerFactory.CreateFile(...)` scope per
-workflow
-with ordered property names `["WorkflowId", "JobId", "RowIndex"]` and opens `WorkflowId` with
-`ILogger.BeginScope(new Dictionary<string, object>{…})`;
-`JobsWorkflow` scopes `JobId` per job and `JobExecutor` scopes `RowIndex` per row, all on the workflow's
-logger. `FileLogFormatter` writes the
-scope path into each line; `Service.ToSummaryAsync` reads it back via `ILogFileReader`/`LogFileReader` (regex parse) and
-filters by scope-path prefix — logs are deliberately not cached in RAM. The logging contracts (`Application.Logging`)
-have no notion of what a scope means.
-
-**Persistence** — a **single** SQLite database `Data/Data.db` shared by every module (tables `Recipes`, `Workflows`,
-`Jobs`), accessed with EF Core. Each module owns its context and its migrations: `WorkflowsDbContext` (Workflows, Jobs,
-history table `__EFMigrationsHistory_Workflows`) in `Infrastructure.Workflows` and `RecipesDbContext` (Recipes,
-`__EFMigrationsHistory_Recipes`) in `Infrastructure.Recipes`. `Program.Main` migrates both before the UI starts
-(`DatabaseMigrator.Migrate`: WAL pragma, then `Database.Migrate()`); a `Data.db` made by the former DbUp script is
-adopted by recording the initial migration as applied. Repositories take an `IDbContextFactory<TContext>` and open a
-short-lived context per operation. A schema change is a **new EF migration in the module that owns the table**:
+A **single** SQLite database `Data/Data.db` is shared by every module (tables `Recipes`, `Workflows`, `Jobs`), accessed
+with EF Core. Each module owns its context and migrations: `RecipesDbContext` (`__EFMigrationsHistory_Recipes`) in
+`Infrastructure.Recipes` and `WorkflowsDbContext` (`__EFMigrationsHistory_Workflows`) in `Infrastructure.Workflows`.
+`Program.Main` migrates both before the daemon listens (`DatabaseMigrator.Migrate`: WAL pragma, then
+`Database.Migrate()`). **No SQL in code**: every query, update and delete goes through EF Core (LINQ,
+`ExecuteUpdateAsync`, `ExecuteDeleteAsync`); the one exception is `DatabaseMigrator`'s `PRAGMA journal_mode=WAL`,
+which has no EF Core API. Databases of the unreleased DbUp builds are not migrated (delete them). A schema change is
+a **new EF migration in the module that owns the table**:
 `dotnet ef migrations add <Name> --project src/Infrastructure/SlideGenerator.Infrastructure.<Module> --context <Module>DbContext --output-dir Persistence/Migrations`
-(install `dotnet-ef` 11.0.x as a local/scratch tool; check that the model snapshot lands in `Persistence/Migrations`).
-`tests/fixtures/legacy-schema-001.sql` is frozen history and is never edited; `DatabaseMigratorTests` compare it with
-the EF schema. Stored values stay as plain text/number columns (string `Status`/`Phase`, UTC text timestamps, JSON text
+(install `dotnet-ef` 11.0.x as a local/scratch tool). Stored values stay as plain text/number columns (string `Status`, UTC text timestamps, JSON text
 columns): never switch a property to an EF value converter or a `DateTimeOffset` column without a migration of the data.
 
-- `Workflows`: one row per workflow — `WorkflowId` (PK), the originating `Request` fields (`RecipeId`, `Name`,
-  `OutputType`, `SaveFolder`, `AllowLocalPaths`), `LogPath`, `CreatedAt`, and `Status`. Written once and only `Status`
-  changes afterwards, so `WorkflowsRepository` does not buffer. `RecipeId` is informational only (not used on resume).
-- `Jobs`: one explicit column per `JobSpecification` field, except `UsedColumnsJson` / `TextInstructionsJson` /
-  `ImageInstructionsJson` (JSON text, serialized with `JobSpecificationJson` options). `RowFilter` →
-  `RowFilterType` + 4 nullable scalars. Plus `Status`, `Phase`, `CurrentIndex`, `TotalRows`, `Timestamp`. Composite PK
-  `(WorkflowId, JobId)`.
-- `JobsRepository` extends `BufferedRepository<TKey,TValue>`: `Enqueue` is coalesced last-write-wins (guarded by a
-  lock),
-  a ~1 s `PeriodicTimer` drains the dirty set and upserts one batch per tick, then raises `Flushed`; `FlushAsync`
-  forces it. Flushes are serialized, and a batch whose write fails is merged back (a newer value for the same key
-  wins). The upsert (one raw `INSERT … ON CONFLICT … WHERE Status NOT IN (terminal)` per row, inside one transaction,
-  because EF Core has no upsert) never overwrites a row already `Complete`/`Cancelled`/`Error`, so a late buffered
-  progress write
-  cannot demote a finished job.
-- `Service.DeleteAsync` / `DeleteAllCompletedAsync` delete from both `Jobs` and `Workflows`.
+- `Workflows`: `Id` (PK), `Kind`, `Name`, `Input` (JSON of the workflow's input record), `Status`, `Created`, `Finished`.
+- `Jobs`: `WorkflowId`, `Index` (PK together), `Kind`, `Status`, `State` (JSON of the job's `record struct`), `Updated`.
+- `WorkflowStore` extends `BufferedRepository<TKey,TValue>`: `Save` is coalesced last-write-wins, a ~1 s timer drains the
+  dirty set in one batch, `FlushAsync` forces it. Flushes are serialized, and a batch whose write fails is merged back
+  (a newer value for the same key wins). The upsert (an `ExecuteUpdateAsync` whose `WHERE` excludes the
+  terminal statuses, then an insert when the row does not exist; one transaction per batch) never overwrites a row already `Complete`/`Failed`/`Cancelled`/`Skipped`, so a late buffered write cannot
+  demote a finished job. `AddAsync` is flushed before it returns, so conflict checks see new workflows at once.
+- `StateCodec` (System.Text.Json, enums as strings, plus every DI-registered `JsonConverter`) is the only
+  serializer of workflow input and job state.
 
 ## Recipes
 
@@ -513,8 +436,8 @@ repository's read path normalize a deserialized `Recipe` with `null` collections
 
 `IWorkbookService.SummarizeWorkbookAsync` / `IPresentationService.SummarizePresentationAsync` open a file read-only,
 let the model describe itself (`ReadOnlyWorkbook.Summarize`, `ReadOnlyPresentation.Summarize`), and close it again; the
-`WorkbookSummary` / `PresentationSummary` they return are small detached snapshots for the Desktop recipe editor (cached
-by `ISummaryCache` per path and last-write time); they are unrelated to `Service.BuildJobs`. A slide's preview is not
+`WorkbookSummary` / `PresentationSummary` they return are small detached snapshots for a client's recipe editor; they are unrelated
+to `GenerationPlanner`. A slide's preview is not
 part of its summary: `ReadOnlySlide.GetPreview()` renders it on demand into
 `{UserPath}\Cache\Previews\{hash(path)}\{last-write ticks}\{slide}.png` and returns that path (`null` when the
 slide cannot be rendered). Opening a presentation drops the previews of its older versions, and `Previews\` is cleared
@@ -535,30 +458,6 @@ at every start.
 - Face detection: `IFaceDetector.DetectAsync` (OpenCV YuNet; returns `DetectedFace` = `Face` + score), pooled via `YuNetPool` (generic `Pool<T>`, bounded by
   `Environment.ProcessorCount` — CPU-bound native work; unrelated to `MaxConcurrentJobs`).
 - Always `using` / `await using` for `IImage`.
-
-## Desktop host (Avalonia)
-
-MVVM with CommunityToolkit.Mvvm (`[ObservableProperty]` / `[RelayCommand]`), Semi.Avalonia theme, Velopack updates.
-Folders are created on demand when a feature is built — no empty placeholder folders.
-
-```
-SlideGenerator.Host.Desktop/        (library; the exe is src/SlideGenerator)
-├── App.axaml(.cs)        — Avalonia Application; takes the DI wiring as a delegate, builds the Host/DI container, startup/shutdown
-├── Bootstrap/            — Metadata, UpdateChecker (used by App startup and the About page)
-├── Shell/                — MainWindow, ShellViewModel, SplashViewModel, navigation destinations
-├── Features/             — About, RecipeEditor, Recipes, Runs, Settings; each has Views/ ViewModels/ (+ Models/, Services/)
-├── Components/           — reusable cross-feature controls
-├── Converters/           — Avalonia value converters
-├── Services/             — Progress/ (GeneratingEventBus, LogNotifier, ProgressHub), Localization/ (.resx, vi),
-│                           Theme/, Dialogs/, Appearance/ (AppearanceSetting + its own store, Data/Appearance.json)
-├── Resources/            — Tokens / Primitives / Semantic / Controls .axaml (design system)
-└── Assets/
-```
-
-Notes: UI strings go through localization (`Resources.resx` + `Resources.vi.resx`, `TrExtension`). Design tokens are
-gated by `DesignSystemTests` (e.g. contrast ratios) — change tokens deliberately and keep that test green. Per-run
-`RunDialogViewModel`, `RecipeEditorViewModel` and `TemplatePickerViewModel` are transient; page ViewModels are
-singletons.
 
 ## Testing
 
@@ -584,44 +483,38 @@ versions already used in the sibling test projects. `Directory.Build.props` adds
 
 ### What NOT to unit test
 
-`JobExecutor`'s per-row pipeline needs a Syncfusion license plus real `.xlsx`/`.pptx` files and real
-NetVips/OpenCV work — it belongs in integration tests (`Infrastructure.Workflows.Tests/Integration`, which run the real
-engine: pause,
-stop, resume, concurrency cap, failure isolation, crash-resume, the DB-never-ahead-of-file invariant), and they skip
-when
-the license or fixtures are missing (the key is read from the `SYNCFUSION_LICENSE_KEY` environment variable at test run
-time; see Build & Test Commands). The harness paces the row loop (`RecordingEventBus` sleeps 150 ms per Generating
-publish) because the fixture has only 18 rows and a fast runner would otherwise finish a job before a test can pause it.
-Do not
-write unit stubs that bypass that behavior. Safe to unit test directly:
+`SlideJob`'s per-row pipeline needs a Syncfusion license plus real `.xlsx`/`.pptx` files and real NetVips/OpenCV work —
+it belongs in integration tests (`Infrastructure.Workflows.Tests/Integration`, which run the real `Runtime` and
+`GenerationWorkflow`: pause, stop, resume, concurrency cap, failure isolation, crash-recovery, the
+DB-never-ahead-of-file invariant), and they skip when the license or fixtures are missing (the key is read from the
+`SYNCFUSION_LICENSE_KEY` environment variable at test run time; see Build & Test Commands). The harness paces the row
+loop (the row reporter sleeps 150 ms per Generating publish) because the fixture has only 18 rows and a fast runner
+would otherwise finish a job before a test can pause it. Do not write unit stubs that bypass that behavior. Safe to
+unit test directly:
 
 - `PreflightCleanup`, `JobOutput`, `ImageSourcePolicy` (against the real `LocalFileStore` and temp files), and pure
-  helpers such as `BuildRowTextValues` /
-  `Utilities.ReadRows`.
+  helpers such as `BuildRowTextValues` / `WorksheetRows`.
 - `ImageCache` with fake `ICloudClient` / `IImageLoader` (dedupe, validation, size cap, cancellation, orphan cleanup).
-- `BufferedRepository<TKey,TValue>` with a fake `UpsertBatchAsync`.
-- `JobsRepository` / `WorkflowsRepository` row mapping/schema against a real SQLite DB.
-- `Service` logic (`DeriveStatus`, `BuildJobs`, workflow-wide pause/stop/resume, `CreateAsync`) against mocked
-  `IWorkflowController` / repositories, and `JobGate` (slot sharing, swap-not-resize).
-- `WorkflowEngine<TKey,TState>` with a fake runner/observer (`Application.Workflows.Tests/WorkflowEngineTests.cs`):
-  pause/checkpoint cooperation, stop unblocking a paused workflow, non-blocking `InitializeAsync`, terminal state
-  ownership.
-- Desktop ViewModels/services (`Host.Desktop.Tests`), including headless Avalonia view-construction smoke tests that
-  share one
-  `HeadlessTestSession.Instance` per assembly (several sessions racing on `Application.Current` fail under parallel
-  xUnit).
+- `BufferedRepository<TKey,TValue>` with a fake `UpsertBatchAsync`, and `WorkflowStore` / `StateCodec` against a real
+  SQLite DB.
+- `Workflow`, `Job<TState>`, `WorkflowRunner` and `Runtime` with fake jobs and an in-memory `IWorkflowStore`
+  (`Application.Workflows.Tests`): graph ordering, skip on failed dependency, pause and restart from state, stop and
+  discard, recovery to `Paused`, shutdown pauses; and `JobGate` (slot sharing, swap-not-resize).
+- `GenerationPlanner` and the message handlers against mocked ports.
+- The daemon: `Host.Daemon.Tests` runs an in-process daemon on a unique pipe with a test workflow and two clients;
+  `SlideGenerator.Tests` composes the real container and checks that every handler resolves.
 
 ## Development Patterns
 
 ### Folder structure — technical roles
 
 **Domain** projects are organized by business concept (`Presentations/`, `Jobs/`, `Cropping/`). **Application** and
-**Infrastructure** projects (and `Host.Desktop`'s `Services/`) are organized by technical role; inside a role folder,
+**Infrastructure** projects are organized by technical role; inside a role folder,
 split by object type only when it holds many files, and keep small folders flat. A module creates only the folders it
 needs.
 
-- Application: `Ports/` (interfaces a third party implements: `IFileStore`, `IImageLoader`, `IEventBus`),
-  `Persistence/` (repository contracts), `Services/` (runnable classes: `Service`, `JobGate`, `JobsWorkflow`),
+- Application: `Ports/` (interfaces a third party implements: `IFileStore`, `IImageLoader`, `IWorkflowStore`),
+  `Persistence/` (repository contracts), `Services/` (runnable classes: `Runtime`, `JobGate`, `GenerationPlanner`),
   `Logic/` (pure helpers and policies: `ImageSourcePolicy`, `TextComposer`), `Models/` (request/summary/progress data).
 - Infrastructure: `Adapters/` (wrappers of a library: `Sf*`, `Vips*`, `YuNet*`), `Services/` (implementations of
   Application contracts), `Persistence/` (DbContext, repositories, `Migrations/`), `Serialization/` (JSON converters and
@@ -630,7 +523,7 @@ needs.
   extension class sits beside the type it extends.
 - A file may mix an interface and its implementation (`AnchorCropper.cs`); it goes where its main role is (`Services/`).
 - Folder names are plural when the singular would collide with a type inside it (CS0118). **Namespace mirrors the
-  physical folder path 1:1** below the project root (e.g. `Application.Workflows/Services/JobsWorkflow.cs`
+  physical folder path 1:1** below the project root (e.g. `Application.Workflows/Services/Runtime.cs`
   → `SlideGenerator.Application.Workflows.Services`). Rider's *Adjust Namespaces* does the rewrite after a
   `git mv`.
 
@@ -638,8 +531,7 @@ needs.
 
 - `record` for DTOs/value objects; `sealed class` for services; `internal` unless it needs to be public.
 - File-scoped namespaces.
-- `ConfigureAwait(false)` in all library/module async code (the Desktop UI layer deliberately resumes on the UI thread
-  where it needs to).
+- `ConfigureAwait(false)` in all library/module async code.
 - Primary constructors for services: `public sealed class Foo(IBar bar) : IFoo`.
 - Extension members (C# 14) where the surrounding file already uses them (see DI Registration Methods).
 - Class names: max three words.
@@ -669,7 +561,7 @@ caching).
 
 ```
 UserPath/
-├── Instance.pid           — AppLocker
+├── Instance.pid           — SingleInstanceLock (the daemon; one per user)
 ├── Logs/System/           — LogsFolder.SystemPath (system logs, one file per run)
 ├── Logs/Workflows/        — LogsFolder.WorkflowPath (per-workflow .log files; name predates the WorkflowCore removal)
 ├── Imported/Workbooks/    — ImportedFolder.WorkbooksPath
@@ -682,8 +574,8 @@ UserPath/
 UserPath/Cache/ (TempFolder.RootPath) — per-user, so other users of the machine cannot read or plant files in it
 (the shared OS temp folder is deliberately not used):
 Cache/Workflows/{workflowId}/{hash(url)}   (TempFolder.WorkflowsPath = IWorkspace.TempRoot; ImageCache). Shared by
-                                     the workflow's jobs, deleted when the workflow's run unwinds; orphaned folders
-                                     are removed at startup (WorkflowController.InitializeAsync).
+                                     the workflow's jobs, deleted when the workflow finishes (`OnFinishedAsync`); a
+                                     paused workflow keeps it.
 Cache/Previews/{hash(path)}/{ticks}/{n}.png (TempFolder.PreviewsPath; slide previews, see ReadOnlySlide.GetPreview).
 ```
 
@@ -705,11 +597,14 @@ for this; replicate the pattern in any new service that logs file paths from ext
 
 ## Known gaps (verified in code — don't "fix" silently, raise with the user)
 
-- A workflow that faults **outside** any job (e.g. the job list fails to load) leaves its unfinished job rows
-  `Pending`/`Running`; they are not marked `Error`.
-- `Workflows.Status` reuses the `JobStatus` enum instead of having its own.
 - A sheet name that no longer exists, or a template slide index above the slide count, is only detected when the job
-  starts (`PreviewAsync`/`CreateAsync` never open the files).
+  starts (`PreviewGeneration`/`StartGeneration` never open the files).
+- A source workbook edited during a pause is detected only when its selected row count changed; an edit that keeps
+  the count resumes over the new values.
+- A pause cancels the run, so up to 10 rows done since the last save are redone on resume.
+- A sub-workflow's jobs are not persisted; an unfinished child restarts from its first job after a restart.
+- StreamJsonRpc sets no message-size limit; the pipe is protected only by `CurrentUserOnly`.
+- `LogWritten` (live log events) does not exist yet: logs are read from the `.log` file on demand.
 - `ImageInstruction.FallbackImagePath`'s init accessor normalizes against the current directory, so exporting a recipe
   whose fallback path was already bare would embed the exporter's working directory in `recipe.json` (harmless: import
   uses only the file name).
@@ -719,22 +614,23 @@ for this; replicate the pattern in any new service that logs file paths from ext
 ## Invariants Checklist
 
 - [ ] Each module has a root `Registration.cs` with its DI setup
-- [ ] Dependencies point inward only (Host/exe → Infrastructure → Application → Domain);
+- [ ] Dependencies point inward only (Host/exe → Infrastructure → Application → Domain; `Client` → `Protocol` + Application messages);
   `SlideGenerator.Architecture.Tests` stays green
+- [ ] Domain holds only what exists when the system is not running: no `Task`/`ValueTask` member, no `Lock`, no hook,
+  no runtime flag; runtime behaviour lives on the Application live object that wraps the model
+- [ ] Infrastructure implements only ports that need a third-party library
 - [ ] Application code has no `File`/`Directory` call and no framework package; it uses `IFileStore`, `IWorkspace` and
   `ILogger`
-- [ ] `SlideGenerator.Application.Workflows` stays domain-free — no reference to `WorkflowSnapshot` / `JobStatus` /
-  Syncfusion / settings / SQLite, no knowledge of jobs, and no project references to any module other than shared
-  contracts
-- [ ] `JobExecutor`'s per-row loop calls `context.CheckpointAsync` + `ct.ThrowIfCancellationRequested()` before every
-  row, never mid-row
-- [ ] The persisted `CurrentIndex` never exceeds the number of rows saved in the `.partial` working file (persist only
-  after `Save()`); a `.partial` or `.tmp` is never treated as a result, and the final output is only replaced by a
-  `IFileStore.MoveFile` of a complete working file
+- [ ] Only a job writes its `State` and only its `Workflow` writes the job's `Status`; only the workflow writes its own `Status`
+- [ ] `SlideJob`'s per-row loop calls `ct.ThrowIfCancellationRequested()` before every row, never mid-row
+- [ ] The persisted `CurrentRow` never exceeds the number of rows saved in the `.partial` working file (call `SaveAsync`
+  only after the file is saved); a `.partial` or `.tmp` is never treated as a result, and the final output is only
+  replaced by an `IFileStore.MoveFile` of a complete working file
+- [ ] A client never calls the core directly: it sends a catalogued Mediator message; wire names are resolved only
+  through `MessageCatalog` (no `Type.GetType` on wire input), and every new message gets a catalog line
+- [ ] The daemon stops by pausing workflows (`Runtime.ShutdownAsync`), never by cancelling them
 - [ ] An image-source cell value reaches the network or the file system only through `ImageSourcePolicy.Classify`
-- [ ] A buffered repository write never demotes a terminal job status, and a failed flush never loses queued writes
-- [ ] A workflow's status is assigned only in `WorkflowObserver`; a job's status only in
-  `JobsWorkflow`
+- [ ] A buffered store write never demotes a terminal job status, and a failed flush never loses queued writes
 - [ ] Async library code uses `ConfigureAwait(false)`
 - [ ] `record` for data, `sealed` for logic by default
 - [ ] Image handling uses `IImage` / NetVips; byte arrays only at boundaries
@@ -742,7 +638,8 @@ for this; replicate the pattern in any new service that logs file paths from ext
 - [ ] Serilog never writes to stdout — stderr only
 - [ ] User-supplied file paths go through `Path.GetFullPath()` at method entry
 - [ ] SQLite connection strings use `SqliteConnectionStringBuilder`, not string interpolation
+- [ ] No SQL in code: data access goes through EF Core; the only statement is `DatabaseMigrator`'s WAL pragma
 - [ ] Schema changes are EF migrations in the module that owns the table (single shared `Data.db`) — never an ad-hoc
-  `CREATE TABLE`, and `tests/fixtures/legacy-schema-001.sql` is never edited
+  `CREATE TABLE`
 - [ ] Deserializing external/untrusted data (recipe imports, etc.) normalizes possibly-`null` collection fields to empty
   rather than letting a `NullReferenceException` escape
