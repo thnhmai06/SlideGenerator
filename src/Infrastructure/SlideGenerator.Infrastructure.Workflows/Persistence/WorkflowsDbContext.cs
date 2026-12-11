@@ -44,31 +44,11 @@ internal sealed class WorkflowsDbContext(DbContextOptions<WorkflowsDbContext> op
 		return new Factory(OptionsFor(builder));
 	}
 
-	/// <summary>
-	///     Applies the migrations. A database made by an earlier build (its <c>Workflows</c> table has a
-	///     <c>WorkflowId</c> column) is dropped first: those builds were never released.
-	/// </summary>
+	/// <summary>Applies the migrations.</summary>
 	public static void Migrate(SqliteConnectionStringBuilder builder)
 	{
-		using (var connection = new SqliteConnection(builder.ConnectionString))
-		{
-			connection.Open();
-			using var command = connection.CreateCommand();
-			command.CommandText = "SELECT 1 FROM pragma_table_info('Workflows') WHERE name = 'WorkflowId'";
-			if (command.ExecuteScalar() is not null)
-			{
-				command.CommandText = $"""
-				                       DROP TABLE Jobs;
-				                       DROP TABLE Workflows;
-				                       CREATE TABLE IF NOT EXISTS "{HistoryTable}" (MigrationId TEXT NOT NULL CONSTRAINT PK_{HistoryTable} PRIMARY KEY, ProductVersion TEXT NOT NULL);
-				                       DELETE FROM "{HistoryTable}";
-				                       """;
-				command.ExecuteNonQuery();
-			}
-		}
-
 		using var context = new WorkflowsDbContext(OptionsFor(builder));
-		DatabaseMigrator.Migrate(context, HistoryTable);
+		DatabaseMigrator.Migrate(context);
 	}
 
 	/// <inheritdoc />

@@ -98,19 +98,28 @@ internal sealed class WorkflowStore(IDbContextFactory<WorkflowsDbContext> factor
 		await tx.CommitAsync(ct).ConfigureAwait(false);
 	}
 
-	// EF Core has no upsert, and "a finished job is never demoted" must hold in the statement itself.
-	private static Task<int> UpsertAsync(WorkflowsDbContext db, JobRecord job, CancellationToken ct)
+	// "A finished job is never demoted" holds in the UPDATE's own WHERE, so a concurrent writer cannot slip between.
+	private static async Task UpsertAsync(WorkflowsDbContext db, JobRecord job, CancellationToken ct)
 	{
 		var r = ToRow(job);
-		return db.Database.ExecuteSqlAsync(
-			$"""
-			 INSERT INTO Jobs (WorkflowId, "Index", Kind, Status, State, Updated)
-			 VALUES ({r.WorkflowId}, {r.Index}, {r.Kind}, {r.Status}, {r.State}, {r.Updated})
-			 ON CONFLICT(WorkflowId, "Index") DO UPDATE SET
-			     Status = excluded.Status, State = excluded.State, Updated = excluded.Updated
-			 WHERE Jobs.Status NOT IN ('Complete', 'Failed', 'Cancelled', 'Skipped')
-			 """, ct);
+		var updated = await db.Jobs
+			.Where(j => j.WorkflowId == r.WorkflowId && j.Index == r.Index && !Terminal.Contains(j.Status))
+			.ExecuteUpdateAsync(s => s
+				.SetProperty(j => j.Status, r.Status)
+				.SetProperty(j => j.State, r.State)
+				.SetProperty(j => j.Updated, r.Updated), ct)
+			.ConfigureAwait(false);
+		if (updated > 0 || await db.Jobs.AnyAsync(j => j.WorkflowId == r.WorkflowId && j.Index == r.Index, ct)
+			    .ConfigureAwait(false))
+			return;
+
+		db.Jobs.Add(r);
+		await db.SaveChangesAsync(ct).ConfigureAwait(false);
+		db.ChangeTracker.Clear();
 	}
+
+	private static readonly string[] Terminal =
+		[nameof(JobStatus.Complete), nameof(JobStatus.Failed), nameof(JobStatus.Cancelled), nameof(JobStatus.Skipped)];
 
 	#region Row mapping
 

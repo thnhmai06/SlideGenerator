@@ -14,131 +14,67 @@
 
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 using SlideGenerator.Infrastructure.Recipes.Persistence;
 using SlideGenerator.Infrastructure.Workflows.Persistence;
 using Xunit;
 
 namespace SlideGenerator.Infrastructure.Persistence.Tests.Unit;
 
-/// <summary>
-///     Verifies that the EF Core migrations of the Generation and Recipes modules build the schema the former DbUp
-///     script built, and that a database created by that script is adopted without losing its data.
-/// </summary>
+/// <summary>Verifies that the module migrations build the shared database and can run again over it.</summary>
 public sealed class DatabaseMigratorTests : IDisposable
 {
-	private static readonly string[] Tables = ["Recipes", "Workflows", "Jobs"];
-
 	private readonly string _dir = Path.Combine(Path.GetTempPath(), $"DatabaseMigratorTests_{Guid.NewGuid():N}");
 
-	/// <summary>Creates the unique temp folder for the test's database files.</summary>
+	/// <summary>Creates the temporary folder of the test databases.</summary>
 	public DatabaseMigratorTests()
 	{
 		Directory.CreateDirectory(_dir);
 	}
 
-	/// <inheritdoc />
+	/// <summary>Deletes the temporary folder.</summary>
 	public void Dispose()
 	{
 		SqliteConnection.ClearAllPools();
 		Directory.Delete(_dir, true);
 	}
 
-	/// <summary>A fresh database gets all three tables and write-ahead logging, and migrating again is a no-op.</summary>
+	/// <summary>
+	///     A fresh database gets every module's tables in write-ahead-log mode, and migrating it again changes
+	///     nothing.
+	/// </summary>
 	[Fact]
 	public void Migrate_FreshDatabase_CreatesTablesInWalModeAndIsIdempotent()
 	{
-		var builder = Builder("fresh.db");
+		var builder = new SqliteConnectionStringBuilder { DataSource = Path.Combine(_dir, "fresh.db") };
 
 		MigrateAll(builder);
-		var act = () => MigrateAll(builder);
+		var again = () => MigrateAll(builder);
 
-		act.Should().NotThrow();
-		Query(builder, "SELECT name FROM sqlite_master WHERE type = 'table'", r => r.GetString(0))
-			.Should().Contain(Tables);
-		Query(builder, "PRAGMA journal_mode", r => r.GetString(0)).Single().Should().Be("wal");
+		again.Should().NotThrow();
+		using var recipes = new RecipesDbContext(RecipesDbContext.OptionsFor(builder));
+		using var workflows = new WorkflowsDbContext(WorkflowsDbContext.OptionsFor(builder));
+		recipes.Database.GetPendingMigrations().Should().BeEmpty();
+		workflows.Database.GetPendingMigrations().Should().BeEmpty();
+		recipes.Recipes.Should().BeEmpty();
+		workflows.Workflows.Should().BeEmpty();
+		workflows.Jobs.Should().BeEmpty();
+		JournalMode(builder).Should().Be("wal");
 	}
 
-	/// <summary>Every table has the same columns, types, defaults and keys as the old DbUp script produced.</summary>
-	[Theory]
-	[InlineData("Recipes")]
-	public void Migrate_FreshDatabase_MatchesTheLegacySchema(string table)
+	// The journal mode has no EF Core API, so the test reads it the way DatabaseMigrator sets it.
+	private static string? JournalMode(SqliteConnectionStringBuilder builder)
 	{
-		var legacy = Builder("legacy.db");
-		CreateLegacy(legacy);
-		var migrated = Builder("migrated.db");
-		MigrateAll(migrated);
-
-		// SQLite may keep or drop the parentheses around a default expression; the expression itself must match.
-		Columns(migrated, table).Should().Equal(Columns(legacy, table));
-	}
-
-	/// <summary>A database created by the old script keeps its rows and is adopted without re-creating tables.</summary>
-	[Fact]
-	public void Migrate_LegacyDatabaseWithData_KeepsRecipesAndReplacesTheWorkflowTables()
-	{
-		var builder = Builder("adopt.db");
-		CreateLegacy(builder);
-		Execute(builder, "INSERT INTO Recipes (Name, Recipe) VALUES ('kept', '{}')");
-		Execute(builder,
-			"INSERT INTO Workflows (WorkflowId, RecipeId, Name, OutputType, SaveFolder, AllowLocalPaths, LogPath, CreatedAt) " +
-			"VALUES ('w1', 1, 'n', 'Pptx', 'f', 0, 'l', 't')");
-
-		var act = () => MigrateAll(builder);
-
-		act.Should().NotThrow();
-		Query(builder, "SELECT Name FROM Recipes", r => r.GetString(0)).Should().Equal("kept");
-		Columns(builder, "Workflows").Should().Contain(c => c.StartsWith("Input|"));
-		Query(builder, "SELECT COUNT(*) FROM Workflows", r => r.GetInt32(0)).Single().Should().Be(0);
-		Query(builder, "SELECT COUNT(*) FROM __EFMigrationsHistory_Workflows", r => r.GetInt32(0)).Single()
-			.Should().Be(1);
-		Query(builder, "SELECT COUNT(*) FROM __EFMigrationsHistory_Recipes", r => r.GetInt32(0)).Single()
-			.Should().Be(1);
-	}
-
-	private SqliteConnectionStringBuilder Builder(string name)
-	{
-		return new SqliteConnectionStringBuilder { DataSource = Path.Combine(_dir, name) };
+		using var connection = new SqliteConnection(builder.ConnectionString);
+		connection.Open();
+		using var command = connection.CreateCommand();
+		command.CommandText = "PRAGMA journal_mode";
+		return command.ExecuteScalar() as string;
 	}
 
 	private static void MigrateAll(SqliteConnectionStringBuilder builder)
 	{
 		RecipesDbContext.Migrate(builder);
 		WorkflowsDbContext.Migrate(builder);
-	}
-
-	private static void CreateLegacy(SqliteConnectionStringBuilder builder)
-	{
-		Execute(builder, File.ReadAllText(Path.Combine("fixtures", "legacy-schema-001.sql")));
-		// DbUp's journal; its presence is what marks a database as created by the old script.
-		Execute(builder, "CREATE TABLE SchemaVersions (Id INTEGER PRIMARY KEY, ScriptName TEXT, Applied TEXT)");
-	}
-
-	private static List<string> Columns(SqliteConnectionStringBuilder builder, string table)
-	{
-		return Query(builder,
-			$"SELECT name, type, \"notnull\", dflt_value, pk FROM pragma_table_info('{table}') ORDER BY cid",
-			r =>
-				$"{r.GetString(0)}|{r.GetString(1)}|{(r.GetInt32(4) > 0 ? "pk" : r.GetInt32(2).ToString())}|{(r.IsDBNull(3) ? "" : r.GetString(3).Trim('(', ')'))}");
-	}
-
-	private static void Execute(SqliteConnectionStringBuilder builder, string sql)
-	{
-		using var conn = new SqliteConnection(builder.ConnectionString);
-		conn.Open();
-		using var cmd = conn.CreateCommand();
-		cmd.CommandText = sql;
-		cmd.ExecuteNonQuery();
-	}
-
-	private static List<T> Query<T>(SqliteConnectionStringBuilder builder, string sql, Func<SqliteDataReader, T> read)
-	{
-		using var conn = new SqliteConnection(builder.ConnectionString);
-		conn.Open();
-		using var cmd = conn.CreateCommand();
-		cmd.CommandText = sql;
-		using var reader = cmd.ExecuteReader();
-		var rows = new List<T>();
-		while (reader.Read()) rows.Add(read(reader));
-		return rows;
 	}
 }

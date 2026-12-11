@@ -44,7 +44,7 @@ internal sealed class RecipesDbContext(DbContextOptions<RecipesDbContext> option
 	public static void Migrate(SqliteConnectionStringBuilder builder)
 	{
 		using var context = new RecipesDbContext(OptionsFor(builder));
-		DatabaseMigrator.Migrate(context, HistoryTable);
+		DatabaseMigrator.Migrate(context);
 	}
 
 	/// <inheritdoc />

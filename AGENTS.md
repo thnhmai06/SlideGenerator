@@ -128,7 +128,7 @@ named `SlideGenerator.{Layer}.{Module}`.
 ├── tests/                              — one test project per source project with logic, mirroring src
 │   ├── SlideGenerator.Architecture.Tests   layer rules checked on the csproj files
 │   ├── SlideGenerator.Tests                tests of the exe project (composition, in-process daemon)
-│   └── fixtures/                           shared data; golden/ pins the persisted JSON shapes, legacy-schema-001.sql the old schema
+│   └── fixtures/                           shared data; golden/ pins the persisted JSON shapes
 ├── scripts/ApplyCopyright/             — build-time tool (in the slnx, not a module)
 ├── plans/                              — workflows-daemon.md (the design spec of the daemon rewrite); not source of truth for code
 └── .github/                            — workflows (ci, codeql, qodana, sponsors), codeql config, CODEOWNERS
@@ -385,19 +385,20 @@ A **single** SQLite database `Data/Data.db` is shared by every module (tables `R
 with EF Core. Each module owns its context and migrations: `RecipesDbContext` (`__EFMigrationsHistory_Recipes`) in
 `Infrastructure.Recipes` and `WorkflowsDbContext` (`__EFMigrationsHistory_Workflows`) in `Infrastructure.Workflows`.
 `Program.Main` migrates both before the daemon listens (`DatabaseMigrator.Migrate`: WAL pragma, then
-`Database.Migrate()`); `WorkflowsDbContext.Migrate` drops tables of the old workflow schema once. A schema change is
+`Database.Migrate()`). **No SQL in code**: every query, update and delete goes through EF Core (LINQ,
+`ExecuteUpdateAsync`, `ExecuteDeleteAsync`); the one exception is `DatabaseMigrator`'s `PRAGMA journal_mode=WAL`,
+which has no EF Core API. Databases of the unreleased DbUp builds are not migrated (delete them). A schema change is
 a **new EF migration in the module that owns the table**:
 `dotnet ef migrations add <Name> --project src/Infrastructure/SlideGenerator.Infrastructure.<Module> --context <Module>DbContext --output-dir Persistence/Migrations`
-(install `dotnet-ef` 11.0.x as a local/scratch tool). `tests/fixtures/legacy-schema-001.sql` is frozen history and is
-never edited. Stored values stay as plain text/number columns (string `Status`, UTC text timestamps, JSON text
+(install `dotnet-ef` 11.0.x as a local/scratch tool). Stored values stay as plain text/number columns (string `Status`, UTC text timestamps, JSON text
 columns): never switch a property to an EF value converter or a `DateTimeOffset` column without a migration of the data.
 
 - `Workflows`: `Id` (PK), `Kind`, `Name`, `Input` (JSON of the workflow's input record), `Status`, `Created`, `Finished`.
 - `Jobs`: `WorkflowId`, `Index` (PK together), `Kind`, `Status`, `State` (JSON of the job's `record struct`), `Updated`.
 - `WorkflowStore` extends `BufferedRepository<TKey,TValue>`: `Save` is coalesced last-write-wins, a ~1 s timer drains the
   dirty set in one batch, `FlushAsync` forces it. Flushes are serialized, and a batch whose write fails is merged back
-  (a newer value for the same key wins). The upsert (raw `INSERT … ON CONFLICT … WHERE Status NOT IN (terminal)`, one
-  transaction) never overwrites a row already `Complete`/`Failed`/`Cancelled`/`Skipped`, so a late buffered write cannot
+  (a newer value for the same key wins). The upsert (an `ExecuteUpdateAsync` whose `WHERE` excludes the
+  terminal statuses, then an insert when the row does not exist; one transaction per batch) never overwrites a row already `Complete`/`Failed`/`Cancelled`/`Skipped`, so a late buffered write cannot
   demote a finished job. `AddAsync` is flushed before it returns, so conflict checks see new workflows at once.
 - `StateCodec` (System.Text.Json, enums as strings, plus every DI-registered `JsonConverter`) is the only
   serializer of workflow input and job state.
@@ -635,7 +636,8 @@ for this; replicate the pattern in any new service that logs file paths from ext
 - [ ] Serilog never writes to stdout — stderr only
 - [ ] User-supplied file paths go through `Path.GetFullPath()` at method entry
 - [ ] SQLite connection strings use `SqliteConnectionStringBuilder`, not string interpolation
+- [ ] No SQL in code: data access goes through EF Core; the only statement is `DatabaseMigrator`'s WAL pragma
 - [ ] Schema changes are EF migrations in the module that owns the table (single shared `Data.db`) — never an ad-hoc
-  `CREATE TABLE`, and `tests/fixtures/legacy-schema-001.sql` is never edited
+  `CREATE TABLE`
 - [ ] Deserializing external/untrusted data (recipe imports, etc.) normalizes possibly-`null` collection fields to empty
   rather than letting a `NullReferenceException` escape

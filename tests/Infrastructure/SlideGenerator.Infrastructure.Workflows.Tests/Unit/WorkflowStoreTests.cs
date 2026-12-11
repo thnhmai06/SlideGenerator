@@ -95,6 +95,20 @@ public sealed class WorkflowStoreTests : IAsyncLifetime
 		(await _store.LoadAllAsync())[0].Jobs[0].State.Should().Be("2");
 	}
 
+	/// <summary>A job the store does not hold yet is added by a direct save.</summary>
+	[Fact]
+	public async Task SaveNowAsync_UnknownJob_AddsIt()
+	{
+		var wf = NewWorkflow();
+		await _store.AddAsync(wf, []);
+
+		await _store.SaveNowAsync(Job(wf.Id, 0, JobStatus.Running, "first"));
+
+		var job = (await _store.LoadAllAsync()).Single().Jobs.Single();
+		job.Status.Should().Be(JobStatus.Running);
+		job.State.Should().Be("first");
+	}
+
 	/// <summary>A late buffered write never demotes a job that already reached a terminal status.</summary>
 	[Theory]
 	[InlineData(JobStatus.Complete)]
@@ -158,28 +172,5 @@ public sealed class WorkflowStoreTests : IAsyncLifetime
 		all.Should().ContainSingle();
 		all[0].Workflow.Id.Should().Be(b.Id);
 		all[0].Jobs.Should().ContainSingle();
-	}
-
-	/// <summary>A database made by an earlier build is replaced instead of crashing the migration.</summary>
-	[Fact]
-	public void Migrate_OldSchema_ReplacesTables()
-	{
-		var old = new SqliteConnectionStringBuilder { DataSource = _file + ".old", Pooling = false };
-		using (var c = new SqliteConnection(old.ConnectionString))
-		{
-			c.Open();
-			using var cmd = c.CreateCommand();
-			cmd.CommandText = """
-			                  CREATE TABLE Workflows (WorkflowId TEXT PRIMARY KEY, Name TEXT);
-			                  CREATE TABLE Jobs (WorkflowId TEXT, JobId INTEGER);
-			                  CREATE TABLE __EFMigrationsHistory_Workflows (MigrationId TEXT PRIMARY KEY, ProductVersion TEXT);
-			                  INSERT INTO __EFMigrationsHistory_Workflows VALUES ('20261210073439_InitialCreate', '11.0.1');
-			                  """;
-			cmd.ExecuteNonQuery();
-		}
-
-		var act = () => WorkflowsDbContext.Migrate(old);
-
-		act.Should().NotThrow();
 	}
 }
