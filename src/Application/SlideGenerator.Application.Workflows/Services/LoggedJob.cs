@@ -18,12 +18,17 @@ using SlideGenerator.Domain.Workflows.Jobs;
 namespace SlideGenerator.Application.Workflows.Services;
 
 /// <summary>
-///     A <see cref="Job{TState}" /> that logs: the Domain job knows no logger, so the runner hands this one a
+///     A <see cref="Job{TState}" /> that logs: the plain job knows no logger, so the runner hands this one a
 ///     <see cref="LoggedRun" /> and the job works with that.
 /// </summary>
 /// <typeparam name="TState">The state; it must serialize through the state codec.</typeparam>
 public abstract class LoggedJob<TState> : Job<TState> where TState : struct
 {
+	/// <inheritdoc />
+	protected LoggedJob(string kind, Func<TState, JobProgress>? describe = null) : base(kind, describe)
+	{
+	}
+
 	/// <inheritdoc />
 	public sealed override Task RunAsync(JobRun run, CancellationToken ct)
 	{

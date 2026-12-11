@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Domain.Workflows.Control;
 using System.Collections.Concurrent;
 using SlideGenerator.Application.Workflows.Messages;
 using SlideGenerator.Application.Workflows.Models;
@@ -55,21 +56,21 @@ public sealed class Runtime(WorkflowContext context, IEnumerable<IWorkflowFactor
 
 	/// <summary>Pauses a workflow.</summary>
 	/// <param name="id">The workflow id.</param>
-	public Task<ControlResult> PauseAsync(WorkflowId id)
+	public Task<ControlOutcome> PauseAsync(WorkflowId id)
 	{
 		return ControlAsync(id, runner => runner.PauseAsync());
 	}
 
 	/// <summary>Resumes a workflow.</summary>
 	/// <param name="id">The workflow id.</param>
-	public Task<ControlResult> ResumeAsync(WorkflowId id)
+	public Task<ControlOutcome> ResumeAsync(WorkflowId id)
 	{
 		return ControlAsync(id, runner => runner.ResumeAsync());
 	}
 
 	/// <summary>Stops a workflow.</summary>
 	/// <param name="id">The workflow id.</param>
-	public Task<ControlResult> StopAsync(WorkflowId id)
+	public Task<ControlOutcome> StopAsync(WorkflowId id)
 	{
 		return ControlAsync(id, runner => runner.StopAsync());
 	}
@@ -156,16 +157,16 @@ public sealed class Runtime(WorkflowContext context, IEnumerable<IWorkflowFactor
 		await context.Store.FlushAsync().ConfigureAwait(false);
 	}
 
-	private async Task<ControlResult> ControlAsync(WorkflowId id, Func<WorkflowRunner, Task<ControlResult>> action)
+	private async Task<ControlOutcome> ControlAsync(WorkflowId id, Func<WorkflowRunner, Task<ControlOutcome>> action)
 	{
 		return _live.GetValueOrDefault(id) is { } runner
 			? await action(runner).ConfigureAwait(false)
-			: ControlResult.NotFound;
+			: ControlOutcome.NotFound;
 	}
 
-	private async Task<int> CountDoneAsync(Func<WorkflowRunner, Task<ControlResult>> action)
+	private async Task<int> CountDoneAsync(Func<WorkflowRunner, Task<ControlOutcome>> action)
 	{
 		var results = await Task.WhenAll(_live.Values.Select(action)).ConfigureAwait(false);
-		return results.Count(result => result == ControlResult.Done);
+		return results.Count(result => result == ControlOutcome.Done);
 	}
 }

@@ -16,6 +16,7 @@ using SlideGenerator.Application.Recipes.Models;
 using SlideGenerator.Application.Workflows.Ports;
 using SlideGenerator.Application.Workflows.Services;
 using SlideGenerator.Domain.Workflows.Workflows;
+using Workflow = SlideGenerator.Application.Workflows.Services.Workflow;
 
 namespace SlideGenerator.Application.Recipes.Services;
 
@@ -26,7 +27,7 @@ public sealed class GenerationWorkflow : Workflow
 	private ImageCache? _images;
 
 	internal GenerationWorkflow(WorkflowId id, GenerationInput input, SlideServices services, ImageCacheFactory caches)
-		: base(id, input.Request.Name)
+		: base(id, input.Request.Name, KindName, input)
 	{
 		Input = input;
 		_caches = caches;
@@ -34,13 +35,10 @@ public sealed class GenerationWorkflow : Workflow
 	}
 
 	/// <summary>What was requested.</summary>
-	public override GenerationInput Input { get; }
+	public new GenerationInput Input { get; }
 
 	/// <summary>The jobs, one per output; none depends on another.</summary>
 	public IReadOnlyList<SlideJob> Slides { get; }
-
-	/// <inheritdoc />
-	public override string Kind => KindName;
 
 	/// <summary>The persisted discriminator of this workflow.</summary>
 	public const string KindName = "generation";

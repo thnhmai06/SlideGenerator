@@ -12,8 +12,8 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Domain.Workflows.Jobs;
-using SlideGenerator.Domain.Workflows.Workflows;
+using SlideGenerator.Application.Workflows.Models;
+using DomainJob = SlideGenerator.Domain.Workflows.Jobs.Job;
 
 namespace SlideGenerator.Application.Workflows.Services;
 
@@ -23,19 +23,13 @@ namespace SlideGenerator.Application.Workflows.Services;
 ///     complete restarts from its first job. The <see cref="WorkflowRunner" /> executes the child itself.
 /// </summary>
 /// <param name="child">The child workflow.</param>
-public sealed class SubWorkflowJob(Workflow child) : Job
+public sealed class SubWorkflowJob(Workflow child) : Job(new DomainJob("workflow.child"))
 {
 	/// <summary>The child workflow.</summary>
 	public Workflow Child { get; } = child;
 
-	/// <inheritdoc />
-	public override string Kind => "workflow.child";
-
 	/// <summary>The child's jobs take the gate themselves; holding a slot here too could deadlock a small limit.</summary>
 	public override bool UsesGate => false;
-
-	/// <inheritdoc />
-	public override JobProgress Progress => JobProgress.None;
 
 	/// <inheritdoc />
 	public override Task RunAsync(JobRun run, CancellationToken ct)

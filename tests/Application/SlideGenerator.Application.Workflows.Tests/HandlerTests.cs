@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Domain.Workflows.Control;
 using FluentAssertions;
 using Mediator;
 using NSubstitute;
@@ -50,9 +51,9 @@ public sealed class HandlerTests
 		var rig = new Rig();
 		var id = WorkflowId.New();
 
-		(await new PauseWorkflowHandler(rig.Runtime).Handle(new PauseWorkflow(id), Ct)).Should().Be(ControlResult.NotFound);
-		(await new ResumeWorkflowHandler(rig.Runtime).Handle(new ResumeWorkflow(id), Ct)).Should().Be(ControlResult.NotFound);
-		(await new StopWorkflowHandler(rig.Runtime).Handle(new StopWorkflow(id), Ct)).Should().Be(ControlResult.NotFound);
+		(await new PauseWorkflowHandler(rig.Runtime).Handle(new PauseWorkflow(id), Ct)).Should().Be(ControlOutcome.NotFound);
+		(await new ResumeWorkflowHandler(rig.Runtime).Handle(new ResumeWorkflow(id), Ct)).Should().Be(ControlOutcome.NotFound);
+		(await new StopWorkflowHandler(rig.Runtime).Handle(new StopWorkflow(id), Ct)).Should().Be(ControlOutcome.NotFound);
 	}
 
 	/// <summary>A running workflow pauses, resumes and stops through the handlers.</summary>
@@ -62,9 +63,9 @@ public sealed class HandlerTests
 		var rig = new Rig();
 		var workflow = await StartBlockedAsync(rig);
 
-		(await new PauseWorkflowHandler(rig.Runtime).Handle(new PauseWorkflow(workflow.Id), Ct)).Should().Be(ControlResult.Done);
+		(await new PauseWorkflowHandler(rig.Runtime).Handle(new PauseWorkflow(workflow.Id), Ct)).Should().Be(ControlOutcome.Done);
 		workflow.Status.Should().Be(WorkflowStatus.Paused);
-		(await new StopWorkflowHandler(rig.Runtime).Handle(new StopWorkflow(workflow.Id), Ct)).Should().Be(ControlResult.Done);
+		(await new StopWorkflowHandler(rig.Runtime).Handle(new StopWorkflow(workflow.Id), Ct)).Should().Be(ControlOutcome.Done);
 		workflow.Status.Should().Be(WorkflowStatus.Cancelled);
 	}
 
@@ -77,7 +78,7 @@ public sealed class HandlerTests
 		workflow.Put(new TestJob("job"));
 		await rig.RunAsync(workflow);
 
-		(await new ResumeWorkflowHandler(rig.Runtime).Handle(new ResumeWorkflow(workflow.Id), Ct)).Should().Be(ControlResult.NotAllowed);
+		(await new ResumeWorkflowHandler(rig.Runtime).Handle(new ResumeWorkflow(workflow.Id), Ct)).Should().Be(ControlOutcome.NotAllowed);
 	}
 
 	/// <summary>PauseAll counts only the workflows that actually paused.</summary>

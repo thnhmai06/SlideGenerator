@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Domain.Workflows.Control;
 using SlideGenerator.Application.Workflows.Services;
 using System.Collections.Concurrent;
 using FluentAssertions;
@@ -117,7 +118,7 @@ public sealed class WorkflowRunTests
 
 		var result = await workflow.PauseAsync();
 
-		result.Should().Be(ControlResult.Done);
+		result.Should().Be(ControlOutcome.Done);
 		workflow.Status.Should().Be(WorkflowStatus.Paused);
 		job.Status.Should().Be(JobStatus.Paused);
 		next.Status.Should().Be(JobStatus.Pending);
@@ -150,7 +151,7 @@ public sealed class WorkflowRunTests
 		var result = await workflow.ResumeAsync();
 		await workflow.WaitIdleAsync().WaitAsync(Limit, Ct);
 
-		result.Should().Be(ControlResult.Done);
+		result.Should().Be(ControlOutcome.Done);
 		(await seen.Task.WaitAsync(Limit, Ct)).Should().Be(5);
 		job.Runs.Should().Equal(false, true);
 		workflow.Status.Should().Be(WorkflowStatus.Complete);
@@ -169,7 +170,7 @@ public sealed class WorkflowRunTests
 
 		var result = await workflow.StopAsync();
 
-		result.Should().Be(ControlResult.Done);
+		result.Should().Be(ControlOutcome.Done);
 		workflow.Status.Should().Be(WorkflowStatus.Cancelled);
 		job.Status.Should().Be(JobStatus.Cancelled);
 		job.Discarded.Should().BeTrue();
@@ -191,7 +192,7 @@ public sealed class WorkflowRunTests
 
 		var result = await workflow.StopAsync();
 
-		result.Should().Be(ControlResult.Done);
+		result.Should().Be(ControlOutcome.Done);
 		workflow.Status.Should().Be(WorkflowStatus.Cancelled);
 		job.Status.Should().Be(JobStatus.Cancelled);
 		job.Discarded.Should().BeTrue();
@@ -206,9 +207,9 @@ public sealed class WorkflowRunTests
 		workflow.Put(new TestJob("job"));
 		await new Rig().RunAsync(workflow);
 
-		(await workflow.PauseAsync()).Should().Be(ControlResult.NotAllowed);
-		(await workflow.ResumeAsync()).Should().Be(ControlResult.NotAllowed);
-		(await workflow.StopAsync()).Should().Be(ControlResult.NotAllowed);
+		(await workflow.PauseAsync()).Should().Be(ControlOutcome.NotAllowed);
+		(await workflow.ResumeAsync()).Should().Be(ControlOutcome.NotAllowed);
+		(await workflow.StopAsync()).Should().Be(ControlOutcome.NotAllowed);
 	}
 
 	/// <summary>With a limit of one, many jobs never run at the same time.</summary>

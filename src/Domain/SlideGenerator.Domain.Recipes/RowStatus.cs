@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Domain.Workflows
+ * Project: SlideGenerator.Domain.Recipes
  * File: RowStatus.cs
  *
  * This file is part of this solution.
@@ -12,7 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-namespace SlideGenerator.Domain.Workflows.Jobs;
+namespace SlideGenerator.Domain.Recipes;
 
 /// <summary>Identifies the processing status of a single data row.</summary>
 public enum RowStatus

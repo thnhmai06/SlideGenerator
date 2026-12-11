@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Domain.Workflows.Control;
 using SlideGenerator.Application.Workflows.Services;
 using FluentAssertions;
 using SlideGenerator.Application.Recipes.Services;
@@ -62,7 +63,7 @@ public sealed class WorkflowResumeIntegrationTests
 		recovered.Slides[0].State.CurrentRow.Should().Be(persistedRow);
 		File.Exists(outputPath).Should().BeFalse();
 
-		(await recovered.ResumeAsync()).Should().Be(ControlResult.Done);
+		(await recovered.ResumeAsync()).Should().Be(ControlOutcome.Done);
 		await WorkflowTestHarness.WaitForStatusAsync(recovered, WorkflowStatus.Complete, TestTimeout, Ct);
 
 		recovered.Slides[0].Status.Should().Be(JobStatus.Complete);

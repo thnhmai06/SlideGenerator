@@ -16,6 +16,7 @@ using SlideGenerator.Application.Recipes.Models;
 using SlideGenerator.Application.Workflows.Ports;
 using SlideGenerator.Application.Workflows.Services;
 using SlideGenerator.Domain.Workflows.Workflows;
+using Workflow = SlideGenerator.Application.Workflows.Services.Workflow;
 
 namespace SlideGenerator.Application.Recipes.Services;
 

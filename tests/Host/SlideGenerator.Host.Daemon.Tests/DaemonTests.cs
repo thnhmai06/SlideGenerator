@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Domain.Workflows.Control;
 using SlideGenerator.Application.Workflows.Services;
 using System.Text.Json;
 using FluentAssertions;
@@ -48,7 +49,7 @@ public sealed class DaemonTests
 		var progress = await b.WaitForAsync(e => e is JobProgressed p && p.Id == workflow.Id && p.Current == 1);
 		((JobProgressed)progress).Phase.Should().Be("Gated");
 
-		(await a.Client.SendAsync(new PauseWorkflow(workflow.Id))).Should().Be(ControlResult.Done);
+		(await a.Client.SendAsync(new PauseWorkflow(workflow.Id))).Should().Be(ControlOutcome.Done);
 		await b.WaitForAsync(e => e is WorkflowStatusChanged s && s.Id == workflow.Id &&
 		                          s.Status == WorkflowStatus.Paused);
 

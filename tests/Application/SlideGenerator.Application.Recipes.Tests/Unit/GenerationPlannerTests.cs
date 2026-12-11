@@ -66,7 +66,7 @@ public sealed class GenerationPlannerTests : IDisposable
 			});
 		var services = new SlideServices(workbooks, Substitute.For<IPresentationService>(), files,
 			new TextComposer(Substitute.For<ITemplateEngine>()), Substitute.For<ICropper>(),
-			Substitute.For<IImageLoader>());
+			Substitute.For<IImageLoader>(), Substitute.For<IEventPublisher>());
 		var workspace = Substitute.For<IWorkspace>();
 		workspace.TempRoot.Returns(Path.Combine(_tempDir, "cache"));
 		var caches = new ImageCacheFactory(files, Substitute.For<ICloudClient>(), Substitute.For<IImageLoader>(),

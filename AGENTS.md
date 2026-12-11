@@ -111,14 +111,14 @@ named `SlideGenerator.{Layer}.{Module}`.
 │   ├── SlideGenerator.Shared/           — shared kernel: Sha256, Naming, TextNormalization, Math (no business rules)
 │   ├── SlideGenerator.Protocol/         — wire contract: pipe name, MessageCatalog, ProtocolJson, JSON-RPC method names
 │   ├── SlideGenerator.Client/           — DaemonClient: connect to (or start) the daemon, send requests, receive events
-│   ├── Domain/                          — business rules, no I/O (may declare async members and hooks; their implementations live outside)
+│   ├── Domain/                          — business rules, no I/O: models with state and the pure rules derived from it (no lock, async, hook or runtime flag)
 │   │   ├── Cloud, Documents, Images, Settings
-│   │   ├── Recipes        Recipe, Mapping, Instructions, RowFilter, RecipeEntry/RecipeInput, OutputPlan, GenerationPhase
-│   │   └── Workflows      WorkflowId, WorkflowStatus, JobStatus, ControlResult, WorkflowRecord/JobRecord, WorkflowView/JobView, JobProgress, RowStatus/RowStage, abstract Workflow, Job/Job<TState>, JobRun, IRowReporter, IJobObserver
+│   │   ├── Recipes        Recipe, Mapping, Instructions, RowFilter, RecipeEntry/RecipeInput, OutputPlan, GenerationPhase, RowStatus/RowStage
+│   │   └── Workflows      Workflows/ (WorkflowId, WorkflowStatus, WorkflowProgress, WorkflowRecord, Workflow), Jobs/ (JobStatus, JobProgress, JobRecord, Job/Job<TState>), Control/ (ControlOutcome)
 │   ├── Application/                     — contracts that need third-party implementations, plus what is buildable from them
 │   │   ├── Cloud, Documents, Images, Logging, Storage, Settings   ports (IFileStore, IWorkspace, ISettingManager …) and their messages
-│   │   ├── Recipes        GenerationWorkflow, SlideJob, GenerationPlanner, ImageCache, recipe ports, messages/handlers
-│   │   └── Workflows      Runtime, WorkflowRunner, LoggedJob<TState>, SubWorkflowJob, JobGate, store/codec ports, Models (LoggedRun, WorkflowContext, WorkflowDetail, WorkflowFilter, WorkflowLog), messages/handlers/events
+│   │   ├── Recipes        GenerationWorkflow, SlideJob, GenerationPlanner, ImageCache, IRowReporter/RowReporter, RowProgressed, recipe ports, messages/handlers
+│   │   └── Workflows      Runtime, WorkflowRunner, live Workflow and Job/Job<TState>, LoggedJob<TState>, SubWorkflowJob, JobGate, store/codec ports, Models (JobRun, LoggedRun, WorkflowView/JobView, WorkflowContext, WorkflowDetail, WorkflowFilter, WorkflowLog), messages/handlers/events
 │   ├── Infrastructure/                  — implementations with a technology
 │   │   ├── Cloud, Documents (Syncfusion + Stubble), Images (NetVips + OpenCV), Settings, Logging (Serilog), Storage
 │   │   ├── Recipes        RecipesDbContext (+ migrations), repository, *.recipe packages, JSON format and converters
@@ -176,7 +176,7 @@ is broadcast to every connected client.
   Infrastructure (the shared helper projects `Infrastructure.Persistence` and `Infrastructure.Storage` are the exception).
 - Every `ProjectReference` carries `PrivateAssets="all"` (`Directory.Build.props`), so packages never flow to
   referencing projects: each project, exe and test project declares the packages it uses.
-- Predictable failures are outcome enums/results (`ControlResult`, `StartResult`); exceptions are for abnormal
+- Predictable failures are outcome enums/results (`ControlOutcome`, `StartResult`); exceptions are for abnormal
   situations.
 
 ### DI registration
@@ -232,28 +232,37 @@ starts the daemon, then retries for up to 10 seconds.
 
 ## Workflows: objects, not state records
 
-The abstract model lives in `SlideGenerator.Domain.Workflows`; the executor lives in `SlideGenerator.Application.Workflows`.
-Real objects, written in the osuBasil style: an object owns its state and its behaviour, and nothing outside writes its
-fields. Domain has no package, so it knows no logger, store, gate, event or Mediator.
+The business model lives in `SlideGenerator.Domain.Workflows`; the live objects and the executor live in
+`SlideGenerator.Application.Workflows`. Domain is what exists even when the system is not running: models with state
+and pure rules derived from it, with no lock, async, hook, observer or runtime flag. Application is what exists only
+while the system runs. Following the osuBasil `Room` pattern, the Application `Workflow` and `Job`/`Job<TState>` have
+the **same names** as their Domain models (another namespace) and wrap them as `Model`. Domain has no package, so it
+knows no logger, store, gate, event or Mediator. A job's `Status` and a job's `State` are `internal` to Domain
+(`InternalsVisibleTo` Application.Workflows): only the workflow writes the status, only the job writes its state.
 
-- **`Job` / `Job<TState>`** (Domain) — the smallest unit of work and the unit of recovery. `TState` is a `record struct`
-  the job owns (`State`, changed only by the job through `SaveAsync(state, durable)`; `Show(state)` is live only).
-  `RunAsync(JobRun, ct)` must continue from `State`; `JobRun` carries only `IsRecovery` and `Rows` (an `IRowReporter`).
-  `DiscardAsync(JobRun)` drops partial work when the workflow is stopped. A job's `Status` is written only by its
-  workflow (`Workflow.SetJobStatus`). `SaveAsync`/`Show` reach the outside through the workflow's `IJobObserver`
-  (the one seam; the runner implements it: store write + `JobProgressed`).
+- **Domain `Job` / `Job<TState>`** (`Jobs/`) — `Index`, `Kind`, `Status`, `Dependencies`, `Condition`, the `Workflow`
+  back-reference, and for `Job<TState>` the `State` (a `record struct`) and `Describe(state)` → `JobProgress`.
+- **Domain `Workflow`** (`Workflows/`) — `Id`, `Name`, `Kind`, `Input`, `Status`, `Created`, `Finished`, `Jobs`,
+  `Add(job, after, when)` (the dependency graph), `Evaluate(job)` = wait/skip/ready, `Outcome`, `IsFinished`,
+  `Progress` (`WorkflowProgress`: completed/total jobs) and the control rules `CanPause`, `CanResume`, `CanStop`
+  derived from `Status`; `ControlOutcome` (`Done`, `NotAllowed`, `NotFound`) is in `Control/`.
+- **Application `Job` / `Job<TState>`** — the live job: `RunAsync(JobRun, ct)` must continue from `State`; `JobRun`
+  carries only `IsRecovery`. `DiscardAsync(JobRun)` drops partial work when the workflow is stopped. `SaveAsync(state,
+  durable)` sets the state and has the workflow's runner write the store and publish `JobProgressed`; `Show(state)` is
+  live only. It also owns `UsesGate`, the state lock and the state restore used by recovery. A job gets its kind and
+  its `describe` function in the constructor (`base("generation.slides", state => ...)`).
 - **`LoggedJob<TState>`** (Application) — base of jobs that log (`SlideJob`): the runner always passes a `LoggedRun`
   (`JobRun` + the workflow's scoped `ILogger`; the `.log` is opened once, by the runner), and the job overrides
   `RunAsync(LoggedRun, ct)` / `DiscardAsync(LoggedRun)`.
-- **`Workflow`** (Domain) — a set of jobs. A concrete workflow declares its jobs in its constructor from a persisted
-  input (`Input`), so the same input always gives the same jobs and `Index` is stable: `Add(job, after: [...], when: ...)`
-  builds a dependency graph; `Add(new SubWorkflowJob(child), …)` (Application) adds a sub-workflow as one job. It owns
-  `Status`, `Created`, `Finished`, the transition rules (`TryBegin`, `TryRequest(Pause|Stop)` = allowed-or-not,
-  `SetStatus`, `Evaluate(job)` = wait/skip/ready, `Outcome`) and the hooks `OnRunStartingAsync`, `OnRunEndedAsync`,
+- **Application `Workflow`** — a concrete workflow declares its jobs in its constructor from a persisted input, so
+  the same input always gives the same jobs and `Index` is stable: `Add(job, after: [...], when: ...)`;
+  `Add(new SubWorkflowJob(child), …)` adds a sub-workflow as one job. It owns the lock, the stop reason
+  (`StopReason`), the transitions (`TryBegin`, `TryRequest(Pause|Stop)` = Domain `CanPause`/`CanStop` plus the reason
+  check, `SetStatus`, `InheritReason`), `ToView()` and the hooks `OnRunStartingAsync`, `OnRunEndedAsync`,
   `OnFinishedAsync`.
 - **`WorkflowRunner`** (Application, one per live workflow, created by `Runtime`) — the run loop, `JobGate`
   acquisition, store writes, events and logging. It exposes `PauseAsync`, `ResumeAsync`, `StopAsync` (each returns a
-  `ControlResult`; `WorkflowControl` forwards them from a `Workflow`) and runs a `SubWorkflowJob`'s child itself.
+  `ControlOutcome`; `WorkflowControl` forwards them from a `Workflow`) and runs a `SubWorkflowJob`'s child itself.
 - **Run rules.** A job starts when its dependencies are `Complete`; it is `Skipped` when its `when` is false or a
   dependency `Failed`/`Skipped`; each job takes a `JobGate` slot first. An exception fails only that job. The workflow
   ends `Complete`, or `Failed` if any job failed. **Pause = cancel the run token**: running jobs stop, become `Paused`,
@@ -283,7 +292,7 @@ values (the handler looks the live object up itself). Objects publish events thr
 
 | Module | Requests |
 |---|---|
-| Workflows | `PauseWorkflow`, `ResumeWorkflow`, `StopWorkflow` → `ControlResult` (`Done`, `NotAllowed`, `NotFound`); `PauseAll`, `StopAll` → `int`; `DeleteWorkflow` → `bool`; `DeleteFinished` → `int`; `ListWorkflows(WorkflowFilter)` → `WorkflowView` list; `GetWorkflow(id, includeLogs)` → `WorkflowDetail?` |
+| Workflows | `PauseWorkflow`, `ResumeWorkflow`, `StopWorkflow` → `ControlOutcome` (`Done`, `NotAllowed`, `NotFound`); `PauseAll`, `StopAll` → `int`; `DeleteWorkflow` → `bool`; `DeleteFinished` → `int`; `ListWorkflows(WorkflowFilter)` → `WorkflowView` list; `GetWorkflow(id, includeLogs)` → `WorkflowDetail?` |
 | Recipes | `PreviewGeneration(Request)` → `PlannedJob` list; `StartGeneration(Request)` → `StartResult` (`Started(WorkflowId)` or `Blocked(PlannedJob list)`); `ListRecipes`, `GetRecipe`, `AddRecipe`, `UpdateRecipe`, `DeleteRecipe`, `ExportRecipe`, `ImportRecipe` |
 | Settings | `GetSettings`, `UpdateSettings`, `ResetSettings` |
 | Documents | `SummarizeWorkbook`, `SummarizePresentation`, `RenderSlidePreview` → PNG path |
@@ -336,7 +345,7 @@ CreatingOutput → Generating (→ Done)
   there is no checkpoint call; rows done since the last save (up to 10) are redone on resume.
 - **Save cadence.** The working file is saved every 10 rows or 5 s, and after the last row. `SaveAsync(state)` runs
   **only after a save**, so the database is never ahead of the file: `CurrentRow` counts rows whose slide is saved.
-  Live per-row progress goes out through `run.Rows` as `RowProgressed` (never persisted).
+  Live per-row progress goes out through the job's own `IRowReporter` (`RowReporter`, built from `IEventPublisher`; Recipes module) as `RowProgressed` (never persisted).
 - **Images.** `ImageSourcePolicy.Classify(cell, allowLocalPaths)` decides what a cell may mean: an existing local file
   (only when the request allows local paths), an absolute `http`/`https` URL with a dotted DNS or IP host, or `Ignored`.
   URLs go through the workflow's `ImageCache`; the result is cropped with `ICropper`, falling back to

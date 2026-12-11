@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Domain.Workflows.Control;
 using Mediator;
 using SlideGenerator.Application.Documents.Messages;
 using SlideGenerator.Application.Recipes.Messages;
@@ -34,9 +35,9 @@ namespace SlideGenerator.Protocol;
 public static class MessageCatalog
 {
 	private static readonly Table Table = new Table()
-		.Request<PauseWorkflow, ControlResult>()
-		.Request<ResumeWorkflow, ControlResult>()
-		.Request<StopWorkflow, ControlResult>()
+		.Request<PauseWorkflow, ControlOutcome>()
+		.Request<ResumeWorkflow, ControlOutcome>()
+		.Request<StopWorkflow, ControlOutcome>()
 		.Request<PauseAll, int>()
 		.Request<StopAll, int>()
 		.Request<DeleteWorkflow, bool>()

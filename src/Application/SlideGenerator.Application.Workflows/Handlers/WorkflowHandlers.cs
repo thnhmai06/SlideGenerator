@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Domain.Workflows.Control;
 using Mediator;
 using SlideGenerator.Application.Logging.Ports;
 using SlideGenerator.Application.Storage.Ports;
@@ -23,30 +24,30 @@ using SlideGenerator.Domain.Workflows.Workflows;
 namespace SlideGenerator.Application.Workflows.Handlers;
 
 /// <summary>Handles <see cref="PauseWorkflow" />.</summary>
-public sealed class PauseWorkflowHandler(Runtime runtime) : IRequestHandler<PauseWorkflow, ControlResult>
+public sealed class PauseWorkflowHandler(Runtime runtime) : IRequestHandler<PauseWorkflow, ControlOutcome>
 {
 	/// <inheritdoc />
-	public async ValueTask<ControlResult> Handle(PauseWorkflow request, CancellationToken ct)
+	public async ValueTask<ControlOutcome> Handle(PauseWorkflow request, CancellationToken ct)
 	{
 		return await runtime.PauseAsync(request.Id).ConfigureAwait(false);
 	}
 }
 
 /// <summary>Handles <see cref="ResumeWorkflow" />.</summary>
-public sealed class ResumeWorkflowHandler(Runtime runtime) : IRequestHandler<ResumeWorkflow, ControlResult>
+public sealed class ResumeWorkflowHandler(Runtime runtime) : IRequestHandler<ResumeWorkflow, ControlOutcome>
 {
 	/// <inheritdoc />
-	public async ValueTask<ControlResult> Handle(ResumeWorkflow request, CancellationToken ct)
+	public async ValueTask<ControlOutcome> Handle(ResumeWorkflow request, CancellationToken ct)
 	{
 		return await runtime.ResumeAsync(request.Id).ConfigureAwait(false);
 	}
 }
 
 /// <summary>Handles <see cref="StopWorkflow" />.</summary>
-public sealed class StopWorkflowHandler(Runtime runtime) : IRequestHandler<StopWorkflow, ControlResult>
+public sealed class StopWorkflowHandler(Runtime runtime) : IRequestHandler<StopWorkflow, ControlOutcome>
 {
 	/// <inheritdoc />
-	public async ValueTask<ControlResult> Handle(StopWorkflow request, CancellationToken ct)
+	public async ValueTask<ControlOutcome> Handle(StopWorkflow request, CancellationToken ct)
 	{
 		return await runtime.StopAsync(request.Id).ConfigureAwait(false);
 	}

@@ -17,23 +17,19 @@ using SlideGenerator.Domain.Workflows.Jobs;
 namespace SlideGenerator.Domain.Workflows.Workflows;
 
 /// <summary>
-///     A graph of <see cref="Job" />s that is paused, resumed and stopped as one unit. A concrete workflow adds its
-///     jobs in its constructor from its input, so the same input always gives the same jobs and the same indexes.
-///     It holds the definition, the statuses and the rules of their transitions; a runner (Application) executes it.
+///     The business model of a workflow: a graph of <see cref="Job" />s with a status. It holds the definition, the
+///     statuses and the rules derived from them; it knows nothing of how or when it runs.
 /// </summary>
 /// <remarks>
-///     Only the workflow writes statuses (its own and its jobs'); only a job writes its state. A pause cancels the
-///     run, so every running job is interrupted and the run unwinds; resuming runs the graph again and each
-///     unfinished job continues from its last saved state.
+///     Only the workflow writes statuses (its own and its jobs'); only a job writes its state.
 /// </remarks>
 /// <param name="id">The workflow id.</param>
 /// <param name="name">The display name.</param>
-public abstract class Workflow(WorkflowId id, string name)
+/// <param name="kind">The persisted discriminator that picks the factory restoring this workflow, for example <c>generation</c>.</param>
+/// <param name="input">The input the workflow was built from.</param>
+public sealed class Workflow(WorkflowId id, string name, string kind, object input)
 {
 	private readonly List<Job> _jobs = [];
-	private readonly Lock _lock = new();
-	private StopReason _reason;
-	private WorkflowStatus _status;
 
 	/// <summary>The workflow id.</summary>
 	public WorkflowId Id { get; } = id;
@@ -41,41 +37,20 @@ public abstract class Workflow(WorkflowId id, string name)
 	/// <summary>The display name.</summary>
 	public string Name { get; } = name;
 
-	/// <summary>The persisted discriminator that picks the factory restoring this workflow, for example <c>generation</c>.</summary>
-	public abstract string Kind { get; }
+	/// <summary>The persisted discriminator that picks the factory restoring this workflow.</summary>
+	public string Kind { get; } = kind;
 
-	/// <summary>The input the workflow was built from; the runner persists it.</summary>
-	public abstract object Input { get; }
+	/// <summary>The input the workflow was built from.</summary>
+	public object Input { get; } = input;
 
 	/// <summary>The workflow's status.</summary>
-	public WorkflowStatus Status
-	{
-		get
-		{
-			lock (_lock)
-			{
-				return _status;
-			}
-		}
-	}
+	public WorkflowStatus Status { get; private set; }
 
 	/// <summary>When the workflow was created.</summary>
 	public DateTimeOffset Created { get; private set; }
 
 	/// <summary>When the workflow reached a terminal status, if it has.</summary>
 	public DateTimeOffset? Finished { get; private set; }
-
-	/// <summary>Why the current run is being interrupted, if it is.</summary>
-	public StopReason Reason
-	{
-		get
-		{
-			lock (_lock)
-			{
-				return _reason;
-			}
-		}
-	}
 
 	/// <summary>The jobs, by index.</summary>
 	public IReadOnlyList<Job> Jobs => _jobs;
@@ -87,8 +62,18 @@ public abstract class Workflow(WorkflowId id, string name)
 	public WorkflowStatus Outcome =>
 		_jobs.Any(job => job.Status == JobStatus.Failed) ? WorkflowStatus.Failed : WorkflowStatus.Complete;
 
-	/// <summary>Who hears about the state changes of the jobs; set by the runner.</summary>
-	public IJobObserver? Observer { get; set; }
+	/// <summary>How many of the jobs are complete.</summary>
+	public WorkflowProgress Progress =>
+		new(_jobs.Count(job => job.Status == JobStatus.Complete), _jobs.Count);
+
+	/// <summary>Gets whether a pause is allowed in the current status.</summary>
+	public bool CanPause => Status == WorkflowStatus.Running;
+
+	/// <summary>Gets whether a resume is allowed in the current status.</summary>
+	public bool CanResume => Status == WorkflowStatus.Paused;
+
+	/// <summary>Gets whether a stop is allowed in the current status.</summary>
+	public bool CanStop => !IsFinished;
 
 	#region Building
 
@@ -97,7 +82,7 @@ public abstract class Workflow(WorkflowId id, string name)
 	/// <param name="after">Jobs of this workflow that must complete before it starts.</param>
 	/// <param name="when">A condition checked when its dependencies are done; when false the job is skipped.</param>
 	/// <returns>The job.</returns>
-	protected TJob Add<TJob>(TJob job, Job[]? after = null, Func<bool>? when = null) where TJob : Job
+	public TJob Add<TJob>(TJob job, IReadOnlyList<Job>? after = null, Func<bool>? when = null) where TJob : Job
 	{
 		if (job.Index >= 0)
 			throw new InvalidOperationException("The job already belongs to a workflow.");
@@ -115,78 +100,16 @@ public abstract class Workflow(WorkflowId id, string name)
 
 	#endregion
 
-	#region Hooks
-
-	/// <summary>Called at the start of every run, including after a resume; open per-run resources here.</summary>
-	/// <param name="ct">Cancelled with the run.</param>
-	public virtual ValueTask OnRunStartingAsync(CancellationToken ct)
-	{
-		return default;
-	}
-
-	/// <summary>Called when a run ends, on pause and on a terminal status; release per-run resources here.</summary>
-	public virtual ValueTask OnRunEndedAsync()
-	{
-		return default;
-	}
-
-	/// <summary>Called once when the workflow reaches a terminal status; delete caches here.</summary>
-	public virtual ValueTask OnFinishedAsync()
-	{
-		return default;
-	}
-
-	#endregion
-
-	#region Transitions
-
-	/// <summary>Starts a run when the workflow is in the given status: it becomes running and the reason is cleared.</summary>
-	/// <param name="from">The status the workflow must be in (pending to start, paused to resume).</param>
-	/// <returns><see langword="false" /> when the workflow is in another status.</returns>
-	public bool TryBegin(WorkflowStatus from)
-	{
-		lock (_lock)
-		{
-			if (Status != from)
-				return false;
-
-			_reason = StopReason.None;
-			SetStatusCore(WorkflowStatus.Running, default);
-			return true;
-		}
-	}
-
-	/// <summary>Asks the current run to pause or stop.</summary>
-	/// <param name="reason">Pause or stop.</param>
-	/// <param name="idle">Whether no run is going on, so a stop has nothing to unwind.</param>
-	/// <returns><see langword="false" /> when the request is not allowed in the current status.</returns>
-	public bool TryRequest(StopReason reason, out bool idle)
-	{
-		lock (_lock)
-		{
-			idle = Status != WorkflowStatus.Running;
-			var allowed = reason switch
-			{
-				StopReason.Pause => Status == WorkflowStatus.Running && Reason == StopReason.None,
-				StopReason.Stop => !IsFinished && Reason != StopReason.Stop,
-				_ => false
-			};
-			if (allowed)
-				_reason = reason;
-
-			return allowed;
-		}
-	}
+	#region State
 
 	/// <summary>Sets the workflow's status; a terminal one also stamps <see cref="Finished" />.</summary>
 	/// <param name="status">The new status.</param>
 	/// <param name="now">The current time.</param>
 	public void SetStatus(WorkflowStatus status, DateTimeOffset now)
 	{
-		lock (_lock)
-		{
-			SetStatusCore(status, now);
-		}
+		Status = status;
+		if (IsFinished)
+			Finished ??= now;
 	}
 
 	/// <summary>Sets the status of one of the workflow's jobs.</summary>
@@ -211,24 +134,14 @@ public abstract class Workflow(WorkflowId id, string name)
 	/// <summary>Puts back what was stored about a workflow.</summary>
 	public void Restore(WorkflowStatus status, DateTimeOffset created, DateTimeOffset? finished)
 	{
-		lock (_lock)
-		{
-			Created = created;
-			Finished = finished;
-			SetStatusCore(status, default);
-		}
+		Created = created;
+		Finished = finished;
+		SetStatus(status, default);
 	}
 
-	/// <summary>Copies the parent's pause or stop reason, so the child's jobs end the way the parent's do.</summary>
-	/// <param name="parent">The parent workflow.</param>
-	public void InheritReason(Workflow parent)
-	{
-		var reason = parent.Reason;
-		lock (_lock)
-		{
-			_reason = reason;
-		}
-	}
+	#endregion
+
+	#region Rules
 
 	/// <summary>Tells whether a job may start now, must be skipped, or has to wait for its dependencies.</summary>
 	/// <param name="job">A job of this workflow.</param>
@@ -248,33 +161,7 @@ public abstract class Workflow(WorkflowId id, string name)
 		return job.Condition is { } condition && !condition() ? JobReadiness.Skip : JobReadiness.Ready;
 	}
 
-	/// <summary>Takes a snapshot of the workflow and its jobs.</summary>
-	public WorkflowView ToView()
-	{
-		return new WorkflowView(Id, Kind, Name, Status, Created, Finished, [.. _jobs.Select(job => job.ToView())]);
-	}
-
-	private void SetStatusCore(WorkflowStatus status, DateTimeOffset now)
-	{
-		_status = status;
-		if (status is WorkflowStatus.Complete or WorkflowStatus.Failed or WorkflowStatus.Cancelled)
-			Finished ??= now;
-	}
-
 	#endregion
-}
-
-/// <summary>Why a run is being interrupted.</summary>
-public enum StopReason : byte
-{
-	/// <summary>The run is not being interrupted.</summary>
-	None,
-
-	/// <summary>The run is cancelled and its jobs continue later from their state.</summary>
-	Pause,
-
-	/// <summary>The run is cancelled and the partial work is discarded.</summary>
-	Stop
 }
 
 /// <summary>What a workflow says about a job that has not run yet.</summary>

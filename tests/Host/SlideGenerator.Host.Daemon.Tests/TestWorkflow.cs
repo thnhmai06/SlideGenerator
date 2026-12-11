@@ -19,6 +19,7 @@ using SlideGenerator.Application.Workflows.Models;
 using SlideGenerator.Application.Workflows.Ports;
 using SlideGenerator.Application.Workflows.Services;
 using SlideGenerator.Domain.Workflows.Workflows;
+using Workflow = SlideGenerator.Application.Workflows.Services.Workflow;
 
 namespace SlideGenerator.Host.Daemon.Tests;
 
@@ -27,7 +28,7 @@ namespace SlideGenerator.Host.Daemon.Tests;
 public readonly record struct Counter(int Value);
 
 /// <summary>A job that saves one step, then waits until its gate opens or it is cancelled.</summary>
-public sealed class GatedJob : LoggedJob<Counter>
+public sealed class GatedJob() : LoggedJob<Counter>("test.job", state => new JobProgress("Gated", state.Value, 2, null))
 {
 	/// <summary>Completes once the job reached the gate.</summary>
 	public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -37,15 +38,6 @@ public sealed class GatedJob : LoggedJob<Counter>
 
 	/// <summary>Whether the job was cancelled while waiting.</summary>
 	public bool Cancelled { get; private set; }
-
-	/// <inheritdoc />
-	public override string Kind => "test.job";
-
-	/// <inheritdoc />
-	protected override JobProgress Describe(Counter state)
-	{
-		return new JobProgress("Gated", state.Value, 2, null);
-	}
 
 	/// <inheritdoc />
 	protected override async Task RunAsync(LoggedRun run, CancellationToken ct)
@@ -70,7 +62,7 @@ public sealed class GatedJob : LoggedJob<Counter>
 public sealed class GatedWorkflow : Workflow
 {
 	/// <summary>Creates a workflow with a new id.</summary>
-	public GatedWorkflow(WorkflowId id) : base(id, "gated")
+	public GatedWorkflow(WorkflowId id) : base(id, "gated", "test", new object())
 	{
 		Job = Add(new GatedJob());
 	}
@@ -78,11 +70,6 @@ public sealed class GatedWorkflow : Workflow
 	/// <summary>The only job.</summary>
 	public GatedJob Job { get; }
 
-	/// <inheritdoc />
-	public override string Kind => "test";
-
-	/// <inheritdoc />
-	public override object Input => new object();
 }
 
 /// <summary>Registers <see cref="GatedWorkflow" /> as the kind <c>test</c>.</summary>

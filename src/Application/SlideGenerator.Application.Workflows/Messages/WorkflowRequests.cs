@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Domain.Workflows.Control;
 using Mediator;
 using SlideGenerator.Application.Workflows.Models;
 using SlideGenerator.Domain.Workflows.Workflows;
@@ -20,15 +21,15 @@ namespace SlideGenerator.Application.Workflows.Messages;
 
 /// <summary>Pauses a running workflow.</summary>
 /// <param name="Id">The workflow.</param>
-public sealed record PauseWorkflow(WorkflowId Id) : IRequest<ControlResult>;
+public sealed record PauseWorkflow(WorkflowId Id) : IRequest<ControlOutcome>;
 
 /// <summary>Resumes a paused workflow.</summary>
 /// <param name="Id">The workflow.</param>
-public sealed record ResumeWorkflow(WorkflowId Id) : IRequest<ControlResult>;
+public sealed record ResumeWorkflow(WorkflowId Id) : IRequest<ControlOutcome>;
 
 /// <summary>Stops a workflow that has not finished.</summary>
 /// <param name="Id">The workflow.</param>
-public sealed record StopWorkflow(WorkflowId Id) : IRequest<ControlResult>;
+public sealed record StopWorkflow(WorkflowId Id) : IRequest<ControlOutcome>;
 
 /// <summary>Pauses every running workflow; the result is how many paused.</summary>
 public sealed record PauseAll : IRequest<int>;

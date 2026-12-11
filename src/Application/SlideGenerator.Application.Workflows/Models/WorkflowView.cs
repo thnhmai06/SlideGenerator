@@ -13,8 +13,9 @@
  */
 
 using SlideGenerator.Domain.Workflows.Jobs;
+using SlideGenerator.Domain.Workflows.Workflows;
 
-namespace SlideGenerator.Domain.Workflows.Workflows;
+namespace SlideGenerator.Application.Workflows.Models;
 
 /// <summary>A detached snapshot of a workflow for clients.</summary>
 /// <param name="Id">The workflow id.</param>

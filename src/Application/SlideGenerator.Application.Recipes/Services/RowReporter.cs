@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Application.Workflows
+ * Project: SlideGenerator.Application.Recipes
  * File: RowReporter.cs
  *
  * This file is part of this solution.
@@ -12,12 +12,13 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Application.Workflows.Messages;
+using SlideGenerator.Application.Recipes.Messages;
+using SlideGenerator.Application.Recipes.Ports;
 using SlideGenerator.Application.Workflows.Ports;
-using SlideGenerator.Domain.Workflows.Jobs;
+using SlideGenerator.Domain.Recipes;
 using SlideGenerator.Domain.Workflows.Workflows;
 
-namespace SlideGenerator.Application.Workflows.Services;
+namespace SlideGenerator.Application.Recipes.Services;
 
 /// <summary>Publishes the rows of one job as <see cref="RowProgressed" /> events.</summary>
 internal sealed class RowReporter(WorkflowId workflow, int job, IEventPublisher events) : IRowReporter

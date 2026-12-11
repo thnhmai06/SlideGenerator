@@ -16,6 +16,7 @@ using Microsoft.Extensions.Logging;
 using SlideGenerator.Application.Workflows.Messages;
 using SlideGenerator.Application.Workflows.Models;
 using SlideGenerator.Application.Workflows.Ports;
+using SlideGenerator.Domain.Workflows.Control;
 using SlideGenerator.Domain.Workflows.Jobs;
 using SlideGenerator.Domain.Workflows.Workflows;
 
@@ -24,13 +25,13 @@ namespace SlideGenerator.Application.Workflows.Services;
 /// <summary>
 ///     Runs one <see cref="Workflow" />: the run loop, the gate slots, the writes to the store, the events and the
 ///     log. The workflow holds the definition and the transition rules; the runner does everything that touches the
-///     outside, and hears about the jobs' state through <see cref="IJobObserver" />.
+///     outside,.
 /// </summary>
 /// <remarks>
 ///     A pause cancels the run, so every running job is interrupted and the run unwinds; resuming runs the graph
 ///     again and each unfinished job continues from its last saved state.
 /// </remarks>
-public sealed class WorkflowRunner : IJobObserver
+public sealed class WorkflowRunner
 {
 	private readonly WorkflowContext _context;
 	private readonly Lock _lock = new();
@@ -46,7 +47,7 @@ public sealed class WorkflowRunner : IJobObserver
 	{
 		Workflow = workflow;
 		_context = context;
-		workflow.Observer = this;
+		workflow.Runner = this;
 		workflow.MarkCreated(context.Clock.GetUtcNow());
 	}
 
@@ -65,14 +66,14 @@ public sealed class WorkflowRunner : IJobObserver
 	#region Control
 
 	/// <summary>Pauses a running workflow; returns once the run has unwound.</summary>
-	public async Task<ControlResult> PauseAsync()
+	public async Task<ControlOutcome> PauseAsync()
 	{
 		CancellationTokenSource? cts;
 		Task run;
 		lock (_lock)
 		{
 			if (!Workflow.TryRequest(StopReason.Pause, out _))
-				return ControlResult.NotAllowed;
+				return ControlOutcome.NotAllowed;
 
 			cts = _cts;
 			run = _run;
@@ -80,17 +81,17 @@ public sealed class WorkflowRunner : IJobObserver
 
 		cts?.Cancel();
 		await run.ConfigureAwait(false);
-		return ControlResult.Done;
+		return ControlOutcome.Done;
 	}
 
 	/// <summary>Resumes a paused workflow; unfinished jobs continue from their saved state.</summary>
-	public Task<ControlResult> ResumeAsync()
+	public Task<ControlOutcome> ResumeAsync()
 	{
-		return Task.FromResult(TryBegin(WorkflowStatus.Paused) ? ControlResult.Done : ControlResult.NotAllowed);
+		return Task.FromResult(TryBegin(WorkflowStatus.Paused) ? ControlOutcome.Done : ControlOutcome.NotAllowed);
 	}
 
 	/// <summary>Stops a workflow that has not finished; returns once its jobs are cancelled and discarded.</summary>
-	public async Task<ControlResult> StopAsync()
+	public async Task<ControlOutcome> StopAsync()
 	{
 		CancellationTokenSource? cts;
 		Task run;
@@ -98,7 +99,7 @@ public sealed class WorkflowRunner : IJobObserver
 		lock (_lock)
 		{
 			if (!Workflow.TryRequest(StopReason.Stop, out idle))
-				return ControlResult.NotAllowed;
+				return ControlOutcome.NotAllowed;
 
 			cts = _cts;
 			run = _run;
@@ -114,7 +115,7 @@ public sealed class WorkflowRunner : IJobObserver
 			await run.ConfigureAwait(false);
 		}
 
-		return Workflow.Status == WorkflowStatus.Cancelled ? ControlResult.Done : ControlResult.NotAllowed;
+		return Workflow.Status == WorkflowStatus.Cancelled ? ControlOutcome.Done : ControlOutcome.NotAllowed;
 	}
 
 	/// <summary>A task that completes when the current run, if any, has unwound.</summary>
@@ -130,8 +131,8 @@ public sealed class WorkflowRunner : IJobObserver
 
 	#region Observer
 
-	/// <inheritdoc />
-	public async Task SavedAsync(Job job, JobProgress progress, bool durable)
+	/// <summary>A job set its state: persists it and publishes the progress.</summary>
+	internal async Task SavedAsync(Job job, JobProgress progress, bool durable)
 	{
 		var record = ToRecord(job);
 		if (durable)
@@ -142,8 +143,8 @@ public sealed class WorkflowRunner : IJobObserver
 		Publish(job, progress);
 	}
 
-	/// <inheritdoc />
-	public void Shown(Job job, JobProgress progress)
+	/// <summary>A job shows progress that is not saved.</summary>
+	internal void Shown(Job job, JobProgress progress)
 	{
 		Publish(job, progress);
 	}
@@ -392,7 +393,7 @@ public sealed class WorkflowRunner : IJobObserver
 
 	private LoggedRun RunOf(Job job, bool recovery)
 	{
-		return new LoggedRun(Logger, recovery, new RowReporter(Workflow.Id, job.Index, _context.Events));
+		return new LoggedRun(Logger, recovery);
 	}
 
 	/// <summary>A job's run was cancelled: a stop cancels and discards it, a pause leaves it to continue later.</summary>

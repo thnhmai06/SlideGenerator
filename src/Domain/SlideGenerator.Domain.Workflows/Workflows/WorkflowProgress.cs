@@ -3,7 +3,7 @@
  *
  * Solution: SlideGenerator
  * Project: SlideGenerator.Domain.Workflows
- * File: ControlResult.cs
+ * File: WorkflowProgress.cs
  *
  * This file is part of this solution.
  * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
@@ -14,15 +14,7 @@
 
 namespace SlideGenerator.Domain.Workflows.Workflows;
 
-/// <summary>The outcome of asking a workflow to pause, resume or stop.</summary>
-public enum ControlResult : byte
-{
-	/// <summary>The request was accepted and has taken effect.</summary>
-	Done,
-
-	/// <summary>The workflow's current status does not allow the request.</summary>
-	NotAllowed,
-
-	/// <summary>There is no workflow with the given id.</summary>
-	NotFound
-}
+/// <summary>How far a workflow is, counted in jobs; derived from the jobs' statuses, never persisted.</summary>
+/// <param name="Completed">How many jobs are complete.</param>
+/// <param name="Total">How many jobs the workflow has.</param>
+public readonly record struct WorkflowProgress(int Completed, int Total);

@@ -13,6 +13,7 @@
  */
 
 using SlideGenerator.Domain.Workflows.Jobs;
+using SlideGenerator.Application.Recipes.Ports;
 using System.Diagnostics;
 using System.Drawing;
 using Microsoft.Extensions.Logging;
@@ -45,6 +46,8 @@ public sealed class SlideJob : LoggedJob<SlideJobState>
 	private readonly SlideServices _services;
 
 	internal SlideJob(OutputPlan output, SlideServices services)
+		: base("generation.slides",
+			state => new JobProgress(state.Phase.ToString(), state.CurrentRow, state.TotalRows, output.OutputPath))
 	{
 		Output = output;
 		_services = services;
@@ -53,14 +56,8 @@ public sealed class SlideJob : LoggedJob<SlideJobState>
 	/// <summary>What this job produces.</summary>
 	public OutputPlan Output { get; }
 
-	/// <inheritdoc />
-	public override string Kind => "generation.slides";
-
-	/// <inheritdoc />
-	protected override JobProgress Describe(SlideJobState state)
-	{
-		return new JobProgress(state.Phase.ToString(), state.CurrentRow, state.TotalRows, Output.OutputPath);
-	}
+	/// <summary>Publishes the live progress of this job's rows; created on first use, once the job has an index.</summary>
+	private IRowReporter Rows => field ??= new RowReporter(Workflow.Id, Index, _services.Events);
 
 	/// <inheritdoc />
 	protected override ValueTask DiscardAsync(LoggedRun run)
@@ -232,7 +229,7 @@ public sealed class SlideJob : LoggedJob<SlideJobState>
 			var row = dataRows[i] + 1;
 			using var rowScope = run.Logger.BeginScope(new Dictionary<string, object>
 				{ [WorkflowLog.RowIndex] = row });
-			run.Rows.Report(row, RowStatus.Processing);
+			Rows.Report(row, RowStatus.Processing);
 
 			// 1. Slide — one per row, in order. On a resume the working file may already hold it: the persisted
 			// row only advances on a save, so the file can be ahead of it.
@@ -270,13 +267,13 @@ public sealed class SlideJob : LoggedJob<SlideJobState>
 			}
 
 			// Live progress only: the saved row must never run ahead of the working file.
-			run.Rows.Report(row, RowStatus.Done);
+			Rows.Report(row, RowStatus.Done);
 			Show(new SlideJobState(GenerationPhase.Generating, i + 1, dataRows.Count));
 
 			var isLast = i == dataRows.Count - 1;
 			if (isLast || i + 1 - lastSavedIndex >= SaveEveryRows || sinceSave.Elapsed >= SaveEveryInterval)
 			{
-				run.Rows.Report(row, RowStatus.Processing, RowStage.SavingOutput);
+				Rows.Report(row, RowStatus.Processing, RowStage.SavingOutput);
 				presentation.Save();
 				lastSavedIndex = i + 1;
 				sinceSave.Restart();
@@ -318,7 +315,7 @@ public sealed class SlideJob : LoggedJob<SlideJobState>
 
 			case ImageSourceKind.Url:
 			{
-				var path = await images.GetImagePathAsync(url!, u => run.Rows.Report(row, RowStatus.Processing,
+				var path = await images.GetImagePathAsync(url!, u => Rows.Report(row, RowStatus.Processing,
 					RowStage.Downloading, u.ToString()), ct).ConfigureAwait(false);
 				if (path != null)
 				{

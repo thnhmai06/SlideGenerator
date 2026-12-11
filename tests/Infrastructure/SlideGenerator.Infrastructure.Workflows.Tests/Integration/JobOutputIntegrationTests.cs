@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Domain.Workflows.Control;
 using SlideGenerator.Application.Workflows.Services;
 using FluentAssertions;
 using SlideGenerator.Application.Recipes.Services;
@@ -80,7 +81,7 @@ public sealed class JobOutputIntegrationTests
 			"the working file exists", Ct);
 		(await File.ReadAllBytesAsync(outputPath, Ct)).Should().Equal(PreviousResult, "the old result stays during the run");
 
-		(await workflow.StopAsync()).Should().Be(ControlResult.Done);
+		(await workflow.StopAsync()).Should().Be(ControlOutcome.Done);
 
 		workflow.Slides[0].Status.Should().Be(JobStatus.Cancelled);
 		(await File.ReadAllBytesAsync(outputPath, Ct)).Should().Equal(PreviousResult);
@@ -103,7 +104,7 @@ public sealed class JobOutputIntegrationTests
 		await WorkflowTestHarness.WaitUntilAsync(() => workflow.Slides[0].State.CurrentRow >= 1, TestTimeout,
 			"the job saved a row", Ct);
 
-		(await workflow.PauseAsync()).Should().Be(ControlResult.Done);
+		(await workflow.PauseAsync()).Should().Be(ControlOutcome.Done);
 		await harness.Store.FlushAsync();
 
 		var persisted = harness.Codec.Read<SlideJobState>(

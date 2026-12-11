@@ -32,18 +32,3 @@ public sealed record WorkflowRecord(
 	WorkflowStatus Status,
 	DateTimeOffset Created,
 	DateTimeOffset? Finished);
-
-/// <summary>The persisted form of a job: its status and its last saved state.</summary>
-/// <param name="WorkflowId">The owning workflow.</param>
-/// <param name="Index">The job's position in the workflow; with <paramref name="WorkflowId" /> it is the key.</param>
-/// <param name="Kind">The job's discriminator.</param>
-/// <param name="Status">The persisted status.</param>
-/// <param name="State">The job's state, serialized by the state codec.</param>
-/// <param name="Updated">When the record was last written.</param>
-public sealed record JobRecord(
-	WorkflowId WorkflowId,
-	int Index,
-	string Kind,
-	JobStatus Status,
-	string State,
-	DateTimeOffset Updated);

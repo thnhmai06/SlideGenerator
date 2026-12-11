@@ -36,6 +36,7 @@ using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Recipes;
 using SlideGenerator.Domain.Settings;
 using SlideGenerator.Domain.Workflows.Jobs;
+using Workflow = SlideGenerator.Application.Workflows.Services.Workflow;
 using SlideGenerator.Domain.Workflows.Workflows;
 using SlideGenerator.Infrastructure.Cloud;
 using SlideGenerator.Infrastructure.Documents;

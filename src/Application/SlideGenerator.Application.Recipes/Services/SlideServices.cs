@@ -17,6 +17,7 @@ using SlideGenerator.Application.Images.Ports;
 using SlideGenerator.Application.Images.Services;
 using SlideGenerator.Application.Recipes.Logic;
 using SlideGenerator.Application.Storage.Ports;
+using SlideGenerator.Application.Workflows.Ports;
 
 namespace SlideGenerator.Application.Recipes.Services;
 
@@ -27,10 +28,12 @@ namespace SlideGenerator.Application.Recipes.Services;
 /// <param name="Text">Fills the text of a slide.</param>
 /// <param name="Cropper">Crops images to their shape.</param>
 /// <param name="ImageLoader">Opens image files.</param>
+/// <param name="Events">Where the live progress of the rows is published.</param>
 internal sealed record SlideServices(
 	IWorkbookService Workbooks,
 	IPresentationService Presentations,
 	IFileStore Files,
 	TextComposer Text,
 	ICropper Cropper,
-	IImageLoader ImageLoader);
+	IImageLoader ImageLoader,
+	IEventPublisher Events);

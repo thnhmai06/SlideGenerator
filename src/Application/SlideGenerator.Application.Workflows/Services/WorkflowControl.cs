@@ -12,7 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Domain.Workflows.Workflows;
+using SlideGenerator.Domain.Workflows.Control;
 
 namespace SlideGenerator.Application.Workflows.Services;
 
@@ -21,21 +21,21 @@ public static class WorkflowControl
 {
 	/// <summary>Pauses a running workflow; returns once the run has unwound.</summary>
 	/// <param name="workflow">A workflow started or recovered by the runtime.</param>
-	public static Task<ControlResult> PauseAsync(this Workflow workflow)
+	public static Task<ControlOutcome> PauseAsync(this Workflow workflow)
 	{
 		return RunnerOf(workflow).PauseAsync();
 	}
 
 	/// <summary>Resumes a paused workflow.</summary>
 	/// <param name="workflow">A workflow started or recovered by the runtime.</param>
-	public static Task<ControlResult> ResumeAsync(this Workflow workflow)
+	public static Task<ControlOutcome> ResumeAsync(this Workflow workflow)
 	{
 		return RunnerOf(workflow).ResumeAsync();
 	}
 
 	/// <summary>Stops a workflow that has not finished.</summary>
 	/// <param name="workflow">A workflow started or recovered by the runtime.</param>
-	public static Task<ControlResult> StopAsync(this Workflow workflow)
+	public static Task<ControlOutcome> StopAsync(this Workflow workflow)
 	{
 		return RunnerOf(workflow).StopAsync();
 	}
@@ -49,7 +49,7 @@ public static class WorkflowControl
 
 	private static WorkflowRunner RunnerOf(Workflow workflow)
 	{
-		return workflow.Observer as WorkflowRunner
+		return workflow.Runner
 		       ?? throw new InvalidOperationException("The workflow is not attached to a runtime.");
 	}
 }

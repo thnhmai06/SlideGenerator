@@ -13,7 +13,6 @@
  */
 
 using Microsoft.Extensions.Logging;
-using SlideGenerator.Domain.Workflows.Jobs;
 
 namespace SlideGenerator.Application.Workflows.Models;
 
@@ -25,5 +24,4 @@ namespace SlideGenerator.Application.Workflows.Models;
 ///     <see langword="true" /> when the job ran before in this workflow and did not complete, so it must continue
 ///     from its saved state.
 /// </param>
-/// <param name="Rows">Publishes the live progress of the job's rows.</param>
-public sealed record LoggedRun(ILogger Logger, bool IsRecovery, IRowReporter Rows) : JobRun(IsRecovery, Rows);
+public sealed record LoggedRun(ILogger Logger, bool IsRecovery) : JobRun(IsRecovery);

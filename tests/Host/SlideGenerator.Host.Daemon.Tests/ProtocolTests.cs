@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Domain.Workflows.Control;
 using System.Reflection;
 using System.Text.Json;
 using FluentAssertions;
@@ -57,7 +58,7 @@ public sealed class ProtocolTests
 	{
 		MessageCatalog.TryGetRequest("PauseWorkflow", out var request).Should().BeTrue();
 		request.Message.Should().Be<PauseWorkflow>();
-		request.Result.Should().Be<ControlResult>();
+		request.Result.Should().Be<ControlOutcome>();
 		MessageCatalog.TryGetEvent("WorkflowAdded", out var type).Should().BeTrue();
 		type.Should().Be<WorkflowAdded>();
 		MessageCatalog.NameOf(typeof(JobProgressed)).Should().Be("JobProgressed");

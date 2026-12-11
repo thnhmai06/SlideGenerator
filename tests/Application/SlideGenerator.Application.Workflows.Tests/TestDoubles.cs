@@ -22,6 +22,8 @@ using SlideGenerator.Application.Workflows.Ports;
 using SlideGenerator.Application.Workflows.Services;
 using SlideGenerator.Domain.Workflows.Jobs;
 using SlideGenerator.Domain.Workflows.Workflows;
+using Job = SlideGenerator.Application.Workflows.Services.Job;
+using Workflow = SlideGenerator.Application.Workflows.Services.Workflow;
 
 namespace SlideGenerator.Application.Workflows.Tests;
 
@@ -32,7 +34,7 @@ public readonly record struct Counter(int Value);
 /// <summary>A job whose work is a delegate, so each test scripts exactly what it needs.</summary>
 /// <param name="name">A label recorded in traces.</param>
 /// <param name="body">The work; by default the job completes at once.</param>
-public sealed class TestJob(string name, Func<TestJob, LoggedRun, CancellationToken, Task>? body = null) : LoggedJob<Counter>
+public sealed class TestJob(string name, Func<TestJob, LoggedRun, CancellationToken, Task>? body = null) : LoggedJob<Counter>("test.job")
 {
 	/// <summary>Completes when the body calls <see cref="BlockAsync" />.</summary>
 	public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -45,9 +47,6 @@ public sealed class TestJob(string name, Func<TestJob, LoggedRun, CancellationTo
 
 	/// <summary>The label.</summary>
 	public string Name => name;
-
-	/// <inheritdoc />
-	public override string Kind => "test.job";
 
 	/// <summary>Saves a state through the protected API.</summary>
 	public Task Save(int value, bool durable = false)
@@ -78,7 +77,7 @@ public sealed class TestJob(string name, Func<TestJob, LoggedRun, CancellationTo
 }
 
 /// <summary>A workflow whose jobs the test adds by hand.</summary>
-public sealed class TestWorkflow(WorkflowId id, string name) : Workflow(id, name)
+public sealed class TestWorkflow(WorkflowId id, string name) : Workflow(id, name, "test", new object())
 {
 	/// <summary>How many times <c>OnFinishedAsync</c> ran.</summary>
 	public int FinishedCalls;
@@ -87,9 +86,6 @@ public sealed class TestWorkflow(WorkflowId id, string name) : Workflow(id, name
 	public TestWorkflow(string name) : this(WorkflowId.New(), name)
 	{
 	}
-
-	/// <inheritdoc />
-	public override string Kind => "test";
 
 	/// <summary>Adds a job.</summary>
 	public TJob Put<TJob>(TJob job, Job[]? after = null, Func<bool>? when = null) where TJob : Job
@@ -102,9 +98,6 @@ public sealed class TestWorkflow(WorkflowId id, string name) : Workflow(id, name
 	{
 		return Add(new SubWorkflowJob(child), after);
 	}
-
-	/// <inheritdoc />
-	public override object Input => new object();
 
 	/// <inheritdoc />
 	public override ValueTask OnFinishedAsync()

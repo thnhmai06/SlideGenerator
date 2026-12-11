@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideGenerator.Domain.Workflows.Control;
 using SlideGenerator.Application.Workflows.Services;
 using FluentAssertions;
 using SlideGenerator.Domain.Recipes;
@@ -49,7 +50,7 @@ public sealed class WorkflowControlIntegrationTests
 
 		await WorkflowTestHarness.WaitUntilAsync(() => first.State.CurrentRow >= 1, TestTimeout,
 			"the first job saved a row", Ct);
-		(await workflow.PauseAsync()).Should().Be(ControlResult.Done);
+		(await workflow.PauseAsync()).Should().Be(ControlOutcome.Done);
 
 		workflow.Status.Should().Be(WorkflowStatus.Paused);
 		first.Status.Should().Be(JobStatus.Paused);
@@ -61,7 +62,7 @@ public sealed class WorkflowControlIntegrationTests
 		first.State.Should().Be(parkedAt);
 		harness.Events.All.Count.Should().Be(eventCount, "nothing happens while paused");
 
-		(await workflow.ResumeAsync()).Should().Be(ControlResult.Done);
+		(await workflow.ResumeAsync()).Should().Be(ControlOutcome.Done);
 		await WorkflowTestHarness.WaitForStatusAsync(workflow, WorkflowStatus.Complete, TestTimeout, Ct);
 
 		workflow.Jobs.Should().OnlyContain(job => job.Status == JobStatus.Complete);
@@ -85,9 +86,9 @@ public sealed class WorkflowControlIntegrationTests
 
 		await WorkflowTestHarness.WaitUntilAsync(() => workflow.Slides[0].State.CurrentRow >= 1, TestTimeout,
 			"the first job saved a row", Ct);
-		(await workflow.PauseAsync()).Should().Be(ControlResult.Done);
+		(await workflow.PauseAsync()).Should().Be(ControlOutcome.Done);
 
-		(await workflow.StopAsync()).Should().Be(ControlResult.Done);
+		(await workflow.StopAsync()).Should().Be(ControlOutcome.Done);
 
 		workflow.Status.Should().Be(WorkflowStatus.Cancelled);
 		workflow.Jobs.Should().OnlyContain(job => job.Status == JobStatus.Cancelled);
