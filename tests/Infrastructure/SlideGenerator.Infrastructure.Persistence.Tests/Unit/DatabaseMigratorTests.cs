@@ -87,7 +87,7 @@ public sealed class DatabaseMigratorTests : IDisposable
 
 		act.Should().NotThrow();
 		Query(builder, "SELECT Name FROM Recipes", r => r.GetString(0)).Should().Equal("kept");
-		Columns(builder, "Workflows").Should().Contain(c => c.StartsWith("Properties|"));
+		Columns(builder, "Workflows").Should().Contain(c => c.StartsWith("Input|"));
 		Query(builder, "SELECT COUNT(*) FROM Workflows", r => r.GetInt32(0)).Single().Should().Be(0);
 		Query(builder, "SELECT COUNT(*) FROM __EFMigrationsHistory_Workflows", r => r.GetInt32(0)).Single()
 			.Should().Be(1);

@@ -17,8 +17,6 @@
 	<ItemGroup>
 		<InternalsVisibleTo Include="DynamicProxyGenAssembly2"/>
 		<InternalsVisibleTo Include="SlideGenerator.Application.Workflows.Tests"/>
-		<InternalsVisibleTo Include="SlideGenerator.Host.Desktop"/>
-		<InternalsVisibleTo Include="SlideGenerator.Host.Desktop.Tests"/>
 		<InternalsVisibleTo Include="SlideGenerator.Infrastructure.Persistence"/>
 		<InternalsVisibleTo Include="SlideGenerator.Infrastructure.Workflows"/>
 		<InternalsVisibleTo Include="SlideGenerator.Infrastructure.Workflows.Tests"/>

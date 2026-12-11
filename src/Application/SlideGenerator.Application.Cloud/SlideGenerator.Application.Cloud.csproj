@@ -16,8 +16,6 @@
 	</ItemGroup>
 	<ItemGroup>
 		<InternalsVisibleTo Include="SlideGenerator.Application.Cloud.Tests"/>
-		<InternalsVisibleTo Include="SlideGenerator.Host.Desktop"/>
-		<InternalsVisibleTo Include="SlideGenerator.Host.Desktop.Tests"/>
 		<InternalsVisibleTo Include="SlideGenerator.Infrastructure.Cloud"/>
 		<InternalsVisibleTo Include="DynamicProxyGenAssembly2"/>
 		<InternalsVisibleTo Include="SlideGenerator.Infrastructure.Cloud.Tests"/>

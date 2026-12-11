@@ -60,7 +60,8 @@ internal sealed class WorkflowsDbContext(DbContextOptions<WorkflowsDbContext> op
 				command.CommandText = $"""
 				                       DROP TABLE Jobs;
 				                       DROP TABLE Workflows;
-				                       DROP TABLE IF EXISTS {HistoryTable};
+				                       CREATE TABLE IF NOT EXISTS "{HistoryTable}" (MigrationId TEXT NOT NULL CONSTRAINT PK_{HistoryTable} PRIMARY KEY, ProductVersion TEXT NOT NULL);
+				                       DELETE FROM "{HistoryTable}";
 				                       """;
 				command.ExecuteNonQuery();
 			}

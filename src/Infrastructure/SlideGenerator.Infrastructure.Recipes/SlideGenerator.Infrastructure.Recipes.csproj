@@ -28,8 +28,6 @@
 		<InternalsVisibleTo Include="SlideGenerator.Application.Recipes.Tests"/>
 		<InternalsVisibleTo Include="SlideGenerator.Domain.Recipes"/>
 		<InternalsVisibleTo Include="SlideGenerator.Domain.Recipes.Tests"/>
-		<InternalsVisibleTo Include="SlideGenerator.Host.Desktop"/>
-		<InternalsVisibleTo Include="SlideGenerator.Host.Desktop.Tests"/>
 		<InternalsVisibleTo Include="SlideGenerator.Infrastructure.Persistence"/>
 		<InternalsVisibleTo Include="SlideGenerator.Infrastructure.Persistence.Tests"/>
 		<InternalsVisibleTo Include="SlideGenerator.Infrastructure.Recipes.Tests"/>

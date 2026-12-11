@@ -47,7 +47,6 @@
 	</Folder>
 	<Folder Name="/Sources/Host/">
 		<Project Path="src/Host/SlideGenerator.Host.Daemon/SlideGenerator.Host.Daemon.csproj"/>
-		<Project Path="src/Host/SlideGenerator.Host.Desktop/SlideGenerator.Host.Desktop.csproj"/>
 	</Folder>
 	<Folder Name="/Tests/Domain/">
 		<Project
@@ -91,7 +90,6 @@
 	</Folder>
 	<Folder Name="/Tests/Host/">
 		<Project Path="tests/Host/SlideGenerator.Host.Daemon.Tests/SlideGenerator.Host.Daemon.Tests.csproj"/>
-		<Project Path="tests/Host/SlideGenerator.Host.Desktop.Tests/SlideGenerator.Host.Desktop.Tests.csproj"/>
 	</Folder>
 	<Folder Name="/Tools/">
 		<Project Path="tools/ApplyCopyright/ApplyCopyright.csproj"/>

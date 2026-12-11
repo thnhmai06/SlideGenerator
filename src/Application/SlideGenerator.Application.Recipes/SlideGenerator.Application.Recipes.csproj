@@ -34,8 +34,6 @@
 		<InternalsVisibleTo Include="SlideGenerator.Domain.Workflows.Tests"/>
 		<InternalsVisibleTo Include="SlideGenerator.Domain.Recipes"/>
 		<InternalsVisibleTo Include="SlideGenerator.Domain.Recipes.Tests"/>
-		<InternalsVisibleTo Include="SlideGenerator.Host.Desktop"/>
-		<InternalsVisibleTo Include="SlideGenerator.Host.Desktop.Tests"/>
 		<InternalsVisibleTo Include="SlideGenerator.Infrastructure.Generation"/>
 		<InternalsVisibleTo Include="SlideGenerator.Infrastructure.Workflows.Tests"/>
 		<InternalsVisibleTo Include="SlideGenerator.Infrastructure.Persistence"/>

@@ -17,44 +17,50 @@ using System.Reflection;
 using System.Runtime;
 using System.Runtime.InteropServices;
 using System.Text;
-using Avalonia;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Serilog;
 using Serilog.Events;
 using Serilog.Exceptions;
-using SlideGenerator.Host.Desktop;
-using SlideGenerator.Host.Desktop.Bootstrap;
 using SlideGenerator.Infrastructure.Logging.Adapters;
 using SlideGenerator.Infrastructure.Storage.Services;
 using Velopack;
+using Microsoft.Extensions.DependencyInjection;
 using Registration = SlideGenerator.Infrastructure.Workflows.Registration;
 
 namespace SlideGenerator;
 
 /// <summary>
-///     Application entry point: the composition root of the Avalonia desktop client.
-///     Bootstraps single-instance guard, system logging, DB migration, and Velopack before
-///     handing control to the Avalonia classic desktop lifetime.
+///     Application entry point: the headless daemon. Bootstraps the single-instance guard, system logging and DB
+///     migration, then serves clients on the pipe until it is told to stop or has been idle for a while.
 /// </summary>
 internal static class Program
 {
-	public static readonly DateTime StartupTime = DateTime.UtcNow;
+	/// <summary>How long the daemon waits with no client and no running workflow before it stops.</summary>
+	public static readonly TimeSpan IdleTimeout = TimeSpan.FromMinutes(5);
+
 	private static string? _logFilePath;
 
 	private static readonly Lazy<SingleInstanceLock> InstanceLock = new(() =>
 		new SingleInstanceLock(NameAndPaths.AppLocker.MutexName, NameAndPaths.AppLocker.PidPath));
 
 	/// <summary>Application entry point.</summary>
-	/// <param name="args">Command-line arguments.</param>
-	[STAThread]
-	public static void Main(string[] args)
+	/// <param name="args">Command-line arguments; <c>serve</c> (the default) runs the daemon.</param>
+	/// <returns>The process exit code.</returns>
+	public static async Task<int> Main(string[] args)
 	{
 		// Must run before anything else — handles Velopack's install/uninstall/update hooks and may exit the
 		// process immediately without returning.
 		VelopackApp.Build().Run();
 
 		ConfigureEncoding();
+
+		var command = args.FirstOrDefault(arg => !arg.StartsWith('-')) ?? "serve";
+		if (command != "serve")
+		{
+			Console.Error.WriteLine($"Unknown command '{command}'. Usage: {NameAndPaths.Application.Name} [serve]");
+			return 2;
+		}
 
 		var bootstrapConfiguration = new ConfigurationBuilder()
 			.SetBasePath(NameAndPaths.BasePath)
@@ -63,8 +69,16 @@ internal static class Program
 			.AddCommandLine(args)
 			.Build();
 
-		EnsureSingleInstance();
+		// The lock guards only the daemon, and is scoped to the current user (mutex name and PID file).
+		if (!InstanceLock.Value.TryAcquire())
+		{
+			Console.Error.WriteLine(
+				$"{NameAndPaths.Application.Name} daemon is already running for this user (PID: {InstanceLock.Value.ReadPid()}). Exiting.");
+			return 0;
+		}
+
 		BootstrapSystemLogger(bootstrapConfiguration);
+		NameAndPaths.InitializeDirectories();
 
 		Directory.CreateDirectory(NameAndPaths.DataFolder.FolderPath);
 		var database = new SqliteConnectionStringBuilder(NameAndPaths.DataFolder.DataFile.ConnectionString);
@@ -76,50 +90,37 @@ internal static class Program
 
 		try
 		{
-			Log.Information("Application starting... (PID: {ProcessId})", Environment.ProcessId);
-			BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+			Log.Information("Daemon starting... (PID: {ProcessId})", Environment.ProcessId);
+			var services = new ServiceCollection();
+			Composition.Compose(services, bootstrapConfiguration);
+			await using var provider = services.BuildServiceProvider();
+
+			using var stop = new CancellationTokenSource();
+			using var interrupt = PosixSignalRegistration.Create(PosixSignal.SIGINT, context =>
+			{
+				context.Cancel = true;
+				stop.Cancel();
+			});
+			using var terminate = PosixSignalRegistration.Create(PosixSignal.SIGTERM, context =>
+			{
+				context.Cancel = true;
+				stop.Cancel();
+			});
+
+			await Daemon.RunAsync(provider, IdleTimeout, stop.Token).ConfigureAwait(false);
+			return 0;
 		}
 		catch (Exception ex)
 		{
 			Log.Fatal(ex, "Fatal exception in Main");
-#if DEBUG
-			throw;
-#endif
+			return 1;
 		}
 		finally
 		{
 			if (InstanceLock.IsValueCreated) InstanceLock.Value.Dispose();
 			Log.Information("Goodbye!");
-			Log.CloseAndFlush();
+			await Log.CloseAndFlushAsync().ConfigureAwait(false);
 		}
-	}
-
-	/// <summary>Configures the Avalonia application builder.</summary>
-	private static AppBuilder BuildAvaloniaApp()
-	{
-		var builder = AppBuilder.Configure(() => new App(Composition.Compose))
-			.UsePlatformDetect()
-			.WithInterFont()
-			.LogToTrace();
-#if DEBUG
-		// Starts the devtools listener the standalone "avdt" tool connects to (port 29414). Paired with
-		// App.axaml.cs's this.AttachDeveloperTools() call, which wires the in-process F12 overlay.
-		builder = builder.WithDeveloperTools();
-#endif
-		return builder;
-	}
-
-	/// <summary>
-	///     Ensures only one instance of the application runs at a time.
-	///     Exits immediately without creating a log file if another instance is detected.
-	/// </summary>
-	private static void EnsureSingleInstance()
-	{
-		if (InstanceLock.Value.TryAcquire()) return;
-
-		var pid = InstanceLock.Value.ReadPid();
-		Console.Error.WriteLine($"{NameAndPaths.Application.Name} is already running with PID: {pid}. Exiting.");
-		Environment.Exit(1);
 	}
 
 	/// <summary>Configures stderr to use UTF-8 so Serilog console output is transmitted correctly.</summary>
@@ -166,16 +167,7 @@ internal static class Program
 		var appDrive = new DriveInfo(Path.GetPathRoot(AppContext.BaseDirectory)!);
 
 		PrintLine();
-		PrintArt(Metadata.Print.NameArt);
-
-		Log.Information($"{NameAndPaths.Application.Name} v{version} ({Metadata.Print.Portable})");
-		Log.Information(Metadata.Print.Description);
-
-		PrintLine();
-
-		Log.Information(Metadata.Print.License);
-		Log.Information(Metadata.Print.Repository);
-
+		Log.Information($"{NameAndPaths.Application.Name} v{version} ({(NameAndPaths.Portable ? "portable" : "installed")})");
 		PrintLine();
 
 		Log.Information("System Information");
@@ -239,11 +231,6 @@ internal static class Program
 		{
 			Log.Information("────────────────────────────────────────────────────────");
 		}
-	}
-
-	private static void PrintArt(string art)
-	{
-		foreach (var line in art.Split('\n')) Log.Information(line.TrimEnd('\r'));
 	}
 
 	/// <summary>Registers process-wide unhandled exception and task exception handlers.</summary>
