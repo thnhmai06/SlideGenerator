@@ -33,5 +33,6 @@
 		<InternalsVisibleTo Include="SlideGenerator.Infrastructure.Persistence"/>
 		<InternalsVisibleTo Include="SlideGenerator.Infrastructure.Persistence.Tests"/>
 		<InternalsVisibleTo Include="SlideGenerator.Infrastructure.Recipes.Tests"/>
+		<InternalsVisibleTo Include="SlideGenerator.Protocol"/>
 	</ItemGroup>
 </Project>

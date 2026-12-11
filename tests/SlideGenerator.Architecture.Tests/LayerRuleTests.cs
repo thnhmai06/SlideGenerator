@@ -113,6 +113,40 @@ public sealed class LayerRuleTests
 		found.Should().BeEmpty();
 	}
 
+	/// <summary>The client reaches the daemon only through the protocol and the Application message projects.</summary>
+	[Fact]
+	public void Client_ReferencesOnlyProtocolAndMessages()
+	{
+		OnlyReferences("SlideGenerator.Client", "SlideGenerator.Protocol", "SlideGenerator.Application.",
+			"SlideGenerator.Domain.", "SlideGenerator.Shared").Should().BeEmpty();
+	}
+
+	/// <summary>The protocol knows the messages and, for their JSON converters, Infrastructure.Recipes.</summary>
+	[Fact]
+	public void Protocol_ReferencesOnlyMessagesAndRecipeConverters()
+	{
+		OnlyReferences("SlideGenerator.Protocol", "SlideGenerator.Application.", "SlideGenerator.Domain.",
+			"SlideGenerator.Shared", "SlideGenerator.Infrastructure.Recipes").Should().BeEmpty();
+	}
+
+	/// <summary>The daemon host sits on Application and the protocol; the exe brings the infrastructure.</summary>
+	[Fact]
+	public void DaemonHost_ReferencesOnlyApplicationAndProtocol()
+	{
+		OnlyReferences("SlideGenerator.Host.Daemon", "SlideGenerator.Protocol", "SlideGenerator.Application.",
+			"SlideGenerator.Domain.", "SlideGenerator.Shared").Should().BeEmpty();
+	}
+
+	private static IEnumerable<string> OnlyReferences(string project, params string[] allowed)
+	{
+		var found = Projects.Where(p => p.Name == project).ToList();
+		if (found.Count == 0)
+			return [$"{project} not found"];
+		return found.SelectMany(p => p.References
+			.Where(r => !allowed.Any(a => a.EndsWith('.') ? r.StartsWith(a) : r == a))
+			.Select(r => $"{p.Name} -> {r}"));
+	}
+
 	private static IEnumerable<string> Violations(string layer, Func<string, bool> forbidden)
 	{
 		return Projects.Where(p => p.Layer == layer)

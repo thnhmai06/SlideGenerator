@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<TargetFramework>net11.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<IsPackable>false</IsPackable>
+	</PropertyGroup>
+	<ItemGroup>
+		<PackageReference Include="Mediator.Abstractions" Version="3.0.2"/>
+		<PackageReference Include="StreamJsonRpc" Version="2.26.154"/>
+	</ItemGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\Application\SlideGenerator.Application.Workflows\SlideGenerator.Application.Workflows.csproj"/>
+		<ProjectReference Include="..\SlideGenerator.Protocol\SlideGenerator.Protocol.csproj"/>
+	</ItemGroup>
+</Project>

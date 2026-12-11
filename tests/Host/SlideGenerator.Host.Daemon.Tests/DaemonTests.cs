@@ -1,0 +1,185 @@
+/*
+ * Copyright (C) 2026 Thành Mai (thnhmai06)
+ *
+ * Solution: SlideGenerator
+ * Project: SlideGenerator.Host.Daemon.Tests
+ * File: DaemonTests.cs
+ *
+ * This file is part of this solution.
+ * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
+ *
+ * Licensed under the Apache License 2.0.
+ * See the LICENSE file in the project root for full license information.
+ */
+
+using System.Text.Json;
+using FluentAssertions;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
+using SlideGenerator.Application.Documents.Messages;
+using SlideGenerator.Application.Documents.Ports;
+using SlideGenerator.Application.Workflows.Messages;
+using SlideGenerator.Application.Workflows.Models;
+using SlideGenerator.Application.Workflows.Ports;
+using SlideGenerator.Client;
+using SlideGenerator.Domain.Workflows.Workflows;
+using SlideGenerator.Protocol;
+using StreamJsonRpc;
+using Xunit;
+
+namespace SlideGenerator.Host.Daemon.Tests;
+
+/// <summary>Tests of the daemon and its clients over a real pipe.</summary>
+public sealed class DaemonTests
+{
+	/// <summary>What client A does to a workflow, client B sees; a request answers its sender.</summary>
+	[Fact]
+	public async Task Events_WorkflowControlledByA_AreSeenByB()
+	{
+		await using var daemon = DaemonHarness.Start();
+		await using var a = await daemon.ConnectAsync();
+		await using var b = await daemon.ConnectAsync();
+
+		var workflow = await daemon.StartWorkflowAsync();
+		await workflow.Job.Started.Task.WaitAsync(DaemonHarness.Timeout);
+
+		await b.WaitForAsync(e => e is WorkflowAdded added && added.Workflow.Id == workflow.Id);
+		var progress = await b.WaitForAsync(e => e is JobProgressed p && p.Id == workflow.Id && p.Current == 1);
+		((JobProgressed)progress).Phase.Should().Be("Gated");
+
+		(await a.Client.SendAsync(new PauseWorkflow(workflow.Id))).Should().Be(ControlResult.Done);
+		await b.WaitForAsync(e => e is WorkflowStatusChanged s && s.Id == workflow.Id &&
+		                          s.Status == WorkflowStatus.Paused);
+
+		var listed = await a.Client.SendAsync(new ListWorkflows(WorkflowFilter.Active));
+		listed.Should().ContainSingle(view => view.Id == workflow.Id && view.Status == WorkflowStatus.Paused);
+	}
+
+	/// <summary>A name outside the catalog is an error, and the connection keeps working.</summary>
+	[Fact]
+	public async Task Send_UnknownMessage_FailsAndConnectionSurvives()
+	{
+		await using var daemon = DaemonHarness.Start();
+		await using var client = await daemon.ConnectAsync();
+		using var raw = await RawAsync(daemon);
+
+		var error = await Assert.ThrowsAsync<RemoteInvocationException>(() =>
+			raw.InvokeAsync<JsonElement>(RpcContract.SendMethod, "System.IO.File", JsonSerializer.SerializeToElement(1)));
+		error.ErrorCode.Should().Be(RpcContract.UnknownMessage);
+
+		(await client.Client.SendAsync(new PauseAll())).Should().Be(0);
+		(await raw.InvokeAsync<JsonElement>(RpcContract.SendMethod, "PauseAll",
+			JsonSerializer.SerializeToElement(new PauseAll(), ProtocolJson.Options))).GetInt32().Should().Be(0);
+	}
+
+	/// <summary>A body that is not the message is an error, and the connection keeps working.</summary>
+	[Fact]
+	public async Task Send_InvalidBody_FailsAndConnectionSurvives()
+	{
+		await using var daemon = DaemonHarness.Start();
+		using var raw = await RawAsync(daemon);
+
+		var error = await Assert.ThrowsAsync<RemoteInvocationException>(() =>
+			raw.InvokeAsync<JsonElement>(RpcContract.SendMethod, "PauseWorkflow",
+				JsonSerializer.SerializeToElement(new { Id = "not an id" })));
+		error.ErrorCode.Should().Be(RpcContract.InvalidBody);
+
+		(await Assert.ThrowsAsync<RemoteInvocationException>(() =>
+			raw.InvokeAsync<JsonElement>(RpcContract.SendMethod, "PauseWorkflow",
+				JsonSerializer.SerializeToElement<object?>(null)))).ErrorCode.Should().Be(RpcContract.InvalidBody);
+
+		(await raw.InvokeAsync<JsonElement>(RpcContract.SendMethod, "StopAll",
+			JsonSerializer.SerializeToElement(new StopAll(), ProtocolJson.Options))).GetInt32().Should().Be(0);
+	}
+
+	/// <summary>The client turns a refused request into a typed exception.</summary>
+	[Fact]
+	public async Task SendAsync_UnlistedRequest_ThrowsArgumentException()
+	{
+		await using var daemon = DaemonHarness.Start();
+		await using var client = await daemon.ConnectAsync();
+
+		var act = () => client.Client.SendAsync(new Unlisted());
+
+		await act.Should().ThrowAsync<ArgumentException>();
+	}
+
+	/// <summary>A failing handler becomes a <see cref="DaemonException" /> for its caller only.</summary>
+	[Fact]
+	public async Task SendAsync_FailingHandler_ThrowsDaemonException()
+	{
+		await using var daemon = DaemonHarness.Start();
+		await using var client = await daemon.ConnectAsync();
+
+		daemon.Port<IWorkbookService>().SummarizeWorkbookAsync(default!, default, default)
+			.ThrowsAsyncForAnyArgs(new FileNotFoundException("gone"));
+
+		var act = () => client.Client.SendAsync(new SummarizeWorkbook("/missing.xlsx"));
+
+		var error = (await act.Should().ThrowAsync<DaemonException>()).Which;
+		error.Code.Should().Be(RpcContract.HandlerFailed);
+		error.Message.Should().Contain("gone");
+		(await client.Client.SendAsync(new PauseAll())).Should().Be(0);
+	}
+
+	/// <summary>A client that disconnects does not stop a running workflow.</summary>
+	[Fact]
+	public async Task Disconnect_ClientGone_WorkflowKeepsRunning()
+	{
+		await using var daemon = DaemonHarness.Start();
+		var a = await daemon.ConnectAsync();
+		var workflow = await daemon.StartWorkflowAsync();
+		await workflow.Job.Started.Task.WaitAsync(DaemonHarness.Timeout);
+
+		await a.DisposeAsync();
+		await Eventually(() => daemon.Server.ClientCount == 0);
+
+		workflow.Status.Should().Be(WorkflowStatus.Running);
+		workflow.Job.Cancelled.Should().BeFalse();
+		workflow.Job.Gate.TrySetResult();
+		await workflow.WaitIdleAsync().WaitAsync(DaemonHarness.Timeout);
+		workflow.Status.Should().Be(WorkflowStatus.Complete);
+	}
+
+	/// <summary>A client that falls too far behind is disconnected; the workflow and new clients carry on.</summary>
+	[Fact]
+	public async Task Broadcast_ClientQueueFull_DisconnectsThatClient()
+	{
+		await using var daemon = DaemonHarness.Start(1);
+		await using var slow = await daemon.ConnectAsync();
+		daemon.Server.ClientCount.Should().Be(1);
+		var workflow = await daemon.StartWorkflowAsync();
+		await workflow.Job.Started.Task.WaitAsync(DaemonHarness.Timeout);
+
+		// A burst from one thread: the pump needs an asynchronous write per event, so a queue of one overflows.
+		var events = daemon.Port<IEventPublisher>();
+		for (var i = 0; i < 5_000 && !slow.DisconnectedSignal.Task.IsCompleted; i++)
+			events.Publish(new JobProgressed(workflow.Id, 0, "Burst", i, null));
+
+		await slow.DisconnectedSignal.Task.WaitAsync(DaemonHarness.Timeout);
+		await Eventually(() => daemon.Server.ClientCount == 0);
+		workflow.Status.Should().Be(WorkflowStatus.Running);
+		await using var fresh = await daemon.ConnectAsync();
+		(await fresh.Client.SendAsync(new PauseAll())).Should().Be(1);
+	}
+
+	private static async Task<JsonRpc> RawAsync(DaemonHarness daemon)
+	{
+		var pipe = new System.IO.Pipes.NamedPipeClientStream(".", daemon.PipeName,
+			System.IO.Pipes.PipeDirection.InOut, System.IO.Pipes.PipeOptions.CurrentUserOnly |
+			                                     System.IO.Pipes.PipeOptions.Asynchronous);
+		await pipe.ConnectAsync((int)DaemonHarness.Timeout.TotalMilliseconds);
+		var rpc = new JsonRpc(new LengthHeaderMessageHandler(pipe, pipe, new SystemTextJsonFormatter()));
+		rpc.StartListening();
+		return rpc;
+	}
+
+	private static async Task Eventually(Func<bool> condition)
+	{
+		using var timeout = new CancellationTokenSource(DaemonHarness.Timeout);
+		while (!condition())
+			await Task.Delay(10, timeout.Token);
+	}
+
+	private sealed record Unlisted : Mediator.IRequest<int>;
+}
