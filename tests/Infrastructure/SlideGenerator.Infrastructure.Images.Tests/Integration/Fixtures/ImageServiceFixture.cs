@@ -15,8 +15,8 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using SlideGenerator.Application.Images.Ports;
 using SlideGenerator.Application.Images.Services;
-using SlideGenerator.Infrastructure.Images.Services;
 using SlideGenerator.Infrastructure.Images.Adapters;
+using SlideGenerator.Infrastructure.Images.Services;
 
 namespace SlideGenerator.Infrastructure.Images.Tests.Integration.Fixtures;
 

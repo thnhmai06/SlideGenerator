@@ -24,9 +24,9 @@ namespace SlideGenerator.Application.Workflows.Tests;
 /// <summary>A workflow that counts how often each of its hooks ran.</summary>
 public sealed class HookedWorkflow() : Workflow(WorkflowId.New(), "hooked", "test", new object())
 {
-	private int _starting;
 	private int _ended;
 	private int _finished;
+	private int _starting;
 
 	/// <summary>How many times <c>OnRunStartingAsync</c> ran.</summary>
 	public int Starting => Volatile.Read(ref _starting);
@@ -66,7 +66,8 @@ public sealed class HookedWorkflow() : Workflow(WorkflowId.New(), "hooked", "tes
 }
 
 /// <summary>A job whose state describes itself as the phase <c>phase</c> of 10 units, and that exposes Save and Show.</summary>
-public sealed class DescribedJob(Func<DescribedJob, CancellationToken, Task> body) : LoggedJob<Counter>("test.described",
+public sealed class DescribedJob(Func<DescribedJob, CancellationToken, Task> body) : LoggedJob<Counter>(
+	"test.described",
 	state => new JobProgress("phase", state.Value, 10, null))
 {
 	/// <summary>Saves a state through the protected API.</summary>

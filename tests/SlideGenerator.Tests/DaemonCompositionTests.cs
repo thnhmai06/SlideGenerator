@@ -25,6 +25,7 @@ using SlideGenerator.Client;
 using SlideGenerator.Host.Daemon;
 using SlideGenerator.Infrastructure.Storage.Services;
 using Xunit;
+using Registration = SlideGenerator.Infrastructure.Recipes.Registration;
 using WorkflowsRegistration = SlideGenerator.Infrastructure.Workflows.Registration;
 
 namespace SlideGenerator.Tests;
@@ -43,7 +44,7 @@ public sealed class DaemonCompositionTests : IDisposable
 		Environment.SetEnvironmentVariable(NameAndPaths.UserPathVariable, _userPath);
 		NameAndPaths.InitializeDirectories();
 		var database = new SqliteConnectionStringBuilder(NameAndPaths.DataFolder.DataFile.ConnectionString);
-		Infrastructure.Recipes.Registration.MigrateDatabase(database);
+		Registration.MigrateDatabase(database);
 		WorkflowsRegistration.MigrateDatabase(database);
 	}
 
@@ -59,7 +60,8 @@ public sealed class DaemonCompositionTests : IDisposable
 	{
 		var services = new ServiceCollection();
 		Composition.Compose(services, new ConfigurationBuilder().Build(), options);
-		return services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
+		return services.BuildServiceProvider(new ServiceProviderOptions
+			{ ValidateOnBuild = true, ValidateScopes = true });
 	}
 
 	/// <summary>The container validates, and a request of each module reaches its handler.</summary>

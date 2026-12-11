@@ -12,12 +12,10 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-
 using System.Numerics;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using SlideGenerator.Application.Recipes.Models;
-using SlideGenerator.Application.Recipes.Services;
 using SlideGenerator.Application.Workflows.Ports;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
@@ -51,7 +49,8 @@ public sealed class GenerationStateCodecTests
 	{
 		var codec = CreateCodec();
 		var plan = new OutputPlan(
-			new WorksheetSource(new WorkbookIdentifier(Path.GetFullPath("data.xlsx")), new WorksheetIdentifier("Sheet1"),
+			new WorksheetSource(new WorkbookIdentifier(Path.GetFullPath("data.xlsx")),
+				new WorksheetIdentifier("Sheet1"),
 				new HashSet<ColumnIdentifier> { new("Name") }, new PartitionBlockFilter(1, 3)),
 			new PresentationSource(new PresentationIdentifier(Path.GetFullPath("template.pptx")),
 				new SlideIdentifier(2)),

@@ -12,8 +12,8 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Application.Workflows.Models;
 using Mediator;
+using SlideGenerator.Application.Workflows.Models;
 using SlideGenerator.Domain.Workflows.Jobs;
 using SlideGenerator.Domain.Workflows.Workflows;
 

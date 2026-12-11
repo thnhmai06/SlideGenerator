@@ -12,10 +12,10 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Application.Workflows.Services;
 using FluentAssertions;
 using SlideGenerator.Application.Recipes.Messages;
 using SlideGenerator.Application.Recipes.Services;
+using SlideGenerator.Application.Workflows.Services;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Images.Cropping;
@@ -92,7 +92,8 @@ public sealed class SlideJobIntegrationTests
 		job.State.CurrentRow.Should().Be(3);
 		File.Exists(outputPath).Should().BeTrue();
 
-		using var output = await harness.OpenPresentationReadOnlyAsync(outputPath, TestContext.Current.CancellationToken);
+		using var output =
+			await harness.OpenPresentationReadOnlyAsync(outputPath, TestContext.Current.CancellationToken);
 		output.SlideCount.Should().Be(3);
 
 		var shapes = output.Slides.First().Shapes.ToList();

@@ -63,6 +63,50 @@ public sealed class WorkflowRunner
 
 	private ILogger Logger => _logger ??= (_factory = _context.Logs(Workflow.Id)).CreateLogger(Workflow.Kind);
 
+	/// <summary>The store and publisher of a child: they accept everything and keep nothing.</summary>
+	private sealed class Detached : IWorkflowStore, IEventPublisher
+	{
+		public static Detached Instance { get; } = new();
+
+		public void Publish(Event @event)
+		{
+		}
+
+		public Task AddAsync(WorkflowRecord workflow, IReadOnlyList<JobRecord> jobs)
+		{
+			return Task.CompletedTask;
+		}
+
+		public void Save(JobRecord job)
+		{
+		}
+
+		public Task SaveNowAsync(JobRecord job)
+		{
+			return Task.CompletedTask;
+		}
+
+		public Task SetStatusAsync(WorkflowId id, WorkflowStatus status, DateTimeOffset? finished)
+		{
+			return Task.CompletedTask;
+		}
+
+		public Task<IReadOnlyList<(WorkflowRecord Workflow, IReadOnlyList<JobRecord> Jobs)>> LoadAllAsync()
+		{
+			return Task.FromResult<IReadOnlyList<(WorkflowRecord, IReadOnlyList<JobRecord>)>>([]);
+		}
+
+		public Task DeleteAsync(WorkflowId id)
+		{
+			return Task.CompletedTask;
+		}
+
+		public Task FlushAsync()
+		{
+			return Task.CompletedTask;
+		}
+	}
+
 	#region Control
 
 	/// <summary>Pauses a running workflow; returns once the run has unwound.</summary>
@@ -149,7 +193,8 @@ public sealed class WorkflowRunner
 
 	private void Publish(Job job, JobProgress progress)
 	{
-		_context.Events.Publish(new JobProgressed(Workflow.Id, job.Index, progress.Phase, progress.Current, progress.Total));
+		_context.Events.Publish(new JobProgressed(Workflow.Id, job.Index, progress.Phase, progress.Current,
+			progress.Total));
 	}
 
 	#endregion
@@ -186,7 +231,8 @@ public sealed class WorkflowRunner
 
 		if (record.Status is WorkflowStatus.Complete or WorkflowStatus.Failed or WorkflowStatus.Cancelled)
 		{
-			foreach (var job in Workflow.Jobs.Where(job => job.Status is JobStatus.Pending or JobStatus.Running or JobStatus.Paused))
+			foreach (var job in Workflow.Jobs.Where(job =>
+				         job.Status is JobStatus.Pending or JobStatus.Running or JobStatus.Paused))
 				await SetJobStatusAsync(job, JobStatus.Cancelled).ConfigureAwait(false);
 
 			return;
@@ -231,7 +277,8 @@ public sealed class WorkflowRunner
 	/// <summary>Cancels every job that has not finished, discarding the partial work of those that started.</summary>
 	private async ValueTask CancelJobsAsync()
 	{
-		foreach (var job in Workflow.Jobs.Where(job => job.Status is JobStatus.Pending or JobStatus.Running or JobStatus.Paused))
+		foreach (var job in Workflow.Jobs.Where(job =>
+			         job.Status is JobStatus.Pending or JobStatus.Running or JobStatus.Paused))
 		{
 			if (job.Status != JobStatus.Pending)
 				await DiscardAsync(job).ConfigureAwait(false);
@@ -276,7 +323,8 @@ public sealed class WorkflowRunner
 
 	private async Task RunAsync(CancellationToken ct)
 	{
-		using var scope = Logger.BeginScope(new Dictionary<string, object> { [WorkflowLog.WorkflowId] = Workflow.Id.ToString() });
+		using var scope = Logger.BeginScope(new Dictionary<string, object>
+			{ [WorkflowLog.WorkflowId] = Workflow.Id.ToString() });
 
 		WorkflowStatus? outcome;
 		try
@@ -513,7 +561,8 @@ public sealed class WorkflowRunner
 	private WorkflowRecord ToRecord()
 	{
 		var input = Workflow.Input;
-		return new WorkflowRecord(Workflow.Id, Workflow.Kind, Workflow.Name, _context.Codec.Write(input, input.GetType()),
+		return new WorkflowRecord(Workflow.Id, Workflow.Kind, Workflow.Name,
+			_context.Codec.Write(input, input.GetType()),
 			Workflow.Status, Workflow.Created, Workflow.Finished);
 	}
 
@@ -524,48 +573,4 @@ public sealed class WorkflowRunner
 	}
 
 	#endregion
-
-	/// <summary>The store and publisher of a child: they accept everything and keep nothing.</summary>
-	private sealed class Detached : IWorkflowStore, IEventPublisher
-	{
-		public static Detached Instance { get; } = new();
-
-		public Task AddAsync(WorkflowRecord workflow, IReadOnlyList<JobRecord> jobs)
-		{
-			return Task.CompletedTask;
-		}
-
-		public void Save(JobRecord job)
-		{
-		}
-
-		public Task SaveNowAsync(JobRecord job)
-		{
-			return Task.CompletedTask;
-		}
-
-		public Task SetStatusAsync(WorkflowId id, WorkflowStatus status, DateTimeOffset? finished)
-		{
-			return Task.CompletedTask;
-		}
-
-		public Task<IReadOnlyList<(WorkflowRecord Workflow, IReadOnlyList<JobRecord> Jobs)>> LoadAllAsync()
-		{
-			return Task.FromResult<IReadOnlyList<(WorkflowRecord, IReadOnlyList<JobRecord>)>>([]);
-		}
-
-		public Task DeleteAsync(WorkflowId id)
-		{
-			return Task.CompletedTask;
-		}
-
-		public Task FlushAsync()
-		{
-			return Task.CompletedTask;
-		}
-
-		public void Publish(Event @event)
-		{
-		}
-	}
 }

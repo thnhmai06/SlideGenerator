@@ -41,6 +41,7 @@ public static class Registration
 			var logs = provider.GetRequiredService<IFileLoggerFactory>();
 			var workspace = provider.GetRequiredService<IWorkspace>();
 			var files = provider.GetRequiredService<IFileStore>();
+
 			string LogPath(WorkflowId id)
 			{
 				return WorkflowLog.PathOf(workspace.WorkflowLogFolder, id);

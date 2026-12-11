@@ -72,4 +72,5 @@ public sealed record RecipeDeleted(int Id) : Event;
 /// <param name="Status">What happens to the row.</param>
 /// <param name="Stage">The sub-action in progress, if any.</param>
 /// <param name="Note">A detail such as the URL being downloaded.</param>
-public sealed record RowProgressed(WorkflowId Id, int Job, int Row, RowStatus Status, RowStage Stage, string? Note) : Event;
+public sealed record RowProgressed(WorkflowId Id, int Job, int Row, RowStatus Status, RowStage Stage, string? Note)
+	: Event;

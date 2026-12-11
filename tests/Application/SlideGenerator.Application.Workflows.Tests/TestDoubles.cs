@@ -14,7 +14,6 @@
 
 using System.Collections.Concurrent;
 using System.Text.Json;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using SlideGenerator.Application.Workflows.Messages;
 using SlideGenerator.Application.Workflows.Models;
@@ -34,7 +33,8 @@ public readonly record struct Counter(int Value);
 /// <summary>A job whose work is a delegate, so each test scripts exactly what it needs.</summary>
 /// <param name="name">A label recorded in traces.</param>
 /// <param name="body">The work; by default the job completes at once.</param>
-public sealed class TestJob(string name, Func<TestJob, LoggedRun, CancellationToken, Task>? body = null) : LoggedJob<Counter>("test.job")
+public sealed class TestJob(string name, Func<TestJob, LoggedRun, CancellationToken, Task>? body = null)
+	: LoggedJob<Counter>("test.job")
 {
 	/// <summary>Completes when the body calls <see cref="BlockAsync" />.</summary>
 	public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -110,8 +110,8 @@ public sealed class TestWorkflow(WorkflowId id, string name) : Workflow(id, name
 /// <summary>A store that keeps everything in memory and counts flushes.</summary>
 public sealed class MemoryStore : IWorkflowStore
 {
-	private readonly Lock _lock = new();
 	private readonly Dictionary<(WorkflowId, int), JobRecord> _jobs = [];
+	private readonly Lock _lock = new();
 	private readonly Dictionary<WorkflowId, WorkflowRecord> _workflows = [];
 
 	/// <summary>How many times <see cref="FlushAsync" /> ran.</summary>
@@ -119,6 +119,9 @@ public sealed class MemoryStore : IWorkflowStore
 
 	/// <summary>When set, <see cref="SaveNowAsync" /> throws for the records it returns <see langword="true" /> for.</summary>
 	public Func<JobRecord, bool>? FailSaveNow { get; set; }
+
+	/// <summary>When set, <see cref="SaveNowAsync" /> awaits it before it writes, so a test can hold a write open.</summary>
+	public Func<JobRecord, Task>? BeforeSaveNow { get; set; }
 
 	/// <inheritdoc />
 	public Task AddAsync(WorkflowRecord workflow, IReadOnlyList<JobRecord> jobs)
@@ -141,9 +144,6 @@ public sealed class MemoryStore : IWorkflowStore
 			_jobs[(job.WorkflowId, job.Index)] = job;
 		}
 	}
-
-	/// <summary>When set, <see cref="SaveNowAsync" /> awaits it before it writes, so a test can hold a write open.</summary>
-	public Func<JobRecord, Task>? BeforeSaveNow { get; set; }
 
 	/// <inheritdoc />
 	public async Task SaveNowAsync(JobRecord job)

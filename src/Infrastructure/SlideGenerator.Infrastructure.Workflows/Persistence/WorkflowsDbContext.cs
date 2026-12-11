@@ -12,7 +12,6 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;

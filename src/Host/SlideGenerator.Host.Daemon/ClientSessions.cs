@@ -24,6 +24,9 @@ internal sealed class ClientSessions
 	/// <summary>How many clients are connected.</summary>
 	public int Count => _sessions.Count;
 
+	/// <summary>Every session, for shutdown.</summary>
+	public IReadOnlyCollection<ClientSession> All => [.. _sessions.Keys];
+
 	/// <summary>Registers a session.</summary>
 	/// <param name="session">The session.</param>
 	public void Add(ClientSession session)
@@ -45,7 +48,4 @@ internal sealed class ClientSessions
 		foreach (var session in _sessions.Keys)
 			session.Enqueue(wire);
 	}
-
-	/// <summary>Every session, for shutdown.</summary>
-	public IReadOnlyCollection<ClientSession> All => [.. _sessions.Keys];
 }

@@ -13,7 +13,6 @@
  */
 
 using FluentAssertions;
-using SlideGenerator.Application.Workflows.Models;
 using SlideGenerator.Application.Workflows.Services;
 using SlideGenerator.Domain.Workflows.Control;
 using SlideGenerator.Domain.Workflows.Jobs;

@@ -74,7 +74,8 @@ public sealed class AsyncRuleTests
 
 			foreach (var property in type.GetProperties(Declared))
 				if (IsTask(property.PropertyType) &&
-				    (property.GetMethod is { } get && IsReachable(get) || property.SetMethod is { } set && IsReachable(set)))
+				    ((property.GetMethod is { } get && IsReachable(get)) ||
+				     (property.SetMethod is { } set && IsReachable(set))))
 					yield return $"{type.FullName}.{property.Name}";
 		}
 	}
@@ -99,6 +100,6 @@ public sealed class AsyncRuleTests
 	private static bool IsTask(Type type)
 	{
 		return typeof(Task).IsAssignableFrom(type) || type == typeof(ValueTask) ||
-		       type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ValueTask<>);
+		       (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ValueTask<>));
 	}
 }

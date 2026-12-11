@@ -12,14 +12,13 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Domain.Workflows.Control;
 using Mediator;
 using SlideGenerator.Application.Logging.Ports;
 using SlideGenerator.Application.Storage.Ports;
 using SlideGenerator.Application.Workflows.Messages;
 using SlideGenerator.Application.Workflows.Models;
 using SlideGenerator.Application.Workflows.Services;
-using SlideGenerator.Domain.Workflows.Workflows;
+using SlideGenerator.Domain.Workflows.Control;
 
 namespace SlideGenerator.Application.Workflows.Handlers;
 

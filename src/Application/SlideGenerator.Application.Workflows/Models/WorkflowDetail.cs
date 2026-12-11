@@ -13,7 +13,6 @@
  */
 
 using SlideGenerator.Application.Logging.Models;
-using SlideGenerator.Domain.Workflows.Workflows;
 
 namespace SlideGenerator.Application.Workflows.Models;
 

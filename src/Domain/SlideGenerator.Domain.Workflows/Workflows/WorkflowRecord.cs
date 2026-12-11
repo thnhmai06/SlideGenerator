@@ -12,8 +12,6 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Domain.Workflows.Jobs;
-
 namespace SlideGenerator.Domain.Workflows.Workflows;
 
 /// <summary>The persisted form of a workflow.</summary>

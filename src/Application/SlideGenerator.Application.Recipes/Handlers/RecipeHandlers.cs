@@ -46,7 +46,8 @@ public sealed class StartGenerationHandler(IGenerationPlanner planner) : IReques
 }
 
 /// <summary>Handles <see cref="ListRecipes" />.</summary>
-public sealed class ListRecipesHandler(IRecipeRepository recipes) : IRequestHandler<ListRecipes, IReadOnlyList<RecipeInfo>>
+public sealed class ListRecipesHandler(IRecipeRepository recipes)
+	: IRequestHandler<ListRecipes, IReadOnlyList<RecipeInfo>>
 {
 	/// <inheritdoc />
 	public async ValueTask<IReadOnlyList<RecipeInfo>> Handle(ListRecipes request, CancellationToken ct)
@@ -123,7 +124,7 @@ public sealed class ImportRecipeHandler(IRecipePackageService packages, IWorkspa
 	public async ValueTask<RecipeInfo> Handle(ImportRecipe request, CancellationToken ct)
 	{
 		var imported = await packages.ImportAsync(Path.GetFullPath(request.Path),
-			(workspace.ImportedWorkbooks, workspace.ImportedPresentations, workspace.ImportedImages), ct)
+				(workspace.ImportedWorkbooks, workspace.ImportedPresentations, workspace.ImportedImages), ct)
 			.ConfigureAwait(false);
 		var info = RecipeInfo.From(imported);
 		events.Publish(new RecipeChanged(info));

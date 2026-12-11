@@ -1,6 +1,6 @@
 <component name="ProjectRunConfigurationManager">
 	<configuration default="false" name="ApplyCopyright" type="DotNetProject" factoryName=".NET Project"
-	               folderName="Scripts">
+				   folderName="Scripts">
 		<option name="EXE_PATH" value="$PROJECT_DIR$/tools/ApplyCopyright/bin/Debug/net11.0/ApplyCopyright"/>
 		<option name="PROGRAM_PARAMETERS" value=""/>
 		<option name="WORKING_DIRECTORY" value="$PROJECT_DIR$"/>

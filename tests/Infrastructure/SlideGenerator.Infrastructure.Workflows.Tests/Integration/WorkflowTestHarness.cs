@@ -35,8 +35,6 @@ using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Recipes;
 using SlideGenerator.Domain.Settings;
-using SlideGenerator.Domain.Workflows.Jobs;
-using Workflow = SlideGenerator.Application.Workflows.Services.Workflow;
 using SlideGenerator.Domain.Workflows.Workflows;
 using SlideGenerator.Infrastructure.Cloud;
 using SlideGenerator.Infrastructure.Documents;
@@ -44,6 +42,7 @@ using SlideGenerator.Infrastructure.Images;
 using SlideGenerator.Infrastructure.Logging;
 using SlideGenerator.Infrastructure.Recipes;
 using SlideGenerator.Infrastructure.Storage;
+using Workflow = SlideGenerator.Application.Workflows.Services.Workflow;
 
 namespace SlideGenerator.Infrastructure.Workflows.Tests.Integration;
 
@@ -107,7 +106,7 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 		_anchor = new SqliteConnection(builder.ConnectionString);
 		_anchor.Open();
 
-		Workflows.Registration.MigrateDatabase(builder);
+		Registration.MigrateDatabase(builder);
 
 		Events = new RecordingEvents();
 		Settings = new FakeSettingProvider();

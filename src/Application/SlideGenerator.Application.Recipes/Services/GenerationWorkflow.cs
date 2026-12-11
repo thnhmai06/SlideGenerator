@@ -13,8 +13,6 @@
  */
 
 using SlideGenerator.Application.Recipes.Models;
-using SlideGenerator.Application.Workflows.Ports;
-using SlideGenerator.Application.Workflows.Services;
 using SlideGenerator.Domain.Workflows.Workflows;
 using Workflow = SlideGenerator.Application.Workflows.Services.Workflow;
 
@@ -23,6 +21,9 @@ namespace SlideGenerator.Application.Recipes.Services;
 /// <summary>Turns one request into one output presentation per worksheet, all generated in parallel.</summary>
 public sealed class GenerationWorkflow : Workflow
 {
+	/// <summary>The persisted discriminator of this workflow.</summary>
+	public const string KindName = "generation";
+
 	private readonly ImageCacheFactory _caches;
 	private ImageCache? _images;
 
@@ -39,9 +40,6 @@ public sealed class GenerationWorkflow : Workflow
 
 	/// <summary>The jobs, one per output; none depends on another.</summary>
 	public IReadOnlyList<SlideJob> Slides { get; }
-
-	/// <summary>The persisted discriminator of this workflow.</summary>
-	public const string KindName = "generation";
 
 	/// <summary>The downloads shared by the jobs of the current run.</summary>
 	internal ImageCache Images => _images ?? throw new InvalidOperationException("The workflow is not running.");

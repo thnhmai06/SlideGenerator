@@ -1,1 +1,113 @@
-{"mappings":[{"sources":[{"workbook":{"path":"{WORKBOOK}"},"worksheet":{"name":"All"}},{"workbook":{"path":"{WORKBOOK}"},"worksheet":{"name":"Range"},"usedColumns":[{"name":"Name"}],"rowFilter":{"mode":"IndexRange","start":2,"end":5}},{"workbook":{"path":"{WORKBOOK}"},"worksheet":{"name":"Block"},"rowFilter":{"mode":"PartitionBlock","partitionIndex":1,"partitionCount":3}},{"workbook":{"path":"{WORKBOOK}"},"worksheet":{"name":"Explicit"},"rowFilter":{"mode":"All"}}],"template":{"presentation":{"path":"{PRESENTATION}"},"slide":{"index":2}},"texts":[{"placeholders":["{{Name}}"],"columns":[{"name":"Name"}]}],"images":[{"shapes":[{"name":"Photo"}],"columns":[{"name":"Image"}],"edit":{"roiOptions":[{"type":"Anchor","anchorType":"Face","anchorRatio":{"x":0.25,"y":0.5},"pivot":{"x":0.5,"y":0.4}},{"type":"Interest","interestType":"Entropy"}]},"fallbackImagePath":"{FALLBACK}"}]}]}
+{
+	"mappings": [
+		{
+			"sources": [
+				{
+					"workbook": {
+						"path": "{WORKBOOK}"
+					},
+					"worksheet": {
+						"name": "All"
+					}
+				},
+				{
+					"workbook": {
+						"path": "{WORKBOOK}"
+					},
+					"worksheet": {
+						"name": "Range"
+					},
+					"usedColumns": [
+						{
+							"name": "Name"
+						}
+					],
+					"rowFilter": {
+						"mode": "IndexRange",
+						"start": 2,
+						"end": 5
+					}
+				},
+				{
+					"workbook": {
+						"path": "{WORKBOOK}"
+					},
+					"worksheet": {
+						"name": "Block"
+					},
+					"rowFilter": {
+						"mode": "PartitionBlock",
+						"partitionIndex": 1,
+						"partitionCount": 3
+					}
+				},
+				{
+					"workbook": {
+						"path": "{WORKBOOK}"
+					},
+					"worksheet": {
+						"name": "Explicit"
+					},
+					"rowFilter": {
+						"mode": "All"
+					}
+				}
+			],
+			"template": {
+				"presentation": {
+					"path": "{PRESENTATION}"
+				},
+				"slide": {
+					"index": 2
+				}
+			},
+			"texts": [
+				{
+					"placeholders": [
+						"{{Name}}"
+					],
+					"columns": [
+						{
+							"name": "Name"
+						}
+					]
+				}
+			],
+			"images": [
+				{
+					"shapes": [
+						{
+							"name": "Photo"
+						}
+					],
+					"columns": [
+						{
+							"name": "Image"
+						}
+					],
+					"edit": {
+						"roiOptions": [
+							{
+								"type": "Anchor",
+								"anchorType": "Face",
+								"anchorRatio": {
+									"x": 0.25,
+									"y": 0.5
+								},
+								"pivot": {
+									"x": 0.5,
+									"y": 0.4
+								}
+							},
+							{
+								"type": "Interest",
+								"interestType": "Entropy"
+							}
+						]
+					},
+					"fallbackImagePath": "{FALLBACK}"
+				}
+			]
+		}
+	]
+}

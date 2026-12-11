@@ -21,9 +21,9 @@ using SlideGenerator.Application.Images.Ports;
 using SlideGenerator.Application.Recipes.Logic;
 using SlideGenerator.Application.Settings.Ports;
 using SlideGenerator.Application.Storage.Ports;
-using SlideGenerator.Domain.Workflows.Workflows;
 using SlideGenerator.Domain.Cloud;
 using SlideGenerator.Domain.Settings;
+using SlideGenerator.Domain.Workflows.Workflows;
 using SlideGenerator.Shared;
 
 namespace SlideGenerator.Application.Recipes.Services;
@@ -135,7 +135,8 @@ internal sealed class ImageCache(
 
 	/// <summary>
 	///     Deletes every immediate sub-directory of <paramref name="rootPath" /> (when it exists) whose name
-	///     is not in <paramref name="activeWorkflowIds" /> (a folder name that is not a workflow id is orphaned). Each folder is removed
+	///     is not in <paramref name="activeWorkflowIds" /> (a folder name that is not a workflow id is orphaned). Each folder
+	///     is removed
 	///     best-effort — a failed folder is logged and the next one continues.
 	/// </summary>
 	public static void DeleteOrphans(IFileStore files, string rootPath, IReadOnlySet<WorkflowId> activeWorkflowIds)
@@ -396,7 +397,8 @@ internal sealed class ImageCacheFactory(
 		}
 		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
 		{
-			loggerFactory.CreateLogger<ImageCache>().LogWarning(ex, "Failed to remove image cache folder '{Folder}'.", folder);
+			loggerFactory.CreateLogger<ImageCache>()
+				.LogWarning(ex, "Failed to remove image cache folder '{Folder}'.", folder);
 		}
 	}
 

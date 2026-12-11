@@ -12,7 +12,6 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Domain.Workflows.Control;
 using FluentAssertions;
 using Mediator;
 using NSubstitute;
@@ -23,6 +22,7 @@ using SlideGenerator.Application.Workflows.Handlers;
 using SlideGenerator.Application.Workflows.Messages;
 using SlideGenerator.Application.Workflows.Models;
 using SlideGenerator.Application.Workflows.Services;
+using SlideGenerator.Domain.Workflows.Control;
 using SlideGenerator.Domain.Workflows.Workflows;
 using Xunit;
 
@@ -51,9 +51,12 @@ public sealed class HandlerTests
 		var rig = new Rig();
 		var id = WorkflowId.New();
 
-		(await new PauseWorkflowHandler(rig.Runtime).Handle(new PauseWorkflow(id), Ct)).Should().Be(ControlOutcome.NotFound);
-		(await new ResumeWorkflowHandler(rig.Runtime).Handle(new ResumeWorkflow(id), Ct)).Should().Be(ControlOutcome.NotFound);
-		(await new StopWorkflowHandler(rig.Runtime).Handle(new StopWorkflow(id), Ct)).Should().Be(ControlOutcome.NotFound);
+		(await new PauseWorkflowHandler(rig.Runtime).Handle(new PauseWorkflow(id), Ct)).Should()
+			.Be(ControlOutcome.NotFound);
+		(await new ResumeWorkflowHandler(rig.Runtime).Handle(new ResumeWorkflow(id), Ct)).Should()
+			.Be(ControlOutcome.NotFound);
+		(await new StopWorkflowHandler(rig.Runtime).Handle(new StopWorkflow(id), Ct)).Should()
+			.Be(ControlOutcome.NotFound);
 	}
 
 	/// <summary>A running workflow pauses, resumes and stops through the handlers.</summary>
@@ -63,9 +66,11 @@ public sealed class HandlerTests
 		var rig = new Rig();
 		var workflow = await StartBlockedAsync(rig);
 
-		(await new PauseWorkflowHandler(rig.Runtime).Handle(new PauseWorkflow(workflow.Id), Ct)).Should().Be(ControlOutcome.Done);
+		(await new PauseWorkflowHandler(rig.Runtime).Handle(new PauseWorkflow(workflow.Id), Ct)).Should()
+			.Be(ControlOutcome.Done);
 		workflow.Status.Should().Be(WorkflowStatus.Paused);
-		(await new StopWorkflowHandler(rig.Runtime).Handle(new StopWorkflow(workflow.Id), Ct)).Should().Be(ControlOutcome.Done);
+		(await new StopWorkflowHandler(rig.Runtime).Handle(new StopWorkflow(workflow.Id), Ct)).Should()
+			.Be(ControlOutcome.Done);
 		workflow.Status.Should().Be(WorkflowStatus.Cancelled);
 	}
 
@@ -78,7 +83,8 @@ public sealed class HandlerTests
 		workflow.Put(new TestJob("job"));
 		await rig.RunAsync(workflow);
 
-		(await new ResumeWorkflowHandler(rig.Runtime).Handle(new ResumeWorkflow(workflow.Id), Ct)).Should().Be(ControlOutcome.NotAllowed);
+		(await new ResumeWorkflowHandler(rig.Runtime).Handle(new ResumeWorkflow(workflow.Id), Ct)).Should()
+			.Be(ControlOutcome.NotAllowed);
 	}
 
 	/// <summary>PauseAll counts only the workflows that actually paused.</summary>
@@ -170,7 +176,8 @@ public sealed class HandlerTests
 	public async Task Handle_GetUnknownWorkflow_ReturnsNull()
 	{
 		var rig = new Rig();
-		var handler = new GetWorkflowHandler(rig.Runtime, Substitute.For<IWorkspace>(), Substitute.For<ILogFileReader>());
+		var handler =
+			new GetWorkflowHandler(rig.Runtime, Substitute.For<IWorkspace>(), Substitute.For<ILogFileReader>());
 
 		(await handler.Handle(new GetWorkflow(WorkflowId.New(), true), Ct)).Should().BeNull();
 	}
@@ -211,6 +218,7 @@ public sealed class HandlerTests
 
 		new EventPublisher(new Lazy<IPublisher>(publisher), clock).Publish(new WorkflowDeleted(id));
 
-		publisher.Received(1).Publish(Arg.Is<WorkflowDeleted>(e => e.Id == id && e.Timestamp == now), Arg.Any<CancellationToken>());
+		publisher.Received(1).Publish(Arg.Is<WorkflowDeleted>(e => e.Id == id && e.Timestamp == now),
+			Arg.Any<CancellationToken>());
 	}
 }

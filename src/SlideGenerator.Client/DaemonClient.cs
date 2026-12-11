@@ -40,6 +40,13 @@ public sealed class DaemonClient : IAsyncDisposable
 	/// <summary>Every event the daemon pushes.</summary>
 	public IObservable<Event> Events => _events;
 
+	/// <inheritdoc />
+	public ValueTask DisposeAsync()
+	{
+		_rpc.Dispose();
+		return ValueTask.CompletedTask;
+	}
+
 	/// <summary>Raised once when the connection ends, whoever ended it.</summary>
 	public event Action? Disconnected;
 
@@ -119,13 +126,6 @@ public sealed class DaemonClient : IAsyncDisposable
 		{
 			throw new DaemonException(exception.ErrorCode, exception.Message);
 		}
-	}
-
-	/// <inheritdoc />
-	public ValueTask DisposeAsync()
-	{
-		_rpc.Dispose();
-		return ValueTask.CompletedTask;
 	}
 
 	private async Task Receive(string type, JsonElement body)

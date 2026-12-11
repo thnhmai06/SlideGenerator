@@ -52,7 +52,8 @@ internal sealed class BroadcastPublisher(ClientSessions sessions, ILogger<Broadc
 
 		try
 		{
-			sessions.Broadcast(new WireEvent(name, JsonSerializer.SerializeToElement(@event, type, ProtocolJson.Options)));
+			sessions.Broadcast(new WireEvent(name,
+				JsonSerializer.SerializeToElement(@event, type, ProtocolJson.Options)));
 		}
 		catch (Exception exception) when (exception is JsonException or NotSupportedException)
 		{

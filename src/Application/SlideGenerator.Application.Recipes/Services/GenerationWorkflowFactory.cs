@@ -14,7 +14,6 @@
 
 using SlideGenerator.Application.Recipes.Models;
 using SlideGenerator.Application.Workflows.Ports;
-using SlideGenerator.Application.Workflows.Services;
 using SlideGenerator.Domain.Workflows.Workflows;
 using Workflow = SlideGenerator.Application.Workflows.Services.Workflow;
 
@@ -27,17 +26,17 @@ internal sealed class GenerationWorkflowFactory(IStateCodec codec, SlideServices
 	/// <inheritdoc />
 	public string Kind => GenerationWorkflow.KindName;
 
+	/// <inheritdoc />
+	public Workflow Restore(WorkflowRecord record)
+	{
+		return new GenerationWorkflow(record.Id, codec.Read<GenerationInput>(record.Input), services, caches);
+	}
+
 	/// <summary>Creates a new workflow for a request that was just planned.</summary>
 	/// <param name="input">The request and its outputs.</param>
 	/// <returns>A workflow with a new id, not yet started.</returns>
 	public GenerationWorkflow Create(GenerationInput input)
 	{
 		return new GenerationWorkflow(WorkflowId.New(), input, services, caches);
-	}
-
-	/// <inheritdoc />
-	public Workflow Restore(WorkflowRecord record)
-	{
-		return new GenerationWorkflow(record.Id, codec.Read<GenerationInput>(record.Input), services, caches);
 	}
 }

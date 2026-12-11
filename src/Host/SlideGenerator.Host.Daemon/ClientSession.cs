@@ -34,9 +34,8 @@ internal sealed class ClientSession : IAsyncDisposable
 	private readonly ILogger _logger;
 	private readonly JsonRpc _rpc;
 	private readonly CancellationTokenSource _stop = new();
-	private int _disposed;
-	private Task _pump = Task.CompletedTask;
 	private readonly Stream _stream;
+	private int _disposed;
 
 	/// <summary>Prepares to serve <paramref name="stream" />; nothing is read until <see cref="Start" />.</summary>
 	/// <param name="stream">The connected pipe.</param>
@@ -57,16 +56,29 @@ internal sealed class ClientSession : IAsyncDisposable
 		_rpc.AddLocalRpcTarget(new Target(sender, logger));
 	}
 
+	/// <summary>Completes when the client is gone.</summary>
+	public Task Completion { get; private set; } = Task.CompletedTask;
+
+	/// <inheritdoc />
+	public async ValueTask DisposeAsync()
+	{
+		if (Interlocked.Exchange(ref _disposed, 1) == 1)
+			return;
+
+		await _stop.CancelAsync().ConfigureAwait(false);
+		await Completion.ConfigureAwait(false);
+		_rpc.Dispose();
+		await _stream.DisposeAsync().ConfigureAwait(false);
+		_stop.Dispose();
+	}
+
 	/// <summary>Starts answering requests and pushing events. Register the session before calling this.</summary>
 	public void Start()
 	{
 		_rpc.StartListening();
-		_pump = PumpAsync();
+		Completion = PumpAsync();
 		_ = _rpc.Completion.ContinueWith(_ => _stop.Cancel(), TaskScheduler.Default);
 	}
-
-	/// <summary>Completes when the client is gone.</summary>
-	public Task Completion => _pump;
 
 	/// <summary>Queues an event; a client whose queue is full is disconnected.</summary>
 	/// <param name="wire">The event.</param>
@@ -79,30 +91,18 @@ internal sealed class ClientSession : IAsyncDisposable
 		_stop.Cancel();
 	}
 
-	/// <inheritdoc />
-	public async ValueTask DisposeAsync()
-	{
-		if (Interlocked.Exchange(ref _disposed, 1) == 1)
-			return;
-
-		await _stop.CancelAsync().ConfigureAwait(false);
-		await _pump.ConfigureAwait(false);
-		_rpc.Dispose();
-		await _stream.DisposeAsync().ConfigureAwait(false);
-		_stop.Dispose();
-	}
-
 	private async Task PumpAsync()
 	{
 		try
 		{
 			await foreach (var wire in _events.Reader.ReadAllAsync(_stop.Token).ConfigureAwait(false))
-				await _rpc.NotifyAsync(RpcContract.EventMethod, [wire.Name, wire.Body]).ConfigureAwait(false);
+				await _rpc.NotifyAsync(RpcContract.EventMethod, wire.Name, wire.Body).ConfigureAwait(false);
 		}
 		catch (OperationCanceledException)
 		{
 		}
-		catch (Exception exception) when (exception is ConnectionLostException or ObjectDisposedException or IOException)
+		catch (Exception exception) when
+			(exception is ConnectionLostException or ObjectDisposedException or IOException)
 		{
 		}
 	}

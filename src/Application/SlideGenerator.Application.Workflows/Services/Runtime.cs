@@ -12,12 +12,12 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Domain.Workflows.Control;
 using System.Collections.Concurrent;
 using Microsoft.Extensions.Logging;
 using SlideGenerator.Application.Workflows.Messages;
 using SlideGenerator.Application.Workflows.Models;
 using SlideGenerator.Application.Workflows.Ports;
+using SlideGenerator.Domain.Workflows.Control;
 using SlideGenerator.Domain.Workflows.Workflows;
 
 namespace SlideGenerator.Application.Workflows.Services;
@@ -31,8 +31,8 @@ namespace SlideGenerator.Application.Workflows.Services;
 /// <param name="logger">Reports the stored workflows that could not be restored.</param>
 public sealed class Runtime(WorkflowContext context, IEnumerable<IWorkflowFactory> factories, ILogger<Runtime> logger)
 {
-	private readonly ConcurrentDictionary<WorkflowId, WorkflowRunner> _live = new();
 	private readonly Dictionary<string, IWorkflowFactory> _factories = factories.ToDictionary(factory => factory.Kind);
+	private readonly ConcurrentDictionary<WorkflowId, WorkflowRunner> _live = new();
 
 	/// <summary>Every live workflow, finished ones included.</summary>
 	public IReadOnlyCollection<Workflow> All => [.. _live.Values.Select(runner => runner.Workflow)];
@@ -51,7 +51,8 @@ public sealed class Runtime(WorkflowContext context, IEnumerable<IWorkflowFactor
 	{
 		return
 		[
-			.. All.Where(workflow => filter == WorkflowFilter.All || workflow.IsFinished == (filter == WorkflowFilter.Finished))
+			.. All.Where(workflow =>
+					filter == WorkflowFilter.All || workflow.IsFinished == (filter == WorkflowFilter.Finished))
 				.Select(workflow => workflow.ToView())
 		];
 	}

@@ -13,9 +13,9 @@
  */
 
 using FluentAssertions;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
+using SlideGenerator.Application.Cloud.Ports;
 using SlideGenerator.Application.Documents.Ports;
 using SlideGenerator.Application.Images.Ports;
 using SlideGenerator.Application.Images.Services;
@@ -33,7 +33,6 @@ using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Recipes;
 using SlideGenerator.Infrastructure.Storage.Services;
 using Xunit;
-using SlideGenerator.Application.Cloud.Ports;
 
 namespace SlideGenerator.Application.Recipes.Tests.Unit;
 
@@ -44,10 +43,10 @@ namespace SlideGenerator.Application.Recipes.Tests.Unit;
 /// </summary>
 public sealed class GenerationPlannerTests : IDisposable
 {
-	private readonly string _tempDir = Path.Combine(Path.GetTempPath(), $"sg-planner-tests-{Guid.NewGuid():N}");
+	private readonly GenerationPlanner _planner;
 	private readonly IRecipeRepository _recipes = Substitute.For<IRecipeRepository>();
 	private readonly Runtime _runtime;
-	private readonly GenerationPlanner _planner;
+	private readonly string _tempDir = Path.Combine(Path.GetTempPath(), $"sg-planner-tests-{Guid.NewGuid():N}");
 
 	/// <summary>Creates the planner over a real runtime and a temp folder with empty input files.</summary>
 	public GenerationPlannerTests()
@@ -133,10 +132,10 @@ public sealed class GenerationPlannerTests : IDisposable
 		var template = new PresentationSource(new PresentationIdentifier(TempPath("template.pptx")),
 			new SlideIdentifier(1));
 		SetupRecipe(new Mapping(
-			[
-				new WorksheetSource(new WorkbookIdentifier(TempPath("data.xlsx")), new WorksheetIdentifier("A")),
-				new WorksheetSource(new WorkbookIdentifier(TempPath("data.xlsx")), new WorksheetIdentifier("B"))
-			], template, [], []));
+		[
+			new WorksheetSource(new WorkbookIdentifier(TempPath("data.xlsx")), new WorksheetIdentifier("A")),
+			new WorksheetSource(new WorkbookIdentifier(TempPath("data.xlsx")), new WorksheetIdentifier("B"))
+		], template, [], []));
 
 		var planned = await _planner.PreviewAsync(RequestFor(), TestContext.Current.CancellationToken);
 
@@ -218,7 +217,8 @@ public sealed class GenerationPlannerTests : IDisposable
 	public async Task StartAsync_OutputFileAlreadyExists_WarnsButStarts()
 	{
 		SetupRecipe(MappingOf(TempPath("data.xlsx"), "Sheet1", TempPath("template.pptx")));
-		var outputPath = (await _planner.PreviewAsync(RequestFor(), TestContext.Current.CancellationToken))[0].OutputPath;
+		var outputPath = (await _planner.PreviewAsync(RequestFor(), TestContext.Current.CancellationToken))[0]
+			.OutputPath;
 		Directory.CreateDirectory(Path.GetDirectoryName(outputPath)!);
 		File.WriteAllBytes(outputPath, []);
 
@@ -249,10 +249,10 @@ public sealed class GenerationPlannerTests : IDisposable
 		var template = new PresentationSource(new PresentationIdentifier(TempPath("template.pptx")),
 			new SlideIdentifier(1));
 		SetupRecipe(new Mapping(
-			[
-				new WorksheetSource(new WorkbookIdentifier(TempPath("data.xlsx")), new WorksheetIdentifier("A")),
-				new WorksheetSource(new WorkbookIdentifier(TempPath("data.xlsx")), new WorksheetIdentifier("B"))
-			], template, [], []));
+		[
+			new WorksheetSource(new WorkbookIdentifier(TempPath("data.xlsx")), new WorksheetIdentifier("A")),
+			new WorksheetSource(new WorkbookIdentifier(TempPath("data.xlsx")), new WorksheetIdentifier("B"))
+		], template, [], []));
 
 		var result = await _planner.StartAsync(RequestFor(), TestContext.Current.CancellationToken);
 

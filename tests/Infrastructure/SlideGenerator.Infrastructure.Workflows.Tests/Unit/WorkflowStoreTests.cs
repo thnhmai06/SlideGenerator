@@ -12,10 +12,10 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
+using SlideGenerator.Application.Workflows.Ports;
 using SlideGenerator.Domain.Workflows.Jobs;
 using SlideGenerator.Domain.Workflows.Workflows;
 using SlideGenerator.Infrastructure.Workflows.Persistence;
@@ -70,8 +70,10 @@ public sealed class WorkflowStoreTests : IAsyncLifetime
 	public async Task LoadAllAsync_AfterAdd_ReturnsWorkflowWithJobsOrderedByIndex()
 	{
 		var wf = NewWorkflow();
-		await _store.AddAsync(wf, [Job(wf.Id, 2, JobStatus.Pending), Job(wf.Id, 0, JobStatus.Pending),
-			Job(wf.Id, 1, JobStatus.Running, "{\"x\":1}")]);
+		await _store.AddAsync(wf, [
+			Job(wf.Id, 2, JobStatus.Pending), Job(wf.Id, 0, JobStatus.Pending),
+			Job(wf.Id, 1, JobStatus.Running, "{\"x\":1}")
+		]);
 
 		var all = await _store.LoadAllAsync();
 
@@ -90,7 +92,7 @@ public sealed class WorkflowStoreTests : IAsyncLifetime
 		_store.Save(Job(wf.Id, 0, JobStatus.Running, "1"));
 		_store.Save(Job(wf.Id, 0, JobStatus.Running, "2"));
 
-		await ((SlideGenerator.Application.Workflows.Ports.IWorkflowStore)_store).FlushAsync();
+		await ((IWorkflowStore)_store).FlushAsync();
 
 		(await _store.LoadAllAsync())[0].Jobs[0].State.Should().Be("2");
 	}
@@ -121,7 +123,7 @@ public sealed class WorkflowStoreTests : IAsyncLifetime
 		await _store.AddAsync(wf, [Job(wf.Id, 0, terminal, "final")]);
 		_store.Save(Job(wf.Id, 0, JobStatus.Running, "late"));
 
-		await ((SlideGenerator.Application.Workflows.Ports.IWorkflowStore)_store).FlushAsync();
+		await ((IWorkflowStore)_store).FlushAsync();
 
 		var job = (await _store.LoadAllAsync())[0].Jobs[0];
 		job.Status.Should().Be(terminal);
@@ -183,7 +185,7 @@ public sealed class WorkflowStoreTests : IAsyncLifetime
 		_store.Save(Job(wf.Id, 0, JobStatus.Running, "1"));
 
 		await _store.DeleteAsync(wf.Id);
-		await ((SlideGenerator.Application.Workflows.Ports.IWorkflowStore)_store).FlushAsync();
+		await ((IWorkflowStore)_store).FlushAsync();
 
 		(await _store.LoadAllAsync()).Should().BeEmpty();
 		await using var db = await WorkflowsDbContext.CreateFactory(_builder).CreateDbContextAsync();

@@ -12,18 +12,20 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Domain.Workflows.Control;
-using SlideGenerator.Application.Workflows.Services;
+using System.IO.Pipes;
 using System.Text.Json;
 using FluentAssertions;
-using NSubstitute;
+using Mediator;
 using NSubstitute.ExceptionExtensions;
 using SlideGenerator.Application.Documents.Messages;
 using SlideGenerator.Application.Documents.Ports;
 using SlideGenerator.Application.Workflows.Messages;
 using SlideGenerator.Application.Workflows.Models;
 using SlideGenerator.Application.Workflows.Ports;
+using SlideGenerator.Application.Workflows.Services;
 using SlideGenerator.Client;
+using SlideGenerator.Domain.Documents.Workbooks;
+using SlideGenerator.Domain.Workflows.Control;
 using SlideGenerator.Domain.Workflows.Workflows;
 using SlideGenerator.Protocol;
 using StreamJsonRpc;
@@ -83,7 +85,8 @@ public sealed class DaemonTests
 		using var raw = await RawAsync(daemon);
 
 		var error = await Assert.ThrowsAsync<RemoteInvocationException>(() =>
-			raw.InvokeAsync<JsonElement>(RpcContract.SendMethod, "System.IO.File", JsonSerializer.SerializeToElement(1)));
+			raw.InvokeAsync<JsonElement>(RpcContract.SendMethod, "System.IO.File",
+				JsonSerializer.SerializeToElement(1)));
 		error.ErrorCode.Should().Be(RpcContract.UnknownMessage);
 
 		(await client.Client.SendAsync(new PauseAll())).Should().Be(0);
@@ -130,10 +133,10 @@ public sealed class DaemonTests
 		await using var daemon = DaemonHarness.Start();
 		await using var client = await daemon.ConnectAsync();
 
-		daemon.Port<IWorkbookService>().SummarizeWorkbookAsync(default!, default, default)
+		daemon.Port<IWorkbookService>().SummarizeWorkbookAsync(default!, default)
 			.ThrowsAsyncForAnyArgs(new FileNotFoundException("gone"));
 
-		var act = () => client.Client.SendAsync(new SummarizeWorkbook(new Domain.Documents.Workbooks.WorkbookIdentifier("/missing.xlsx")));
+		var act = () => client.Client.SendAsync(new SummarizeWorkbook(new WorkbookIdentifier("/missing.xlsx")));
 
 		var error = (await act.Should().ThrowAsync<DaemonException>()).Which;
 		error.Code.Should().Be(RpcContract.HandlerFailed);
@@ -184,9 +187,9 @@ public sealed class DaemonTests
 
 	private static async Task<JsonRpc> RawAsync(DaemonHarness daemon)
 	{
-		var pipe = new System.IO.Pipes.NamedPipeClientStream(".", daemon.PipeName,
-			System.IO.Pipes.PipeDirection.InOut, System.IO.Pipes.PipeOptions.CurrentUserOnly |
-			                                     System.IO.Pipes.PipeOptions.Asynchronous);
+		var pipe = new NamedPipeClientStream(".", daemon.PipeName,
+			PipeDirection.InOut, PipeOptions.CurrentUserOnly |
+			                     PipeOptions.Asynchronous);
 		await pipe.ConnectAsync((int)DaemonHarness.Timeout.TotalMilliseconds);
 		var rpc = new JsonRpc(new LengthHeaderMessageHandler(pipe, pipe, new SystemTextJsonFormatter()));
 		rpc.StartListening();
@@ -200,5 +203,5 @@ public sealed class DaemonTests
 			await Task.Delay(10, timeout.Token);
 	}
 
-	private sealed record Unlisted : Mediator.IRequest<int>;
+	private sealed record Unlisted : IRequest<int>;
 }

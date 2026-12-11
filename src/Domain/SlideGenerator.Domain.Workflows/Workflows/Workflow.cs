@@ -25,7 +25,10 @@ namespace SlideGenerator.Domain.Workflows.Workflows;
 /// </remarks>
 /// <param name="id">The workflow id.</param>
 /// <param name="name">The display name.</param>
-/// <param name="kind">The persisted discriminator that picks the factory restoring this workflow, for example <c>generation</c>.</param>
+/// <param name="kind">
+///     The persisted discriminator that picks the factory restoring this workflow, for example
+///     <c>generation</c>.
+/// </param>
 /// <param name="input">The input the workflow was built from.</param>
 public sealed class Workflow(WorkflowId id, string name, string kind, object input)
 {
@@ -100,6 +103,28 @@ public sealed class Workflow(WorkflowId id, string name, string kind, object inp
 
 	#endregion
 
+	#region Rules
+
+	/// <summary>Tells whether a job may start now, must be skipped, or has to wait for its dependencies.</summary>
+	/// <param name="job">A job of this workflow.</param>
+	/// <exception cref="Exception">The job's condition threw.</exception>
+	public JobReadiness Evaluate(Job job)
+	{
+		if (job.Status is not (JobStatus.Pending or JobStatus.Paused))
+			return JobReadiness.Wait;
+
+		if (job.Dependencies.Any(dependency =>
+			    dependency.Status is JobStatus.Failed or JobStatus.Skipped or JobStatus.Cancelled))
+			return JobReadiness.Skip;
+
+		if (job.Dependencies.Any(dependency => dependency.Status != JobStatus.Complete))
+			return JobReadiness.Wait;
+
+		return job.Condition is { } condition && !condition() ? JobReadiness.Skip : JobReadiness.Ready;
+	}
+
+	#endregion
+
 	#region State
 
 	/// <summary>Sets the workflow's status; a terminal one also stamps <see cref="Finished" />.</summary>
@@ -137,28 +162,6 @@ public sealed class Workflow(WorkflowId id, string name, string kind, object inp
 		Created = created;
 		Finished = finished;
 		SetStatus(status, default);
-	}
-
-	#endregion
-
-	#region Rules
-
-	/// <summary>Tells whether a job may start now, must be skipped, or has to wait for its dependencies.</summary>
-	/// <param name="job">A job of this workflow.</param>
-	/// <exception cref="Exception">The job's condition threw.</exception>
-	public JobReadiness Evaluate(Job job)
-	{
-		if (job.Status is not (JobStatus.Pending or JobStatus.Paused))
-			return JobReadiness.Wait;
-
-		if (job.Dependencies.Any(dependency =>
-				dependency.Status is JobStatus.Failed or JobStatus.Skipped or JobStatus.Cancelled))
-			return JobReadiness.Skip;
-
-		if (job.Dependencies.Any(dependency => dependency.Status != JobStatus.Complete))
-			return JobReadiness.Wait;
-
-		return job.Condition is { } condition && !condition() ? JobReadiness.Skip : JobReadiness.Ready;
 	}
 
 	#endregion

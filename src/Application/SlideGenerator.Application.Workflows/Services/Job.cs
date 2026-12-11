@@ -13,7 +13,6 @@
  */
 
 using SlideGenerator.Application.Workflows.Models;
-using SlideGenerator.Domain.Workflows.Jobs;
 using DomainJob = SlideGenerator.Domain.Workflows.Jobs.Job;
 using DomainJobs = SlideGenerator.Domain.Workflows.Jobs;
 
@@ -40,13 +39,13 @@ public abstract class Job(DomainJob model)
 	public string Kind => Model.Kind;
 
 	/// <summary>The job's status. Set only by the owning workflow.</summary>
-	public JobStatus Status => Workflow.StatusOf(this);
+	public DomainJobs.JobStatus Status => Workflow.StatusOf(this);
 
 	/// <summary>Whether the job takes a slot of the shared gate while it runs.</summary>
 	public virtual bool UsesGate => true;
 
 	/// <summary>The progress clients can show, derived from the current state.</summary>
-	public virtual JobProgress Progress => Model.Progress;
+	public virtual DomainJobs.JobProgress Progress => Model.Progress;
 
 	/// <summary>The type of the saved state, or <see langword="null" /> when the job keeps none.</summary>
 	public virtual Type? StateType => null;
@@ -89,7 +88,7 @@ public abstract class Job<TState> : Job where TState : struct
 	/// <summary>Creates the job around a new Domain model.</summary>
 	/// <param name="kind">The persisted discriminator of the job type.</param>
 	/// <param name="describe">Describes a state for clients; <see langword="null" /> reports nothing.</param>
-	protected Job(string kind, Func<TState, JobProgress>? describe = null)
+	protected Job(string kind, Func<TState, DomainJobs.JobProgress>? describe = null)
 		: base(new DomainJobs.Job<TState>(kind, describe))
 	{
 	}
@@ -110,7 +109,7 @@ public abstract class Job<TState> : Job where TState : struct
 	}
 
 	/// <inheritdoc />
-	public override JobProgress Progress => Model.Describe(State);
+	public override DomainJobs.JobProgress Progress => Model.Describe(State);
 
 	/// <inheritdoc />
 	public override Type? StateType => typeof(TState);

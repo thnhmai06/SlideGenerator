@@ -106,7 +106,8 @@ public sealed class RecoveryTests
 		});
 		var id = WorkflowId.New();
 		await rig.Store.AddAsync(
-			new WorkflowRecord(id, "test", "seeded", "{}", WorkflowStatus.Cancelled, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow),
+			new WorkflowRecord(id, "test", "seeded", "{}", WorkflowStatus.Cancelled, DateTimeOffset.UtcNow,
+				DateTimeOffset.UtcNow),
 			[
 				new JobRecord(id, 0, "test.job", JobStatus.Running, "", DateTimeOffset.UtcNow),
 				new JobRecord(id, 1, "test.job", JobStatus.Pending, "", DateTimeOffset.UtcNow),
@@ -116,7 +117,8 @@ public sealed class RecoveryTests
 		await rig.Runtime.RecoverAsync(Ct);
 
 		built!.Status.Should().Be(WorkflowStatus.Cancelled);
-		built.Jobs.Select(job => job.Status).Should().Equal(JobStatus.Cancelled, JobStatus.Cancelled, JobStatus.Complete);
+		built.Jobs.Select(job => job.Status).Should()
+			.Equal(JobStatus.Cancelled, JobStatus.Cancelled, JobStatus.Complete);
 		rig.Store.Job(id, 0)!.Status.Should().Be(JobStatus.Cancelled);
 		rig.Store.Job(id, 1)!.Status.Should().Be(JobStatus.Cancelled);
 	}

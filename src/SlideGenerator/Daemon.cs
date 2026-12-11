@@ -50,7 +50,8 @@ internal static class Daemon
 			{
 				if (serving.IsCompleted) break;
 				var busy = server.ClientCount > 0 ||
-				           runtime.All.Any(workflow => workflow.Status is WorkflowStatus.Pending or WorkflowStatus.Running);
+				           runtime.All.Any(workflow =>
+					           workflow.Status is WorkflowStatus.Pending or WorkflowStatus.Running);
 				if (busy)
 					idleSince = time.GetTimestamp();
 				else if (time.GetElapsedTime(idleSince) >= idleTimeout)

@@ -12,12 +12,11 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Domain.Workflows.Jobs;
 using System.Text.Json;
-using Microsoft.Extensions.Logging;
 using SlideGenerator.Application.Workflows.Models;
 using SlideGenerator.Application.Workflows.Ports;
 using SlideGenerator.Application.Workflows.Services;
+using SlideGenerator.Domain.Workflows.Jobs;
 using SlideGenerator.Domain.Workflows.Workflows;
 using Workflow = SlideGenerator.Application.Workflows.Services.Workflow;
 
@@ -69,7 +68,6 @@ public sealed class GatedWorkflow : Workflow
 
 	/// <summary>The only job.</summary>
 	public GatedJob Job { get; }
-
 }
 
 /// <summary>Registers <see cref="GatedWorkflow" /> as the kind <c>test</c>.</summary>

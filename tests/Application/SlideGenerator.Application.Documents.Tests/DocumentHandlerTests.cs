@@ -37,7 +37,9 @@ public sealed class DocumentHandlerTests
 		service.SummarizeWorkbookAsync(new WorkbookIdentifier("data.xlsx"), Arg.Any<bool>(), Ct)
 			.Returns(summary);
 
-		var result = await new SummarizeWorkbookHandler(service).Handle(new SummarizeWorkbook(new WorkbookIdentifier("data.xlsx")), Ct);
+		var result =
+			await new SummarizeWorkbookHandler(service).Handle(
+				new SummarizeWorkbook(new WorkbookIdentifier("data.xlsx")), Ct);
 
 		result.Should().BeSameAs(summary);
 	}
@@ -51,7 +53,9 @@ public sealed class DocumentHandlerTests
 		service.SummarizePresentationAsync(new PresentationIdentifier("deck.pptx"), Ct)
 			.Returns(summary);
 
-		var result = await new SummarizePresentationHandler(service).Handle(new SummarizePresentation(new PresentationIdentifier("deck.pptx")), Ct);
+		var result =
+			await new SummarizePresentationHandler(service).Handle(
+				new SummarizePresentation(new PresentationIdentifier("deck.pptx")), Ct);
 
 		result.Should().BeSameAs(summary);
 	}
@@ -69,7 +73,8 @@ public sealed class DocumentHandlerTests
 		service.OpenPresentationReadOnlyAsync(new PresentationIdentifier("deck.pptx"), Ct)
 			.Returns(presentation);
 
-		var result = await new RenderSlidePreviewHandler(service).Handle(new RenderSlidePreview(new PresentationIdentifier("deck.pptx"), new SlideIdentifier(2)), Ct);
+		var result = await new RenderSlidePreviewHandler(service).Handle(
+			new RenderSlidePreview(new PresentationIdentifier("deck.pptx"), new SlideIdentifier(2)), Ct);
 
 		result.Should().Be("second.png");
 		first.DidNotReceive().GetPreview();
@@ -85,7 +90,8 @@ public sealed class DocumentHandlerTests
 		var service = Substitute.For<IPresentationService>();
 		service.OpenPresentationReadOnlyAsync(Arg.Any<PresentationIdentifier>(), Ct).Returns(presentation);
 
-		(await new RenderSlidePreviewHandler(service).Handle(new RenderSlidePreview(new PresentationIdentifier("deck.pptx"), new SlideIdentifier(3)), Ct))
+		(await new RenderSlidePreviewHandler(service).Handle(
+				new RenderSlidePreview(new PresentationIdentifier("deck.pptx"), new SlideIdentifier(3)), Ct))
 			.Should().BeNull();
 	}
 }

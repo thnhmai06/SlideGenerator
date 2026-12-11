@@ -12,7 +12,6 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-
 using FluentAssertions;
 using SlideGenerator.Infrastructure.Workflows.Services;
 using Xunit;
@@ -22,12 +21,6 @@ namespace SlideGenerator.Infrastructure.Workflows.Tests.Unit;
 /// <summary>Tests of <see cref="StateCodec" />.</summary>
 public sealed class StateCodecTests
 {
-	private enum Color { Red, Blue }
-
-	private readonly record struct Point(int X, int Y);
-
-	private sealed record Sample(Color Color, int? Count, List<string> Names);
-
 	private readonly StateCodec _codec = new([], []);
 
 	/// <summary>A record struct survives a round trip.</summary>
@@ -48,4 +41,14 @@ public sealed class StateCodecTests
 		json.Should().Contain("\"Blue\"");
 		_codec.Read<Sample>(json).Should().BeEquivalentTo(value);
 	}
+
+	private enum Color
+	{
+		Red,
+		Blue
+	}
+
+	private readonly record struct Point(int X, int Y);
+
+	private sealed record Sample(Color Color, int? Count, List<string> Names);
 }

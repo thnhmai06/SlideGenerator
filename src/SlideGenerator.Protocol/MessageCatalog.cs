@@ -12,7 +12,6 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Domain.Workflows.Control;
 using Mediator;
 using SlideGenerator.Application.Documents.Messages;
 using SlideGenerator.Application.Recipes.Messages;
@@ -24,7 +23,7 @@ using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Recipes;
 using SlideGenerator.Domain.Settings;
-using SlideGenerator.Domain.Workflows.Workflows;
+using SlideGenerator.Domain.Workflows.Control;
 
 namespace SlideGenerator.Protocol;
 

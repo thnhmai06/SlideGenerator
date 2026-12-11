@@ -12,7 +12,6 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -26,6 +25,9 @@ namespace SlideGenerator.Infrastructure.Workflows.Persistence;
 internal sealed class WorkflowStore(IDbContextFactory<WorkflowsDbContext> factory, ILogger<WorkflowStore> logger)
 	: BufferedRepository<(WorkflowId Workflow, int Index), JobRecord>(logger), IWorkflowStore
 {
+	private static readonly string[] Terminal =
+		[nameof(JobStatus.Complete), nameof(JobStatus.Failed), nameof(JobStatus.Cancelled), nameof(JobStatus.Skipped)];
+
 	/// <inheritdoc />
 	public async Task AddAsync(WorkflowRecord workflow, IReadOnlyList<JobRecord> jobs)
 	{
@@ -58,7 +60,8 @@ internal sealed class WorkflowStore(IDbContextFactory<WorkflowsDbContext> factor
 		var finishedText = finished is { } f ? FormatUtc(f) : null;
 		await using var db = await factory.CreateDbContextAsync().ConfigureAwait(false);
 		await db.Workflows.Where(w => w.Id == key)
-			.ExecuteUpdateAsync(s => s.SetProperty(w => w.Status, statusText).SetProperty(w => w.Finished, finishedText))
+			.ExecuteUpdateAsync(s =>
+				s.SetProperty(w => w.Status, statusText).SetProperty(w => w.Finished, finishedText))
 			.ConfigureAwait(false);
 	}
 
@@ -69,7 +72,8 @@ internal sealed class WorkflowStore(IDbContextFactory<WorkflowsDbContext> factor
 		var workflows = await db.Workflows.AsNoTracking().OrderBy(w => w.Created).ToListAsync().ConfigureAwait(false);
 		var jobs = await db.Jobs.AsNoTracking().OrderBy(j => j.Index).ToListAsync().ConfigureAwait(false);
 		var byWorkflow = jobs.ToLookup(j => j.WorkflowId);
-		return [.. workflows.Select(w => (FromRow(w), (IReadOnlyList<JobRecord>)[.. byWorkflow[w.Id].Select(FromRow)]))];
+		return
+			[.. workflows.Select(w => (FromRow(w), (IReadOnlyList<JobRecord>)[.. byWorkflow[w.Id].Select(FromRow)]))];
 	}
 
 	/// <inheritdoc />
@@ -120,9 +124,6 @@ internal sealed class WorkflowStore(IDbContextFactory<WorkflowsDbContext> factor
 		db.ChangeTracker.Clear();
 	}
 
-	private static readonly string[] Terminal =
-		[nameof(JobStatus.Complete), nameof(JobStatus.Failed), nameof(JobStatus.Cancelled), nameof(JobStatus.Skipped)];
-
 	#region Row mapping
 
 	private static WorkflowRow ToRow(WorkflowRecord w)
@@ -146,7 +147,8 @@ internal sealed class WorkflowStore(IDbContextFactory<WorkflowsDbContext> factor
 	private static WorkflowRecord FromRow(WorkflowRow r)
 	{
 		return new WorkflowRecord(new WorkflowId(Guid.Parse(r.Id)), r.Kind, r.Name, r.Input,
-			Enum.Parse<WorkflowStatus>(r.Status), ParseUtc(r.Created), r.Finished is null ? null : ParseUtc(r.Finished));
+			Enum.Parse<WorkflowStatus>(r.Status), ParseUtc(r.Created),
+			r.Finished is null ? null : ParseUtc(r.Finished));
 	}
 
 	private static JobRecord FromRow(JobRow r)

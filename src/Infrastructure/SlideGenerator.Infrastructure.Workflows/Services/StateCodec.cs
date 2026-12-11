@@ -12,7 +12,6 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
@@ -58,6 +57,7 @@ internal sealed class StateCodec : IStateCodec
 	/// <inheritdoc />
 	public object Read(Type type, string json)
 	{
-		return JsonSerializer.Deserialize(json, type, _options) ?? throw new JsonException("The stored state is empty.");
+		return JsonSerializer.Deserialize(json, type, _options) ??
+		       throw new JsonException("The stored state is empty.");
 	}
 }

@@ -23,6 +23,7 @@ using SlideGenerator.Application.Settings.Messages;
 using SlideGenerator.Application.Storage.Ports;
 using SlideGenerator.Application.Workflows;
 using SlideGenerator.Application.Workflows.Messages;
+using SlideGenerator.Application.Workflows.Models;
 using SlideGenerator.Application.Workflows.Ports;
 using SlideGenerator.Application.Workflows.Services;
 using SlideGenerator.Client;
@@ -33,16 +34,16 @@ namespace SlideGenerator.Host.Daemon.Tests;
 /// <summary>An in-process daemon on a pipe of its own, with the test workflow kind and a fake store.</summary>
 public sealed class DaemonHarness : IAsyncDisposable
 {
-	private readonly CancellationTokenSource _stop = new();
-	private readonly ServiceProvider _services;
 	private readonly Task _run;
+	private readonly ServiceProvider _services;
+	private readonly CancellationTokenSource _stop = new();
 
 	private DaemonHarness(int capacity)
 	{
 		PipeName = $"SlideGenerator-test-{Guid.NewGuid():N}";
 		var services = new ServiceCollection();
 		var logs = Substitute.For<IFileLoggerFactory>();
-		logs.CreateFile(default!, default!).ReturnsForAnyArgs(Substitute.For<ILoggerFactory>());
+		logs.CreateFile(default!).ReturnsForAnyArgs(Substitute.For<ILoggerFactory>());
 		services.AddSingleton(logs);
 		services.AddSingleton(Substitute.For<IWorkspace>());
 		services.AddSingleton(Substitute.For<IFileStore>());
@@ -59,11 +60,33 @@ public sealed class DaemonHarness : IAsyncDisposable
 		_run = Server.RunAsync(_stop.Token);
 	}
 
+	/// <summary>The pipe the daemon listens on.</summary>
+	public string PipeName { get; }
+
+	/// <summary>The server.</summary>
+	public DaemonServer Server { get; }
+
+	/// <summary>The runtime the daemon's handlers use.</summary>
+	public Runtime Runtime => _services.GetRequiredService<Runtime>();
+
+	/// <summary>How long a test waits for anything.</summary>
+	public static TimeSpan Timeout => TimeSpan.FromSeconds(15);
+
+	/// <inheritdoc />
+	public async ValueTask DisposeAsync()
+	{
+		await _stop.CancelAsync();
+		await _run.WaitAsync(Timeout);
+		await Runtime.ShutdownAsync();
+		await _services.DisposeAsync();
+	}
+
 	// Mediator creates every handler up front, so each port a handler asks for needs some registration.
 	private static void FakeHandlerPorts(IServiceCollection services)
 	{
 		var registered = services.Select(d => d.ServiceType).ToHashSet();
-		var ports = new[] { typeof(PauseWorkflow), typeof(StartGeneration), typeof(GetSettings), typeof(SummarizeWorkbook) }
+		var ports = new[]
+				{ typeof(PauseWorkflow), typeof(StartGeneration), typeof(GetSettings), typeof(SummarizeWorkbook) }
 			.SelectMany(t => t.Assembly.GetExportedTypes())
 			.Where(t => t.Name.EndsWith("Handler", StringComparison.Ordinal))
 			.SelectMany(t => t.GetConstructors().SelectMany(c => c.GetParameters()))
@@ -73,21 +96,12 @@ public sealed class DaemonHarness : IAsyncDisposable
 			services.AddSingleton(port, _ => Substitute.For([port], []));
 	}
 
-	/// <summary>The pipe the daemon listens on.</summary>
-	public string PipeName { get; }
-
-	/// <summary>The server.</summary>
-	public DaemonServer Server { get; }
-
 	/// <summary>The fake behind a port the handlers use, for a test to script.</summary>
 	/// <typeparam name="T">The port.</typeparam>
 	public T Port<T>() where T : class
 	{
 		return _services.GetRequiredService<T>();
 	}
-
-	/// <summary>The runtime the daemon's handlers use.</summary>
-	public Runtime Runtime => _services.GetRequiredService<Runtime>();
 
 	/// <summary>Starts a daemon whose clients may fall <paramref name="capacity" /> events behind.</summary>
 	/// <param name="capacity">The event queue size of a client.</param>
@@ -101,7 +115,7 @@ public sealed class DaemonHarness : IAsyncDisposable
 	{
 		var client = await DaemonClient.ConnectAsync(PipeName, TimeSpan.FromSeconds(10)).WaitAsync(Timeout);
 		var seen = new TestClient(client);
-		await client.SendAsync(new ListWorkflows(Application.Workflows.Models.WorkflowFilter.All)).WaitAsync(Timeout);
+		await client.SendAsync(new ListWorkflows(WorkflowFilter.All)).WaitAsync(Timeout);
 		return seen;
 	}
 
@@ -112,26 +126,14 @@ public sealed class DaemonHarness : IAsyncDisposable
 		await Runtime.StartAsync(workflow).WaitAsync(Timeout);
 		return workflow;
 	}
-
-	/// <summary>How long a test waits for anything.</summary>
-	public static TimeSpan Timeout => TimeSpan.FromSeconds(15);
-
-	/// <inheritdoc />
-	public async ValueTask DisposeAsync()
-	{
-		await _stop.CancelAsync();
-		await _run.WaitAsync(Timeout);
-		await Runtime.ShutdownAsync();
-		await _services.DisposeAsync();
-	}
 }
 
 /// <summary>A connected client that records the events it receives.</summary>
 public sealed class TestClient : IAsyncDisposable, IObserver<Event>
 {
-	private readonly List<(Func<Event, bool> Match, TaskCompletionSource<Event> Done)> _waiting = [];
 	private readonly List<Event> _seen = [];
 	private readonly IDisposable _subscription;
+	private readonly List<(Func<Event, bool> Match, TaskCompletionSource<Event> Done)> _waiting = [];
 
 	/// <summary>Wraps a client.</summary>
 	public TestClient(DaemonClient client)
@@ -147,20 +149,11 @@ public sealed class TestClient : IAsyncDisposable, IObserver<Event>
 	/// <summary>Completes when the client lost its connection.</summary>
 	public TaskCompletionSource DisconnectedSignal { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-	/// <summary>Waits for an event, including one that already arrived.</summary>
-	/// <param name="match">Picks the event.</param>
-	public Task<Event> WaitForAsync(Func<Event, bool> match)
+	/// <inheritdoc />
+	public async ValueTask DisposeAsync()
 	{
-		lock (_seen)
-		{
-			var found = _seen.FirstOrDefault(match);
-			if (found is not null)
-				return Task.FromResult(found);
-
-			var done = new TaskCompletionSource<Event>(TaskCreationOptions.RunContinuationsAsynchronously);
-			_waiting.Add((match, done));
-			return done.Task.WaitAsync(DaemonHarness.Timeout);
-		}
+		_subscription.Dispose();
+		await Client.DisposeAsync();
 	}
 
 	/// <inheritdoc />
@@ -187,10 +180,19 @@ public sealed class TestClient : IAsyncDisposable, IObserver<Event>
 	{
 	}
 
-	/// <inheritdoc />
-	public async ValueTask DisposeAsync()
+	/// <summary>Waits for an event, including one that already arrived.</summary>
+	/// <param name="match">Picks the event.</param>
+	public Task<Event> WaitForAsync(Func<Event, bool> match)
 	{
-		_subscription.Dispose();
-		await Client.DisposeAsync();
+		lock (_seen)
+		{
+			var found = _seen.FirstOrDefault(match);
+			if (found is not null)
+				return Task.FromResult(found);
+
+			var done = new TaskCompletionSource<Event>(TaskCreationOptions.RunContinuationsAsynchronously);
+			_waiting.Add((match, done));
+			return done.Task.WaitAsync(DaemonHarness.Timeout);
+		}
 	}
 }

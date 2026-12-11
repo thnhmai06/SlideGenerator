@@ -12,11 +12,10 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Domain.Workflows.Control;
-using SlideGenerator.Application.Workflows.Services;
 using FluentAssertions;
-using SlideGenerator.Application.Recipes.Services;
+using SlideGenerator.Application.Workflows.Services;
 using SlideGenerator.Domain.Recipes;
+using SlideGenerator.Domain.Workflows.Control;
 using SlideGenerator.Domain.Workflows.Jobs;
 using SlideGenerator.Domain.Workflows.Workflows;
 using Xunit;
@@ -52,7 +51,9 @@ public sealed class JobOutputIntegrationTests
 		var outputPath = Path.Combine(harness.TempRoot, "result.pptx");
 		await File.WriteAllBytesAsync(outputPath, PreviousResult, Ct);
 
-		var workflow = await harness.StartAsync([harness.BuildSpec(rowRange: new IndexRangeFilter(1, 3), outputPath: outputPath)]);
+		var workflow = await harness.StartAsync([
+			harness.BuildSpec(rowRange: new IndexRangeFilter(1, 3), outputPath: outputPath)
+		]);
 		await workflow.WaitIdleAsync().WaitAsync(TestTimeout, Ct);
 
 		workflow.Status.Should().Be(WorkflowStatus.Complete, harness.ReadLog(workflow.Id));
@@ -79,7 +80,8 @@ public sealed class JobOutputIntegrationTests
 		var workflow = await harness.StartAsync([harness.BuildSpec(outputPath: outputPath)]);
 		await WorkflowTestHarness.WaitUntilAsync(() => File.Exists(PartialOf(outputPath)), TestTimeout,
 			"the working file exists", Ct);
-		(await File.ReadAllBytesAsync(outputPath, Ct)).Should().Equal(PreviousResult, "the old result stays during the run");
+		(await File.ReadAllBytesAsync(outputPath, Ct)).Should()
+			.Equal(PreviousResult, "the old result stays during the run");
 
 		(await workflow.StopAsync()).Should().Be(ControlOutcome.Done);
 

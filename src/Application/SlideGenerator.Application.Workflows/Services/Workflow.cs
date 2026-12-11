@@ -115,6 +115,12 @@ public abstract class Workflow
 		return job;
 	}
 
+	/// <summary>Takes a snapshot of the workflow and its jobs.</summary>
+	public WorkflowView ToView()
+	{
+		return new WorkflowView(Id, Kind, Name, Status, Created, Finished, [.. _jobs.Select(job => job.ToView())]);
+	}
+
 	#region Hooks
 
 	/// <summary>Called at the start of every run, including after a resume; open per-run resources here.</summary>
@@ -252,12 +258,6 @@ public abstract class Workflow
 	}
 
 	#endregion
-
-	/// <summary>Takes a snapshot of the workflow and its jobs.</summary>
-	public WorkflowView ToView()
-	{
-		return new WorkflowView(Id, Kind, Name, Status, Created, Finished, [.. _jobs.Select(job => job.ToView())]);
-	}
 }
 
 /// <summary>Why a run is being interrupted.</summary>

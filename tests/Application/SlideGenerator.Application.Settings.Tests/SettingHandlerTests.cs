@@ -27,10 +27,10 @@ namespace SlideGenerator.Application.Settings.Tests;
 /// <summary>Tests of the settings message handlers over a mocked manager.</summary>
 public sealed class SettingHandlerTests
 {
-	private static CancellationToken Ct => TestContext.Current.CancellationToken;
+	private readonly IEventPublisher _events = Substitute.For<IEventPublisher>();
 
 	private readonly ISettingManager _settings = Substitute.For<ISettingManager>();
-	private readonly IEventPublisher _events = Substitute.For<IEventPublisher>();
+	private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
 	/// <summary>The current settings are returned as they are.</summary>
 	[Fact]
@@ -52,7 +52,8 @@ public sealed class SettingHandlerTests
 		await new UpdateSettingsHandler(_settings, _events).Handle(new UpdateSettings(updated), Ct);
 
 		await _settings.Received(1).Update(updated);
-		_events.Received(1).Publish(Arg.Is<Event>(e => e is SettingsChanged && ((SettingsChanged)e).Setting == updated));
+		_events.Received(1)
+			.Publish(Arg.Is<Event>(e => e is SettingsChanged && ((SettingsChanged)e).Setting == updated));
 	}
 
 	/// <summary>A reset restores defaults, announces them and returns them.</summary>

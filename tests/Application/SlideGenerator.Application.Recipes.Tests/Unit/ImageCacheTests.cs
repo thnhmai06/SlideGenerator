@@ -12,7 +12,6 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Domain.Workflows.Workflows;
 using System.Drawing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -24,6 +23,7 @@ using SlideGenerator.Application.Settings.Ports;
 using SlideGenerator.Domain.Cloud;
 using SlideGenerator.Domain.Images;
 using SlideGenerator.Domain.Settings;
+using SlideGenerator.Domain.Workflows.Workflows;
 using SlideGenerator.Infrastructure.Storage.Services;
 using SlideGenerator.Shared;
 using Xunit;
@@ -522,7 +522,8 @@ public sealed class ImageCacheTests : IDisposable
 
 		Directory.Exists(Path.Combine(root, active)).Should().BeTrue("active workflows keep their folders");
 		Directory.Exists(Path.Combine(root, inactive1)).Should().BeFalse("orphan folder removed");
-		Directory.Exists(Path.Combine(root, inactive2)).Should().BeFalse("a name that is not a workflow id is orphaned");
+		Directory.Exists(Path.Combine(root, inactive2)).Should()
+			.BeFalse("a name that is not a workflow id is orphaned");
 	}
 
 	/// <summary>Helper: a real PNG-header-shaped byte buffer (loader validity is controlled by the fake).</summary>

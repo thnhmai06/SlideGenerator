@@ -19,13 +19,13 @@ using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Serilog;
 using Serilog.Events;
 using Serilog.Exceptions;
 using SlideGenerator.Infrastructure.Logging.Adapters;
 using SlideGenerator.Infrastructure.Storage.Services;
 using Velopack;
-using Microsoft.Extensions.DependencyInjection;
 using Registration = SlideGenerator.Infrastructure.Workflows.Registration;
 
 namespace SlideGenerator;
@@ -167,7 +167,8 @@ internal static class Program
 		var appDrive = new DriveInfo(Path.GetPathRoot(AppContext.BaseDirectory)!);
 
 		PrintLine();
-		Log.Information($"{NameAndPaths.Application.Name} v{version} ({(NameAndPaths.Portable ? "portable" : "installed")})");
+		Log.Information(
+			$"{NameAndPaths.Application.Name} v{version} ({(NameAndPaths.Portable ? "portable" : "installed")})");
 		PrintLine();
 
 		Log.Information("System Information");

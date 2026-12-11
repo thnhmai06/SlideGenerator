@@ -12,19 +12,19 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Domain.Workflows.Jobs;
-using SlideGenerator.Application.Recipes.Ports;
 using System.Diagnostics;
 using System.Drawing;
 using Microsoft.Extensions.Logging;
 using SlideGenerator.Application.Documents.Logic;
 using SlideGenerator.Application.Recipes.Logic;
+using SlideGenerator.Application.Recipes.Ports;
 using SlideGenerator.Application.Workflows.Models;
 using SlideGenerator.Application.Workflows.Services;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Images;
 using SlideGenerator.Domain.Recipes;
+using SlideGenerator.Domain.Workflows.Jobs;
 using Math = System.Math;
 
 namespace SlideGenerator.Application.Recipes.Services;
@@ -120,18 +120,12 @@ public sealed class SlideJob : LoggedJob<SlideJobState>
 		var templateId = Output.Template.Presentation;
 		Presentation presentation;
 		if (state.Phase != GenerationPhase.CreatingOutput && files.FileExists(partialPath))
-		{
 			presentation = await OpenOutputAsync(new PresentationIdentifier(partialPath), logger, ct)
 				.ConfigureAwait(false);
-		}
 		else if (state.Phase == GenerationPhase.CreatingOutput)
-		{
 			presentation = await CreateOutputAsync(partialPath, templateId, logger, ct).ConfigureAwait(false);
-		}
 		else
-		{
 			throw new InvalidOperationException($"Working file '{partialPath}' is missing; the job cannot resume.");
-		}
 
 		var outputDisposed = false;
 		try

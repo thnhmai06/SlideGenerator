@@ -12,8 +12,8 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Documents.Presentations;
+using SlideGenerator.Domain.Documents.Workbooks;
 
 namespace SlideGenerator.Application.Recipes.Models;
 

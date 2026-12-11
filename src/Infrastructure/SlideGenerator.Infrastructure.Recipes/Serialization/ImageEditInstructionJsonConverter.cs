@@ -58,7 +58,8 @@ internal sealed class ImageEditInstructionJsonConverter : JsonConverter<ImageEdi
 	{
 		if (info.Type == typeof(WorkbookIdentifier) || info.Type == typeof(PresentationIdentifier))
 		{
-			info.Properties.Remove(info.Properties.Single(p => string.Equals(p.Name, "type", StringComparison.OrdinalIgnoreCase)));
+			info.Properties.Remove(info.Properties.Single(p =>
+				string.Equals(p.Name, "type", StringComparison.OrdinalIgnoreCase)));
 			return;
 		}
 

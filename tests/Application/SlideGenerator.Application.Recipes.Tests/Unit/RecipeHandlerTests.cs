@@ -33,12 +33,12 @@ namespace SlideGenerator.Application.Recipes.Tests.Unit;
 public sealed class RecipeHandlerTests
 {
 	private static readonly DateTimeOffset Now = new(2026, 1, 2, 3, 4, 5, TimeSpan.Zero);
-
-	private static CancellationToken Ct => TestContext.Current.CancellationToken;
-
-	private readonly IRecipeRepository _recipes = Substitute.For<IRecipeRepository>();
 	private readonly IEventPublisher _events = Substitute.For<IEventPublisher>();
 	private readonly IGenerationPlanner _planner = Substitute.For<IGenerationPlanner>();
+
+	private readonly IRecipeRepository _recipes = Substitute.For<IRecipeRepository>();
+
+	private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
 	private static RecipeEntry Entry(int id = 1)
 	{
@@ -75,7 +75,7 @@ public sealed class RecipeHandlerTests
 	[Fact]
 	public async Task Handle_ListRecipes_ReturnsInfoWithoutMappings()
 	{
-		_recipes.ListAsync(Arg.Any<CancellationToken>()).Returns([Entry(1), Entry(2)]);
+		_recipes.ListAsync(Arg.Any<CancellationToken>()).Returns([Entry(), Entry(2)]);
 
 		var result = await new ListRecipesHandler(_recipes).Handle(new ListRecipes(), Ct);
 
@@ -152,7 +152,8 @@ public sealed class RecipeHandlerTests
 		packages.ImportAsync(Path.GetFullPath("in.recipe"), ("w", "p", "i"), Arg.Any<CancellationToken>())
 			.Returns(Entry(5));
 
-		var info = await new ImportRecipeHandler(packages, workspace, _events).Handle(new ImportRecipe("in.recipe"), Ct);
+		var info = await new ImportRecipeHandler(packages, workspace, _events).Handle(new ImportRecipe("in.recipe"),
+			Ct);
 
 		info.Id.Should().Be(5);
 		_events.Received(1).Publish(Arg.Is<Event>(e => e is RecipeChanged && ((RecipeChanged)e).Recipe.Id == 5));

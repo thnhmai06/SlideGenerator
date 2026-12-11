@@ -18,7 +18,8 @@ using DomainJob = SlideGenerator.Domain.Workflows.Jobs.Job;
 namespace SlideGenerator.Application.Workflows.Services;
 
 /// <summary>
-///     A child <see cref="Workflow" /> that runs as one job of its parent: add it with <c>Add(new SubWorkflowJob(child))</c>.
+///     A child <see cref="Workflow" /> that runs as one job of its parent: add it with
+///     <c>Add(new SubWorkflowJob(child))</c>.
 ///     The child's own jobs are transient: they are neither persisted nor published, and a child that did not
 ///     complete restarts from its first job. The <see cref="WorkflowRunner" /> executes the child itself.
 /// </summary>

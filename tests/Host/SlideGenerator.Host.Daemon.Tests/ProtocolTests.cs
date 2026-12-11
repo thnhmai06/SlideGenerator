@@ -12,7 +12,6 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideGenerator.Domain.Workflows.Control;
 using System.Reflection;
 using System.Text.Json;
 using FluentAssertions;
@@ -22,6 +21,7 @@ using SlideGenerator.Application.Recipes.Messages;
 using SlideGenerator.Application.Settings.Messages;
 using SlideGenerator.Application.Workflows.Messages;
 using SlideGenerator.Domain.Settings;
+using SlideGenerator.Domain.Workflows.Control;
 using SlideGenerator.Domain.Workflows.Jobs;
 using SlideGenerator.Domain.Workflows.Workflows;
 using SlideGenerator.Protocol;
@@ -44,7 +44,10 @@ public sealed class ProtocolTests
 	{
 		var messages = MessageAssemblies.SelectMany(a => a.GetExportedTypes())
 			.Where(t => t is { IsAbstract: false, IsInterface: false } && (typeof(Event).IsAssignableFrom(t) ||
-				t.GetInterfaces().Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IRequest<>))))
+			                                                               t.GetInterfaces().Any(i =>
+				                                                               i.IsGenericType &&
+				                                                               i.GetGenericTypeDefinition() ==
+				                                                               typeof(IRequest<>))))
 			.ToList();
 
 		messages.Should().NotBeEmpty();
