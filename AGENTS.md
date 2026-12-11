@@ -344,7 +344,7 @@ opens the shared `ImageCache`, `OnRunEndedAsync` disposes it (a pause keeps the 
 `SlideJob` (`Kind` `"generation.slides"`, state `SlideJobState(Phase, CurrentRow, TotalRows)`) runs:
 
 ```
-CreatingOutput → Generating (→ Done)
+CreatingOutput → Generating → Committing (→ Done)
 ```
 
 - **Rows are read once.** The source workbook is opened, the used columns of the header map (`UsedColumns`, `null` = all)
@@ -599,6 +599,8 @@ for this; replicate the pattern in any new service that logs file paths from ext
 
 - A sheet name that no longer exists, or a template slide index above the slide count, is only detected when the job
   starts (`PreviewGeneration`/`StartGeneration` never open the files).
+- A source workbook edited during a pause is detected only when its selected row count changed; an edit that keeps
+  the count resumes over the new values.
 - A pause cancels the run, so up to 10 rows done since the last save are redone on resume.
 - A sub-workflow's jobs are not persisted; an unfinished child restarts from its first job after a restart.
 - StreamJsonRpc sets no message-size limit; the pipe is protected only by `CurrentUserOnly`.

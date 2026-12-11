@@ -79,6 +79,19 @@ public sealed class SlideJob : LoggedJob<SlideJobState>
 		var partialPath = JobOutput.GetPartialPath(Output.OutputPath);
 		if (!run.IsRecovery) PreflightCleanup.Run(files, partialPath, logger);
 
+		// A job that stopped while committing resumes by finishing the move, never by adopting an old output file.
+		if (state.Phase == GenerationPhase.Committing)
+		{
+			if (files.FileExists(partialPath)) files.MoveFile(partialPath, Output.OutputPath, true);
+			else if (!files.FileExists(Output.OutputPath))
+				throw new InvalidOperationException($"Working file '{partialPath}' is missing; the job cannot resume.");
+
+			logger.LogInformation("Job complete: {OutputPath}", Output.OutputPath);
+			var total = state.TotalRows ?? 0;
+			await SaveAsync(new SlideJobState(GenerationPhase.Done, total, total), true).ConfigureAwait(false);
+			return;
+		}
+
 		// The workbook is read once up front and released before any output/image work starts: every row the
 		// pipeline needs is already in memory, so the source file is not held open for the whole job.
 		List<int> dataRows;
@@ -97,6 +110,10 @@ public sealed class SlideJob : LoggedJob<SlideJobState>
 			rows = WorksheetRows.ReadRows(worksheet, headerToIndex, dataRows);
 		}
 
+		if (state.Phase == GenerationPhase.Generating && state.TotalRows is { } expected && expected != dataRows.Count)
+			throw new InvalidOperationException(
+				$"The source has {dataRows.Count} rows but the job started with {expected}; stop the workflow and start it again.");
+
 		// Phase A — create/open output (always the working file). At CreatingOutput a leftover working file may
 		// be a template copy whose slides were not yet removed, so it is recreated; from Generating on it holds
 		// the job's progress and is reopened.
@@ -110,15 +127,6 @@ public sealed class SlideJob : LoggedJob<SlideJobState>
 		else if (state.Phase == GenerationPhase.CreatingOutput)
 		{
 			presentation = await CreateOutputAsync(partialPath, templateId, logger, ct).ConfigureAwait(false);
-		}
-		else if (files.FileExists(Output.OutputPath))
-		{
-			// A resumed job past CreatingOutput whose working file is gone, but the final file is there: the
-			// previous attempt had already committed it and crashed before persisting Complete.
-			logger.LogInformation("Output already committed: {OutputPath}", Output.OutputPath);
-			await SaveAsync(new SlideJobState(GenerationPhase.Done, dataRows.Count, dataRows.Count), true)
-				.ConfigureAwait(false);
-			return;
 		}
 		else
 		{
@@ -160,6 +168,8 @@ public sealed class SlideJob : LoggedJob<SlideJobState>
 			presentation.Save();
 			presentation.Dispose();
 			outputDisposed = true;
+			await SaveAsync(new SlideJobState(GenerationPhase.Committing, dataRows.Count, dataRows.Count), true)
+				.ConfigureAwait(false);
 			files.MoveFile(partialPath, Output.OutputPath, true);
 
 			logger.LogInformation("Job complete: {OutputPath}", Output.OutputPath);

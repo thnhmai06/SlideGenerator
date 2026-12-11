@@ -23,6 +23,9 @@ public enum GenerationPhase
 	/// <summary>The rows are being turned into slides.</summary>
 	Generating,
 
+	/// <summary>The working file is complete and is being moved onto the output path.</summary>
+	Committing,
+
 	/// <summary>The output has been committed.</summary>
 	Done
 }

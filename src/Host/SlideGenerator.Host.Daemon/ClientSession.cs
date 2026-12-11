@@ -43,8 +43,7 @@ internal sealed class ClientSession : IAsyncDisposable
 	/// <param name="sender">Runs the requests.</param>
 	/// <param name="capacity">The event queue size.</param>
 	/// <param name="logger">The logger.</param>
-	/// <param name="shutdown">Cancelled when the daemon stops.</param>
-	public ClientSession(Stream stream, ISender sender, int capacity, ILogger logger, CancellationToken shutdown)
+	public ClientSession(Stream stream, ISender sender, int capacity, ILogger logger)
 	{
 		_stream = stream;
 		_logger = logger;
@@ -55,7 +54,7 @@ internal sealed class ClientSession : IAsyncDisposable
 			FullMode = BoundedChannelFullMode.Wait
 		});
 		_rpc = new JsonRpc(new LengthHeaderMessageHandler(stream, stream, new SystemTextJsonFormatter()));
-		_rpc.AddLocalRpcTarget(new Target(sender, logger, shutdown));
+		_rpc.AddLocalRpcTarget(new Target(sender, logger));
 	}
 
 	/// <summary>Starts answering requests and pushing events. Register the session before calling this.</summary>
@@ -109,7 +108,7 @@ internal sealed class ClientSession : IAsyncDisposable
 	}
 
 	/// <summary>The RPC target: the trust boundary where wire text meets the catalog.</summary>
-	private sealed class Target(ISender sender, ILogger logger, CancellationToken shutdown)
+	private sealed class Target(ISender sender, ILogger logger)
 	{
 		[JsonRpcMethod(RpcContract.SendMethod)]
 		public async Task<JsonElement> Send(string message, JsonElement body)
@@ -123,7 +122,7 @@ internal sealed class ClientSession : IAsyncDisposable
 			{
 				value = body.Deserialize(request.Message, ProtocolJson.Options);
 			}
-			catch (Exception exception) when (exception is JsonException or NotSupportedException)
+			catch (Exception exception) when (exception is JsonException or NotSupportedException or ArgumentException)
 			{
 				throw new LocalRpcException($"Invalid body for '{request.Message.Name}': {Clean(exception.Message)}")
 					{ ErrorCode = RpcContract.InvalidBody };
@@ -135,12 +134,8 @@ internal sealed class ClientSession : IAsyncDisposable
 
 			try
 			{
-				var result = await sender.Send(value, shutdown).ConfigureAwait(false);
+				var result = await sender.Send(value, CancellationToken.None).ConfigureAwait(false);
 				return JsonSerializer.SerializeToElement(result, request.Result, ProtocolJson.Options);
-			}
-			catch (OperationCanceledException) when (shutdown.IsCancellationRequested)
-			{
-				throw new LocalRpcException("The daemon is stopping.") { ErrorCode = RpcContract.HandlerFailed };
 			}
 			catch (Exception exception)
 			{

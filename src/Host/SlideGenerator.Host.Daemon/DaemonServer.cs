@@ -58,7 +58,7 @@ public sealed class DaemonServer
 					throw;
 				}
 
-				Serve(pipe, ct);
+				Serve(pipe);
 			}
 		}
 		catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -70,9 +70,9 @@ public sealed class DaemonServer
 		}
 	}
 
-	private void Serve(Stream pipe, CancellationToken shutdown)
+	private void Serve(Stream pipe)
 	{
-		var session = new ClientSession(pipe, _sender, _options.ChannelCapacity, _logger, shutdown);
+		var session = new ClientSession(pipe, _sender, _options.ChannelCapacity, _logger);
 		_sessions.Add(session);
 		session.Start();
 		_logger.LogInformation("A client connected ({Count} connected).", _sessions.Count);

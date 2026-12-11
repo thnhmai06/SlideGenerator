@@ -57,6 +57,23 @@ public sealed class DaemonTests
 		listed.Should().ContainSingle(view => view.Id == workflow.Id && view.Status == WorkflowStatus.Paused);
 	}
 
+	/// <summary>A value the message record rejects (whitespace save folder) is an invalid body, not a handler failure.</summary>
+	[Fact]
+	public async Task Send_InvalidRequestValue_FailsWithInvalidBody()
+	{
+		await using var daemon = DaemonHarness.Start();
+		using var raw = await RawAsync(daemon);
+
+		var body = JsonSerializer.SerializeToElement(new
+		{
+			Request = new { RecipeId = 1, Name = "x", OutputType = "Pptx", SaveFolder = "  " }
+		});
+		var error = await Assert.ThrowsAsync<RemoteInvocationException>(() =>
+			raw.InvokeAsync<JsonElement>(RpcContract.SendMethod, "StartGeneration", body));
+
+		error.ErrorCode.Should().Be(RpcContract.InvalidBody);
+	}
+
 	/// <summary>A name outside the catalog is an error, and the connection keeps working.</summary>
 	[Fact]
 	public async Task Send_UnknownMessage_FailsAndConnectionSurvives()

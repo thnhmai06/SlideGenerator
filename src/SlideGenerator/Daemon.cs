@@ -48,6 +48,7 @@ internal static class Daemon
 			var idleSince = time.GetTimestamp();
 			while (await timer.WaitForNextTickAsync(stop).ConfigureAwait(false))
 			{
+				if (serving.IsCompleted) break;
 				var busy = server.ClientCount > 0 ||
 				           runtime.All.Any(workflow => workflow.Status is WorkflowStatus.Pending or WorkflowStatus.Running);
 				if (busy)
@@ -62,8 +63,14 @@ internal static class Daemon
 		finally
 		{
 			await stopServer.CancelAsync().ConfigureAwait(false);
-			await serving.ConfigureAwait(false);
-			await runtime.ShutdownAsync().ConfigureAwait(false);
+			try
+			{
+				await serving.ConfigureAwait(false);
+			}
+			finally
+			{
+				await runtime.ShutdownAsync().ConfigureAwait(false);
+			}
 		}
 	}
 }
