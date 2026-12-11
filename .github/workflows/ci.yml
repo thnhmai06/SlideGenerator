@@ -46,25 +46,37 @@ env:
   NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
 
 jobs:
+  matrix:
+    name: matrix
+    runs-on: ubuntu-latest
+    outputs:
+      include: ${{ steps.pick.outputs.include }}
+    steps:
+      - id: pick
+        shell: bash
+        env:
+          ALL: >-
+            [{"name":"windows-x64","runner":"windows-latest"},
+            {"name":"windows-arm64","runner":"windows-11-arm"},
+            {"name":"linux-x64","runner":"ubuntu-latest"},
+            {"name":"linux-arm64","runner":"ubuntu-26.04-arm"},
+            {"name":"macos-x64","runner":"macos-26-intel"},
+            {"name":"macos-arm64","runner":"macos-latest"}]
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            echo "include=$(jq -c '[.[] | select(.name=="windows-x64" or .name=="linux-x64" or .name=="macos-arm64")]' <<<"$ALL")" >> "$GITHUB_OUTPUT"
+          else
+            echo "include=$(jq -c . <<<"$ALL")" >> "$GITHUB_OUTPUT"
+          fi
+
   ci:
     name: ${{ matrix.name }}
+    needs: matrix
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - name: windows-x64
-            runner: windows-latest
-          - name: windows-arm64
-            runner: windows-11-arm
-          - name: linux-x64
-            runner: ubuntu-24.04
-          - name: linux-arm64
-            runner: ubuntu-24.04-arm
-          - name: macos-x64
-            runner: macos-26-intel
-          - name: macos-arm64
-            runner: macos-26
+        include: ${{ fromJSON(needs.matrix.outputs.include) }}
 
     defaults:
       run:
