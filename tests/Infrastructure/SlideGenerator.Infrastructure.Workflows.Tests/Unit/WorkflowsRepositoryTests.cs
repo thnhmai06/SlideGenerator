@@ -17,6 +17,7 @@ using Microsoft.Data.Sqlite;
 using SlideGenerator.Application.Recipes.Models;
 using SlideGenerator.Application.Workflows.Models;
 using SlideGenerator.Domain.Workflows;
+using SlideGenerator.Domain.Workflows.Workflows;
 using SlideGenerator.Infrastructure.Workflows.Persistence;
 using Xunit;
 

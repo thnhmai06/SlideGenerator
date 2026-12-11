@@ -12,7 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-namespace SlideGenerator.Domain.Workflows;
+namespace SlideGenerator.Domain.Workflows.Jobs;
 
 /// <summary>
 ///     An immutable snapshot of one job of a workflow: what it is (<see cref="Payload" />, opaque to the

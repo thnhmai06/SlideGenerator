@@ -14,6 +14,7 @@
 
 using Microsoft.Extensions.Logging;
 using SlideGenerator.Domain.Workflows;
+using SlideGenerator.Domain.Workflows.Jobs;
 
 namespace SlideGenerator.Application.Workflows.Ports;
 

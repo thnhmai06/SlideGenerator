@@ -15,6 +15,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using SlideGenerator.Application.Recipes.Models;
 using SlideGenerator.Domain.Workflows;
+using SlideGenerator.Domain.Workflows.Jobs;
 
 namespace SlideGenerator.Host.Desktop.Features.Runs.ViewModels;
 

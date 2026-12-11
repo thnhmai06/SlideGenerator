@@ -13,6 +13,7 @@
  */
 
 using SlideGenerator.Domain.Workflows;
+using SlideGenerator.Domain.Workflows.Requests;
 
 namespace SlideGenerator.Host.Desktop.Features.Recipes.ViewModels;
 

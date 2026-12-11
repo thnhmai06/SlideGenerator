@@ -21,6 +21,9 @@ using SlideGenerator.Application.Logging.Models;
 using SlideGenerator.Application.Recipes.Models;
 using SlideGenerator.Application.Recipes.Services;
 using SlideGenerator.Domain.Workflows;
+using SlideGenerator.Domain.Workflows.Jobs;
+using SlideGenerator.Domain.Workflows.Requests;
+using SlideGenerator.Domain.Workflows.Workflows;
 using SlideGenerator.Host.Desktop.Services.Dialogs;
 using SlideGenerator.Host.Desktop.Services.Localization;
 

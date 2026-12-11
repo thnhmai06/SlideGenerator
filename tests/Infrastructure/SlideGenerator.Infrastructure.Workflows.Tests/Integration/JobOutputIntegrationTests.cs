@@ -18,6 +18,7 @@ using SlideGenerator.Application.Recipes.Logic;
 using SlideGenerator.Application.Workflows.Models;
 using SlideGenerator.Domain.Recipes;
 using SlideGenerator.Domain.Workflows;
+using SlideGenerator.Domain.Workflows.Jobs;
 using Xunit;
 
 namespace SlideGenerator.Infrastructure.Workflows.Tests.Integration;

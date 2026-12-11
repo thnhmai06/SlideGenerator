@@ -29,6 +29,7 @@ using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Images;
 using SlideGenerator.Domain.Recipes;
 using SlideGenerator.Domain.Workflows;
+using SlideGenerator.Domain.Workflows.Jobs;
 using Math = System.Math;
 
 namespace SlideGenerator.Application.Recipes.Services;

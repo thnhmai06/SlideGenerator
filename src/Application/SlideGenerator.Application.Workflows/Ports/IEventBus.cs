@@ -13,6 +13,8 @@
  */
 
 using SlideGenerator.Domain.Workflows;
+using SlideGenerator.Domain.Workflows.Jobs;
+using SlideGenerator.Domain.Workflows.Workflows;
 
 namespace SlideGenerator.Application.Workflows.Ports;
 

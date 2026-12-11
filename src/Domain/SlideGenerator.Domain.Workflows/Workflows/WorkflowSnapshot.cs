@@ -12,7 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-namespace SlideGenerator.Domain.Workflows;
+namespace SlideGenerator.Domain.Workflows.Workflows;
 
 /// <summary>
 ///     The state of one workflow — the execution of one <see cref="Request" />, which fans out into one job per

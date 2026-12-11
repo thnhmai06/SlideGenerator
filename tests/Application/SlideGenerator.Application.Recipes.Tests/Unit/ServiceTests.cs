@@ -29,6 +29,9 @@ using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Recipes;
 using SlideGenerator.Domain.Workflows;
+using SlideGenerator.Domain.Workflows.Jobs;
+using SlideGenerator.Domain.Workflows.Requests;
+using SlideGenerator.Domain.Workflows.Workflows;
 using SlideGenerator.Infrastructure.Storage.Services;
 using Xunit;
 

@@ -15,6 +15,7 @@
 using System.Xml.Linq;
 using FluentAssertions;
 using SlideGenerator.Domain.Workflows;
+using SlideGenerator.Domain.Workflows.Requests;
 using Xunit;
 
 namespace SlideGenerator.Host.Desktop.Tests;

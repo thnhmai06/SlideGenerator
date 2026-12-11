@@ -13,6 +13,8 @@
  */
 
 using FluentAssertions;
+using SlideGenerator.Domain.Workflows.Jobs;
+using SlideGenerator.Domain.Workflows.Requests;
 using Xunit;
 
 namespace SlideGenerator.Domain.Workflows.Tests.Unit;

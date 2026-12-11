@@ -18,6 +18,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using SlideGenerator.Application.Recipes.Logic;
 using SlideGenerator.Domain.Recipes;
 using SlideGenerator.Domain.Workflows;
+using SlideGenerator.Domain.Workflows.Jobs;
 using SlideGenerator.Infrastructure.Workflows.Persistence;
 using Xunit;
 

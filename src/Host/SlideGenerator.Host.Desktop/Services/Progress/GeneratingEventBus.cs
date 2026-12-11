@@ -16,6 +16,8 @@ using SlideGenerator.Application.Recipes.Models;
 using SlideGenerator.Application.Recipes.Ports;
 using SlideGenerator.Application.Workflows.Ports;
 using SlideGenerator.Domain.Workflows;
+using SlideGenerator.Domain.Workflows.Jobs;
+using SlideGenerator.Domain.Workflows.Workflows;
 
 namespace SlideGenerator.Host.Desktop.Services.Progress;
 

@@ -16,7 +16,7 @@ using FluentAssertions;
 using SlideGenerator.Application.Workflows.Services;
 using Xunit;
 
-namespace SlideGenerator.Application.Recipes.Tests.Unit;
+namespace SlideGenerator.Application.Workflows.Tests;
 
 /// <summary>
 ///     Unit tests for <see cref="JobGate" />, the shared cap on concurrently running jobs: slot sharing, release,

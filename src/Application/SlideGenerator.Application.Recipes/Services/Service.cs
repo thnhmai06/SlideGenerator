@@ -25,6 +25,9 @@ using SlideGenerator.Application.Workflows.Services;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Recipes;
 using SlideGenerator.Domain.Workflows;
+using SlideGenerator.Domain.Workflows.Jobs;
+using SlideGenerator.Domain.Workflows.Requests;
+using SlideGenerator.Domain.Workflows.Workflows;
 using SlideGenerator.Shared;
 
 namespace SlideGenerator.Application.Recipes.Services;

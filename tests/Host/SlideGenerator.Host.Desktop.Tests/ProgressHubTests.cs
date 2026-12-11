@@ -16,6 +16,8 @@ using FluentAssertions;
 using SlideGenerator.Application.Logging.Models;
 using SlideGenerator.Application.Recipes.Models;
 using SlideGenerator.Domain.Workflows;
+using SlideGenerator.Domain.Workflows.Jobs;
+using SlideGenerator.Domain.Workflows.Workflows;
 using SlideGenerator.Host.Desktop.Services.Progress;
 using Xunit;
 

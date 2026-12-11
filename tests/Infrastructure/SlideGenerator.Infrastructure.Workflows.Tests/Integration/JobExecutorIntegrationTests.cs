@@ -34,6 +34,7 @@ using SlideGenerator.Domain.Images.Cropping;
 using SlideGenerator.Domain.Recipes;
 using SlideGenerator.Domain.Settings;
 using SlideGenerator.Domain.Workflows;
+using SlideGenerator.Domain.Workflows.Jobs;
 using SlideGenerator.Infrastructure.Documents;
 using SlideGenerator.Infrastructure.Images;
 using SlideGenerator.Infrastructure.Recipes.Services;

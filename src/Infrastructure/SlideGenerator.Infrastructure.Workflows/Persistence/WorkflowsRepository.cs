@@ -17,6 +17,7 @@ using Microsoft.EntityFrameworkCore;
 using SlideGenerator.Application.Workflows.Models;
 using SlideGenerator.Application.Workflows.Persistence;
 using SlideGenerator.Domain.Workflows;
+using SlideGenerator.Domain.Workflows.Workflows;
 
 namespace SlideGenerator.Infrastructure.Workflows.Persistence;
 

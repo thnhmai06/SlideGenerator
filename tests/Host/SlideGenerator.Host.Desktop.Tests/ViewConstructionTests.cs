@@ -25,6 +25,8 @@ using SlideGenerator.Application.Settings.Ports;
 using SlideGenerator.Domain.Recipes;
 using SlideGenerator.Domain.Settings;
 using SlideGenerator.Domain.Workflows;
+using SlideGenerator.Domain.Workflows.Jobs;
+using SlideGenerator.Domain.Workflows.Workflows;
 using SlideGenerator.Host.Desktop.Features.About.Models;
 using SlideGenerator.Host.Desktop.Features.About.Services;
 using SlideGenerator.Host.Desktop.Features.About.ViewModels;

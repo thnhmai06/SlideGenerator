@@ -14,6 +14,8 @@
 
 using SlideGenerator.Application.Logging.Models;
 using SlideGenerator.Domain.Workflows;
+using SlideGenerator.Domain.Workflows.Jobs;
+using SlideGenerator.Domain.Workflows.Requests;
 
 namespace SlideGenerator.Application.Recipes.Models;
 

@@ -12,7 +12,9 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-namespace SlideGenerator.Domain.Workflows;
+using SlideGenerator.Domain.Workflows.Jobs;
+
+namespace SlideGenerator.Domain.Workflows.Requests;
 
 /// <summary>
 ///     Aggregate execution status of one request (a workflow and its jobs), derived from the job statuses and never

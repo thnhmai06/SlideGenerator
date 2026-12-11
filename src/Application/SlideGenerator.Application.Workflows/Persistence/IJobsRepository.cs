@@ -13,6 +13,7 @@
  */
 
 using SlideGenerator.Domain.Workflows;
+using SlideGenerator.Domain.Workflows.Jobs;
 
 namespace SlideGenerator.Application.Workflows.Persistence;
 

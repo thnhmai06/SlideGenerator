@@ -17,6 +17,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using SlideGenerator.Application.Workflows.Persistence;
 using SlideGenerator.Domain.Workflows;
+using SlideGenerator.Domain.Workflows.Jobs;
 
 namespace SlideGenerator.Infrastructure.Workflows.Persistence;
 
