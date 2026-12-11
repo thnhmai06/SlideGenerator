@@ -75,6 +75,8 @@ internal sealed class WorkflowStore(IDbContextFactory<WorkflowsDbContext> factor
 	/// <inheritdoc />
 	public async Task DeleteAsync(WorkflowId id)
 	{
+		// The runtime deletes only once the run is idle, so after this flush no more saves for the id arrive.
+		await FlushAsync().ConfigureAwait(false);
 		var key = id.ToString();
 		await using var db = await factory.CreateDbContextAsync().ConfigureAwait(false);
 		await using var tx = await db.Database.BeginTransactionAsync().ConfigureAwait(false);

@@ -142,14 +142,19 @@ public sealed class MemoryStore : IWorkflowStore
 		}
 	}
 
+	/// <summary>When set, <see cref="SaveNowAsync" /> awaits it before it writes, so a test can hold a write open.</summary>
+	public Func<JobRecord, Task>? BeforeSaveNow { get; set; }
+
 	/// <inheritdoc />
-	public Task SaveNowAsync(JobRecord job)
+	public async Task SaveNowAsync(JobRecord job)
 	{
 		if (FailSaveNow?.Invoke(job) == true)
 			throw new IOException("The store is unavailable.");
 
+		if (BeforeSaveNow is { } gate)
+			await gate(job).ConfigureAwait(false);
+
 		Save(job);
-		return Task.CompletedTask;
 	}
 
 	/// <inheritdoc />
@@ -284,7 +289,7 @@ public sealed class Rig
 	{
 		Context = new WorkflowContext(TimeProvider.System, Store, new JsonCodec(), Events, new JobGate(() => limit),
 			_ => NullLoggerFactory.Instance, _ => { });
-		Runtime = new Runtime(Context, [new TestFactory(build ?? (_ => { }))]);
+		Runtime = new Runtime(Context, [new TestFactory(build ?? (_ => { }))], NullLogger<Runtime>.Instance);
 	}
 
 	/// <summary>The store.</summary>

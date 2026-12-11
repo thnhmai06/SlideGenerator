@@ -91,4 +91,65 @@ public sealed class RecoveryTests
 		later.Runs.Should().Equal(false, true);
 		workflow.Status.Should().Be(WorkflowStatus.Complete);
 	}
+
+	/// <summary>A workflow stored as finished never keeps a live job: pending, running and paused ones become cancelled.</summary>
+	[Fact]
+	public async Task Recover_FinishedWorkflowWithLiveJobs_CancelsThoseJobs()
+	{
+		TestWorkflow? built = null;
+		var rig = new Rig(build: wf =>
+		{
+			built = wf;
+			wf.Put(new TestJob("running"));
+			wf.Put(new TestJob("pending"));
+			wf.Put(new TestJob("done"));
+		});
+		var id = WorkflowId.New();
+		await rig.Store.AddAsync(
+			new WorkflowRecord(id, "test", "seeded", "{}", WorkflowStatus.Cancelled, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow),
+			[
+				new JobRecord(id, 0, "test.job", JobStatus.Running, "", DateTimeOffset.UtcNow),
+				new JobRecord(id, 1, "test.job", JobStatus.Pending, "", DateTimeOffset.UtcNow),
+				new JobRecord(id, 2, "test.job", JobStatus.Complete, "", DateTimeOffset.UtcNow)
+			]);
+
+		await rig.Runtime.RecoverAsync(Ct);
+
+		built!.Status.Should().Be(WorkflowStatus.Cancelled);
+		built.Jobs.Select(job => job.Status).Should().Equal(JobStatus.Cancelled, JobStatus.Cancelled, JobStatus.Complete);
+		rig.Store.Job(id, 0)!.Status.Should().Be(JobStatus.Cancelled);
+		rig.Store.Job(id, 1)!.Status.Should().Be(JobStatus.Cancelled);
+	}
+
+	/// <summary>A stop that a crash interrupted (some job already cancelled) is finished on recovery.</summary>
+	[Fact]
+	public async Task Recover_InterruptedStop_FinishesTheStop()
+	{
+		TestWorkflow? built = null;
+		TestJob? started = null;
+		var rig = new Rig(build: wf =>
+		{
+			built = wf;
+			wf.Put(new TestJob("cancelled"));
+			started = wf.Put(new TestJob("paused"));
+			wf.Put(new TestJob("pending"));
+		});
+		var id = WorkflowId.New();
+		await rig.Store.AddAsync(
+			new WorkflowRecord(id, "test", "seeded", "{}", WorkflowStatus.Running, DateTimeOffset.UtcNow, null),
+			[
+				new JobRecord(id, 0, "test.job", JobStatus.Cancelled, "", DateTimeOffset.UtcNow),
+				new JobRecord(id, 1, "test.job", JobStatus.Running, "", DateTimeOffset.UtcNow),
+				new JobRecord(id, 2, "test.job", JobStatus.Pending, "", DateTimeOffset.UtcNow)
+			]);
+
+		await rig.Runtime.RecoverAsync(Ct);
+
+		built!.Status.Should().Be(WorkflowStatus.Cancelled);
+		built.FinishedCalls.Should().Be(1);
+		built.Jobs.Select(job => job.Status).Should().OnlyContain(status => status == JobStatus.Cancelled);
+		started!.Discarded.Should().BeTrue();
+		rig.Store.Workflow(id)!.Status.Should().Be(WorkflowStatus.Cancelled);
+		rig.Store.Job(id, 2)!.Status.Should().Be(JobStatus.Cancelled);
+	}
 }

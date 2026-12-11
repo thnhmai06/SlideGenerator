@@ -81,7 +81,7 @@ public sealed class WorkflowRunner
 
 		cts?.Cancel();
 		await run.ConfigureAwait(false);
-		return ControlOutcome.Done;
+		return Workflow.Status == WorkflowStatus.Paused ? ControlOutcome.Done : ControlOutcome.NotAllowed;
 	}
 
 	/// <summary>Resumes a paused workflow; unfinished jobs continue from their saved state.</summary>
@@ -102,18 +102,16 @@ public sealed class WorkflowRunner
 				return ControlOutcome.NotAllowed;
 
 			cts = _cts;
+			if (idle)
+				_run = Task.Run(FinishStopAsync);
+
 			run = _run;
 		}
 
-		if (idle)
-		{
-			await FinishStopAsync().ConfigureAwait(false);
-		}
-		else
-		{
+		if (!idle)
 			cts?.Cancel();
-			await run.ConfigureAwait(false);
-		}
+
+		await run.ConfigureAwait(false);
 
 		return Workflow.Status == WorkflowStatus.Cancelled ? ControlOutcome.Done : ControlOutcome.NotAllowed;
 	}
@@ -169,7 +167,10 @@ public sealed class WorkflowRunner
 		return TryBegin(WorkflowStatus.Pending);
 	}
 
-	/// <summary>Applies the stored statuses and states; anything that was running becomes paused.</summary>
+	/// <summary>
+	///     Applies the stored statuses and states; anything that was running becomes paused, and a stop that a crash
+	///     interrupted is finished.
+	/// </summary>
 	internal async Task RestoreAsync(WorkflowRecord record, IReadOnlyList<JobRecord> jobs)
 	{
 		Workflow.Restore(record.Status, record.Created, record.Finished);
@@ -183,8 +184,19 @@ public sealed class WorkflowRunner
 			Workflow.SetJobStatus(job, stored.Status);
 		}
 
-		if (record.Status is not (WorkflowStatus.Pending or WorkflowStatus.Running or WorkflowStatus.Paused))
+		if (record.Status is WorkflowStatus.Complete or WorkflowStatus.Failed or WorkflowStatus.Cancelled)
+		{
+			foreach (var job in Workflow.Jobs.Where(job => job.Status is JobStatus.Pending or JobStatus.Running or JobStatus.Paused))
+				await SetJobStatusAsync(job, JobStatus.Cancelled).ConfigureAwait(false);
+
 			return;
+		}
+
+		if (Workflow.Jobs.Any(job => job.Status == JobStatus.Cancelled))
+		{
+			await FinishStopAsync().ConfigureAwait(false);
+			return;
+		}
 
 		foreach (var job in Workflow.Jobs.Where(job => job.Status == JobStatus.Running))
 			await SetJobStatusAsync(job, JobStatus.Paused).ConfigureAwait(false);

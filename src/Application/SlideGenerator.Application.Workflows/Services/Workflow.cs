@@ -142,12 +142,12 @@ public abstract class Workflow
 
 	/// <summary>Starts a run when the workflow is in the given status: it becomes running and the reason is cleared.</summary>
 	/// <param name="from">The status the workflow must be in (pending to start, paused to resume).</param>
-	/// <returns><see langword="false" /> when the workflow is in another status.</returns>
+	/// <returns><see langword="false" /> when the workflow is in another status or is being stopped.</returns>
 	public bool TryBegin(WorkflowStatus from)
 	{
 		lock (_lock)
 		{
-			if (Model.Status != from)
+			if (_reason == StopReason.Stop || Model.Status != from)
 				return false;
 
 			_reason = StopReason.None;

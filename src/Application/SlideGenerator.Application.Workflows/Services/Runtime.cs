@@ -14,6 +14,7 @@
 
 using SlideGenerator.Domain.Workflows.Control;
 using System.Collections.Concurrent;
+using Microsoft.Extensions.Logging;
 using SlideGenerator.Application.Workflows.Messages;
 using SlideGenerator.Application.Workflows.Models;
 using SlideGenerator.Application.Workflows.Ports;
@@ -27,7 +28,8 @@ namespace SlideGenerator.Application.Workflows.Services;
 /// </summary>
 /// <param name="context">The dependencies handed to every workflow.</param>
 /// <param name="factories">One factory per workflow kind.</param>
-public sealed class Runtime(WorkflowContext context, IEnumerable<IWorkflowFactory> factories)
+/// <param name="logger">Reports the stored workflows that could not be restored.</param>
+public sealed class Runtime(WorkflowContext context, IEnumerable<IWorkflowFactory> factories, ILogger<Runtime> logger)
 {
 	private readonly ConcurrentDictionary<WorkflowId, WorkflowRunner> _live = new();
 	private readonly Dictionary<string, IWorkflowFactory> _factories = factories.ToDictionary(factory => factory.Kind);
@@ -140,13 +142,24 @@ public sealed class Runtime(WorkflowContext context, IEnumerable<IWorkflowFactor
 		{
 			ct.ThrowIfCancellationRequested();
 			if (!_factories.TryGetValue(record.Kind, out var factory))
+			{
+				logger.LogWarning("Workflow {Id} has the unknown kind {Kind} and was skipped.", record.Id, record.Kind);
 				continue;
+			}
 
-			var workflow = factory.Restore(record);
-			var runner = new WorkflowRunner(workflow, context);
-			await runner.RestoreAsync(record, jobs).ConfigureAwait(false);
-			_live[workflow.Id] = runner;
-			context.Events.Publish(new WorkflowAdded(workflow.ToView()));
+			try
+			{
+				var workflow = factory.Restore(record);
+				var runner = new WorkflowRunner(workflow, context);
+				await runner.RestoreAsync(record, jobs).ConfigureAwait(false);
+				_live[workflow.Id] = runner;
+				context.Events.Publish(new WorkflowAdded(workflow.ToView()));
+			}
+			catch (Exception ex) when (ex is not OperationCanceledException)
+			{
+				logger.LogError(ex, "Workflow {Id} of kind {Kind} could not be restored and was skipped.", record.Id,
+					record.Kind);
+			}
 		}
 	}
 

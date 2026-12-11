@@ -19,6 +19,8 @@ using SlideGenerator.Domain.Workflows.Control;
 using SlideGenerator.Domain.Workflows.Jobs;
 using SlideGenerator.Domain.Workflows.Workflows;
 using Xunit;
+using Job = SlideGenerator.Application.Workflows.Services.Job;
+using Workflow = SlideGenerator.Application.Workflows.Services.Workflow;
 
 namespace SlideGenerator.Application.Workflows.Tests;
 
@@ -210,5 +212,74 @@ public sealed class RunnerControlTests
 		nested.Status.Should().Be(JobStatus.Cancelled);
 		inner.Status.Should().Be(JobStatus.Cancelled);
 		inner.Discarded.Should().BeTrue();
+	}
+
+	/// <summary>A resume issued while an idle stop is running is refused, so the stop ends the workflow Cancelled.</summary>
+	[Fact]
+	public async Task Resume_WhileIdleStopRuns_NotAllowedAndStopWins()
+	{
+		var rig = new Rig();
+		var (workflow, job) = await StartBlockedAsync(rig);
+		await workflow.PauseAsync();
+		var entered = NewGate();
+		var release = NewGate();
+		rig.Store.BeforeSaveNow = async _ =>
+		{
+			entered.TrySetResult();
+			await release.Task;
+		};
+		var stop = workflow.StopAsync();
+		await entered.Task.WaitAsync(Limit, Ct);
+
+		var resume = await workflow.ResumeAsync();
+		release.SetResult();
+		var stopped = await stop.WaitAsync(Limit, Ct);
+
+		resume.Should().Be(ControlOutcome.NotAllowed);
+		stopped.Should().Be(ControlOutcome.Done);
+		workflow.Status.Should().Be(WorkflowStatus.Cancelled);
+		job.Runs.Should().HaveCount(1);
+		job.Status.Should().Be(JobStatus.Cancelled);
+	}
+
+	/// <summary>A pause that arrives after the last job finished reports that nothing was paused.</summary>
+	[Fact]
+	public async Task Pause_WhileLastRunEnds_NotAllowedAndWorkflowCompletes()
+	{
+		var rig = new Rig();
+		var workflow = new GatedEndWorkflow();
+		workflow.Put(new TestJob("job"));
+		await rig.Runtime.StartAsync(workflow);
+		await workflow.Ending.Task.WaitAsync(Limit, Ct);
+
+		var pause = workflow.PauseAsync();
+		workflow.Release.SetResult();
+		var result = await pause.WaitAsync(Limit, Ct);
+
+		result.Should().Be(ControlOutcome.NotAllowed);
+		workflow.Status.Should().Be(WorkflowStatus.Complete);
+	}
+
+	/// <summary>A workflow whose run holds in its end hook, after the graph is done and the outcome is decided.</summary>
+	private sealed class GatedEndWorkflow() : Workflow(WorkflowId.New(), "gated-end", "test", new object())
+	{
+		/// <summary>Completes when the end hook is reached.</summary>
+		public TaskCompletionSource Ending { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		/// <summary>Lets the end hook return.</summary>
+		public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		/// <summary>Adds a job.</summary>
+		public TJob Put<TJob>(TJob job) where TJob : Job
+		{
+			return Add(job);
+		}
+
+		/// <inheritdoc />
+		public override async ValueTask OnRunEndedAsync()
+		{
+			Ending.TrySetResult();
+			await Release.Task.ConfigureAwait(false);
+		}
 	}
 }

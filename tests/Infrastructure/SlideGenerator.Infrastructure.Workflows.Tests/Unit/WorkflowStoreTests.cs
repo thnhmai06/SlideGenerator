@@ -173,4 +173,20 @@ public sealed class WorkflowStoreTests : IAsyncLifetime
 		all[0].Workflow.Id.Should().Be(b.Id);
 		all[0].Jobs.Should().ContainSingle();
 	}
+
+	/// <summary>A buffered save queued before a delete does not bring the deleted workflow's job back.</summary>
+	[Fact]
+	public async Task DeleteAsync_WithBufferedSave_LeavesNoJobRows()
+	{
+		var wf = NewWorkflow();
+		await _store.AddAsync(wf, [Job(wf.Id, 0, JobStatus.Pending)]);
+		_store.Save(Job(wf.Id, 0, JobStatus.Running, "1"));
+
+		await _store.DeleteAsync(wf.Id);
+		await ((SlideGenerator.Application.Workflows.Ports.IWorkflowStore)_store).FlushAsync();
+
+		(await _store.LoadAllAsync()).Should().BeEmpty();
+		await using var db = await WorkflowsDbContext.CreateFactory(_builder).CreateDbContextAsync();
+		db.Jobs.Where(j => j.WorkflowId == wf.Id.ToString()).Should().BeEmpty();
+	}
 }

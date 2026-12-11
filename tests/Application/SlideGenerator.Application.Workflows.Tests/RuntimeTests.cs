@@ -228,4 +228,59 @@ public sealed class RuntimeTests
 		rig.Runtime.All.Should().ContainSingle().Which.Should().BeSameAs(workflow);
 		await workflow.StopAsync();
 	}
+
+	/// <summary>A stored workflow that cannot be restored is skipped and does not stop the others from loading.</summary>
+	[Fact]
+	public async Task Recover_WorkflowThatCannotBeRestored_IsSkippedAndTheRestLoad()
+	{
+		var rig = new Rig(build: wf =>
+		{
+			if (wf.Name == "bad")
+				throw new InvalidOperationException("The stored input cannot be read.");
+
+			wf.Put(new TestJob("job"));
+		});
+		var bad = WorkflowId.New();
+		var good = WorkflowId.New();
+		await rig.Store.AddAsync(
+			new WorkflowRecord(bad, "test", "bad", "{}", WorkflowStatus.Running, DateTimeOffset.UtcNow, null), []);
+		await rig.Store.AddAsync(
+			new WorkflowRecord(good, "test", "good", "{}", WorkflowStatus.Running, DateTimeOffset.UtcNow, null), []);
+
+		await rig.Runtime.RecoverAsync(Ct);
+
+		rig.Runtime.All.Should().ContainSingle().Which.Id.Should().Be(good);
+		rig.Store.Workflow(bad).Should().NotBeNull();
+	}
+
+	/// <summary>Deleting a paused workflow whose stop is already running waits for that stop before it removes the rows.</summary>
+	[Fact]
+	public async Task Delete_WhileIdleStopRuns_WaitsForTheStop()
+	{
+		var rig = new Rig();
+		var workflow = new TestWorkflow("delete-stopping");
+		var job = workflow.Put(new TestJob("job", (self, _, ct) => self.BlockAsync(ct)));
+		await rig.Runtime.StartAsync(workflow);
+		await job.Started.Task.WaitAsync(Limit, Ct);
+		await workflow.PauseAsync();
+		var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		rig.Store.BeforeSaveNow = async _ =>
+		{
+			entered.TrySetResult();
+			await release.Task;
+		};
+		var stop = workflow.StopAsync();
+		await entered.Task.WaitAsync(Limit, Ct);
+
+		var delete = rig.Runtime.DeleteAsync(workflow.Id);
+		await Task.WhenAny(delete, Task.Delay(200, Ct));
+		release.SetResult();
+		await Task.WhenAll(stop, delete).WaitAsync(Limit, Ct);
+
+		var events = rig.Events.All.ToList();
+		events.Skip(events.FindIndex(e => e is WorkflowDeleted) + 1).OfType<JobStatusChanged>().Should().BeEmpty();
+		rig.Store.Workflow(workflow.Id).Should().BeNull();
+		rig.Store.Job(workflow.Id, 0).Should().BeNull();
+	}
 }

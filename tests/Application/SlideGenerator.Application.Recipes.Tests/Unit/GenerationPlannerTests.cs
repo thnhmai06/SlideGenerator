@@ -78,7 +78,7 @@ public sealed class GenerationPlannerTests : IDisposable
 		var factory = new GenerationWorkflowFactory(codec, services, caches);
 		var context = new WorkflowContext(TimeProvider.System, Substitute.For<IWorkflowStore>(), codec,
 			Substitute.For<IEventPublisher>(), new JobGate(() => 5), _ => NullLoggerFactory.Instance, _ => { });
-		_runtime = new Runtime(context, [factory]);
+		_runtime = new Runtime(context, [factory], NullLogger<Runtime>.Instance);
 		_planner = new GenerationPlanner(_recipes, _runtime, factory, files, NullLogger<GenerationPlanner>.Instance);
 	}
 
