@@ -313,7 +313,7 @@ Objects publish through an `IEventPublisher` they get from their context record.
   - `Events` is an `IObservable<Event>`, and the client also republishes into the caller's `IPublisher` when one is registered.
   - Requests always go through `DaemonClient`, because a client has no local handlers. This is the one deviation from the intent's wording "only the local Mediator".
 - **Daemon lifetime (`src/SlideGenerator` exe, `serve`):**
-  - `SingleInstanceLock` guards the daemon.
+  - `SingleInstanceLock` guards only the daemon and the UI, each scoped to the current user (one daemon and one UI per user, never machine-wide). Any other mode (a future CLI) takes no lock.
   - Start sequence: migrate the DB → load settings → `Runtime.RecoverAsync` → listen.
   - The daemon stops on SIGTERM / Ctrl+C, or after 5 minutes with no client and no running workflow. Stopping runs `Runtime.ShutdownAsync`.
   - Velopack hooks stay.
