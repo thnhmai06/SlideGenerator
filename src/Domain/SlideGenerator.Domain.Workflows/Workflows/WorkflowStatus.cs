@@ -14,14 +14,24 @@
 
 namespace SlideGenerator.Domain.Workflows.Workflows;
 
-/// <summary>Identifies the execution status of a job.</summary>
+/// <summary>The persisted lifecycle status of a workflow.</summary>
 public enum WorkflowStatus : byte
 {
-	/// <summary>Spawned but not yet picked up for execution by its workflow.</summary>
+	/// <summary>Created, not started yet.</summary>
 	Pending,
+
+	/// <summary>Running now.</summary>
 	Running,
-	Complete,
+
+	/// <summary>Paused by the user or by a shutdown; it can be resumed.</summary>
 	Paused,
-	Cancelled,
-	Error
+
+	/// <summary>Every job completed or was skipped by its own condition.</summary>
+	Complete,
+
+	/// <summary>At least one job failed.</summary>
+	Failed,
+
+	/// <summary>Stopped by the user.</summary>
+	Cancelled
 }

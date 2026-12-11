@@ -15,10 +15,12 @@
 		</PackageReference>
 		<PackageReference Include="Microsoft.Testing.Extensions.TrxReport" Version="2.5.3" PrivateAssets="all"/>
 		<PackageReference Include="FluentAssertions" Version="8.11.0"/>
+		<PackageReference Include="Mediator.Abstractions" Version="3.0.2"/>
 		<PackageReference Remove="coverlet.collector"/>
 	</ItemGroup>
 	<ItemGroup>
 		<ProjectReference Include="..\..\..\src\Application\SlideGenerator.Application.Workflows\SlideGenerator.Application.Workflows.csproj"/>
+		<ProjectReference Include="..\..\..\src\Domain\SlideGenerator.Domain.Workflows\SlideGenerator.Domain.Workflows.csproj"/>
 		<ProjectReference Include="..\..\..\src\SlideGenerator.Shared\SlideGenerator.Shared.csproj"/>
 	</ItemGroup>
 </Project>

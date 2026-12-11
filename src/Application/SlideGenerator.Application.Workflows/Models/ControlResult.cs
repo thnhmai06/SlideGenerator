@@ -3,7 +3,7 @@
  *
  * Solution: SlideGenerator
  * Project: SlideGenerator.Application.Workflows
- * File: PartialResult.cs
+ * File: ControlResult.cs
  *
  * This file is part of this solution.
  * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
@@ -14,9 +14,12 @@
 
 namespace SlideGenerator.Application.Workflows.Models;
 
-/// <summary>
-///     Result of a best-effort fan-out operation (cancel/pause/resume) applied to every job of a
-///     generation request. Jobs already in a terminal or non-runnable state are counted as skipped,
-///     not as failures.
-/// </summary>
-public sealed record PartialResult(int Succeeded, int Skipped);
+/// <summary>The outcome of asking a workflow to pause, resume or stop.</summary>
+public enum ControlResult : byte
+{
+	/// <summary>The request was accepted and has taken effect.</summary>
+	Done,
+
+	/// <summary>The workflow's current status does not allow the request.</summary>
+	NotAllowed
+}
