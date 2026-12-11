@@ -3,7 +3,7 @@
  *
  * Solution: SlideGenerator
  * Project: SlideGenerator.Application.Recipes.Tests
- * File: JobExecutorHelpersTests.cs
+ * File: SlideJobHelpersTests.cs
  *
  * This file is part of this solution.
  * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
@@ -23,10 +23,10 @@ using Xunit;
 namespace SlideGenerator.Application.Recipes.Tests.Unit;
 
 /// <summary>
-///     Unit tests for the internal helper methods of <see cref="JobExecutor" /> (formerly on
+///     Unit tests for the internal helper methods of <see cref="SlideJob" /> (formerly on
 ///     <c>JobRunner</c>, before the Engine/Workflow split).
 /// </summary>
-public sealed class JobExecutorHelpersTests
+public sealed class SlideJobHelpersTests
 {
 	#region BuildHeaderToIndexMap
 
@@ -124,7 +124,7 @@ public sealed class JobExecutorHelpersTests
 				})
 		};
 
-		var result = JobExecutor.BuildRowTextValues(rowValues, instructions);
+		var result = SlideJob.BuildRowTextValues(rowValues, instructions);
 
 		result.Should().ContainKey("Placeholder").WhoseValue.Should().Be("X");
 	}
@@ -148,7 +148,7 @@ public sealed class JobExecutorHelpersTests
 				})
 		};
 
-		var result = JobExecutor.BuildRowTextValues(rowValues, instructions);
+		var result = SlideJob.BuildRowTextValues(rowValues, instructions);
 
 		result.Should().ContainKey("Placeholder").WhoseValue.Should().Be("");
 	}
@@ -167,7 +167,7 @@ public sealed class JobExecutorHelpersTests
 			new(new HashSet<string> { "Role" }, new List<ColumnIdentifier> { new("Role") })
 		};
 
-		var result = JobExecutor.BuildRowTextValues(rowValues, instructions);
+		var result = SlideJob.BuildRowTextValues(rowValues, instructions);
 
 		result.Should().ContainKey("Name").WhoseValue.Should().Be("Alice");
 		result.Should().ContainKey("Role").WhoseValue.Should().Be("Manager");

@@ -126,6 +126,9 @@ public sealed class MemoryStore : IWorkflowStore
 	/// <summary>How many times <see cref="FlushAsync" /> ran.</summary>
 	public int Flushes { get; private set; }
 
+	/// <summary>When set, <see cref="SaveNowAsync" /> throws for the records it returns <see langword="true" /> for.</summary>
+	public Func<JobRecord, bool>? FailSaveNow { get; set; }
+
 	/// <inheritdoc />
 	public Task AddAsync(WorkflowRecord workflow, IReadOnlyList<JobRecord> jobs)
 	{
@@ -151,6 +154,9 @@ public sealed class MemoryStore : IWorkflowStore
 	/// <inheritdoc />
 	public Task SaveNowAsync(JobRecord job)
 	{
+		if (FailSaveNow?.Invoke(job) == true)
+			throw new IOException("The store is unavailable.");
+
 		Save(job);
 		return Task.CompletedTask;
 	}

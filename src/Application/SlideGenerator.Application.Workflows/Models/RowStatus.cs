@@ -2,8 +2,8 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator.Application.Recipes
- * File: RowStage.cs
+ * Project: SlideGenerator.Application.Workflows
+ * File: RowStatus.cs
  *
  * This file is part of this solution.
  * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
@@ -12,13 +12,13 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-namespace SlideGenerator.Application.Recipes.Models;
+namespace SlideGenerator.Application.Workflows.Models;
 
-/// <summary>Identifies a granular sub-action reported mid-execution via <see cref="RowProgress.Stage" />.</summary>
-public enum RowStage
+/// <summary>Identifies the processing status of a single data row.</summary>
+public enum RowStatus
 {
-	None,
-	Downloading,
-	CroppingImage,
-	SavingOutput
+	Waiting,
+	Processing,
+	Done,
+	Error
 }

@@ -1,4 +1,4 @@
-/*
+﻿/*
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
@@ -19,65 +19,47 @@ using NSubstitute;
 using Serilog;
 using Serilog.Events;
 using SlideGenerator.Application.Cloud;
-using SlideGenerator.Application.Cloud.Ports;
 using SlideGenerator.Application.Documents.Ports;
 using SlideGenerator.Application.Images;
 using SlideGenerator.Application.Images.Ports;
-using SlideGenerator.Application.Logging.Models;
-using SlideGenerator.Application.Logging.Ports;
 using SlideGenerator.Application.Recipes;
-using SlideGenerator.Application.Recipes.Logic;
 using SlideGenerator.Application.Recipes.Models;
-using SlideGenerator.Application.Recipes.Ports;
 using SlideGenerator.Application.Recipes.Services;
 using SlideGenerator.Application.Settings.Ports;
 using SlideGenerator.Application.Storage.Ports;
 using SlideGenerator.Application.Workflows;
-using SlideGenerator.Application.Workflows.Models;
-using SlideGenerator.Application.Workflows.Persistence;
+using SlideGenerator.Application.Workflows.Messages;
 using SlideGenerator.Application.Workflows.Ports;
 using SlideGenerator.Application.Workflows.Services;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Recipes;
 using SlideGenerator.Domain.Settings;
-using SlideGenerator.Domain.Workflows;
 using SlideGenerator.Domain.Workflows.Jobs;
 using SlideGenerator.Domain.Workflows.Workflows;
 using SlideGenerator.Infrastructure.Cloud;
 using SlideGenerator.Infrastructure.Documents;
 using SlideGenerator.Infrastructure.Images;
 using SlideGenerator.Infrastructure.Logging;
-using SlideGenerator.Infrastructure.Persistence.Services;
-using SlideGenerator.Infrastructure.Recipes.Services;
+using SlideGenerator.Infrastructure.Recipes;
 using SlideGenerator.Infrastructure.Storage;
-using SlideGenerator.Infrastructure.Storage.Services;
-using SlideGenerator.Infrastructure.Workflows.Persistence;
-using LogFileReader = SlideGenerator.Infrastructure.Logging.Services.LogFileReader;
 
 namespace SlideGenerator.Infrastructure.Workflows.Tests.Integration;
 
 /// <summary>
-///     Shared fixture for Phase-A.3 Request -&gt; Workflow -&gt; Job integration tests. Wires the real
-///     <see cref="WorkflowEngine{TKey,TState}" />, <see cref="JobsWorkflow" />, <see cref="JobExecutor" />,
-///     <see cref="JobGate" />, <see cref="IJobsRepository" /> and <see cref="IWorkflowsRepository" /> over a
-///     real (temp-file) SQLite database migrated via <see cref="DatabaseMigrator" />; only
-///     <see cref="ICloudClient" /> / <see cref="IFaceDetector" /> are stubbed (network and native models, see
-///     AGENTS.md "What NOT to unit test"). Used by <c>WorkflowConcurrencyIntegrationTests</c>,
-///     <c>WorkflowControlIntegrationTests</c>, <c>WorkflowFailureIntegrationTests</c> and
-///     <c>WorkflowResumeIntegrationTests</c>.
+///     Shared fixture of the generation integration tests. Wires the real <see cref="Runtime" />,
+///     <see cref="GenerationWorkflow" />, <see cref="SlideJob" />, <see cref="JobGate" />, the SQLite
+///     <see cref="IWorkflowStore" /> and the state codec over a temp-file database; only the cloud client and the
+///     face detector are stubbed (network and native models, see AGENTS.md "What NOT to unit test").
 /// </summary>
 /// <remarks>
 ///     <para>
-///         Synchronization is via <see cref="TaskCompletionSource" />s — never <c>Task.Delay</c>. The observer
-///         and event-bus record every transition with a monotonic timestamp; tests wait on the appropriate
-///         <c>WaitFor*</c> helper (which itself uses bounded <c>WaitAsync</c> timeouts) to make assertions
-///         without ever sleeping the thread.
+///         Synchronization polls state with <see cref="WaitUntilAsync" /> (bounded by a timeout) instead of
+///         sleeping a fixed time. The event sink paces the row loop, see <see cref="RecordingEvents" />.
 ///     </para>
 ///     <para>
-///         A new harness owns a fresh SQLite file under <see cref="TempRoot" />; <see cref="DisposeAsync" />
-///         cleanly cancels the engine and deletes that file. The same fixture can be re-built over the same
-///         file via <see cref="OpenResumedOn" /> to exercise crash-resume (scenario d).
+///         A new harness owns a fresh SQLite file under <see cref="TempRoot" />. <see cref="OpenRecoveredOn" />
+///         builds a second one over the same file to exercise crash recovery.
 ///     </para>
 /// </remarks>
 internal sealed class WorkflowTestHarness : IAsyncDisposable
@@ -105,45 +87,31 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 	{
 	}
 
-	/// <summary>
-	///     Builds a harness against <paramref name="existingDbPath" /> (a file left behind by a previous harness).
-	///     The new harness does not own the temp root and does not delete it on dispose — it is the resumed
-	///     stack of scenario (d). Schema migrations are idempotent (<see cref="DatabaseMigrator" />), so calling
-	///     them on an already-migrated file is a no-op.
-	/// </summary>
 	private WorkflowTestHarness(string existingDbPath)
-		: this(Path.GetDirectoryName(existingDbPath)!, false, existingDbPath)
+		: this(Path.GetDirectoryName(existingDbPath)!, false)
 	{
 	}
 
-	private WorkflowTestHarness(string tempRoot, bool ownsTempRoot, string? existingDbPath = null)
+	private WorkflowTestHarness(string tempRoot, bool ownsTempRoot)
 	{
 		TempRoot = tempRoot;
-		DbPath = existingDbPath ?? Path.Combine(tempRoot, "Data.db");
+		DbPath = Path.Combine(tempRoot, "Data.db");
 		_ownsTempRoot = ownsTempRoot;
 
-		if (_ownsTempRoot) Directory.CreateDirectory(TempRoot);
+		Directory.CreateDirectory(TempRoot);
 
 		var builder = new SqliteConnectionStringBuilder { DataSource = DbPath };
 
-		// Anchor keeps the (file-mode) database available across the short-lived per-operation connections
-		// the repositories open. In-memory shared cache is not used so the file persists across harness
-		// rebuilds (scenario d).
+		// The anchor keeps the file database available across the short-lived connections the store opens.
 		_anchor = new SqliteConnection(builder.ConnectionString);
 		_anchor.Open();
 
-		WorkflowsDbContext.Migrate(builder);
+		Workflows.Registration.MigrateDatabase(builder);
 
-		Observer = new RecordingObserver();
-		EventBus = new RecordingEventBus();
-		LogNotifier = new RecordingLogNotifier();
+		Events = new RecordingEvents();
 		Settings = new FakeSettingProvider();
 
 		var services = new ServiceCollection();
-		// SerilogFileLoggerFactory takes a LoggerConfiguration (Transient). AddLoggingServices requires a
-		// Transient LoggerConfiguration; the singleton file-logger factory builds one per log file. Provide a
-		// minimal one matching the pattern in SlideGenerator.Desktop.App.ConfigureServices, just with Verbose
-		// level so the test sees every line the file sink writes.
 		services.AddTransient<LoggerConfiguration>(_ => new LoggerConfiguration()
 			.MinimumLevel.Is(LogEventLevel.Verbose)
 			.Enrich.FromLogContext());
@@ -152,92 +120,51 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 		services.AddCloudServices();
 		services.AddCloudApplication();
 		services.AddDocumentServices();
+		services.AddRecipeServices();
 		services.AddRecipeApplication();
 		services.AddImageServices();
-		services.AddImageServices();
 		services.AddImageApplication();
-		// The only RoiOption used in these tests is AnchorType.Image (center crop) — never invokes the
-		// face detector. Stubbing avoids paying for YuNet pool startup just to satisfy DI.
+		// The only RoiOption used in these tests is AnchorType.Image (center crop), which never invokes the
+		// face detector. Stubbing avoids paying for the YuNet pool just to satisfy DI.
 		services.AddSingleton(Substitute.For<IFaceDetector>());
 		services.AddSingleton(Settings);
 		services.AddSingleton<ISettingProvider>(Settings);
-		// JobExecutor's Phase D network calls go through IHttpClientFactory; replace the registered
-		// factory with a stub so we never reach the OS network. The job uses no images in these tests
-		// (ImageInstructions are empty), so the shared ImageCache is never queried — the stub is wired
-		// only to satisfy DI.
+		// The images of these tests are never downloaded: keep the OS network out of reach.
 		services.AddSingleton(Substitute.For<IHttpClientFactory>());
 
+		services.AddWorkflowServices();
+		// The harness' own database replaces the one the registrations point at.
 		services.AddSingleton(builder);
-		services.AddSingleton(WorkflowsDbContext.CreateFactory(builder));
-		services.AddSingleton<IWorkflowsRepository, WorkflowsRepository>();
-		services.AddSingleton<IJobsRepository, JobsRepository>();
-		services.AddSingleton<ILogFileReader, LogFileReader>();
-
-		services.AddSingleton(sp =>
-			new JobGate(() => (int)sp.GetRequiredService<FakeSettingProvider>().Current.Performance.MaxConcurrentJobs));
-		services.AddSingleton<IWorkspace, RealWorkspace>();
-		services.AddSingleton<ImageCacheFactory>();
-		services.AddSingleton<JobExecutor>();
-		services.AddSingleton<IPlanCodec, PlanCodec>();
-		services.AddSingleton<IJobRunner, RecipeJobRunner>();
-		services.AddSingleton<JobsWorkflow>();
-		// The engine's observer wires to two things in production: (a) the persistent workflow status
-		// update (WorkflowObserver -> WorkflowsRepository.UpdateStatusAsync) and (b) event-bus
-		// publish for the UI. We want both: the persistent update must actually land in the DB so the
-		// test can read back workflow rows, and a recording observer must fire the per-key terminal TCS
-		// so the test can deterministically wait on terminal outcomes. A composite delegates to both.
-		services.AddSingleton<WorkflowObserver>();
-		services.AddSingleton<IWorkflowObserver<string, WorkflowSnapshot>>(sp =>
-			new CompositeObserver(
-				Observer,
-				sp.GetRequiredService<WorkflowObserver>()));
-		services.AddSingleton<IWorkflowResumeSource<string, WorkflowSnapshot>, JobsResumeSource>();
-		services.AddSingleton(EventBus);
-		services.AddSingleton<IEventBus>(EventBus);
-		services.AddSingleton<IRowEvents>(EventBus);
-		services.AddSingleton<ILogNotifier>(LogNotifier);
-		services.AddWorkflowEngine<string, WorkflowSnapshot>();
-		services.AddSingleton<IWorkflowController, WorkflowController>();
+		services.AddSingleton<IWorkspace>(new HarnessWorkspace(TempRoot));
+		services.AddSingleton<IEventPublisher>(Events);
+		services.AddWorkflowRuntime();
 
 		_provider = services.BuildServiceProvider();
 	}
 
-	/// <summary>Root temp directory this harness owns — deleted on <see cref="DisposeAsync" />.</summary>
+	/// <summary>Root temp directory this harness owns, deleted on <see cref="DisposeAsync" />.</summary>
 	public string TempRoot { get; }
 
 	/// <summary>Full path to the SQLite database file this harness is wired against.</summary>
 	public string DbPath { get; }
 
-	/// <summary>The real <see cref="WorkflowEngine{TKey,TState}" /> the workflow controller delegates to.</summary>
-	public IWorkflowEngine<string, WorkflowSnapshot> Engine =>
-		_provider.GetRequiredService<IWorkflowEngine<string, WorkflowSnapshot>>();
+	/// <summary>The runtime under test.</summary>
+	public Runtime Runtime => _provider.GetRequiredService<Runtime>();
 
-	/// <summary>The workflow controller the harness hands to tests for start/pause/resume/stop calls.</summary>
-	public IWorkflowController Controller => _provider.GetRequiredService<IWorkflowController>();
+	/// <summary>The store the runtime writes to.</summary>
+	public IWorkflowStore Store => _provider.GetRequiredService<IWorkflowStore>();
 
-	/// <summary>The codec that turns plans and requests into the text workflows store.</summary>
-	public IPlanCodec Codec => _provider.GetRequiredService<IPlanCodec>();
+	/// <summary>The codec of workflow inputs and job states.</summary>
+	public IStateCodec Codec => _provider.GetRequiredService<IStateCodec>();
 
-	/// <summary>Recorded workflow lifecycle transitions (progress / paused / resumed / terminal).</summary>
-	public RecordingObserver Observer { get; }
+	/// <summary>Every event the runtime published.</summary>
+	public RecordingEvents Events { get; }
 
-	/// <summary>The <see cref="JobGate" /> the workflow runner uses to cap concurrent jobs.</summary>
-	public JobGate Gate => _provider.GetRequiredService<JobGate>();
-
-	/// <summary>Fake settings — exposed so tests can flip <c>MaxConcurrentJobs</c> between calls.</summary>
+	/// <summary>Fake settings, so tests can flip <c>MaxConcurrentJobs</c> between calls.</summary>
 	public FakeSettingProvider Settings { get; }
 
-	/// <summary>Recorded workflow/job/row events (publish-only sink; see <see cref="IEventBus" />).</summary>
-	public RecordingEventBus EventBus { get; }
-
-	/// <summary>All captured log lines (one per <see cref="IFileLoggerFactory.CreateFile" /> callback).</summary>
-	public RecordingLogNotifier LogNotifier { get; }
-
-	/// <summary>Real repository — used by the resume scenario to read back rows directly.</summary>
-	public IWorkflowsRepository Workflows => _provider.GetRequiredService<IWorkflowsRepository>();
-
-	/// <summary>Real repository — used to read back job rows directly.</summary>
-	public IJobsRepository Jobs => _provider.GetRequiredService<IJobsRepository>();
+	/// <summary>The folder of a workflow's <c>.log</c> file.</summary>
+	public string LogFolder => _provider.GetRequiredService<IWorkspace>().WorkflowLogFolder;
 
 	/// <inheritdoc />
 	public async ValueTask DisposeAsync()
@@ -247,11 +174,11 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 
 		try
 		{
-			await Controller.ShutdownAsync().ConfigureAwait(false);
+			await Runtime.ShutdownAsync().ConfigureAwait(false);
 		}
 		catch
 		{
-			// Best-effort cleanup; the final dispose re-throws if anything else goes wrong.
+			// Best-effort cleanup.
 		}
 
 		await _provider.DisposeAsync().ConfigureAwait(false);
@@ -265,13 +192,13 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 			}
 			catch (IOException)
 			{
-				// Log files can be held briefly by Serilog sinks; ignore cleanup races.
+				// Log files can be held briefly by the file sink; ignore cleanup races.
 			}
 	}
 
 	/// <summary>
-	///     Opens a presentation read-only through the Document module — used by tests that need to inspect a
-	///     working (<c>.partial</c>) file the running job still holds open.
+	///     Opens a presentation read-only through the Document module, to inspect a working (<c>.partial</c>)
+	///     file.
 	/// </summary>
 	public Task<ReadOnlyPresentation> OpenPresentationReadOnlyAsync(string path, CancellationToken ct = default)
 	{
@@ -280,11 +207,10 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 	}
 
 	/// <summary>
-	///     Builds a fresh harness that opens the same SQLite file as <paramref name="previous" /> —
-	///     the resume (scenario d) use case. <paramref name="previous" /> is NOT disposed by this method;
-	///     the test is responsible for disposing it once the resumed run has fully unwound.
+	///     Builds a fresh harness over the same SQLite file as <paramref name="previous" />, which is not disposed:
+	///     the new process of the crash-recovery scenario.
 	/// </summary>
-	public static WorkflowTestHarness OpenResumedOn(WorkflowTestHarness previous)
+	public static WorkflowTestHarness OpenRecoveredOn(WorkflowTestHarness previous)
 	{
 		return new WorkflowTestHarness(previous.DbPath);
 	}
@@ -292,7 +218,7 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 	/// <summary>
 	///     Whether a usable Syncfusion license key is present, either in the environment or in the repo-root
 	///     <c>.env</c> file (the same sources the build reads). Integration tests that need the real
-	///     <see cref="JobExecutor" /> phases skip themselves when this returns <see langword="false" />.
+	///     <see cref="SlideJob" /> phases skip themselves when this returns <see langword="false" />.
 	/// </summary>
 	public static bool HasLicense()
 	{
@@ -333,7 +259,7 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 	{
 		outputPath ??= Path.Combine(TempRoot, $"{Guid.NewGuid():N}.pptx");
 
-		// Keep this OutputPlan aligned with JobExecutorIntegrationTests: it is the minimum set of
+		// Keep this OutputPlan aligned with SlideJobIntegrationTests: it is the minimum set of
 		// TextInstructions that exercises Phase C's Mustache composition against the fixture's placeholders.
 		return new OutputPlan(
 			new WorksheetSource(new WorkbookIdentifier(WorkbookPath), new WorksheetIdentifier(worksheetName),
@@ -351,88 +277,63 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 			outputPath);
 	}
 
-	/// <summary>Persists the workflow row, then starts the workflow through the real controller.</summary>
-	/// <returns>The new workflow id.</returns>
-	public async Task<string> StartAsync(
-		IReadOnlyList<OutputPlan> specs,
-		string? name = null,
-		CancellationToken ct = default)
+	/// <summary>Starts a generation workflow of the given outputs through the real runtime.</summary>
+	/// <returns>The running workflow.</returns>
+	public async Task<GenerationWorkflow> StartAsync(IReadOnlyList<OutputPlan> specs, string? name = null)
 	{
-		var workflowId = Guid.NewGuid().ToString();
-		var saveFolder = TempRoot;
-		var logPath = Path.Combine(TempRoot, $"{workflowId}.log");
-
-		var record = new WorkflowRecord(
-			workflowId,
-			name ?? $"wf-{workflowId[..8]}",
-			Codec.Write(new Request(1, name ?? $"wf-{workflowId[..8]}", PresentationType.Pptx, saveFolder)),
-			logPath,
-			DateTimeOffset.UtcNow);
-		await Workflows.CreateAsync(record, ct).ConfigureAwait(false);
-
-		await Controller.StartWorkflowAsync(workflowId,
-			[.. specs.Select(x => new JobDefinition(Codec.Write(x), x.OutputPath))], logPath, ct).ConfigureAwait(false);
-		return workflowId;
+		var factory = _provider.GetRequiredService<GenerationWorkflowFactory>();
+		var request = new Request(1, name ?? "test", PresentationType.Pptx, TempRoot);
+		var workflow = factory.Create(new GenerationInput(request, specs));
+		return (GenerationWorkflow)await Runtime.StartAsync(workflow).ConfigureAwait(false);
 	}
 
-	/// <summary>Calls the engine's <c>InitializeAsync</c> via the resume source registered in DI.</summary>
-	public Task InitializeAsync(CancellationToken ct = default)
-	{
-		return Controller.InitializeAsync(ct);
-	}
-
-	/// <summary>
-	///     Repeatedly reads <see cref="IJobsRepository.GetByWorkflowIdAsync" /> until <paramref name="predicate" />
-	///     matches the persisted jobs, or the timeout elapses. Polls with a tight 50 ms tick so the buffered
-	///     repository's ~1 s flush window does not dominate the wait; the test thread is always either
-	///     parked on a continuation or doing one short read.
-	/// </summary>
-	public async Task WaitForJobsAsync(
-		string workflowId,
-		Func<IReadOnlyList<JobSnapshot>, bool> predicate,
-		TimeSpan timeout,
+	/// <summary>Polls <paramref name="condition" /> until it is true, or throws after <paramref name="timeout" />.</summary>
+	public static async Task WaitUntilAsync(Func<bool> condition, TimeSpan timeout, string what,
 		CancellationToken ct = default)
 	{
 		var deadline = DateTimeOffset.UtcNow + timeout;
 		while (DateTimeOffset.UtcNow < deadline)
 		{
-			// Force a flush so the buffered repo doesn't sit on stale rows.
-			await Jobs.FlushAsync(CancellationToken.None).ConfigureAwait(false);
-
-			var jobs = await Jobs.GetByWorkflowIdAsync(workflowId, ct).ConfigureAwait(false);
-			if (jobs.Count > 0 && predicate(jobs)) return;
-
-			await Task.Delay(50, ct).ConfigureAwait(false);
+			if (condition()) return;
+			await Task.Delay(20, ct).ConfigureAwait(false);
 		}
 
-		throw new TimeoutException(
-			$"Predicate did not become true within {timeout}. Last jobs snapshot: " +
-			string.Join(", ",
-				(await Jobs.GetByWorkflowIdAsync(workflowId, ct).ConfigureAwait(false)).Select(j =>
-					$"({j.JobId},{j.JobStatus},{j.Phase},idx={j.CurrentIndex})")));
+		throw new TimeoutException($"Condition not met within {timeout}: {what}.");
+	}
+
+	/// <summary>Waits until the workflow has the given status.</summary>
+	public static Task WaitForStatusAsync(Workflow workflow, WorkflowStatus status, TimeSpan timeout,
+		CancellationToken ct = default)
+	{
+		return WaitUntilAsync(() => workflow.Status == status, timeout,
+			$"workflow {workflow.Id} reaches {status} (now {workflow.Status})", ct);
+	}
+
+	/// <summary>The contents of the workflow's <c>.log</c> file, or an empty text when there is none.</summary>
+	public string ReadLog(WorkflowId id)
+	{
+		var path = Path.Combine(LogFolder, $"{id.Value}.log");
+		if (!File.Exists(path)) return "";
+
+		using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+		using var reader = new StreamReader(stream);
+		return reader.ReadToEnd();
 	}
 
 	/// <summary>
-	///     Sets every job row of the workflow to <paramref name="status" /> straight in SQLite, bypassing
-	///     <see cref="IJobsRepository" /> whose upsert never rewinds a terminal row — used to reproduce the rows a
-	///     crash leaves behind.
+	///     Sets every job and workflow row to <paramref name="status" /> straight in SQLite, to reproduce what a
+	///     crash leaves behind (a graceful shutdown would have written Paused).
 	/// </summary>
-	public async Task ForceJobStatusAsync(string workflowId, JobStatus status, CancellationToken ct = default)
+	public async Task ForceRunningRowsAsync(CancellationToken ct = default)
 	{
 		var connectionString = new SqliteConnectionStringBuilder { DataSource = DbPath }.ConnectionString;
 		await using var conn = new SqliteConnection(connectionString);
 		await conn.OpenAsync(ct).ConfigureAwait(false);
 		await using var command = conn.CreateCommand();
-		command.CommandText = "UPDATE Jobs SET Status = $status WHERE WorkflowId = $id";
-		command.Parameters.AddWithValue("$status", status.ToString());
-		command.Parameters.AddWithValue("$id", workflowId);
+		command.CommandText =
+			"UPDATE Jobs SET Status = 'Running' WHERE Status = 'Paused'; " +
+			"UPDATE Workflows SET Status = 'Running' WHERE Status = 'Paused';";
 		await command.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
-	}
-
-	/// <summary>Cancels the engine and waits for it to unwind (a graceful shutdown — never the crash scenario).</summary>
-	public Task ShutdownAsync()
-	{
-		return Controller.ShutdownAsync();
 	}
 
 	private static string CreateFreshTempRoot()
@@ -486,221 +387,44 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 	}
 
 	/// <summary>
-	///     Captures every engine callback: progress reports are coalesced into a list and a terminal waiter is
-	///     exposed per key. Mirrors the shape of <c>SlideGenerator.Application.Workflows.Tests.RecordingObserver</c> but
-	///     adapted to the string / <see cref="WorkflowSnapshot" /> pair this stack uses.
+	///     Records every event in publish order. It also paces the row loop: the fixture has only 18 rows and a
+	///     fast runner would finish a job before a test could pause it, so each live row report of the generating
+	///     phase takes at least <c>RowPace</c> regardless of machine speed.
 	/// </summary>
-	internal sealed class RecordingObserver : IWorkflowObserver<string, WorkflowSnapshot>
-	{
-		private readonly Lock _lock = new();
-
-		private readonly Dictionary<string, TaskCompletionSource<WorkflowTerminalResult<WorkflowSnapshot>>> _terminal =
-			[];
-
-		/// <summary>Every progress callback the engine forwarded (including the "starting execution" tick).</summary>
-		public List<(string Key, WorkflowSnapshot State, bool Durable)> Progress { get; } = [];
-
-		/// <summary>Every pause callback.</summary>
-		public List<(string Key, WorkflowSnapshot State)> Paused { get; } = [];
-
-		/// <summary>Every resume callback.</summary>
-		public List<(string Key, WorkflowSnapshot State)> Resumed { get; } = [];
-
-		/// <inheritdoc />
-		public Task OnProgressAsync(string key, WorkflowSnapshot state, bool durable, CancellationToken ct)
-		{
-			lock (_lock)
-			{
-				Progress.Add((key, state, durable));
-			}
-
-			return Task.CompletedTask;
-		}
-
-		/// <inheritdoc />
-		public Task OnPausedAsync(string key, WorkflowSnapshot state, CancellationToken ct)
-		{
-			lock (_lock)
-			{
-				Paused.Add((key, state));
-			}
-
-			return Task.CompletedTask;
-		}
-
-		/// <inheritdoc />
-		public Task OnResumedAsync(string key, WorkflowSnapshot state, CancellationToken ct)
-		{
-			lock (_lock)
-			{
-				Resumed.Add((key, state));
-			}
-
-			return Task.CompletedTask;
-		}
-
-		/// <inheritdoc />
-		public Task OnTerminalAsync(string key, WorkflowTerminalResult<WorkflowSnapshot> result, CancellationToken ct)
-		{
-			lock (_lock)
-			{
-				GetOrAddTcs(key).TrySetResult(result);
-			}
-
-			return Task.CompletedTask;
-		}
-
-		/// <summary>Returns a task that completes the next time the engine reports a terminal outcome for <paramref name="key" />.</summary>
-		public Task<WorkflowTerminalResult<WorkflowSnapshot>> WaitTerminalAsync(string key)
-		{
-			lock (_lock)
-			{
-				return GetOrAddTcs(key).Task;
-			}
-		}
-
-		private TaskCompletionSource<WorkflowTerminalResult<WorkflowSnapshot>> GetOrAddTcs(string key)
-		{
-			if (_terminal.TryGetValue(key, out var tcs)) return tcs;
-			tcs = new TaskCompletionSource<WorkflowTerminalResult<WorkflowSnapshot>>(
-				TaskCreationOptions.RunContinuationsAsynchronously);
-			_terminal[key] = tcs;
-			return tcs;
-		}
-	}
-
-	/// <summary>
-	///     Captures every <see cref="IEventBus" /> event (workflow / job / row). Tests can inspect
-	///     <see cref="PerWorkflowJobs" /> to build a per-workflow timeline without scanning the full list.
-	/// </summary>
-	internal sealed class RecordingEventBus : IEventBus, IRowEvents
+	internal sealed class RecordingEvents : IEventPublisher
 	{
 		private static readonly TimeSpan RowPace = TimeSpan.FromMilliseconds(150);
 
-		private readonly ConcurrentQueue<JobSnapshot> _jobs = [];
-		private readonly ConcurrentQueue<RowProgress> _rows = [];
-		private readonly ConcurrentQueue<WorkflowSnapshot> _workflows = [];
+		private readonly ConcurrentQueue<Event> _events = [];
 
-		/// <summary>Every <see cref="WorkflowSnapshot" /> the engine observer published.</summary>
-		public IReadOnlyCollection<WorkflowSnapshot> Workflows => _workflows;
-
-		/// <summary>Every <see cref="JobSnapshot" /> the job executor published.</summary>
-		public IReadOnlyCollection<JobSnapshot> Jobs => _jobs;
-
-		/// <summary>Every <see cref="RowProgress" /> published during Phase C / D.</summary>
-		public IReadOnlyCollection<RowProgress> Rows => _rows;
+		/// <summary>Every event, in publish order (the timestamp is not an ordering: writers race).</summary>
+		public IReadOnlyCollection<Event> All => _events;
 
 		/// <inheritdoc />
-		public void Publish(WorkflowSnapshot workflow)
+		public void Publish(Event @event)
 		{
-			_workflows.Enqueue(workflow);
-		}
-
-		/// <inheritdoc />
-		public void Publish(JobSnapshot job)
-		{
-			_jobs.Enqueue(job);
-
-			// Pace the row loop: the fixture has only 18 rows and a CI runner finishes them faster than a test can
-			// pause after row 10. The executor publishes once per finished row, so this makes every row last
-			// at least RowPace regardless of machine speed.
-			if (job is { JobStatus: JobStatus.Running, Phase: GenerationPhase.Generating }) Thread.Sleep(RowPace);
-		}
-
-		/// <inheritdoc />
-		public void Publish(RowProgress progress)
-		{
-			_rows.Enqueue(progress);
-		}
-
-		/// <summary>Jobs grouped by workflow id, in publish order (no de-dup, last write wins per terminal).</summary>
-		public Dictionary<string, List<JobSnapshot>> PerWorkflowJobs()
-		{
-			var dict = new Dictionary<string, List<JobSnapshot>>();
-			foreach (var j in _jobs)
-			{
-				if (!dict.TryGetValue(j.WorkflowId, out var list))
-				{
-					list = [];
-					dict[j.WorkflowId] = list;
-				}
-
-				list.Add(j);
-			}
-
-			return dict;
-		}
-	}
-
-	/// <summary>Captures every <see cref="ILogNotifier" /> publish (one entry per Serilog file-sink event).</summary>
-	internal sealed class RecordingLogNotifier : ILogNotifier
-	{
-		private readonly ConcurrentQueue<LogEntry> _entries = [];
-
-		/// <summary>All log entries published in publish order.</summary>
-		public IReadOnlyCollection<LogEntry> Entries => _entries;
-
-		/// <inheritdoc />
-		public void Publish(LogEntry entry)
-		{
-			_entries.Enqueue(entry);
-		}
-	}
-
-	/// <summary>
-	///     Fans engine callbacks out to two delegates: the recording observer (so the test can wait
-	///     deterministically on terminal outcomes) and the real <see cref="WorkflowObserver" />
-	///     (so the workflow's persistent status update actually lands in the
-	///     <c>Workflows</c> table). Without the second leg, scenario (d)'s post-resume workflow-row read
-	///     would never observe <see cref="JobStatus.Complete" />.
-	/// </summary>
-	internal sealed class CompositeObserver(
-		RecordingObserver observer1,
-		IWorkflowObserver<string, WorkflowSnapshot> observer2)
-		: IWorkflowObserver<string, WorkflowSnapshot>
-	{
-		/// <inheritdoc />
-		public Task OnProgressAsync(string key, WorkflowSnapshot state, bool durable, CancellationToken ct)
-		{
-			return Task.WhenAll(
-				observer1.OnProgressAsync(key, state, durable, ct),
-				observer2.OnProgressAsync(key, state, durable, ct));
-		}
-
-		/// <inheritdoc />
-		public Task OnPausedAsync(string key, WorkflowSnapshot state, CancellationToken ct)
-		{
-			return Task.WhenAll(
-				observer1.OnPausedAsync(key, state, ct),
-				observer2.OnPausedAsync(key, state, ct));
-		}
-
-		/// <inheritdoc />
-		public Task OnResumedAsync(string key, WorkflowSnapshot state, CancellationToken ct)
-		{
-			return Task.WhenAll(
-				observer1.OnResumedAsync(key, state, ct),
-				observer2.OnResumedAsync(key, state, ct));
-		}
-
-		/// <inheritdoc />
-		public async Task OnTerminalAsync(string key, WorkflowTerminalResult<WorkflowSnapshot> result,
-			CancellationToken ct)
-		{
-			// The persistent leg runs first: a test that awaits the recorder's terminal task then reads the
-			// workflow row must observe the status the terminal callback wrote, not the previous one.
-			await observer2.OnTerminalAsync(key, result, ct).ConfigureAwait(false);
-			await observer1.OnTerminalAsync(key, result, ct).ConfigureAwait(false);
+			_events.Enqueue(@event);
+			if (@event is JobProgressed { Phase: nameof(GenerationPhase.Generating) }) Thread.Sleep(RowPace);
 		}
 	}
 
 	#endregion
 }
 
-/// <summary>The real per-user folders, as the host provides them.</summary>
-internal sealed class RealWorkspace : IWorkspace
+/// <summary>Folders under the harness' temp root, so no test touches the real per-user folders.</summary>
+internal sealed class HarnessWorkspace : IWorkspace
 {
-	public string TempRoot => NameAndPaths.TempFolder.RootPath;
+	/// <summary>Creates the folders.</summary>
+	/// <param name="root">The harness' temp root.</param>
+	public HarnessWorkspace(string root)
+	{
+		TempRoot = Path.Combine(root, "cache");
+		WorkflowLogFolder = Path.Combine(root, "logs");
+		Directory.CreateDirectory(TempRoot);
+		Directory.CreateDirectory(WorkflowLogFolder);
+	}
 
-	public string WorkflowLogFolder => NameAndPaths.LogsFolder.WorkflowPath;
+	public string TempRoot { get; }
+
+	public string WorkflowLogFolder { get; }
 }

@@ -1,4 +1,4 @@
-/*
+﻿/*
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
@@ -13,10 +13,7 @@
  */
 
 using FluentAssertions;
-using SlideGenerator.Application.Recipes.Logic;
-using SlideGenerator.Application.Workflows.Models;
 using SlideGenerator.Domain.Recipes;
-using SlideGenerator.Domain.Workflows;
 using SlideGenerator.Domain.Workflows.Jobs;
 using SlideGenerator.Domain.Workflows.Workflows;
 using Xunit;
@@ -24,64 +21,41 @@ using Xunit;
 namespace SlideGenerator.Infrastructure.Workflows.Tests.Integration;
 
 /// <summary>
-///     End-to-end Request -&gt; Workflow -&gt; Job scenario (c): one job of the workflow fails (its
-///     worksheet name does not exist, which <see cref="JobExecutor" /> rejects with an
-///     <see cref="InvalidOperationException" /> before any row is processed). The failing job ends
-///     <see cref="JobStatus.Error" />; its sibling jobs end <see cref="JobStatus.Complete" />; the workflow
-///     row ends <see cref="JobStatus.Complete" /> (AGENTS.md: a failing job does not stop them).
+///     Failure isolation: one job of the workflow fails (its worksheet does not exist, which <c>SlideJob</c>
+///     rejects before any row is processed); its siblings still complete and the workflow ends Failed.
 /// </summary>
 public sealed class WorkflowFailureIntegrationTests
 {
 	private static readonly TimeSpan TestTimeout = TimeSpan.FromSeconds(60);
 
-	/// <summary>
-	///     Runs a workflow with 3 jobs: the middle one has a worksheet name that does not exist in
-	///     <c>Data.xlsx</c>, so <see cref="JobExecutor" /> throws before any row is processed. Asserts
-	///     that the failing job ends <see cref="JobStatus.Error" />, the siblings end
-	///     <see cref="JobStatus.Complete" />, and the workflow row ends <see cref="JobStatus.Complete" />.
-	/// </summary>
-	[Fact(DisplayName = "INTEGRATION: (c) one failing job, siblings complete, workflow completes")]
-	public async Task OneFailingJob_SiblingsComplete_WorkflowCompletes()
+	/// <summary>The middle of three jobs names a missing sheet: it fails, the others complete, the workflow fails.</summary>
+	[Fact(DisplayName = "INTEGRATION: (c) one failing job, siblings complete, workflow fails")]
+	public async Task OneFailingJob_SiblingsComplete_WorkflowFails()
 	{
 		if (!WorkflowTestHarness.HasLicense())
-			Assert.Skip("SYNCFUSION_LICENSE_KEY not set — add the secret to run this integration test");
+			Assert.Skip("SYNCFUSION_LICENSE_KEY not set: add the secret to run this integration test");
 
 		await using var harness = new WorkflowTestHarness();
 		harness.Settings.MaxConcurrentJobs = 3;
 
-		var specs = new[]
-		{
+		var workflow = await harness.StartAsync(
+		[
 			harness.BuildSpec(rowRange: new IndexRangeFilter(1, 3)),
 			harness.BuildSpec("NonExistent", new IndexRangeFilter(1, 3)),
 			harness.BuildSpec(rowRange: new IndexRangeFilter(1, 3))
-		};
-		var workflowId = await harness.StartAsync(specs, "one-fails", TestContext.Current.CancellationToken);
+		], "one-fails");
+		await workflow.WaitIdleAsync().WaitAsync(TestTimeout, TestContext.Current.CancellationToken);
 
-		var terminal = await harness.Observer.WaitTerminalAsync(workflowId)
-			.WaitAsync(TestTimeout, TestContext.Current.CancellationToken);
+		workflow.Jobs.Select(job => job.Status).Should()
+			.Equal(JobStatus.Complete, JobStatus.Failed, JobStatus.Complete);
+		workflow.Slides[0].State.Phase.Should().Be(GenerationPhase.Done);
+		workflow.Slides[1].State.Phase.Should().Be(GenerationPhase.CreatingOutput,
+			"the failing job threw before any phase advance");
+		workflow.Status.Should().Be(WorkflowStatus.Failed);
 
-		terminal.Outcome.Should().Be(WorkflowOutcome.Completed,
-			"JobsWorkflow swallows per-job exceptions and lets the workflow RunAsync return normally");
-
-		var finalJobs = await harness.Jobs.GetByWorkflowIdAsync(workflowId, TestContext.Current.CancellationToken);
-		finalJobs.Should().HaveCount(3);
-
-		// Job 0 — sibling, must Complete.
-		finalJobs.Single(j => j.JobId == 0).JobStatus.Should().Be(JobStatus.Complete);
-		finalJobs.Single(j => j.JobId == 0).Phase.Should().Be(GenerationPhase.Done);
-
-		// Job 1 — failing, must Error. Phase stays at CreatingOutput because the workbook-opener
-		// (or worksheet lookup) threw before any phase advance was persisted.
-		finalJobs.Single(j => j.JobId == 1).JobStatus.Should().Be(JobStatus.Error);
-
-		// Job 2 — sibling, must Complete.
-		finalJobs.Single(j => j.JobId == 2).JobStatus.Should().Be(JobStatus.Complete);
-		finalJobs.Single(j => j.JobId == 2).Phase.Should().Be(GenerationPhase.Done);
-
-		// The workflow row itself must reflect Complete (per AGENTS.md: any non-Pending/Running jobs roll
-		// up to Complete; the engine never marks a workflow Faulted because of per-job errors).
-		var workflowRow = await harness.Workflows.GetAsync(workflowId, TestContext.Current.CancellationToken);
-		workflowRow.Should().NotBeNull();
-		workflowRow.Status.Should().Be(WorkflowStatus.Complete);
+		var stored = (await harness.Store.LoadAllAsync()).Single();
+		stored.Workflow.Status.Should().Be(WorkflowStatus.Failed);
+		stored.Jobs.Select(job => job.Status).Should()
+			.Equal(JobStatus.Complete, JobStatus.Failed, JobStatus.Complete);
 	}
 }

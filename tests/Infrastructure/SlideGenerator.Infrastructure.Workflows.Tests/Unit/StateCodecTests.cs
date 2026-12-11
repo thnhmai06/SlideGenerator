@@ -28,7 +28,7 @@ public sealed class StateCodecTests
 
 	private sealed record Sample(Color Color, int? Count, List<string> Names);
 
-	private readonly StateCodec _codec = new([]);
+	private readonly StateCodec _codec = new([], []);
 
 	/// <summary>A record struct survives a round trip.</summary>
 	[Fact]

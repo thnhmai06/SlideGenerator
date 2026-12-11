@@ -294,6 +294,23 @@ public sealed class WorkflowRunTests
 		workflow.Status.Should().Be(WorkflowStatus.Failed);
 	}
 
+	/// <summary>A store write that throws inside a job fails that job and the workflow instead of hanging it.</summary>
+	[Fact]
+	public async Task Run_StoreWriteThrows_FailsJobWithoutHanging()
+	{
+		var rig = new Rig();
+		rig.Store.FailSaveNow = record => record.State.Contains("13");
+		var workflow = new TestWorkflow("store");
+		var bad = workflow.Put(new TestJob("bad", (job, _, _) => job.Save(13, true)));
+		var good = workflow.Put(new TestJob("good"));
+
+		await rig.RunAsync(workflow);
+
+		bad.Status.Should().Be(JobStatus.Failed);
+		good.Status.Should().Be(JobStatus.Complete);
+		workflow.Status.Should().Be(WorkflowStatus.Failed);
+	}
+
 	private static void InterlockedMax(ref int target, int value)
 	{
 		int seen;

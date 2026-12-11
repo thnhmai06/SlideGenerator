@@ -21,13 +21,15 @@ using SlideGenerator.Application.Workflows.Services;
 
 namespace SlideGenerator.Application.Recipes;
 
-/// <summary>Registers the recipe application services into the dependency injection container.</summary>
+/// <summary>Registers the generation use case.</summary>
 public static class Registration
 {
 	extension(IServiceCollection services)
 	{
-		/// <summary>Adds <see cref="TextComposer" />, which needs an <c>ITemplateEngine</c> from the infrastructure.</summary>
-		/// <returns>The updated service collection.</returns>
+		/// <summary>
+		///     Registers <see cref="GenerationWorkflow" />'s factory, the planner and what they need. The runtime
+		///     itself comes from <c>AddWorkflowRuntime</c>.
+		/// </summary>
 		public IServiceCollection AddRecipeApplication()
 		{
 			services.AddSingleton<TextComposer>();
@@ -37,9 +39,10 @@ public static class Registration
 				return new JobGate(() => (int)settings.Current.Performance.MaxConcurrentJobs);
 			});
 			services.AddSingleton<ImageCacheFactory>();
-			services.AddSingleton<JobExecutor>();
-			services.AddSingleton<IJobRunner, RecipeJobRunner>();
-			services.AddSingleton<IService, Service>();
+			services.AddSingleton<SlideServices>();
+			services.AddSingleton<GenerationWorkflowFactory>();
+			services.AddSingleton<IWorkflowFactory>(sp => sp.GetRequiredService<GenerationWorkflowFactory>());
+			services.AddSingleton<GenerationPlanner>();
 			return services;
 		}
 	}

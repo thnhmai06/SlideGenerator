@@ -15,6 +15,7 @@
 
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 using SlideGenerator.Application.Workflows.Ports;
 
 namespace SlideGenerator.Infrastructure.Workflows.Services;
@@ -26,11 +27,14 @@ internal sealed class StateCodec : IStateCodec
 
 	/// <summary>Creates the codec.</summary>
 	/// <param name="converters">The converters of the types the workflows store.</param>
-	public StateCodec(IEnumerable<JsonConverter> converters)
+	public StateCodec(IEnumerable<JsonConverter> converters, IEnumerable<Action<JsonTypeInfo>> modifiers)
 	{
 		_options = new JsonSerializerOptions();
 		_options.Converters.Add(new JsonStringEnumConverter());
 		foreach (var converter in converters) _options.Converters.Add(converter);
+		var resolver = new DefaultJsonTypeInfoResolver();
+		foreach (var modifier in modifiers) resolver.Modifiers.Add(modifier);
+		_options.TypeInfoResolver = resolver;
 	}
 
 	/// <inheritdoc />

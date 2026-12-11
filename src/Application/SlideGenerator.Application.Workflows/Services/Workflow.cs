@@ -452,7 +452,7 @@ public abstract class Workflow(WorkflowId id, string name)
 			await SetJobStatusAsync(job, JobStatus.Running).ConfigureAwait(false);
 			using (Logger.BeginScope(new Dictionary<string, object> { [WorkflowLog.JobIndex] = job.Index }))
 			{
-				await job.RunAsync(new JobRun(Logger, recovery), ct).ConfigureAwait(false);
+				await job.RunAsync(new JobRun(Logger, recovery, new RowReporter(Id, job.Index, Context.Events)), ct).ConfigureAwait(false);
 			}
 
 			await SetJobStatusAsync(job, JobStatus.Complete).ConfigureAwait(false);
@@ -540,7 +540,18 @@ public abstract class Workflow(WorkflowId id, string name)
 	private async Task SetJobStatusAsync(Job job, JobStatus status)
 	{
 		job.Status = status;
-		await Context.Store.SaveNowAsync(job.ToRecord(Context)).ConfigureAwait(false);
+		try
+		{
+			await Context.Store.SaveNowAsync(job.ToRecord(Context)).ConfigureAwait(false);
+		}
+		catch (Exception ex)
+		{
+			// The in-memory status stays authoritative: a failing store must not leave the job task faulted
+			// and the workflow believing the job is still running.
+			Logger.LogError(ex, "Job {Job} of workflow {Name} could not persist status {Status}.", job.Index, Name,
+				status);
+		}
+
 		Context.Events.Publish(new JobStatusChanged(Id, job.Index, status));
 	}
 
@@ -567,7 +578,15 @@ public abstract class Workflow(WorkflowId id, string name)
 			finished = Finished;
 		}
 
-		await Context.Store.SetStatusAsync(Id, status, finished).ConfigureAwait(false);
+		try
+		{
+			await Context.Store.SetStatusAsync(Id, status, finished).ConfigureAwait(false);
+		}
+		catch (Exception ex)
+		{
+			Logger.LogError(ex, "Workflow {Name} could not persist status {Status}.", Name, status);
+		}
+
 		Context.Events.Publish(new WorkflowStatusChanged(Id, status));
 	}
 

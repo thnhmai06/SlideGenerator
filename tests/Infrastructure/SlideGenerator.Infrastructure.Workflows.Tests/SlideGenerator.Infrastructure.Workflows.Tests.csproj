@@ -6,10 +6,6 @@
 		<IsPackable>false</IsPackable>
 		<IsTestProject>true</IsTestProject>
 	</PropertyGroup>
-	<!-- TODO batch C: the Integration tests target the old workflow engine; re-enable once they are ported. -->
-	<ItemGroup>
-		<Compile Remove="Integration\**" />
-	</ItemGroup>
 	<ItemGroup>
 		<PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0"/>
 		<PackageReference Include="xunit.v3" Version="4.0.4"/>
@@ -21,6 +17,7 @@
 		<PackageReference Include="NSubstitute" Version="6.2.0"/>
 		<PackageReference Include="FluentAssertions" Version="8.11.0"/>
 		<PackageReference Include="Serilog" Version="4.4.2"/>
+		<PackageReference Include="Mediator.Abstractions" Version="3.0.2"/>
 		<PackageReference Remove="coverlet.collector"/>
 	</ItemGroup>
 	<ItemGroup>
@@ -63,8 +60,7 @@
 		<ProjectReference Include="..\..\..\src\Infrastructure\SlideGenerator.Infrastructure.Storage\SlideGenerator.Infrastructure.Storage.csproj"/>
 		<ProjectReference Include="..\..\..\src\SlideGenerator.Shared\SlideGenerator.Shared.csproj"/>
 	</ItemGroup>
-	<!-- TODO batch C: these projects do not compile yet; the Integration tests need them back. -->
-	<ItemGroup Condition="'$(IncludeLegacyIntegration)' == 'true'">
+	<ItemGroup>
 		<ProjectReference Include="..\..\..\src\Application\SlideGenerator.Application.Cloud\SlideGenerator.Application.Cloud.csproj"/>
 		<ProjectReference Include="..\..\..\src\Application\SlideGenerator.Application.Documents\SlideGenerator.Application.Documents.csproj"/>
 		<ProjectReference Include="..\..\..\src\Application\SlideGenerator.Application.Logging\SlideGenerator.Application.Logging.csproj"/>
@@ -76,7 +72,6 @@
 		<ProjectReference Include="..\..\..\src\Domain\SlideGenerator.Domain.Images\SlideGenerator.Domain.Images.csproj"/>
 		<ProjectReference Include="..\..\..\src\Domain\SlideGenerator.Domain.Recipes\SlideGenerator.Domain.Recipes.csproj"/>
 		<ProjectReference Include="..\..\..\src\Domain\SlideGenerator.Domain.Settings\SlideGenerator.Domain.Settings.csproj"/>
-		<ProjectReference Include="..\..\..\src\Host\SlideGenerator.Host.Desktop\SlideGenerator.Host.Desktop.csproj"/>
 		<ProjectReference Include="..\..\..\src\Infrastructure\SlideGenerator.Infrastructure.Cloud\SlideGenerator.Infrastructure.Cloud.csproj"/>
 		<ProjectReference Include="..\..\..\src\Infrastructure\SlideGenerator.Infrastructure.Documents\SlideGenerator.Infrastructure.Documents.csproj"/>
 		<ProjectReference Include="..\..\..\src\Infrastructure\SlideGenerator.Infrastructure.Images\SlideGenerator.Infrastructure.Images.csproj"/>
