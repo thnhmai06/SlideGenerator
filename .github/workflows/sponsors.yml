@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout main (to read FUNDING.yml)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Extract sponsor profiles from FUNDING.yml
         id: profiles
