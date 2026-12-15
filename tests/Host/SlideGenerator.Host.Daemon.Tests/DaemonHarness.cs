@@ -40,7 +40,7 @@ public sealed class DaemonHarness : IAsyncDisposable
 
 	private DaemonHarness(int capacity)
 	{
-		PipeName = $"SlideGenerator-test-{Guid.NewGuid():N}";
+		PipeName = $"SlideGenerator-test-{Guid.NewGuid().ToString("N")[..8]}";
 		var services = new ServiceCollection();
 		var logs = Substitute.For<IFileLoggerFactory>();
 		logs.CreateFile(default!).ReturnsForAnyArgs(Substitute.For<ILoggerFactory>());

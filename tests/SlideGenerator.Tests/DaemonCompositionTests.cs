@@ -80,7 +80,7 @@ public sealed class DaemonCompositionTests : IDisposable
 	[Fact]
 	public async Task RunAsync_ServesAClientAndStopsOnRequest()
 	{
-		var pipe = $"SlideGenerator-test-{Guid.NewGuid():N}";
+		var pipe = $"SlideGenerator-test-{Guid.NewGuid().ToString("N")[..8]}";
 		await using var provider = Compose(new DaemonOptions { PipeName = pipe });
 		using var stop = new CancellationTokenSource();
 		var run = Daemon.RunAsync(provider, TimeSpan.FromMinutes(5), stop.Token);
@@ -99,7 +99,7 @@ public sealed class DaemonCompositionTests : IDisposable
 	[Fact]
 	public async Task RunAsync_NoClientNoWorkflow_StopsAfterIdleTimeout()
 	{
-		await using var provider = Compose(new DaemonOptions { PipeName = $"SlideGenerator-test-{Guid.NewGuid():N}" });
+		await using var provider = Compose(new DaemonOptions { PipeName = $"SlideGenerator-test-{Guid.NewGuid().ToString("N")[..8]}" });
 
 		await Daemon.RunAsync(provider, TimeSpan.FromMilliseconds(300), CancellationToken.None)
 			.WaitAsync(TimeSpan.FromSeconds(10));

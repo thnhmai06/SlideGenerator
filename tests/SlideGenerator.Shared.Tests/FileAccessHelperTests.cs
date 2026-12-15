@@ -90,8 +90,8 @@ public sealed class FileAccessHelperTests : IDisposable
 	[Fact]
 	public async Task WaitForFileChangeAsync_Cancelled_ThrowsOperationCanceledException()
 	{
+		// The file is never created: macOS FSEvents can replay an earlier write and complete the wait before the cancel.
 		var path = NewTempPath();
-		await File.WriteAllTextAsync(path, "initial", TestContext.Current.CancellationToken);
 		using var cts = new CancellationTokenSource();
 
 		var waitTask = FileAccessHelper.WaitForFileChangeAsync(path, cts.Token);
