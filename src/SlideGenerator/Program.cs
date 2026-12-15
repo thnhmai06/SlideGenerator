@@ -82,7 +82,7 @@ internal static class Program
 
 		Directory.CreateDirectory(NameAndPaths.DataFolder.FolderPath);
 		var database = new SqliteConnectionStringBuilder(NameAndPaths.DataFolder.DataFile.ConnectionString);
-		Infrastructure.Recipes.Registration.MigrateDatabase(database);
+		Infrastructure.Generation.Registration.MigrateDatabase(database);
 		Registration.MigrateDatabase(database);
 
 		PrintMetadata();

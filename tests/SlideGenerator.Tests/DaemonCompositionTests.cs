@@ -17,7 +17,7 @@ using Mediator;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using SlideGenerator.Application.Recipes.Messages;
+using SlideGenerator.Application.Generation.Messages;
 using SlideGenerator.Application.Settings.Messages;
 using SlideGenerator.Application.Workflows.Messages;
 using SlideGenerator.Application.Workflows.Models;
@@ -25,7 +25,7 @@ using SlideGenerator.Client;
 using SlideGenerator.Host.Daemon;
 using SlideGenerator.Infrastructure.Storage.Services;
 using Xunit;
-using Registration = SlideGenerator.Infrastructure.Recipes.Registration;
+using Registration = SlideGenerator.Infrastructure.Generation.Registration;
 using WorkflowsRegistration = SlideGenerator.Infrastructure.Workflows.Registration;
 
 namespace SlideGenerator.Tests;

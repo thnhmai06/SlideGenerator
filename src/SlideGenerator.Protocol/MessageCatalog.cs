@@ -14,14 +14,14 @@
 
 using Mediator;
 using SlideGenerator.Application.Documents.Messages;
-using SlideGenerator.Application.Recipes.Messages;
-using SlideGenerator.Application.Recipes.Models;
+using SlideGenerator.Application.Generation.Messages;
+using SlideGenerator.Application.Generation.Models;
 using SlideGenerator.Application.Settings.Messages;
 using SlideGenerator.Application.Workflows.Messages;
 using SlideGenerator.Application.Workflows.Models;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
-using SlideGenerator.Domain.Recipes;
+using SlideGenerator.Domain.Generation;
 using SlideGenerator.Domain.Settings;
 using SlideGenerator.Domain.Workflows.Control;
 

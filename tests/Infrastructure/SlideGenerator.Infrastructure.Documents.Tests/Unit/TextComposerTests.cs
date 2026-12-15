@@ -18,7 +18,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using SlideGenerator.Domain.Documents.Presentations;
 using Xunit;
 using MustacheEngine = SlideGenerator.Infrastructure.Documents.Services.MustacheEngine;
-using TextComposer = SlideGenerator.Application.Recipes.Logic.TextComposer;
+using TextComposer = SlideGenerator.Application.Generation.Logic.TextComposer;
 
 namespace SlideGenerator.Infrastructure.Documents.Tests.Unit;
 

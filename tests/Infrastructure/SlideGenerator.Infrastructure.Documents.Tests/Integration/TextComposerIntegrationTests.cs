@@ -26,7 +26,7 @@ using Slide = Syncfusion.Presentation.ISlide;
 using SfIPresentation = Syncfusion.Presentation.IPresentation;
 using SfIShape = Syncfusion.Presentation.IShape;
 using SfPresentation = Syncfusion.Presentation.Presentation;
-using TextComposer = SlideGenerator.Application.Recipes.Logic.TextComposer;
+using TextComposer = SlideGenerator.Application.Generation.Logic.TextComposer;
 
 namespace SlideGenerator.Infrastructure.Documents.Tests.Integration;
 

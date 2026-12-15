@@ -13,7 +13,7 @@
 		<ProjectReference Include="..\..\SlideGenerator.Shared\SlideGenerator.Shared.csproj"/>
 	</ItemGroup>
 	<ItemGroup>
-		<InternalsVisibleTo Include="SlideGenerator.Application.Recipes.Tests"/>
+		<InternalsVisibleTo Include="SlideGenerator.Application.Generation.Tests"/>
 		<InternalsVisibleTo Include="SlideGenerator.Infrastructure.Workflows.Tests"/>
 	</ItemGroup>
 </Project>

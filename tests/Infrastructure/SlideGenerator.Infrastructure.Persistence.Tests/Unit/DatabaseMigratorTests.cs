@@ -15,7 +15,7 @@
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using SlideGenerator.Infrastructure.Recipes.Persistence;
+using SlideGenerator.Infrastructure.Generation.Persistence;
 using SlideGenerator.Infrastructure.Workflows.Persistence;
 using Xunit;
 

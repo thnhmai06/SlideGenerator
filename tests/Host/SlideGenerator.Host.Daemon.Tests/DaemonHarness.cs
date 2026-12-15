@@ -18,7 +18,7 @@ using Microsoft.Extensions.Logging;
 using NSubstitute;
 using SlideGenerator.Application.Documents.Messages;
 using SlideGenerator.Application.Logging.Ports;
-using SlideGenerator.Application.Recipes.Messages;
+using SlideGenerator.Application.Generation.Messages;
 using SlideGenerator.Application.Settings.Messages;
 using SlideGenerator.Application.Storage.Ports;
 using SlideGenerator.Application.Workflows;

@@ -17,7 +17,7 @@ using System.Text.Json;
 using FluentAssertions;
 using Mediator;
 using SlideGenerator.Application.Documents.Messages;
-using SlideGenerator.Application.Recipes.Messages;
+using SlideGenerator.Application.Generation.Messages;
 using SlideGenerator.Application.Settings.Messages;
 using SlideGenerator.Application.Workflows.Messages;
 using SlideGenerator.Domain.Settings;

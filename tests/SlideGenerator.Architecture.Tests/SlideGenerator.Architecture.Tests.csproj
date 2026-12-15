@@ -23,7 +23,7 @@
 		<ProjectReference Include="..\..\src\Domain\SlideGenerator.Domain.Cloud\SlideGenerator.Domain.Cloud.csproj"/>
 		<ProjectReference Include="..\..\src\Domain\SlideGenerator.Domain.Documents\SlideGenerator.Domain.Documents.csproj"/>
 		<ProjectReference Include="..\..\src\Domain\SlideGenerator.Domain.Images\SlideGenerator.Domain.Images.csproj"/>
-		<ProjectReference Include="..\..\src\Domain\SlideGenerator.Domain.Recipes\SlideGenerator.Domain.Recipes.csproj"/>
+		<ProjectReference Include="..\..\src\Domain\SlideGenerator.Domain.Generation\SlideGenerator.Domain.Generation.csproj"/>
 		<ProjectReference Include="..\..\src\Domain\SlideGenerator.Domain.Settings\SlideGenerator.Domain.Settings.csproj"/>
 		<ProjectReference Include="..\..\src\Domain\SlideGenerator.Domain.Workflows\SlideGenerator.Domain.Workflows.csproj"/>
 		<ProjectReference Include="..\..\src\Application\SlideGenerator.Application.Workflows\SlideGenerator.Application.Workflows.csproj"/>

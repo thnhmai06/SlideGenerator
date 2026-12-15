@@ -14,10 +14,10 @@
 
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
-using SlideGenerator.Application.Recipes.Logic;
-using SlideGenerator.Application.Recipes.Services;
+using SlideGenerator.Application.Generation.Logic;
+using SlideGenerator.Application.Generation.Services;
 using SlideGenerator.Application.Workflows.Services;
-using SlideGenerator.Domain.Recipes;
+using SlideGenerator.Domain.Generation;
 using SlideGenerator.Domain.Workflows.Control;
 using SlideGenerator.Domain.Workflows.Jobs;
 using SlideGenerator.Domain.Workflows.Workflows;

@@ -45,7 +45,7 @@ public sealed class LayerRuleTests
 		["Settings"] = ["Workflows"],
 		["Storage"] = [],
 		["Workflows"] = ["Logging", "Storage"],
-		["Recipes"] = ["Cloud", "Documents", "Images", "Logging", "Settings", "Storage", "Workflows"]
+		["Generation"] = ["Cloud", "Documents", "Images", "Logging", "Settings", "Storage", "Workflows"]
 	};
 
 	/// <summary>Domain projects reference only Domain projects and the shared kernel.</summary>
@@ -121,12 +121,12 @@ public sealed class LayerRuleTests
 			"SlideGenerator.Domain.", "SlideGenerator.Shared").Should().BeEmpty();
 	}
 
-	/// <summary>The protocol knows the messages and, for their JSON converters, Infrastructure.Recipes.</summary>
+	/// <summary>The protocol knows the messages and, for their JSON converters, Infrastructure.Generation.</summary>
 	[Fact]
 	public void Protocol_ReferencesOnlyMessagesAndRecipeConverters()
 	{
 		OnlyReferences("SlideGenerator.Protocol", "SlideGenerator.Application.", "SlideGenerator.Domain.",
-			"SlideGenerator.Shared", "SlideGenerator.Infrastructure.Recipes").Should().BeEmpty();
+			"SlideGenerator.Shared", "SlideGenerator.Infrastructure.Generation").Should().BeEmpty();
 	}
 
 	/// <summary>The daemon host sits on Application and the protocol; the exe brings the infrastructure.</summary>

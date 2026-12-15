@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideGenerator
- * Project: SlideGenerator
+ * Project: SlideGenerator.Application.Generation.Tests
  * File: WorksheetRowsTests.cs
  *
  * This file is part of this solution.
@@ -15,7 +15,6 @@
 using FluentAssertions;
 using NSubstitute;
 using SlideGenerator.Application.Documents.Logic;
-using SlideGenerator.Application.Generation.Logic;
 using SlideGenerator.Domain.Documents.Workbooks;
 using Xunit;
 

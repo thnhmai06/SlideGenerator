@@ -15,20 +15,20 @@
 using System.Numerics;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
-using SlideGenerator.Application.Recipes.Models;
+using SlideGenerator.Application.Generation.Models;
 using SlideGenerator.Application.Workflows.Ports;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Images.Cropping;
-using SlideGenerator.Domain.Recipes;
-using SlideGenerator.Infrastructure.Recipes;
+using SlideGenerator.Domain.Generation;
+using SlideGenerator.Infrastructure.Generation;
 using SlideGenerator.Infrastructure.Workflows.Services;
 using Xunit;
 
 namespace SlideGenerator.Infrastructure.Workflows.Tests.Unit;
 
 /// <summary>
-///     The workflow state codec, wired with the converters <c>Infrastructure.Recipes</c> registers, stores a whole
+///     The workflow state codec, wired with the converters <c>Infrastructure.Generation</c> registers, stores a whole
 ///     <see cref="GenerationInput" /> and a <see cref="SlideJobState" /> and reads them back.
 /// </summary>
 public sealed class GenerationStateCodecTests
@@ -38,7 +38,7 @@ public sealed class GenerationStateCodecTests
 	private static IStateCodec CreateCodec()
 	{
 		var services = new ServiceCollection();
-		services.AddRecipeServices();
+		services.AddGenerationServices();
 		services.AddSingleton<IStateCodec, StateCodec>();
 		return services.BuildServiceProvider().GetRequiredService<IStateCodec>();
 	}

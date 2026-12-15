@@ -13,13 +13,13 @@
  */
 
 using FluentAssertions;
-using SlideGenerator.Application.Recipes.Messages;
-using SlideGenerator.Application.Recipes.Services;
+using SlideGenerator.Application.Generation.Messages;
+using SlideGenerator.Application.Generation.Services;
 using SlideGenerator.Application.Workflows.Services;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Images.Cropping;
-using SlideGenerator.Domain.Recipes;
+using SlideGenerator.Domain.Generation;
 using SlideGenerator.Domain.Workflows.Jobs;
 using SlideGenerator.Domain.Workflows.Workflows;
 using Xunit;

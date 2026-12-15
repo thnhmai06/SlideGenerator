@@ -13,10 +13,10 @@
  */
 
 using FluentAssertions;
-using SlideGenerator.Application.Recipes.Services;
+using SlideGenerator.Application.Generation.Services;
 using SlideGenerator.Application.Workflows.Messages;
 using SlideGenerator.Application.Workflows.Services;
-using SlideGenerator.Domain.Recipes;
+using SlideGenerator.Domain.Generation;
 using SlideGenerator.Domain.Workflows.Jobs;
 using SlideGenerator.Domain.Workflows.Workflows;
 using Xunit;

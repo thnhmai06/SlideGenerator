@@ -81,7 +81,7 @@ dotnet run --project src/SlideGenerator/SlideGenerator.csproj -- serve
 dotnet test SlideGenerator.slnx
 
 # Run tests for one project
-dotnet test tests/Application/SlideGenerator.Application.Recipes.Tests/SlideGenerator.Application.Recipes.Tests.csproj
+dotnet test tests/Application/SlideGenerator.Application.Generation.Tests/SlideGenerator.Application.Generation.Tests.csproj
 ```
 
 - SDK: .NET 11.0 (`global.json` pins `11.0.100`, `rollForward: latestMajor`, prerelease allowed) and the
@@ -114,15 +114,15 @@ named `SlideGenerator.{Layer}.{Module}`.
 │   ├── SlideGenerator.Client/           — DaemonClient: connect to (or start) the daemon, send requests, receive events
 │   ├── Domain/                          — business rules, no I/O: models with state and the pure rules derived from it (no lock, async, hook or runtime flag)
 │   │   ├── Cloud, Documents, Images, Settings
-│   │   ├── Recipes        Recipe, Mapping, Instructions, RowFilter, RecipeEntry/RecipeInput, OutputPlan, GenerationPhase, RowStatus/RowStage
+│   │   ├── Generation     Recipe, Mapping, Instructions, RowFilter, RecipeEntry/RecipeInput, OutputPlan, GenerationPhase, RowStatus/RowStage
 │   │   └── Workflows      Workflows/ (WorkflowId, WorkflowStatus, WorkflowProgress, WorkflowRecord, Workflow), Jobs/ (JobStatus, JobProgress, JobRecord, Job/Job<TState>), Control/ (ControlOutcome)
 │   ├── Application/                     — the runtime: live objects, services, ports, messages and handlers
 │   │   ├── Cloud, Documents, Images, Logging, Storage, Settings   ports (IFileStore, IWorkspace, ISettingManager …) and their messages
-│   │   ├── Recipes        GenerationWorkflow, SlideJob, GenerationPlanner, ImageCache, IRowReporter/RowReporter, RowProgressed, recipe ports, messages/handlers
+│   │   ├── Generation     GenerationWorkflow, SlideJob, GenerationPlanner, ImageCache, IRowReporter/RowReporter, RowProgressed, recipe ports, messages/handlers
 │   │   └── Workflows      Runtime, WorkflowRunner, live Workflow and Job/Job<TState>, LoggedJob<TState>, SubWorkflowJob, JobGate, store/codec ports, Models (JobRun, LoggedRun, WorkflowView/JobView, WorkflowContext, WorkflowDetail, WorkflowFilter, WorkflowLog), messages/handlers/events
 │   ├── Infrastructure/                  — implementations of Application ports that depend on a third-party library
 │   │   ├── Cloud, Documents (Syncfusion + Stubble), Images (NetVips + OpenCV), Settings, Logging (Serilog), Storage
-│   │   ├── Recipes        RecipesDbContext (+ migrations), repository, *.recipe packages, JSON format and converters
+│   │   ├── Generation     RecipesDbContext (+ migrations), repository, *.recipe packages, JSON format and converters
 │   │   ├── Workflows      WorkflowsDbContext (+ migrations), WorkflowStore, StateCodec
 │   │   └── Persistence    DatabaseMigrator (shared by the module contexts)
 │   └── Host/SlideGenerator.Host.Daemon  — named-pipe server, client sessions, Mediator host
@@ -135,12 +135,13 @@ named `SlideGenerator.{Layer}.{Module}`.
 └── .github/                            — workflows (ci, codeql, qodana, sponsors), codeql config, CODEOWNERS
 ```
 
-`Application.Recipes` serializes nothing itself: persisted shapes go through the `IStateCodec` port (implemented in
+`Application.Generation` serializes nothing itself: persisted shapes go through the `IStateCodec` port (implemented in
 `Infrastructure.Workflows`, which also collects every `JsonConverter` that other Infrastructure modules register in DI).
 Network retry uses Polly (`ImageCache.RetryAsync`); `Image.ToPixels()` gives the cropper raw pixels without a PNG round
 trip; `Architecture.Tests` enforce the module edges. No `Utilities` files: helpers are named for what they do and live
-in their module (or `SlideGenerator.Shared` when general). The `Recipes` module will be renamed `Generation` in a later
-change.
+in their module (or `SlideGenerator.Shared` when general).
+Modules are named for what they do: `Generation` (formerly `Recipes`) owns recipes and turns them into presentations; its
+`Recipe*` types, the `Recipes` table and `__EFMigrationsHistory_Recipes` keep their names.
 
 There is **no UI in this repository** at the moment: `Host.Desktop` was removed and the UI will be rewritten as a
 separate client of the daemon.
@@ -176,7 +177,7 @@ is broadcast to every connected client.
   `SlideGenerator.Shared`; Application references only Domain, Application and Shared (plus `Mediator.Abstractions`);
   Infrastructure never references the Host.
 - `SlideGenerator.Client` references `Protocol` and the Application message projects only. `Protocol` reaches
-  `Infrastructure.Recipes` only for its JSON converters (`InternalsVisibleTo`); nothing else does.
+  `Infrastructure.Generation` only for its JSON converters (`InternalsVisibleTo`); nothing else does.
 - Domain and Application carry no framework or I/O package: no Serilog, Syncfusion, NetVips, OpenCV, SQLite, EF, Dapper,
   DbUp, Avalonia or `System.Text.Json`. File access goes through `IFileStore`; the paths of the user's folders through
   `IWorkspace`; logging through `Microsoft.Extensions.Logging` and `IFileLoggerFactory`.
@@ -208,10 +209,10 @@ Infrastructure module; an Infrastructure module registers only the contracts it 
 | Infrastructure.Cloud     | `AddCloudServices()`                                                                       |
 | Infrastructure.Documents | `AddDocumentServices()` (also registers the Syncfusion license)                            |
 | Infrastructure.Images    | `AddImageServices()`                                                                       |
-| Infrastructure.Recipes   | `AddRecipeServices()` (also registers its `JsonConverter`s for the state codec)            |
+| Infrastructure.Generation | `AddGenerationServices()` (also registers its `JsonConverter`s for the state codec)            |
 | Infrastructure.Workflows | `AddWorkflowServices()` — `IWorkflowStore`, `IStateCodec`                                  |
 | Application.Workflows    | `AddWorkflowRuntime()` — `Runtime`, `JobGate`, event publisher                             |
-| Application.Recipes      | `AddRecipeApplication()` — planner, `GenerationWorkflowFactory`, image cache, handlers     |
+| Application.Generation   | `AddGenerationApplication()` — planner, `GenerationWorkflowFactory`, image cache, handlers     |
 | Application.Images       | `AddImageApplication()` — `ICropper` and its anchor cropper                                |
 | Application.Documents    | `AddDocumentApplication()` — `TextComposer`                                                |
 | Host.Daemon              | `AddDaemon()` — Mediator, `BroadcastPublisher`, `DaemonServer`                             |
@@ -233,7 +234,7 @@ missing registration.
    pid file lives under the user's `UserPath`). A second daemon of the same user exits quietly. Only the daemon and
    the UI take this lock; a CLI would take none.
 4. `BootstrapSystemLogger` — Serilog file + **stderr** console sink, sets static `Log.Logger`. Not passed through DI.
-5. Migrate the shared `Data.db`: `Registration.MigrateDatabase` of `Infrastructure.Recipes` **then**
+5. Migrate the shared `Data.db`: `Registration.MigrateDatabase` of `Infrastructure.Generation` **then**
    `Infrastructure.Workflows` (EF Core migrations, one history table per module; creates `Data/` first).
 6. `Daemon.RunAsync`: compose the container → load settings → `Runtime.RecoverAsync()` → listen on the pipe.
 
@@ -311,7 +312,7 @@ values (the handler looks the live object up itself). Objects publish events thr
 | Module    | Requests                                                                                                                                                                                                                                                                                               |
 |-----------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Workflows | `PauseWorkflow`, `ResumeWorkflow`, `StopWorkflow` → `ControlOutcome` (`Done`, `NotAllowed`, `NotFound`); `PauseAll`, `StopAll` → `int`; `DeleteWorkflow` → `bool`; `DeleteFinished` → `int`; `ListWorkflows(WorkflowFilter)` → `WorkflowView` list; `GetWorkflow(id, includeLogs)` → `WorkflowDetail?` |
-| Recipes   | `PreviewGeneration(Request)` → `PlannedJob` list; `StartGeneration(Request)` → `StartResult` (`Started(WorkflowId)` or `Blocked(PlannedJob list)`); `ListRecipes`, `GetRecipe`, `AddRecipe`, `UpdateRecipe`, `DeleteRecipe`, `ExportRecipe`, `ImportRecipe`                                            |
+| Generation | `PreviewGeneration(Request)` → `PlannedJob` list; `StartGeneration(Request)` → `StartResult` (`Started(WorkflowId)` or `Blocked(PlannedJob list)`); `ListRecipes`, `GetRecipe`, `AddRecipe`, `UpdateRecipe`, `DeleteRecipe`, `ExportRecipe`, `ImportRecipe`                                            |
 | Settings  | `GetSettings`, `UpdateSettings`, `ResetSettings`                                                                                                                                                                                                                                                       |
 | Documents | `SummarizeWorkbook`, `SummarizePresentation`, `RenderSlidePreview` → PNG path                                                                                                                                                                                                                          |
 
@@ -328,7 +329,7 @@ Each client session has a bounded queue (10 000 events); a client that falls beh
 A client disconnecting never affects running workflows. Adding a message means: the record, its handler, one catalog
 line.
 
-## Slide generation (`Application.Recipes`)
+## Slide generation (`Application.Generation`)
 
 `GenerationPlanner` turns a `Request` into a plan. `PreviewGeneration` computes the job list and, per job, a
 `ConflictKind` (output-path collision, or the non-blocking `OverwritesExistingFile`) and a `JobProblem`
@@ -366,7 +367,7 @@ CreatingOutput → Generating → Committing (→ Done)
 - **Save cadence.** The working file is saved every 10 rows or 5 s, and after the last row. `SaveAsync(state)` runs
   **only after a save**, so the database is never ahead of the file: `CurrentRow` counts rows whose slide is saved.
   Live per-row progress goes out through the job's own `IRowReporter` (`RowReporter`, built from `IEventPublisher`;
-  Recipes module) as `RowProgressed` (never persisted).
+  Generation module) as `RowProgressed` (never persisted).
 - **Images.** `ImageSourcePolicy.Classify(cell, allowLocalPaths)` decides what a cell may mean: an existing local file
   (only when the request allows local paths), an absolute `http`/`https` URL with a dotted DNS or IP host, or `Ignored`.
   URLs go through the workflow's `ImageCache`; the result is cropped with `ICropper`, falling back to
@@ -389,7 +390,7 @@ deliberately not cached in RAM.
 
 A **single** SQLite database `Data/Data.db` is shared by every module (tables `Recipes`, `Workflows`, `Jobs`), accessed
 with EF Core. Each module owns its context and migrations: `RecipesDbContext` (`__EFMigrationsHistory_Recipes`) in
-`Infrastructure.Recipes` and `WorkflowsDbContext` (`__EFMigrationsHistory_Workflows`) in `Infrastructure.Workflows`.
+`Infrastructure.Generation` and `WorkflowsDbContext` (`__EFMigrationsHistory_Workflows`) in `Infrastructure.Workflows`.
 `Program.Main` migrates both before the daemon listens (`DatabaseMigrator.Migrate`: WAL pragma, then
 `Database.Migrate()`). **No SQL in code**: every query, update and delete goes through EF Core (LINQ,
 `ExecuteUpdateAsync`, `ExecuteDeleteAsync`); the one exception is `DatabaseMigrator`'s `PRAGMA journal_mode=WAL`,
@@ -415,7 +416,7 @@ columns): never switch a property to an EF value converter or a `DateTimeOffset`
 
 ## Recipes
 
-`SlideGenerator.Domain.Recipes`' `Recipe` is a **flat list of `Mapping`s** — no graph, `Node`, `Edge` or id lookup:
+`SlideGenerator.Domain.Generation`' `Recipe` is a **flat list of `Mapping`s** — no graph, `Node`, `Edge` or id lookup:
 
 ```csharp
 public sealed record Recipe(IReadOnlyList<Mapping> Mappings);
@@ -442,7 +443,7 @@ target shapes, source columns, `ImageEditInstruction` (`Edit`, ordered `RoiOptio
 fallback images; extracted to `ImportedFolder.ImagesPath`, extension allow-list, Zip Slip guard, name collisions get a
 `_1` suffix). Import only keeps a `FallbackImagePath` whose file the package actually ships — any other fallback path
 is cleared, so an imported recipe can never point at an arbitrary local file. Both the import path and the
-repository's read path normalize a deserialized `Recipe` with `null` collections (`Infrastructure.Recipes`'
+repository's read path normalize a deserialized `Recipe` with `null` collections (`Infrastructure.Generation`'
 `RecipeNormalization.Normalized()`, e.g.
 `recipe.json` of `"{}"`, or a crafted archive) to empty lists.
 
