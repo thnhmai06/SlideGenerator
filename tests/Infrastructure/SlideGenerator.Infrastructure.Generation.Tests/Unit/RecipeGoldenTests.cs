@@ -135,7 +135,7 @@ internal static class Golden
 			File.WriteAllText(path, actual);
 		}
 
-		return File.ReadAllText(path);
+		return System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path))!.ToJsonString(); // whitespace-insensitive: fixtures may be indented
 	}
 
 	/// <summary>Replaces machine-specific values (JSON-escaped) with tokens.</summary>

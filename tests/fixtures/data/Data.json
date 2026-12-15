@@ -99,8 +99,9 @@
 		"Provider": "Google Drive",
 		"Type": "Normal Image Redirect Link",
 		"ShouldDownload": true,
-		"Url": "https://bit.ly/4ulfuR6",
-		"DataJson": "{\"Provider\":\"Google Drive\",\"Type\":\"Normal Image Redirect Link\",\"ShouldDownload\":true,\"Url\":\"https://bit.ly/4ulfuR6\"}",
+		"Url": "https://tinyurl.com/24o2tkeu",
+		"Target": "https://drive.google.com/file/d/1idspIFekGFkBg9Egsz1AaAv7gKvU45S4/view?usp=drive_link",
+		"DataJson": "{\"Provider\":\"Google Drive\",\"Type\":\"Normal Image Redirect Link\",\"ShouldDownload\":true,\"Url\":\"https://tinyurl.com/24o2tkeu\"}",
 		"DataList": "{Google Drive, Normal Image Redirect Link}"
 	},
 	{
@@ -115,8 +116,9 @@
 		"Provider": "Raw",
 		"Type": "Random Image (720x1280) Redirect link",
 		"ShouldDownload": true,
-		"Url": "https://bit.ly/4wKbQlw",
-		"DataJson": "{\"Provider\":\"Raw\",\"Type\":\"Random Image (720x1280) Redirect link\",\"ShouldDownload\":true,\"Url\":\"https://bit.ly/4wKbQlw\"}",
+		"Url": "https://tinyurl.com/2y6fu6wy",
+		"Target": "https://picsum.photos/720/1280",
+		"DataJson": "{\"Provider\":\"Raw\",\"Type\":\"Random Image (720x1280) Redirect link\",\"ShouldDownload\":true,\"Url\":\"https://tinyurl.com/2y6fu6wy\"}",
 		"DataList": "{Raw, Random Image (720x1280) Redirect link}"
 	},
 	{

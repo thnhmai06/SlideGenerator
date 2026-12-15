@@ -83,6 +83,6 @@ public sealed class PlanCodecTests
 		while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "SlideGenerator.slnx"))) dir = dir.Parent;
 		var path = Path.Combine(dir!.FullName, "tests", "fixtures", "golden", name);
 		if (Environment.GetEnvironmentVariable("UPDATE_GOLDEN") == "1") File.WriteAllText(path, actual);
-		return File.ReadAllText(path);
+		return System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path))!.ToJsonString(); // whitespace-insensitive: fixtures may be indented
 	}
 }

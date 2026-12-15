@@ -18,6 +18,8 @@
 		<PackageReference Include="Syncfusion.XlsIO.NET" Version="35.2.17"/>
 		<PackageReference Include="Syncfusion.Presentation.NET" Version="35.2.17"/>
 		<PackageReference Include="Syncfusion.PresentationRenderer.NET" Version="35.2.17"/>
+		<!-- libSkiaSharp.so for Linux: SkiaSharp only brings Win32/macOS. Keep in step with the SkiaSharp version Syncfusion resolves. -->
+		<PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="4.157.0"/>
 		<PackageReference Include="Stubble.Core" Version="1.10.8"/>
 	</ItemGroup>
 

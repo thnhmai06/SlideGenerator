@@ -58,11 +58,30 @@ public sealed class CloudResolverIntegrationTests
 	public async Task Inspect_MatchesShouldDownload(TestCase tc)
 	{
 		var uri = UriParsing.TryCreateUri(tc.Url);
+		if (uri is not null && !await IsReachableAsync(uri))
+			Assert.Skip($"{uri.Host} is unreachable from this machine.");
 		var info = uri is not null
 			? await Client.InspectAsync(uri, SharedHttpClient, TestContext.Current.CancellationToken)
 			: null;
 
 		var actual = info?.IsImage() ?? false;
 		actual.Should().Be(tc.ShouldDownload, tc.ToString());
+	}
+
+	/// <summary>Probes <paramref name="uri" /> so a network outage skips the case instead of failing it.</summary>
+	private static async Task<bool> IsReachableAsync(Uri uri)
+	{
+		using var cts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+		cts.CancelAfter(TimeSpan.FromSeconds(5));
+		try
+		{
+			using var response = await SharedHttpClient.SendAsync(new HttpRequestMessage(HttpMethod.Head, uri), cts.Token);
+			return true;
+		}
+		catch (Exception e) when (e is HttpRequestException or OperationCanceledException)
+		{
+			TestContext.Current.CancellationToken.ThrowIfCancellationRequested();
+			return false;
+		}
 	}
 }
