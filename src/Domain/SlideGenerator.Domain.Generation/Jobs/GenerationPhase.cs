@@ -12,7 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-namespace SlideGenerator.Domain.Generation;
+namespace SlideGenerator.Domain.Generation.Jobs;
 
 /// <summary>Where a slide job is in producing its output file.</summary>
 public enum GenerationPhase

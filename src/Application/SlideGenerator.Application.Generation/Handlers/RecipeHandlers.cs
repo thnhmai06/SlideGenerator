@@ -20,7 +20,7 @@ using SlideGenerator.Application.Generation.Ports;
 using SlideGenerator.Application.Generation.Services;
 using SlideGenerator.Application.Storage.Ports;
 using SlideGenerator.Application.Workflows.Ports;
-using SlideGenerator.Domain.Generation;
+using SlideGenerator.Domain.Generation.Recipes;
 
 namespace SlideGenerator.Application.Generation.Handlers;
 

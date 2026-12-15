@@ -21,7 +21,7 @@ using SlideGenerator.Application.Workflows.Messages;
 using SlideGenerator.Application.Workflows.Models;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
-using SlideGenerator.Domain.Generation;
+using SlideGenerator.Domain.Generation.Recipes;
 using SlideGenerator.Domain.Settings;
 using SlideGenerator.Domain.Workflows.Control;
 

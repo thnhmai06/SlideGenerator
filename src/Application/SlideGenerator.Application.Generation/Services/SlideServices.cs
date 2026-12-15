@@ -13,9 +13,9 @@
  */
 
 using SlideGenerator.Application.Documents.Ports;
+using SlideGenerator.Application.Generation.Logic;
 using SlideGenerator.Application.Images.Ports;
 using SlideGenerator.Application.Images.Services;
-using SlideGenerator.Application.Generation.Logic;
 using SlideGenerator.Application.Storage.Ports;
 using SlideGenerator.Application.Workflows.Ports;
 

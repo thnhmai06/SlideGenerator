@@ -16,7 +16,7 @@ using System.Globalization;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using SlideGenerator.Application.Generation.Persistence;
-using SlideGenerator.Domain.Generation;
+using SlideGenerator.Domain.Generation.Recipes;
 using SlideGenerator.Infrastructure.Generation.Serialization;
 using SlideGenerator.Infrastructure.Generation.Services;
 

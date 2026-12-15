@@ -13,7 +13,7 @@
  */
 
 using SlideGenerator.Domain.Documents.Presentations;
-using SlideGenerator.Domain.Generation;
+using SlideGenerator.Domain.Generation.Recipes;
 
 namespace SlideGenerator.Infrastructure.Generation.Serialization;
 

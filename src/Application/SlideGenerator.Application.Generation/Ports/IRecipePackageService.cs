@@ -13,7 +13,7 @@
  */
 
 using SlideGenerator.Application.Generation.Persistence;
-using SlideGenerator.Domain.Generation;
+using SlideGenerator.Domain.Generation.Recipes;
 
 namespace SlideGenerator.Application.Generation.Ports;
 

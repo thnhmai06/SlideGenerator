@@ -15,7 +15,7 @@
 using SlideGenerator.Application.Generation.Messages;
 using SlideGenerator.Application.Generation.Ports;
 using SlideGenerator.Application.Workflows.Ports;
-using SlideGenerator.Domain.Generation;
+using SlideGenerator.Domain.Generation.Rows;
 using SlideGenerator.Domain.Workflows.Workflows;
 
 namespace SlideGenerator.Application.Generation.Services;

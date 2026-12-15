@@ -3,7 +3,7 @@
  *
  * Solution: SlideGenerator
  * Project: SlideGenerator.Domain.Generation
- * File: RowStage.cs
+ * File: RowStatus.cs
  *
  * This file is part of this solution.
  * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
@@ -12,13 +12,13 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-namespace SlideGenerator.Domain.Generation;
+namespace SlideGenerator.Domain.Generation.Rows;
 
-/// <summary>Identifies a granular sub-action reported mid-execution via <c>RowProgressed.Stage</c>.</summary>
-public enum RowStage
+/// <summary>Identifies the processing status of a single data row.</summary>
+public enum RowStatus
 {
-	None,
-	Downloading,
-	CroppingImage,
-	SavingOutput
+	Waiting,
+	Processing,
+	Done,
+	Error
 }

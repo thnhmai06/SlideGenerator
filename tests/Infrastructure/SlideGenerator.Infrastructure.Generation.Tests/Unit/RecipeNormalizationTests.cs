@@ -17,8 +17,8 @@ using System.Text.Json.Nodes;
 using FluentAssertions;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
+using SlideGenerator.Domain.Generation.Recipes;
 using SlideGenerator.Domain.Images.Cropping;
-using SlideGenerator.Domain.Generation;
 using SlideGenerator.Infrastructure.Generation.Serialization;
 using Xunit;
 

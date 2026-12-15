@@ -12,7 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-namespace SlideGenerator.Domain.Generation;
+namespace SlideGenerator.Domain.Generation.Jobs;
 
 /// <summary>What a <see cref="SlideJob" /> saves: enough to continue from the last saved slide.</summary>
 /// <param name="Phase">Where the job is in producing its output.</param>

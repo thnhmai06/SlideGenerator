@@ -17,7 +17,7 @@ using NSubstitute;
 using SlideGenerator.Application.Documents.Logic;
 using SlideGenerator.Application.Generation.Services;
 using SlideGenerator.Domain.Documents.Workbooks;
-using SlideGenerator.Domain.Generation;
+using SlideGenerator.Domain.Generation.Recipes;
 using Xunit;
 
 namespace SlideGenerator.Application.Generation.Tests.Unit;

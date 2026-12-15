@@ -15,7 +15,8 @@
 using Mediator;
 using SlideGenerator.Application.Generation.Models;
 using SlideGenerator.Application.Workflows.Messages;
-using SlideGenerator.Domain.Generation;
+using SlideGenerator.Domain.Generation.Recipes;
+using SlideGenerator.Domain.Generation.Rows;
 using SlideGenerator.Domain.Workflows.Workflows;
 
 namespace SlideGenerator.Application.Generation.Messages;

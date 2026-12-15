@@ -12,7 +12,9 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-namespace SlideGenerator.Domain.Generation;
+using SlideGenerator.Domain.Generation.Recipes;
+
+namespace SlideGenerator.Domain.Generation.Jobs;
 
 /// <summary>
 ///     Represents a single slide-generation unit: one worksheet mapped to one template slide, with every

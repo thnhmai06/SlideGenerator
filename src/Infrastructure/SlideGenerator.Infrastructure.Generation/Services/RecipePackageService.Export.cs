@@ -17,7 +17,7 @@ using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
 using SlideGenerator.Application.Generation.Ports;
-using SlideGenerator.Domain.Generation;
+using SlideGenerator.Domain.Generation.Recipes;
 using SlideGenerator.Infrastructure.Generation.Serialization;
 
 namespace SlideGenerator.Infrastructure.Generation.Services;

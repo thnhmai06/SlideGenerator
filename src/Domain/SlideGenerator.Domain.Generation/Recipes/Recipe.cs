@@ -15,7 +15,7 @@
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
 
-namespace SlideGenerator.Domain.Generation;
+namespace SlideGenerator.Domain.Generation.Recipes;
 
 /// <summary>
 ///     The root structure of a recipe: a flat list of <see cref="Mapping" />, each describing how

@@ -12,7 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-namespace SlideGenerator.Domain.Generation;
+namespace SlideGenerator.Domain.Generation.Recipes;
 
 /// <summary>
 ///     The mutable user-visible properties of a recipe, used for create/update operations.

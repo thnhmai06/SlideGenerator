@@ -24,7 +24,7 @@ using SlideGenerator.Application.Storage.Ports;
 using SlideGenerator.Application.Workflows.Messages;
 using SlideGenerator.Application.Workflows.Ports;
 using SlideGenerator.Domain.Documents.Presentations;
-using SlideGenerator.Domain.Generation;
+using SlideGenerator.Domain.Generation.Recipes;
 using Xunit;
 
 namespace SlideGenerator.Application.Generation.Tests.Unit;

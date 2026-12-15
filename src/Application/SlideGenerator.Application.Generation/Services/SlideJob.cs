@@ -22,8 +22,10 @@ using SlideGenerator.Application.Workflows.Models;
 using SlideGenerator.Application.Workflows.Services;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
+using SlideGenerator.Domain.Generation.Jobs;
+using SlideGenerator.Domain.Generation.Recipes;
+using SlideGenerator.Domain.Generation.Rows;
 using SlideGenerator.Domain.Images;
-using SlideGenerator.Domain.Generation;
 using SlideGenerator.Domain.Workflows.Jobs;
 using Math = System.Math;
 

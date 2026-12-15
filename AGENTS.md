@@ -114,7 +114,7 @@ named `SlideGenerator.{Layer}.{Module}`.
 │   ├── SlideGenerator.Client/           — DaemonClient: connect to (or start) the daemon, send requests, receive events
 │   ├── Domain/                          — business rules, no I/O: models with state and the pure rules derived from it (no lock, async, hook or runtime flag)
 │   │   ├── Cloud, Documents, Images, Settings
-│   │   ├── Generation     Recipe, Mapping, Instructions, RowFilter, RecipeEntry/RecipeInput, OutputPlan, GenerationPhase, RowStatus/RowStage
+│   │   ├── Generation     Recipes/ (Recipe, Mapping, Instructions, RowFilter, RecipeEntry/RecipeInput), Jobs/ (OutputPlan, GenerationPhase, SlideJobState), Rows/ (RowStatus, RowStage)
 │   │   └── Workflows      Workflows/ (WorkflowId, WorkflowStatus, WorkflowProgress, WorkflowRecord, Workflow), Jobs/ (JobStatus, JobProgress, JobRecord, Job/Job<TState>), Control/ (ControlOutcome)
 │   ├── Application/                     — the runtime: live objects, services, ports, messages and handlers
 │   │   ├── Cloud, Documents, Images, Logging, Storage, Settings   ports (IFileStore, IWorkspace, ISettingManager …) and their messages
@@ -416,7 +416,7 @@ columns): never switch a property to an EF value converter or a `DateTimeOffset`
 
 ## Recipes
 
-`SlideGenerator.Domain.Generation`' `Recipe` is a **flat list of `Mapping`s** — no graph, `Node`, `Edge` or id lookup:
+`SlideGenerator.Domain.Generation.Recipes`' `Recipe` is a **flat list of `Mapping`s** — no graph, `Node`, `Edge` or id lookup:
 
 ```csharp
 public sealed record Recipe(IReadOnlyList<Mapping> Mappings);

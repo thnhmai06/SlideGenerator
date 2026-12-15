@@ -14,7 +14,7 @@
 
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using SlideGenerator.Domain.Generation;
+using SlideGenerator.Domain.Generation.Recipes;
 
 namespace SlideGenerator.Infrastructure.Generation.Serialization;
 
