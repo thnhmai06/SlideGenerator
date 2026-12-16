@@ -256,48 +256,68 @@ the **same names** as their Domain models (another namespace) and wrap them as `
 knows no logger, store, gate, event or Mediator. A job's `Status` and a job's `State` are `internal` to Domain
 (`InternalsVisibleTo` Application.Workflows): only the workflow writes the status, only the job writes its state.
 
-- **Domain `Job` / `Job<TState>`** (`Jobs/`) — `Index`, `Kind`, `Status`, `Dependencies`, `Condition`, the `Workflow`
-  back-reference, and for `Job<TState>` the `State` (a `record struct`) and `Describe(state)` → `JobProgress`.
+- **Domain `Job` / `Job<TState>`** (`Jobs/`) — `Index`, `Kind`, `Status`, `Dependencies`, `Condition`, `IsOrphan` (a
+  job that can never start because a dependency was `Cancelled` or `Skipped`), the `Workflow` back-reference, and for
+  `Job<TState>` the `State` (a `record struct`) and `Describe(state)` → `JobProgress`.
 - **Domain `Workflow`** (`Workflows/`) — `Id`, `Name`, `Kind`, `Input`, `Status`, `Created`, `Finished`, `Jobs`,
-  `Add(job, after, when)` (the dependency graph), `Evaluate(job)` = wait/skip/ready, `Outcome`, `IsFinished`,
-  `Progress` (`WorkflowProgress`: completed/total jobs) and the control rules `CanPause`, `CanResume`, `CanStop`
-  derived from `Status`; `ControlOutcome` (`Done`, `NotAllowed`, `NotFound`) is in `Control/`.
+  `Add(job, after, when)` (the dependency graph), `Evaluate(job)` = wait/skip/ready, `Outcome`, `IsFinished` (`Complete`
+  or `Cancelled`; a `Failed` workflow can be resumed) and `Progress` (`WorkflowProgress`: completed/total jobs).
+  `Outcome` is the status a workflow has when none of its jobs is at work, derived from the jobs: `Failed` if any job
+  failed, else `Paused` while any is `Pending`/`Running`/`Paused`, else `Cancelled` if some job was cancelled and none
+  completed, else `Complete`. There are no `CanPause`/`CanResume`/`CanStop` rules: the runner decides what a control
+  request can do. `ControlOutcome` (`Done`, `NotAllowed`, `NotFound`) is in `Control/`.
 - **Application `Job` / `Job<TState>`** — the live job: `RunAsync(JobRun, ct)` must continue from `State`; `JobRun`
   carries only `IsRecovery`. `DiscardAsync(JobRun)` drops partial work when the workflow is stopped. `SaveAsync(state,
   durable)` sets the state and has the workflow's runner write the store and publish `JobProgressed`; `Show(state)` is
-  live only. It also owns `UsesGate`, the state lock and the state restore used by recovery. A job gets its kind and
-  its `describe` function in the constructor (`base("generation.slides", state => ...)`).
+  live only. It also owns `UsesGate`, the state lock, the state restore used by recovery and `Error`, why it
+  failed while it is `Failed` (live only, never stored: after a daemon restart the reason is only in the log). A job
+  gets its kind and its `describe` function in the constructor (`base("generation.slides", state => ...)`).
 - **`LoggedJob<TState>`** (Application) — base of jobs that log (`SlideJob`): the runner always passes a `LoggedRun`
   (`JobRun` + the workflow's scoped `ILogger`; the `.log` is opened once, by the runner), and the job overrides
   `RunAsync(LoggedRun, ct)` / `DiscardAsync(LoggedRun)`.
 - **Application `Workflow`** — a concrete workflow declares its jobs in its constructor from a persisted input, so
   the same input always gives the same jobs and `Index` is stable: `Add(job, after: [...], when: ...)`;
-  `Add(new SubWorkflowJob(child), …)` adds a sub-workflow as one job. It owns the lock, the stop reason (`StopReason`),
-  the transitions (`TryBegin`, `TryRequest(Pause|Stop)` = Domain `CanPause`/`CanStop` plus the reason
-  check, `SetStatus`, `InheritReason`), `ToView()` and the hooks `OnRunStartingAsync`, `OnRunEndedAsync`,
-  `OnFinishedAsync`.
+  `Add(new SubWorkflowJob(child), …)` adds a sub-workflow as one job. It owns the lock and the transitions
+  (`SetStatus`, `SetJobStatus`, `Restore`, `Evaluate`), `ToView()` and the hooks `OnRunStartingAsync`,
+  `OnRunEndedAsync`, `OnFinishedAsync`. A run is one pass of the runner's loop: the hooks bracket it, so a workflow
+  whose jobs are paused one by one and resumed later runs them again.
 - **`WorkflowRunner`** (Application, one per live workflow, created by `Runtime`) — the run loop, `JobGate`
-  acquisition, store writes, events and logging. It exposes `PauseAsync`, `ResumeAsync`, `StopAsync` (each returns a
-  `ControlOutcome`; `WorkflowControl` forwards them from a `Workflow`) and runs a `SubWorkflowJob`'s child itself.
-- **Run rules.** A job starts when its dependencies are `Complete`; it is `Skipped` when its `when` is false or a
-  dependency `Failed`/`Skipped`; each job takes a `JobGate` slot first. An exception fails only that job. The workflow
-  ends `Complete`, or `Failed` if any job failed. **Pause = cancel the run token**: running jobs stop, become `Paused`,
-  and the run unwinds (gate slots released, files closed). **Resume** starts the loop again and jobs re-run from their
-  `State` with `IsRecovery = true`. **Stop** cancels, discards partial work and ends `Cancelled`: every job not yet
-  finished (`Pending`, `Running`, `Paused`), dependents of a cancelled job included, becomes `Cancelled`; only jobs that
-  had started are discarded, and finished jobs keep their status.
+  acquisition, store writes, events and logging. Each running job has its own `Execution` with its own cancellation
+  token, so it can be paused or stopped alone. It exposes `PauseAsync`, `ResumeAsync`, `StopAsync` for the workflow and
+  `PauseJobAsync`, `ResumeJobAsync`, `StopJobAsync` for one job by index (each returns a `ControlOutcome`;
+  `WorkflowControl` forwards them from a `Workflow`) and runs a `SubWorkflowJob`'s child itself.
+- **Run rules.** A job starts when it was asked to run (workflow start or resume, `ResumeJob`) and its dependencies
+  are `Complete`; a dependency that is not `Complete` makes it wait, including a `Failed` one. It is `Skipped` when
+  its `when` is false or a dependency was `Cancelled` or `Skipped` (this applies to any `Pending`, `Paused` or `Failed`
+  job, asked or not).
+  Each job takes a `JobGate` slot first. An exception fails only that job, and it fails with `Failed` plus the message
+  in `Error`; its dependents stay `Pending`, and the workflow settles as `Failed` (`Outcome`) once nothing else runs.
+  **Pause = cancel the job's token**: the job stops, becomes `Paused`, and its run unwinds (gate slots released, files
+  closed); `PauseWorkflow` does this to every running job and drops the queued ones. **Resume** asks the unfinished
+  jobs (`Pending`, `Paused`, `Failed`) to run again from their `State` with `IsRecovery = true` (a `Pending` job starts
+  fresh); a failed job is retried this way. **Stop** cancels, discards partial work and ends `Cancelled`: every job not
+  yet finished (`Pending`, `Running`, `Paused`, `Failed`) becomes `Cancelled`; only jobs that had started are
+  discarded, and finished jobs (`Complete`, `Cancelled`, `Skipped`) keep their status. `StopJob` cancels one job the
+  same way; its dependents become `Skipped` and the workflow goes on with the other jobs.
+- **Job control.** `PauseJob`, `ResumeJob` and `StopJob` take the workflow id and the job index and answer
+  `NotFound` for an unknown index. `PauseJob` is `NotAllowed` for a job that is neither running nor queued.
+  `ResumeJob` on a job whose dependency is not `Complete` returns `Done` but starts nothing: the job waits, and the
+  request is dropped once no job is running (generation jobs have no dependencies, so this does not arise there).
 - **Crash = pause.** A job's last persisted `State` is its restart point after a crash exactly as after a pause.
 - **`Runtime`** (singleton) is the only registry of live workflows: `Find`, `All`, `StartAsync`, `DeleteAsync`
-  (stops, waits for the run to unwind, deletes rows and log), `RecoverAsync`, `ShutdownAsync`. Recovery loads every
-  stored workflow through the `IWorkflowFactory` registered for its `Kind`, restores each job's state with
-  `IStateCodec`, and rewrites `Pending`/`Running` to `Paused`.
+  (stops, waits for the run to unwind, deletes rows and log), `RecoverAsync`, `ShutdownAsync`. `StartAsync` drops the
+  workflow from the registry and rethrows when the store rejects it. Recovery loads every stored workflow through the
+  `IWorkflowFactory` registered for its `Kind`, restores each job's state with `IStateCodec`, rewrites `Running` jobs
+  to `Paused` and sets the workflow status to its `Outcome`, so a workflow with a failed job comes back `Failed`, not
+  `Paused`. A `Pending` job stays `Pending`.
 - **`JobGate`** caps **jobs across all workflows** with `MaxConcurrentJobs` (default 5, `Setting.PerformanceSetting`).
   On every `AcquireAsync` it re-reads the limit (values below 1 count as 1) and swaps in a **new** semaphore only when
   the value changed; each lease releases the exact instance it acquired from, so a swap mid-job cannot cause
   `SemaphoreFullException`. A paused workflow holds no slot. Sub-workflows take none (a limit of 1 would deadlock).
 - **Persistence ports**: `IWorkflowStore` (`AddAsync` flushed, `Save` buffered, `SaveNowAsync`, `SetStatusAsync`,
-  `LoadAllAsync`, `DeleteAsync`, `FlushAsync`) and `IStateCodec`. A store write that throws inside a job is logged and
-  fails that job without hanging the workflow.
+  `LoadAllAsync`, `DeleteAsync`, `FlushAsync`) and `IStateCodec`. A `SaveAsync` write that throws inside a job is logged
+  and fails that job without hanging the workflow; a failed status write is logged and the in-memory status stays
+  authoritative.
 - A sub-workflow's own jobs are not persisted: a child that did not complete restarts from its first job after a
   restart.
 
@@ -309,15 +329,17 @@ handlers in `Handlers/` beside them; each handler makes one call into an object 
 values (the handler looks the live object up itself). Objects publish events through `IEventPublisher`
 (`EventPublisher(Lazy<IPublisher>, TimeProvider)`), never through `IPublisher` directly.
 
-| Module    | Requests                                                                                                                                                                                                                                                                                               |
-|-----------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Workflows | `PauseWorkflow`, `ResumeWorkflow`, `StopWorkflow` → `ControlOutcome` (`Done`, `NotAllowed`, `NotFound`); `PauseAll`, `StopAll` → `int`; `DeleteWorkflow` → `bool`; `DeleteFinished` → `int`; `ListWorkflows(WorkflowFilter)` → `WorkflowView` list; `GetWorkflow(id, includeLogs)` → `WorkflowDetail?` |
-| Generation | `PreviewGeneration(Request)` → `PlannedJob` list; `StartGeneration(Request)` → `StartResult` (`Started(WorkflowId)` or `Blocked(PlannedJob list)`); `ListRecipes`, `GetRecipe`, `AddRecipe`, `UpdateRecipe`, `DeleteRecipe`, `ExportRecipe`, `ImportRecipe`                                            |
-| Settings  | `GetSettings`, `UpdateSettings`, `ResetSettings`                                                                                                                                                                                                                                                       |
-| Documents | `SummarizeWorkbook`, `SummarizePresentation`, `RenderSlidePreview` → PNG path                                                                                                                                                                                                                          |
+| Module    | Requests                                                                                                                                                                                                                                                                                                                                                                 |
+|-----------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Workflows | `PauseWorkflow`, `ResumeWorkflow`, `StopWorkflow`, and `PauseJob`, `ResumeJob`, `StopJob` (workflow id + job index) → `ControlOutcome` (`Done`, `NotAllowed`, `NotFound`); `PauseAll`, `StopAll` → `int`; `DeleteWorkflow` → `bool`; `DeleteFinished` → `int`; `ListWorkflows(WorkflowFilter)` → `WorkflowView` list; `GetWorkflow(id, includeLogs)` → `WorkflowDetail?` |
+| Generation | `PreviewGeneration(Request)` → `PlannedJob` list; `StartGeneration(Request)` → `StartResult` (`Started(WorkflowId)` or `Blocked(PlannedJob list)`); `ListRecipes`, `GetRecipe`, `AddRecipe`, `UpdateRecipe`, `DeleteRecipe`, `ExportRecipe`, `ImportRecipe`                                                                                                              |
+| Settings  | `GetSettings`, `UpdateSettings`, `ResetSettings`                                                                                                                                                                                                                                                                                                                         |
+| Documents | `SummarizeWorkbook`, `SummarizePresentation`, `RenderSlidePreview` → PNG path                                                                                                                                                                                                                                                                                            |
 
 Events: `WorkflowAdded`, `WorkflowStatusChanged`, `WorkflowDeleted`, `JobStatusChanged`, `JobProgressed`,
-`RowProgressed`, `RecipeChanged`, `RecipeDeleted`, `SettingsChanged`. Messages carry values and references (ids, paths)
+`RowProgressed`, `RecipeChanged`, `RecipeDeleted`, `SettingsChanged`. A failed job carries its reason in
+`JobStatusChanged.Error` and in `JobView.Error` (inside `WorkflowView`); both are live only, so after a daemon restart
+the reason is only in the workflow's `.log`. Messages carry values and references (ids, paths)
 only — never image bytes. Paths from outside go through `Path.GetFullPath` at handler entry.
 
 **Transport.** `SlideGenerator.Protocol` defines the pipe name `SlideGenerator-{user}`, opened with
@@ -332,13 +354,19 @@ line.
 ## Slide generation (`Application.Generation`)
 
 `GenerationPlanner` turns a `Request` into a plan. `PreviewGeneration` computes the job list and, per job, a
-`ConflictKind` (output-path collision, or the non-blocking `OverwritesExistingFile`) and a `JobProblem`
-(`WorkbookNotFound`, `TemplateNotFound`, `InvalidTemplateSlide`, `InvalidRowFilter`; `PlannedJob.IsBlocked`). Cheap
+`ConflictKind` (`ConflictsWithActiveRequest`, or the non-blocking `OverwritesExistingFile`) and a `JobProblem`
+(`WorkbookNotFound`, `TemplateNotFound`, `OverwritesInput`, `InvalidTemplateSlide`, `InvalidRowFilter`;
+`PlannedJob.IsBlocked`). Cheap
 checks only — it never opens a workbook/presentation and never throws on conflicts. `StartGeneration` flattens the
 recipe (one `OutputPlan` per mapping × worksheet source, output path
 `{SaveFolder}/{workbook name}/{sanitized sheet name}{ext}`), rejects any problem or conflict with
-`Blocked`, and otherwise starts one `GenerationWorkflow`. Calls are serialized by a `SemaphoreSlim`; conflicts with
-other workflows are found by reading the non-terminal `SlideJob`s from `Runtime.All`. A `GenerationInput`
+`Blocked`, and otherwise starts one `GenerationWorkflow`. Preview and start build the same paths. When several outputs
+of one request get the same path, the first keeps it and the later ones get ` (1)`, ` (2)` before the extension, in
+recipe order; a suffix never takes another output's natural name, and paths are compared ignoring case
+(`WithUniquePaths`). `JobProblem.OverwritesInput` blocks a request in which an output path is also the workbook,
+template or fallback image of any job in it. Calls are serialized by a `SemaphoreSlim`; conflicts with other
+workflows are found by reading the `SlideJob`s that are `Pending`, `Running`, `Paused` or `Failed` (a failed job can be
+resumed, so it keeps its path) from `Runtime.All`. A `GenerationInput`
 (`Request` + `OutputPlan`s) is persisted as the workflow's input, so editing or deleting a recipe never affects
 existing workflows. Sheet existence and slide-index bounds are only checked when a job starts.
 
@@ -354,36 +382,54 @@ CreatingOutput → Generating → Committing (→ Done)
 
 - **Rows are read once.** The source workbook is opened, the used columns of the header map (`UsedColumns`, `null` =
   all)
-  and the selected rows are read into memory, and the workbook is disposed before any slide work.
+  and the selected rows are read into memory, and the workbook is disposed before any slide work. When no row is
+  selected the job logs a warning, ends `Complete` with no file written and leaves any existing output alone.
 - **Working file.** The job never writes to its final output path directly. It writes `{name}.partial.pptx` next to it
   (`JobOutput.GetPartialPath`) and, once every row succeeded, saves, disposes and moves it onto the final path
   (`IFileStore.MoveFile`, overwrite). An existing result therefore survives a failed/cancelled run, and a `.partial` is
-  never mistaken for a result. A paused or crashed job keeps the `.partial` so it resumes from it.
-  `PreflightCleanup` runs only when `!run.IsRecovery`; `DiscardAsync` removes the partial on stop.
+  never mistaken for a result. A paused or crashed job keeps the `.partial` so it resumes from it. Each save goes
+  through `{name}.partial.saving.pptx` (`JobOutput.SavePartial`) and is moved over the `.partial`, so a crash
+  mid-save leaves the last good `.partial`. `PreflightCleanup` runs only when `!run.IsRecovery`; `DiscardAsync`
+  removes the `.partial` and the `.saving` file on stop. A job that stopped in `Committing` resumes by finishing the
+  move, never by adopting an old output.
+- **Old output lock.** While the job runs it holds `IFileStore.LockFile` on an existing output file, so a program that
+  has it open is noticed before any work (the job fails with an `IOException`) and none can open it meanwhile. The
+  lock is released only for the final move, because Windows does not replace an open file; if another program gets in
+  between, the move fails and resuming the job redoes only the move. No code waits for a locked file
+  (`FileAccessHelper` was removed).
 - **Generating** — one pipeline **per row**, in order: append the row's cloned template slide (reused if a resume finds
   it already saved), fill its text (`TextComposer`; for each `TextInstruction` the first non-empty cell across its
   columns wins), then its images. Before each row `ct.ThrowIfCancellationRequested()` — a pause is cancellation, so
-  there is no checkpoint call; rows done since the last save (up to 10) are redone on resume.
+  there is no checkpoint call. On a pause (or stop) the job first drops the slide of the interrupted row, saves the
+  finished rows and calls `SaveAsync`, so a resume continues where the pause hit. Only after a crash, or when that save
+  fails (logged as a warning), are the rows since the last save (up to 10) redone.
 - **Save cadence.** The working file is saved every 10 rows or 5 s, and after the last row. `SaveAsync(state)` runs
   **only after a save**, so the database is never ahead of the file: `CurrentRow` counts rows whose slide is saved.
   Live per-row progress goes out through the job's own `IRowReporter` (`RowReporter`, built from `IEventPublisher`;
   Generation module) as `RowProgressed` (never persisted).
 - **Images.** `ImageSourcePolicy.Classify(cell, allowLocalPaths)` decides what a cell may mean: an existing local file
-  (only when the request allows local paths), an absolute `http`/`https` URL with a dotted DNS or IP host, or `Ignored`.
-  URLs go through the workflow's `ImageCache`; the result is cropped with `ICropper`. `FallbackImagePath` (the recipe
-  author's own file, exempt from the policy) is used when the cell is `Ignored`, or when the URL's image cannot be
-  fetched or cropped. A local file whose crop fails does **not** use the fallback. When no image results, the shape
-  keeps the template's picture. An exception while cropping is logged and skipped, but `IImageLoader.Open` runs outside
-  that `try`: a local or fallback file that cannot be opened as an image fails the whole job (downloads are validated
-  first).
+  (only when the request allows local paths), an `http`/`https` URL with a dotted DNS or IP host (a value without `://`
+  gets `https://` first), or `Ignored`. URLs go through the workflow's `ImageCache`; the result is cropped with
+  `ICropper`. `FallbackImagePath` (the recipe author's own file, exempt from the policy) is used whenever the cell gives
+  no image: it is `Ignored` or blank, the URL's image cannot be fetched, or the image of the URL or of the local file
+  cannot be opened or cropped. When no image results, the shape keeps the template's picture. An image that cannot be
+  opened or cropped never fails the job: `EditImageAsync` turns any exception (opening included) into a problem. A
+  missing or unusable fallback file is a problem too. Each problem is logged as a warning and joined as
+  `source: reason` into the `Note` of the row's final `RowProgressed` (`Done`).
 
 `ImageCache` is one per workflow, shared by its jobs, rooted at `{UserPath}/Cache/Workflows/{workflowId}`. Inspection
-and download are on demand and deduplicated (`Lazy<Task>` keyed by URL), with retry/backoff from `Network.Retry`;
-downloads are bounded (4 parallel), capped by `MaxDownloadBytes`, written to `{hash}.tmp`, **validated as a real image**
+and download are on demand and deduplicated (`Lazy<Task>` keyed by URL), with retry/backoff from `Network.Retry` (not
+for a link that answers HTTP 300–499 other than 408 and 429: it is dead or redirecting, and the reason goes to the
+row's note); downloads are bounded (4 parallel), capped by `MaxDownloadBytes`, written to `{hash}.tmp`, **validated as a real image**
 and only then moved to their final name. `Prefetch` warms the next 3 rows. `Dispose` does not delete the folder.
 
-The template presentation handle must stay open for the whole run (Syncfusion's `ISlide.Clone()` still resolves
-layout/master through its source).
+The template presentation is read into memory (`SfPresentationService` copies the file to a `MemoryStream` and closes
+it), so the file is not held open, but the handle must stay open for the whole run (Syncfusion's `ISlide.Clone()` still
+resolves layout/master through its source).
+
+Syncfusion breaks the picture fills of slides it already saved when the same object is saved again, so `SfPresentation`
+reopens what it saved the next time it is used. A `Slide` taken before a save is stale after it: read it again from
+`Slides`.
 
 ## Logs and persistence
 
@@ -413,8 +459,9 @@ columns): never switch a property to an EF value converter or a `DateTimeOffset`
   dirty set in one batch, `FlushAsync` forces it. Flushes are serialized, and a batch whose write fails is merged back
   (a newer value for the same key wins). The upsert (an `ExecuteUpdateAsync` whose `WHERE` excludes the
   terminal statuses, then an insert when the row does not exist; one transaction per batch) never overwrites a row
-  already `Complete`/`Failed`/`Cancelled`/`Skipped`, so a late buffered write cannot
-  demote a finished job. `AddAsync` is flushed before it returns, so conflict checks see new workflows at once.
+  already `Complete`/`Cancelled`/`Skipped`, so a late buffered write cannot demote a finished job. `Failed` is not
+  terminal: a failed job can be retried, so its row can still change. `AddAsync` is flushed before it returns, so
+  conflict checks see new workflows at once.
 - `StateCodec` (System.Text.Json, enums as strings, plus every DI-registered `JsonConverter`) is the only
   serializer of workflow input and job state.
 
@@ -449,7 +496,16 @@ fallback images; extracted to `ImportedFolder.ImagesPath`, extension allow-list,
 is cleared, so an imported recipe can never point at an arbitrary local file. Both the import path and the
 repository's read path normalize a deserialized `Recipe` with `null` collections (`Infrastructure.Generation`'
 `RecipeNormalization.Normalized()`, e.g.
-`recipe.json` of `"{}"`, or a crafted archive) to empty lists.
+`recipe.json` of `"{}"`, or a crafted archive) to empty lists, and drop `null` list elements.
+
+Export writes the archive to `<path>.tmp` and moves it over the target at the end, so a failed or cancelled export never
+truncates an earlier good package (the `.tmp` is deleted). Import is atomic: files are extracted with `CreateNew`, and
+when a later entry, a cancellation or the repository fails, only the files this import created are removed. A malformed
+package ends as `InvalidDataException`: invalid JSON or a bad ROI enum or number, a source or template with no path, an
+invalid fallback path, an entry that escapes the target folder, or an entry that appears twice (names such as
+`..backup.xlsx` are not mistaken for an escape). The repository never reads a corrupt stored recipe as an empty one:
+`GetAsync` throws `InvalidDataException` naming the recipe id, while `ListAsync` (it does not read the JSON column),
+`UpdateAsync` and `DeleteAsync` still work on that row.
 
 `IWorkbookService.SummarizeWorkbookAsync` / `IPresentationService.SummarizePresentationAsync` open a file read-only,
 let the model describe itself (`ReadOnlyWorkbook.Summarize`, `ReadOnlyPresentation.Summarize`), and close it again; the
@@ -518,8 +574,9 @@ unit test directly:
 - `BufferedRepository<TKey,TValue>` with a fake `UpsertBatchAsync`, and `WorkflowStore` / `StateCodec` against a real
   SQLite DB.
 - `Workflow`, `Job<TState>`, `WorkflowRunner` and `Runtime` with fake jobs and an in-memory `IWorkflowStore`
-  (`Application.Workflows.Tests`): graph ordering, skip on failed dependency, pause and restart from state, stop and
-  discard, recovery to `Paused`, shutdown pauses; and `JobGate` (slot sharing, swap-not-resize).
+  (`Application.Workflows.Tests`): graph ordering, skip on a false condition or a cancelled dependency, a failed job
+  keeps its dependents waiting and is retried on resume, pause, resume and stop of one job, pause and restart from
+  state, stop and discard, recovery to `Paused` (or `Failed`), shutdown pauses; and `JobGate` (slot sharing, swap-not-resize).
 - `GenerationPlanner` and the message handlers against mocked ports.
 - The daemon: `Host.Daemon.Tests` runs an in-process daemon on a unique pipe with a test workflow and two clients;
   `SlideGenerator.Tests` composes the real container and checks that every handler resolves.
@@ -621,7 +678,18 @@ for this; replicate the pattern in any new service that logs file paths from ext
   starts (`PreviewGeneration`/`StartGeneration` never open the files).
 - A source workbook edited during a pause is detected only when its selected row count changed; an edit that keeps
   the count resumes over the new values.
-- A pause cancels the run, so up to 10 rows done since the last save are redone on resume.
+- A pause saves the finished rows before it stops, so a resume loses nothing; only a crash, or a save on pause that
+  fails, redoes the up to 10 rows done since the last save.
+- Workbook and presentation passwords (`WorkbookIdentifier.Password`, `PresentationIdentifier.Password`) are part of the
+  recipe, so they are stored in the database and written in plain text into exported `*.recipe` packages.
+- An image URL that points to a private network or the local machine is allowed: `ImageSourcePolicy` checks only the
+  scheme and the host shape.
+- Recipe import has no size limit: `RecipePackageService.Import` copies every allowed entry in full.
+- `ResumeJob` on a job whose dependency is not `Complete` returns `Done` but starts nothing. Generation jobs have no
+  dependencies, so it does not arise there.
+- A `TextInstruction` placeholder is the bare name (`Name`, not `{{Name}}`). With braces the key never matches the
+  template tag, so the text comes out blank with no error. (Read from `MustacheEngine.Render`; no test covers it.)
+- A job's `Error` is live only: after a daemon restart the reason a job failed is only in the workflow's `.log`.
 - A sub-workflow's jobs are not persisted; an unfinished child restarts from its first job after a restart.
 - StreamJsonRpc sets no message-size limit; the pipe is protected only by `CurrentUserOnly`.
 - `LogWritten` (live log events) does not exist yet: logs are read from the `.log` file on demand.
