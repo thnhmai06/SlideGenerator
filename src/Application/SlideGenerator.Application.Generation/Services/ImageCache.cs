@@ -204,7 +204,8 @@ internal sealed class ImageCache(
 				BackoffType = DelayBackoffType.Exponential,
 				UseJitter = true,
 				MaxDelay = TimeSpan.FromSeconds(retry.MaxRetryDelay),
-				ShouldHandle = new PredicateBuilder().Handle<Exception>(e => !ct.IsCancellationRequested && !IsPermanent(e))
+				ShouldHandle = new PredicateBuilder()
+					.Handle<Exception>(e => !ct.IsCancellationRequested && !IsPermanent(e))
 			})
 			.Build();
 		return await pipeline.ExecuteAsync(async _ => await action().ConfigureAwait(false), ct).ConfigureAwait(false);
@@ -261,7 +262,8 @@ internal sealed class ImageCache(
 	///     treated as a hit — it is overwritten on the next attempt. Any failure cleans up the tmp and
 	///     returns its reason so the shared Lazy records the failure for the rest of the run.
 	/// </summary>
-	private async Task<ImageFetch> DownloadAsync(ContentInformation information, string target, Action<Uri>? onDownloading)
+	private async Task<ImageFetch> DownloadAsync(
+		ContentInformation information, string target, Action<Uri>? onDownloading)
 	{
 		var final = Path.Combine(folder, target);
 		if (files.FileExists(final)) return new ImageFetch(final, null);
@@ -269,7 +271,8 @@ internal sealed class ImageCache(
 		await _downloadSlots.WaitAsync(_cts.Token).ConfigureAwait(false);
 		try
 		{
-			if (files.FileExists(final)) return new ImageFetch(final, null); // a previous caller may have completed while we waited.
+			// A previous caller may have completed while we waited.
+			if (files.FileExists(final)) return new ImageFetch(final, null);
 
 			files.CreateDirectory(folder);
 			var tmp = final + ".tmp";

@@ -95,7 +95,7 @@ public sealed class SlideJobResumeIntegrationTests
 		await WorkflowTestHarness.WaitForStatusAsync(recovered, WorkflowStatus.Failed, TestTimeout, Ct);
 
 		recovered.Slides[0].Status.Should().Be(JobStatus.Failed);
-		second.ReadLog(id).Should().Contain("stop the workflow and start it again");
+		second.ReadLog(id).Should().Contain("stop this job and start the recipe again");
 	}
 
 	/// <summary>Runs a job until it saved a row, then shuts the runtime down (pausing it).</summary>

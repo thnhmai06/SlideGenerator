@@ -42,6 +42,10 @@ public interface IFileStore
 	/// <summary>Creates or truncates the file at <paramref name="path" /> and opens it for writing.</summary>
 	Stream CreateFile(string path);
 
+	/// <summary>Keeps an existing file to this process, so nobody else can open it, until the result is disposed.</summary>
+	/// <exception cref="IOException">Another program has the file open.</exception>
+	IDisposable LockFile(string path);
+
 	/// <summary>Deletes a file; a missing file is not an error.</summary>
 	void DeleteFile(string path);
 

@@ -62,6 +62,12 @@ internal sealed class LocalFileStore : IFileStore
 	}
 
 	/// <inheritdoc />
+	public IDisposable LockFile(string path)
+	{
+		return new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+	}
+
+	/// <inheritdoc />
 	public void DeleteFile(string path)
 	{
 		File.Delete(path);

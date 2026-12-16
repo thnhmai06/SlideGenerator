@@ -267,12 +267,12 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 				null, rowRange),
 			new PresentationSource(new PresentationIdentifier(TemplatePath), new SlideIdentifier(1)),
 			[
-				new TextInstruction(new HashSet<string> { "{{Provider}}" }, [new ColumnIdentifier("Provider")]),
-				new TextInstruction(new HashSet<string> { "{{Type}}" }, [new ColumnIdentifier("Type")]),
+				new TextInstruction(new HashSet<string> { "Provider" }, [new ColumnIdentifier("Provider")]),
+				new TextInstruction(new HashSet<string> { "Type" }, [new ColumnIdentifier("Type")]),
 				new TextInstruction(
-					new HashSet<string> { "{{ShouldDownload}}" },
+					new HashSet<string> { "ShouldDownload" },
 					[new ColumnIdentifier("ShouldDownload")]),
-				new TextInstruction(new HashSet<string> { "{{Url}}" }, [new ColumnIdentifier("Url")])
+				new TextInstruction(new HashSet<string> { "Url" }, [new ColumnIdentifier("Url")])
 			],
 			[],
 			outputPath);

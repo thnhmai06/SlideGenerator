@@ -22,14 +22,13 @@ using Slide = SlideGenerator.Domain.Documents.Presentations.Slide;
 namespace SlideGenerator.Infrastructure.Documents.Adapters.Presentations;
 
 /// <summary>
-///     Wraps a Syncfusion Presentation and its FileStream for proper disposal and saving.
+///     Wraps a Syncfusion Presentation.
 /// </summary>
 internal sealed class SfPresentation(
 	SyncfusionPresentation core,
 	PresentationIdentifier identifier,
 	ITemplateEngine templateEngine,
-	string? previewFolder = null,
-	FileStream? fileStream = null) : Presentation
+	string? previewFolder = null) : Presentation
 {
 	public override IEnumerable<Slide> Slides
 	{
@@ -43,12 +42,11 @@ internal sealed class SfPresentation(
 	public override bool IsWriteProtected => core.IsWriteProtected;
 
 	/// <summary>
-	///     Disposes of the presentation and any underlying file streams.
+	///     Disposes of the presentation.
 	/// </summary>
 	public override void Dispose()
 	{
 		core.Dispose();
-		fileStream?.Dispose();
 	}
 
 	public override void RemoveSlideAt(int index)
@@ -86,9 +84,6 @@ internal sealed class SfPresentation(
 	/// <inheritdoc />
 	public override void Save()
 	{
-		if (fileStream == null)
-			core.Save(Identifier.Path);
-		else
-			core.Save(fileStream);
+		core.Save(Identifier.Path);
 	}
 }

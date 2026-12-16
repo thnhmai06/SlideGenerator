@@ -15,7 +15,6 @@
 using SlideGenerator.Application.Documents.Ports;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Infrastructure.Documents.Adapters.Workbooks;
-using SlideGenerator.Shared;
 using Syncfusion.XlsIO;
 using Workbook = SlideGenerator.Domain.Documents.Workbooks.Workbook;
 
@@ -29,42 +28,18 @@ namespace SlideGenerator.Infrastructure.Documents.Services;
 internal sealed class SfWorkbookService : IWorkbookService
 {
 	/// <inheritdoc />
-	public async Task<Workbook> OpenWorkbookAsync(WorkbookIdentifier identifier, CancellationToken ct = default)
+	public Task<Workbook> OpenWorkbookAsync(WorkbookIdentifier identifier, CancellationToken ct = default)
 	{
-		while (true)
-		{
-			ct.ThrowIfCancellationRequested();
-			try
-			{
-				return CreateWorkbookInstance(identifier);
-			}
-			catch (IOException ex) when (FileAccessHelper.IsFileLockedException(ex))
-			{
-				_ = ex;
-			}
-
-			await FileAccessHelper.WaitForFileChangeAsync(identifier.Path, ct).ConfigureAwait(false);
-		}
+		ct.ThrowIfCancellationRequested();
+		return Task.FromResult<Workbook>(CreateWorkbookInstance(identifier));
 	}
 
 	/// <inheritdoc />
-	public async Task<ReadOnlyWorkbook> OpenWorkbookReadOnlyAsync(WorkbookIdentifier identifier,
+	public Task<ReadOnlyWorkbook> OpenWorkbookReadOnlyAsync(WorkbookIdentifier identifier,
 		CancellationToken ct = default)
 	{
-		while (true)
-		{
-			ct.ThrowIfCancellationRequested();
-			try
-			{
-				return CreateWorkbookReadOnlyInstance(identifier);
-			}
-			catch (IOException ex) when (FileAccessHelper.IsFileLockedException(ex))
-			{
-				_ = ex;
-			}
-
-			await FileAccessHelper.WaitForFileChangeAsync(identifier.Path, ct).ConfigureAwait(false);
-		}
+		ct.ThrowIfCancellationRequested();
+		return Task.FromResult<ReadOnlyWorkbook>(CreateWorkbookReadOnlyInstance(identifier));
 	}
 
 	/// <inheritdoc />

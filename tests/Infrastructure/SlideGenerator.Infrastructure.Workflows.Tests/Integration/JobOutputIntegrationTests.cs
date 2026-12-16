@@ -13,9 +13,12 @@
  */
 
 using FluentAssertions;
+using SlideGenerator.Application.Generation.Messages;
+using SlideGenerator.Application.Generation.Services;
 using SlideGenerator.Application.Workflows.Services;
 using SlideGenerator.Domain.Generation.Jobs;
 using SlideGenerator.Domain.Generation.Recipes;
+using SlideGenerator.Domain.Generation.Rows;
 using SlideGenerator.Domain.Workflows.Control;
 using SlideGenerator.Domain.Workflows.Jobs;
 using SlideGenerator.Domain.Workflows.Workflows;
@@ -81,8 +84,8 @@ public sealed class JobOutputIntegrationTests
 		var workflow = await harness.StartAsync([harness.BuildSpec(outputPath: outputPath)]);
 		await WorkflowTestHarness.WaitUntilAsync(() => File.Exists(PartialOf(outputPath)), TestTimeout,
 			"the working file exists", Ct);
-		(await File.ReadAllBytesAsync(outputPath, Ct)).Should()
-			.Equal(PreviousResult, "the old result stays during the run");
+		var open = () => File.OpenRead(outputPath).Dispose();
+		open.Should().Throw<IOException>("nobody may open the old result while the job runs");
 
 		(await workflow.StopAsync()).Should().Be(ControlOutcome.Done);
 
@@ -116,5 +119,107 @@ public sealed class JobOutputIntegrationTests
 		using var partial = await harness.OpenPresentationReadOnlyAsync(PartialOf(outputPath), Ct);
 		partial.SlideCount.Should().BeGreaterThanOrEqualTo(persisted.CurrentRow,
 			"the database must never be ahead of the working file");
+	}
+
+	/// <summary>
+	///     A result that another program has open fails only its own job, before any work; once the file is closed,
+	///     resuming that job replaces it.
+	/// </summary>
+	[Fact]
+	public async Task Job_PreviousResultIsOpen_FailsAloneAndCanBeResumed()
+	{
+		if (!WorkflowTestHarness.HasLicense())
+			Assert.Skip("SYNCFUSION_LICENSE_KEY not set: add the secret to run this integration test");
+
+		await using var harness = new WorkflowTestHarness();
+		var outputPath = Path.Combine(harness.TempRoot, "result.pptx");
+		await File.WriteAllBytesAsync(outputPath, PreviousResult, Ct);
+		var range = new IndexRangeFilter(1, 2);
+
+		GenerationWorkflow workflow;
+		await using (File.Open(outputPath, FileMode.Open, FileAccess.Read, FileShare.None))
+		{
+			workflow = await harness.StartAsync([
+				harness.BuildSpec(rowRange: range, outputPath: outputPath), harness.BuildSpec(rowRange: range)
+			]);
+			await workflow.WaitIdleAsync().WaitAsync(TestTimeout, Ct);
+		}
+
+		workflow.Slides.Select(job => job.Status).Should().Equal(JobStatus.Failed, JobStatus.Complete);
+		workflow.Status.Should().Be(WorkflowStatus.Failed);
+		workflow.ToView().Jobs[0].Error.Should().Contain("result.pptx");
+		(await File.ReadAllBytesAsync(outputPath, Ct)).Should().Equal(PreviousResult);
+		File.Exists(PartialOf(outputPath)).Should().BeFalse("the file is checked before any work");
+
+		(await workflow.ResumeJobAsync(0)).Should().Be(ControlOutcome.Done);
+		await workflow.WaitIdleAsync().WaitAsync(TestTimeout, Ct);
+
+		workflow.Status.Should().Be(WorkflowStatus.Complete, harness.ReadLog(workflow.Id));
+		using var output = await harness.OpenPresentationReadOnlyAsync(outputPath, Ct);
+		output.SlideCount.Should().Be(2);
+	}
+
+	/// <summary>
+	///     Pausing saves the rows done since the last save, and the resumed job ends with the same slides as one that
+	///     was never paused.
+	/// </summary>
+	[Fact]
+	public async Task Job_PausedBetweenSaves_LosesNoRowAndEndsWithTheSameSlides()
+	{
+		if (!WorkflowTestHarness.HasLicense())
+			Assert.Skip("SYNCFUSION_LICENSE_KEY not set: add the secret to run this integration test");
+
+		await using var harness = new WorkflowTestHarness();
+		var outputPath = Path.Combine(harness.TempRoot, "result.pptx");
+		var uninterrupted = harness.BuildSpec();
+		var workflow = await harness.StartAsync([harness.BuildSpec(outputPath: outputPath), uninterrupted]);
+		await WorkflowTestHarness.WaitUntilAsync(() => harness.Events.All.OfType<RowProgressed>()
+			.Count(row => row is { Job: 0, Status: RowStatus.Done }) >= 3, TestTimeout, "three rows are done", Ct);
+
+		(await workflow.PauseJobAsync(0)).Should().Be(ControlOutcome.Done);
+
+		await harness.Store.FlushAsync();
+		var persisted = harness.Codec.Read<SlideJobState>(
+			(await harness.Store.LoadAllAsync()).Single().Jobs.Single(job => job.Index == 0).State);
+		persisted.CurrentRow.Should().BeInRange(3, 9, "they were not saved by the cadence of ten rows yet");
+		using (var partial = await harness.OpenPresentationReadOnlyAsync(PartialOf(outputPath), Ct))
+		{
+			partial.SlideCount.Should().Be(persisted.CurrentRow);
+		}
+
+		(await workflow.ResumeJobAsync(0)).Should().Be(ControlOutcome.Done);
+		await workflow.WaitIdleAsync().WaitAsync(TestTimeout, Ct);
+
+		workflow.Status.Should().Be(WorkflowStatus.Complete, harness.ReadLog(workflow.Id));
+		var resumed = await TextsOfAsync(harness, outputPath);
+		resumed.Should().HaveCount(18).And.OnlyHaveUniqueItems("every row has its own link");
+		resumed.Should().Equal(await TextsOfAsync(harness, uninterrupted.OutputPath));
+	}
+
+	/// <summary>A job with no row to generate completes without touching the previous result.</summary>
+	[Fact]
+	public async Task Job_NoRowSelected_CompletesAndKeepsThePreviousResult()
+	{
+		if (!WorkflowTestHarness.HasLicense())
+			Assert.Skip("SYNCFUSION_LICENSE_KEY not set: add the secret to run this integration test");
+
+		await using var harness = new WorkflowTestHarness();
+		var outputPath = Path.Combine(harness.TempRoot, "result.pptx");
+		await File.WriteAllBytesAsync(outputPath, PreviousResult, Ct);
+		var workflow = await harness.StartAsync([
+			harness.BuildSpec(rowRange: new IndexRangeFilter(900, 901), outputPath: outputPath)
+		]);
+		await workflow.WaitIdleAsync().WaitAsync(TestTimeout, Ct);
+
+		workflow.Status.Should().Be(WorkflowStatus.Complete, harness.ReadLog(workflow.Id));
+		(await File.ReadAllBytesAsync(outputPath, Ct)).Should().Equal(PreviousResult);
+		File.Exists(PartialOf(outputPath)).Should().BeFalse();
+		harness.ReadLog(workflow.Id).Should().Contain("no file is written");
+	}
+
+	private static async Task<List<string>> TextsOfAsync(WorkflowTestHarness harness, string path)
+	{
+		using var presentation = await harness.OpenPresentationReadOnlyAsync(path, Ct);
+		return presentation.Slides.Select(slide => string.Join('|', slide.Shapes.Select(shape => shape.DisplayText))).ToList();
 	}
 }
