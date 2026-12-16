@@ -113,4 +113,48 @@ public sealed class SlideIntegrationTests
 			TestContext.Current.CancellationToken);
 		pres.IsWriteProtected.Should().BeFalse();
 	}
+
+	/// <summary>
+	///     Every slide keeps its own pictures, however often the presentation is saved while slides are added. Syncfusion
+	///     loses the picture fills of slides it already saved when the same object is saved again.
+	/// </summary>
+	[Fact]
+	public async Task Save_RepeatedWhileAddingSlides_KeepsThePicturesOfEverySlide()
+	{
+		var ct = TestContext.Current.CancellationToken;
+		var path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.pptx");
+		File.Copy(TemplatePath, path);
+		try
+		{
+			using var template = await _opener.OpenPresentationReadOnlyAsync(new PresentationIdentifier(TemplatePath), ct);
+			using (var output = await _opener.OpenPresentationAsync(new PresentationIdentifier(path), ct))
+			{
+				while (output.SlideCount > 0) output.RemoveSlideAt(0);
+				for (var i = 0; i < 4; i++)
+				{
+					output.AddSlide(template.Slides.First().Clone());
+					if (i % 2 == 1) output.Save(path);
+				}
+			}
+
+			using var saved = await _opener.OpenPresentationReadOnlyAsync(new PresentationIdentifier(path), ct);
+			var expected = PictureSizes(template.Slides.First());
+			expected.Should().HaveCount(2);
+			saved.Slides.Should().HaveCount(4);
+			foreach (var slide in saved.Slides) PictureSizes(slide).Should().Equal(expected);
+		}
+		finally
+		{
+			File.Delete(path);
+		}
+	}
+
+	private static List<long?> PictureSizes(ReadOnlySlide slide)
+	{
+		return slide.Shapes.Where(shape => shape.HasImage).Select(shape =>
+		{
+			using var image = shape.OpenImage();
+			return image?.Length;
+		}).ToList();
+	}
 }

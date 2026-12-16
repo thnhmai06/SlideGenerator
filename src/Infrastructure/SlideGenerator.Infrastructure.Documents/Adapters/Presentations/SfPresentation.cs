@@ -14,6 +14,7 @@
 
 using SlideGenerator.Application.Documents.Ports;
 using SlideGenerator.Domain.Documents.Presentations;
+using SlideGenerator.Infrastructure.Documents.Services;
 using Syncfusion.Presentation;
 using SyncfusionPresentation = Syncfusion.Presentation.IPresentation;
 using Presentation = SlideGenerator.Domain.Documents.Presentations.Presentation;
@@ -30,60 +31,86 @@ internal sealed class SfPresentation(
 	ITemplateEngine templateEngine,
 	string? previewFolder = null) : Presentation
 {
+	private SyncfusionPresentation _core = core;
+	private string? _password = identifier.Password;
+	private byte[]? _saved;
+
+	/// <summary>
+	///     The Syncfusion presentation, reopened from what was saved when it is used again after a save. Saving the same
+	///     object twice breaks the picture fills of the slides saved the first time.
+	/// </summary>
+	private SyncfusionPresentation Core
+	{
+		get
+		{
+			if (_saved is null) return _core;
+
+			var reopened = SfPresentationService.Open(new MemoryStream(_saved), _password);
+			_core.Dispose();
+			_saved = null;
+			return _core = reopened;
+		}
+	}
+
 	public override IEnumerable<Slide> Slides
 	{
-		get { return core.Slides.Select(slide => new SfSlide(slide, templateEngine, previewFolder)); }
+		get { return Core.Slides.Select(slide => new SfSlide(slide, templateEngine, previewFolder)); }
 	}
 
 	public override PresentationIdentifier Identifier { get; } = identifier;
 
-	public override int SlideCount => core.Slides.Count;
+	public override int SlideCount => Core.Slides.Count;
 
-	public override bool IsWriteProtected => core.IsWriteProtected;
+	public override bool IsWriteProtected => Core.IsWriteProtected;
 
 	/// <summary>
 	///     Disposes of the presentation.
 	/// </summary>
 	public override void Dispose()
 	{
-		core.Dispose();
+		_core.Dispose();
 	}
 
 	public override void RemoveSlideAt(int index)
 	{
-		core.Slides.RemoveAt(index);
+		Core.Slides.RemoveAt(index);
 	}
 
 	public override void AddSlide(ReadOnlySlide slide)
 	{
-		core.Slides.Add(((SfSlide)slide).Core, PasteOptions.SourceFormatting);
+		Core.Slides.Add(((SfSlide)slide).Core, PasteOptions.SourceFormatting);
 	}
 
 	public override void RemoveEncryption()
 	{
-		core.RemoveEncryption();
+		Core.RemoveEncryption();
+		_password = null;
 	}
 
 	public override void RemoveWriteProtection()
 	{
-		core.RemoveWriteProtection();
+		Core.RemoveWriteProtection();
 	}
 
 	/// <inheritdoc />
 	public override void Save(string path)
 	{
-		core.Save(path);
+		Core.Save(path);
+		_saved = File.ReadAllBytes(path);
 	}
 
 	/// <inheritdoc />
 	public override void Save(Stream stream)
 	{
-		core.Save(stream);
+		using var content = new MemoryStream();
+		Core.Save(content);
+		_saved = content.ToArray();
+		stream.Write(_saved);
 	}
 
 	/// <inheritdoc />
 	public override void Save()
 	{
-		core.Save(Identifier.Path);
+		Save(Identifier.Path);
 	}
 }

@@ -71,10 +71,16 @@ internal sealed class SfPresentationService(ITemplateEngine templateEngine) : IP
 		}
 
 		content.Position = 0;
-		var presentation = Syncfusion.Presentation.Presentation.Open(content, identifier.Password);
-		ConfigureFontFallback(presentation);
+		return new SfPresentation(Open(content, identifier.Password), identifier, templateEngine,
+			PreviewFolder.For(identifier.Path));
+	}
 
-		return new SfPresentation(presentation, identifier, templateEngine, PreviewFolder.For(identifier.Path));
+	/// <summary>Opens a presentation from memory, ready to be rendered.</summary>
+	internal static IPresentation Open(Stream content, string? password)
+	{
+		var presentation = Syncfusion.Presentation.Presentation.Open(content, password);
+		ConfigureFontFallback(presentation);
+		return presentation;
 	}
 
 	// Without a fallback/substitute font, resolving a font missing on this machine (or a script the
