@@ -203,11 +203,11 @@ public sealed class TextComposerTests
 	[Fact]
 	public void Compose_BlankTemplateParagraph_IsKept()
 	{
-		var shape = ShapeWithParagraphs(["{{x}}"], [""], ["{{x}}"]);
+		var shape = ShapeWithParagraphs([""], ["{{x}}"], [""], [""], ["{{x}}"], [""]);
 
 		_composer.Compose(shape, Values(("x", "X")));
 
-		shape.ParagraphTexts.Should().Equal("X", "", "X");
+		shape.ParagraphTexts.Should().Equal("", "X", "", "", "X", "");
 	}
 
 	#endregion

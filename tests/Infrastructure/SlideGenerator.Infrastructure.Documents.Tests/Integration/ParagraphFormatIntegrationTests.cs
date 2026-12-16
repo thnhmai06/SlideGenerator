@@ -12,6 +12,8 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using System.IO.Compression;
+using System.Text.RegularExpressions;
 using FluentAssertions;
 using SlideGenerator.Application.Generation.Logic;
 using SlideGenerator.Infrastructure.Documents.Adapters.Presentations;
@@ -66,6 +68,54 @@ public sealed class ParagraphFormatIntegrationTests
 
 		paragraphs.Select(p => p.Text).Should().Equal("a", "b");
 		paragraphs.Should().OnlyContain(p => p.HorizontalAlignment == HorizontalAlignmentType.Right);
+	}
+
+	/// <summary>A line break inside a paragraph stays where the template has it.</summary>
+	[Fact]
+	public void Compose_LineBreakInParagraph_IsKept()
+	{
+		using var file = new MemoryStream();
+		using (var presentation = Presentation.Create())
+		{
+			var paragraph = presentation.Slides.Add(SlideLayoutType.Blank).AddTextBox(0, 0, 400, 200)
+				.TextBody.AddParagraph("Name:");
+			paragraph.AddTextPart("BREAK");
+			paragraph.AddTextPart("{{name}}");
+			presentation.Save(file);
+		}
+
+		ReplaceInSlide(file, @"<a:r>(?:(?!</a:r>).)*BREAK</a:t></a:r>", "<a:br/>");
+
+		using (var presentation = Presentation.Open(file))
+		{
+			new TextComposer(new MustacheEngine()).Compose(new SfShape((IShape)presentation.Slides[0].Shapes[0]),
+				new Dictionary<string, string> { ["name"] = "Alice" });
+			file.SetLength(0);
+			presentation.Save(file);
+		}
+
+		ReadSlide(file).Should().MatchRegex("Name:</a:t>.*<a:br.*Alice</a:t>");
+	}
+
+	private static string ReadSlide(Stream file)
+	{
+		using var archive = new ZipArchive(file, ZipArchiveMode.Read, true);
+		using var reader = new StreamReader(archive.GetEntry("ppt/slides/slide1.xml")!.Open());
+		return reader.ReadToEnd();
+	}
+
+	private static void ReplaceInSlide(Stream file, string pattern, string replacement)
+	{
+		var xml = Regex.Replace(ReadSlide(file), pattern, replacement, RegexOptions.Singleline);
+		xml.Should().Contain(replacement);
+		using (var archive = new ZipArchive(file, ZipArchiveMode.Update, true))
+		{
+			archive.GetEntry("ppt/slides/slide1.xml")!.Delete();
+			using var writer = new StreamWriter(archive.CreateEntry("ppt/slides/slide1.xml").Open());
+			writer.Write(xml);
+		}
+
+		file.Position = 0;
 	}
 
 	private static List<IParagraph> FillAndReopen(Action<ITextBody> arrange)
