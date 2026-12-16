@@ -37,12 +37,6 @@ public abstract class ReadOnlySlide : IEquatable<ReadOnlySlide>
 	/// <inheritdoc />
 	public abstract bool Equals(ReadOnlySlide? other);
 
-	/// <summary>
-	///     Gets the path of a PNG preview of the slide, rendering it first when none is stored yet.
-	/// </summary>
-	/// <returns>The path of the preview, or <see langword="null" /> when it cannot be produced.</returns>
-	public abstract string? GetPreview();
-
 	/// <summary>Describes the slide.</summary>
 	public SlideSummary Summarize()
 	{

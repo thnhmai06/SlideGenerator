@@ -45,16 +45,13 @@ public sealed class SummarizePresentationHandler(IPresentationService presentati
 	}
 }
 
-/// <summary>Handles <see cref="RenderSlidePreview" />.</summary>
-public sealed class RenderSlidePreviewHandler(IPresentationService presentations)
-	: IRequestHandler<RenderSlidePreview, string?>
+/// <summary>Handles <see cref="RenderSlidePreviews" />.</summary>
+public sealed class RenderSlidePreviewsHandler(ISlideRenderer renderer)
+	: IRequestHandler<RenderSlidePreviews, IReadOnlyList<SlidePreview>>
 {
 	/// <inheritdoc />
-	public async ValueTask<string?> Handle(RenderSlidePreview request, CancellationToken ct)
+	public async ValueTask<IReadOnlyList<SlidePreview>> Handle(RenderSlidePreviews request, CancellationToken ct)
 	{
-		using var presentation = await presentations
-			.OpenPresentationReadOnlyAsync(request.Presentation, ct)
-			.ConfigureAwait(false);
-		return presentation.Slides.ElementAtOrDefault(request.Slide.Index - 1)?.GetPreview();
+		return await renderer.RenderAsync(request.Presentation, request.Slides, ct).ConfigureAwait(false);
 	}
 }

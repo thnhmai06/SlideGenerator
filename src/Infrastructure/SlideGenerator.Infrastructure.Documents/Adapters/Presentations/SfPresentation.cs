@@ -28,8 +28,7 @@ namespace SlideGenerator.Infrastructure.Documents.Adapters.Presentations;
 internal sealed class SfPresentation(
 	SyncfusionPresentation core,
 	PresentationIdentifier identifier,
-	ITemplateEngine templateEngine,
-	string? previewFolder = null) : Presentation
+	ITemplateEngine templateEngine) : Presentation
 {
 	private SyncfusionPresentation _core = core;
 	private string? _password = identifier.Password;
@@ -54,7 +53,7 @@ internal sealed class SfPresentation(
 
 	public override IEnumerable<Slide> Slides
 	{
-		get { return Core.Slides.Select(slide => new SfSlide(slide, templateEngine, previewFolder)); }
+		get { return Core.Slides.Select(slide => new SfSlide(slide, templateEngine)); }
 	}
 
 	public override PresentationIdentifier Identifier { get; } = identifier;

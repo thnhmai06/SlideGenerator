@@ -60,38 +60,19 @@ public sealed class DocumentHandlerTests
 		result.Should().BeSameAs(summary);
 	}
 
-	/// <summary>The preview of the 1-based slide is rendered, and the presentation is closed afterwards.</summary>
+	/// <summary>The presentation and the slides reach the renderer unchanged.</summary>
 	[Fact]
-	public async Task Handle_RenderSlidePreview_RendersTheRequestedSlideAndDisposes()
+	public async Task Handle_RenderSlidePreviews_PassesTheSlidesToTheRenderer()
 	{
-		var first = Substitute.For<Slide>();
-		var second = Substitute.For<Slide>();
-		second.GetPreview().Returns("second.png");
-		var presentation = Substitute.For<Presentation>();
-		presentation.Slides.Returns([first, second]);
-		var service = Substitute.For<IPresentationService>();
-		service.OpenPresentationReadOnlyAsync(new PresentationIdentifier("deck.pptx"), Ct)
-			.Returns(presentation);
+		var presentation = new PresentationIdentifier("deck.pptx");
+		SlideIdentifier[] slides = [new(2), new(1)];
+		SlidePreview[] previews = [new(slides[0], "2.png", null), new(slides[1], null, "why")];
+		var renderer = Substitute.For<ISlideRenderer>();
+		renderer.RenderAsync(presentation, slides, Ct).Returns(previews);
 
-		var result = await new RenderSlidePreviewHandler(service).Handle(
-			new RenderSlidePreview(new PresentationIdentifier("deck.pptx"), new SlideIdentifier(2)), Ct);
+		var result = await new RenderSlidePreviewsHandler(renderer).Handle(
+			new RenderSlidePreviews(presentation, slides), Ct);
 
-		result.Should().Be("second.png");
-		first.DidNotReceive().GetPreview();
-		presentation.Received(1).Dispose();
-	}
-
-	/// <summary>A slide number past the end renders nothing.</summary>
-	[Fact]
-	public async Task Handle_RenderSlidePreview_SlideOutOfRange_ReturnsNull()
-	{
-		var presentation = Substitute.For<Presentation>();
-		presentation.Slides.Returns([]);
-		var service = Substitute.For<IPresentationService>();
-		service.OpenPresentationReadOnlyAsync(Arg.Any<PresentationIdentifier>(), Ct).Returns(presentation);
-
-		(await new RenderSlidePreviewHandler(service).Handle(
-				new RenderSlidePreview(new PresentationIdentifier("deck.pptx"), new SlideIdentifier(3)), Ct))
-			.Should().BeNull();
+		result.Should().BeSameAs(previews);
 	}
 }

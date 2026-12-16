@@ -40,24 +40,6 @@ public sealed class SlideIntegrationTests
 	}
 
 	/// <summary>
-	///     Verifies that <see cref="ReadOnlySlide.GetPreview" /> stores a PNG file for a real presentation without
-	///     throwing — regression test for a <see cref="NullReferenceException" /> that <c>FontSettings.GetFont</c>
-	///     threw during layout when the presentation's font-fallback/substitution and <c>PresentationRenderer</c>
-	///     were left unconfigured (see <c>SfPresentationService.ConfigureFontFallback</c>).
-	/// </summary>
-	[Fact]
-	public async Task GetPreview_RealPresentation_StoresPngFileWithoutThrowing()
-	{
-		using var pres = await _opener.OpenPresentationReadOnlyAsync(
-			new PresentationIdentifier(TemplatePath), TestContext.Current.CancellationToken);
-		var slide = pres.Slides.First();
-		var path = slide.GetPreview();
-		path.Should().NotBeNull();
-		File.ReadAllBytes(path!).Take(4).Should().Equal(0x89, 0x50, 0x4E, 0x47);
-		slide.GetPreview().Should().Be(path, "a stored preview is reused, not rendered again");
-	}
-
-	/// <summary>
 	///     Verifies that <see cref="IPresentationService.SummarizePresentationAsync" /> describes every slide of a
 	///     real presentation and closes it again.
 	/// </summary>

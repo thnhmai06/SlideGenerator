@@ -96,11 +96,6 @@ public sealed class SummarizeTests
 		public override SizeF Size => new(100, 50);
 		public override IReadOnlyList<string> Placeholders => ["name"];
 
-		public override string? GetPreview()
-		{
-			return null;
-		}
-
 		public override Slide Clone()
 		{
 			return new FakeSlide(shapes);

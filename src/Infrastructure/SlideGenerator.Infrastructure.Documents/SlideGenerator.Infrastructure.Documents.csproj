@@ -190,7 +190,9 @@ internal static class SyncfusionLicense
 	</Target>
 	<ItemGroup>
 		<ProjectReference Include="..\..\Application\SlideGenerator.Application.Documents\SlideGenerator.Application.Documents.csproj"/>
+		<ProjectReference Include="..\..\Application\SlideGenerator.Application.Settings\SlideGenerator.Application.Settings.csproj"/>
 		<ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Documents\SlideGenerator.Domain.Documents.csproj"/>
+		<ProjectReference Include="..\..\Domain\SlideGenerator.Domain.Settings\SlideGenerator.Domain.Settings.csproj"/>
 		<ProjectReference Include="..\..\SlideGenerator.Shared\SlideGenerator.Shared.csproj"/>
 		<ProjectReference Include="..\SlideGenerator.Infrastructure.Storage\SlideGenerator.Infrastructure.Storage.csproj"/>
 	</ItemGroup>

@@ -20,18 +20,20 @@ namespace SlideGenerator.Infrastructure.Documents.Services;
 
 /// <summary>
 ///     Locates where the rendered slide previews of one version of a presentation file are kept:
-///     <c>{previews}/{hash of the path}/{last write time}</c>. A save changes the last write time, so the
-///     previews of an older version are never reused and are deleted when the file is next opened.
+///     <c>{previews}/{hash of the path}/{last write time}-{hash of the fallback font}</c>. A save or another font gives a
+///     new folder, so outdated previews are never reused; they are deleted when the file is next rendered.
 /// </summary>
 internal static class PreviewFolder
 {
 	/// <summary>Returns the folder of the current version of <paramref name="path" />, dropping older versions.</summary>
 	/// <param name="path">The path of the presentation file.</param>
-	public static string For(string path)
+	/// <param name="font">The font the previews fall back to.</param>
+	public static string For(string path, string font)
 	{
 		path = Path.GetFullPath(path);
 		var root = Path.Combine(NameAndPaths.TempFolder.PreviewsPath, path.HashText());
-		var current = Path.Combine(root, File.GetLastWriteTimeUtc(path).Ticks.ToString(CultureInfo.InvariantCulture));
+		var current = Path.Combine(root,
+			string.Create(CultureInfo.InvariantCulture, $"{File.GetLastWriteTimeUtc(path).Ticks}-{font.HashText()}"));
 		DeleteOtherVersions(root, current);
 		return current;
 	}

@@ -16,7 +16,6 @@ using SlideGenerator.Application.Documents.Ports;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Infrastructure.Documents.Adapters.Presentations;
 using Syncfusion.Presentation;
-using Syncfusion.PresentationRenderer;
 using Presentation = SlideGenerator.Domain.Documents.Presentations.Presentation;
 
 namespace SlideGenerator.Infrastructure.Documents.Services;
@@ -57,7 +56,6 @@ internal sealed class SfPresentationService(ITemplateEngine templateEngine) : IP
 	{
 		var presentation =
 			Syncfusion.Presentation.Presentation.Open(identifier.Path, identifier.Password);
-		ConfigureFontFallback(presentation);
 		return new SfPresentation(presentation, identifier, templateEngine);
 	}
 
@@ -71,26 +69,12 @@ internal sealed class SfPresentationService(ITemplateEngine templateEngine) : IP
 		}
 
 		content.Position = 0;
-		return new SfPresentation(Open(content, identifier.Password), identifier, templateEngine,
-			PreviewFolder.For(identifier.Path));
+		return new SfPresentation(Open(content, identifier.Password), identifier, templateEngine);
 	}
 
-	/// <summary>Opens a presentation from memory, ready to be rendered.</summary>
+	/// <summary>Opens a presentation from memory.</summary>
 	internal static IPresentation Open(Stream content, string? password)
 	{
-		var presentation = Syncfusion.Presentation.Presentation.Open(content, password);
-		ConfigureFontFallback(presentation);
-		return presentation;
-	}
-
-	// Without a fallback/substitute font, resolving a font missing on this machine (or a script the
-	// template's declared font can't render) throws a NullReferenceException deep inside
-	// FontSettings.GetFont during text layout — surfaces as a crash from Slide.GetPreview()'s
-	// PresentationRenderer.ConvertToImage call, not from anything obviously font-related.
-	private static void ConfigureFontFallback(IPresentation presentation)
-	{
-		presentation.PresentationRenderer = new PresentationRenderer();
-		presentation.FontSettings.FallbackFonts.InitializeDefault();
-		presentation.FontSettings.SubstituteFont += (_, args) => args.AlternateFontName = "Arial";
+		return Syncfusion.Presentation.Presentation.Open(content, password);
 	}
 }

@@ -13,6 +13,7 @@
  */
 
 using Mediator;
+using SlideGenerator.Application.Documents.Ports;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
 
@@ -26,7 +27,8 @@ public sealed record SummarizeWorkbook(WorkbookIdentifier Workbook) : IRequest<W
 /// <param name="Presentation">The presentation file.</param>
 public sealed record SummarizePresentation(PresentationIdentifier Presentation) : IRequest<PresentationSummary>;
 
-/// <summary>Renders one slide to a PNG; the result is its path, or <see langword="null" /> when it cannot be rendered.</summary>
-/// <param name="Presentation">The presentation file.</param>
-/// <param name="Slide">The slide to render.</param>
-public sealed record RenderSlidePreview(PresentationIdentifier Presentation, SlideIdentifier Slide) : IRequest<string?>;
+/// <summary>Renders previews of slides of a presentation; returns the picture, or why there is none, for each slide.</summary>
+/// <param name="Presentation">Identifies the presentation.</param>
+/// <param name="Slides">The slides to render.</param>
+public sealed record RenderSlidePreviews(PresentationIdentifier Presentation, IReadOnlyList<SlideIdentifier> Slides)
+	: IRequest<IReadOnlyList<SlidePreview>>;
