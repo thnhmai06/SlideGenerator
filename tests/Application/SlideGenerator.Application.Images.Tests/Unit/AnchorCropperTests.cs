@@ -90,9 +90,9 @@ public sealed class AnchorCropperTests
 		await _cropper.CropAsync(source, new Size(100, 100),
 			new AnchorOption { Type = AnchorType.Eyes, Pivot = new Vector2(0.5f, 1 / 3f) });
 
-		// anchor=(122,115); pivot=(0.5,1/3): x=round(122-50)=72, y=round(115-33.33)=82
-		source.Received(1).Crop(Arg.Is<Rectangle>(r =>
-			r.X == 72 && r.Y == 82 && r.Width == 100 && r.Height == 100));
+		// window = largest 1:1 area of 300x200 = 200x200; anchor=(122,115); pivot=(0.5,1/3):
+		// x=round(122-100)=22, y=round(115-66.67)=48 -> bottom 248 > 200, clamped to y=0
+		source.Received(1).Crop(new Rectangle(22, 0, 200, 200));
 	}
 
 	#endregion
@@ -115,8 +115,8 @@ public sealed class AnchorCropperTests
 		await _cropper.CropAsync(source, new Size(100, 100),
 			new AnchorOption { Type = AnchorType.Nose });
 
-		// anchor=(120,130); pivot=(0.5,0.5): x=120-50=70, y=130-50=80
-		source.Received(1).Crop(new Rectangle(70, 80, 100, 100));
+		// window 200x200; anchor=(120,130): x=120-100=20, y=130-100=30 -> clamped to y=0
+		source.Received(1).Crop(new Rectangle(20, 0, 200, 200));
 	}
 
 	#endregion
@@ -142,8 +142,8 @@ public sealed class AnchorCropperTests
 		await _cropper.CropAsync(source, new Size(100, 100),
 			new AnchorOption { Type = AnchorType.Mouth });
 
-		// anchor=(120,140); pivot=(0.5,0.5): x=120-50=70, y=140-50=90
-		source.Received(1).Crop(new Rectangle(70, 90, 100, 100));
+		// window 200x200; anchor=(120,140): x=120-100=20, y=140-100=40 -> clamped to y=0
+		source.Received(1).Crop(new Rectangle(20, 0, 200, 200));
 	}
 
 	#endregion
@@ -170,8 +170,8 @@ public sealed class AnchorCropperTests
 		await _cropper.CropAsync(source, new Size(100, 100),
 			new AnchorOption { Type = AnchorType.Face });
 
-		// anchor=(175,125); pivot=(0.5,0.5): x=175-50=125, y=125-50=75
-		source.Received(1).Crop(new Rectangle(125, 75, 100, 100));
+		// window 200x200; anchor=(175,125): x=175-100=75, y=125-100=25 -> clamped to y=0
+		source.Received(1).Crop(new Rectangle(75, 0, 200, 200));
 	}
 
 	#endregion
@@ -195,8 +195,8 @@ public sealed class AnchorCropperTests
 		await _cropper.CropAsync(source, new Size(100, 100),
 			new AnchorOption { Type = AnchorType.Face, Ratio = new Vector2(1, 0) });
 
-		// anchor=(190,130); pivot=(0.5,0.5): x=190-50=140, y=130-50=80
-		source.Received(1).Crop(new Rectangle(140, 80, 100, 100));
+		// window 200x200; anchor=(190,130): x=190-100=90, y=130-100=30 -> clamped to y=0
+		source.Received(1).Crop(new Rectangle(90, 0, 200, 200));
 	}
 
 	#endregion
@@ -229,6 +229,56 @@ public sealed class AnchorCropperTests
 			new AnchorOption { Type = AnchorType.Image });
 
 		cropResult.Received(1).Resize(new Size(200, 100));
+	}
+
+	#endregion
+
+	#region Crop window
+
+	/// <summary>
+	///     Verifies that a large photo keeps its whole area (largest window with the target ratio)
+	///     and is then resized down to the target.
+	/// </summary>
+	[Fact]
+	public async Task CropAsync_LargeSource_WindowIsWholeImageResizedToTarget()
+	{
+		var cropResult = Substitute.For<Image>();
+		var resizeResult = Substitute.For<Image>();
+		var source = FakeSource(cropResult, resizeResult, 4000, 3000);
+
+		var result = await _cropper.CropAsync(source, new Size(400, 300),
+			new AnchorOption { Type = AnchorType.Image });
+
+		source.Received(1).Crop(new Rectangle(0, 0, 4000, 3000));
+		cropResult.Received(1).Resize(new Size(400, 300));
+		result.Should().BeSameAs(resizeResult);
+	}
+
+	/// <summary>
+	///     Verifies that a narrow photo keeps the target ratio, the anchor lies inside the window
+	///     and a window smaller than the target is returned without enlarging it.
+	/// </summary>
+	[Fact]
+	public async Task CropAsync_NarrowSource_WindowKeepsRatioContainsAnchorAndIsNotEnlarged()
+	{
+		// GetMaxAspectSize((300,1000),(400,300)): width=300, height=round(300/(4/3))=225
+		// Face centre (150,800): x=150-150=0, y=round(800-112.5)=688 (to even)
+		SetFaces(new Face(new Rectangle(100, 750, 100, 100)));
+		var cropResult = Substitute.For<Image>();
+		var resizeResult = Substitute.For<Image>();
+		var source = FakeSource(cropResult, resizeResult, 300, 1000);
+
+		var result = await _cropper.CropAsync(source, new Size(400, 300),
+			new AnchorOption { Type = AnchorType.Face });
+
+		var window = (Rectangle)source.ReceivedCalls().Single(c => c.GetMethodInfo().Name == nameof(Image.Crop))
+			.GetArguments()[0]!;
+		window.Size.Should().Be(new Size(300, 225));
+		(window.Width / (double)window.Height).Should().BeApproximately(400 / 300d, 0.01);
+		window.Contains(new Point(150, 800)).Should().BeTrue();
+		new Rectangle(0, 0, 300, 1000).Contains(window).Should().BeTrue();
+		cropResult.DidNotReceive().Resize(Arg.Any<Size>());
+		result.Should().BeSameAs(cropResult);
 	}
 
 	#endregion
@@ -318,8 +368,8 @@ public sealed class AnchorCropperTests
 		var result = await _cropper.CropAsync(source, new Size(100, 100),
 			new AnchorOption { Type = AnchorType.Image });
 
-		// Image 300x200 → center=(150,100); pivot=(0.5,0.5): x=150-50=100, y=100-50=50
-		source.Received(1).Crop(new Rectangle(100, 50, 100, 100));
+		// Image 300x200 -> window 200x200, center=(150,100): x=150-100=50, y=100-100=0
+		source.Received(1).Crop(new Rectangle(50, 0, 200, 200));
 		result.Should().BeSameAs(resizeResult);
 	}
 
@@ -357,8 +407,8 @@ public sealed class AnchorCropperTests
 		var result = await _cropper.CropAsync(source, new Size(100, 100),
 			new AnchorOption { Type = AnchorType.Face });
 
-		// anchor=(125,125); pivot=(0.5,0.5): x=125-50=75, y=125-50=75
-		source.Received(1).Crop(new Rectangle(75, 75, 100, 100));
+		// window 200x200; anchor=(125,125): x=125-100=25, y=125-100=25 -> clamped to y=0
+		source.Received(1).Crop(new Rectangle(25, 0, 200, 200));
 		result.Should().BeSameAs(resizeResult);
 	}
 
@@ -455,8 +505,8 @@ public sealed class AnchorCropperTests
 		await _cropper.CropAsync(source, new Size(100, 100),
 			new AnchorOption { Type = AnchorType.Mouth });
 
-		// centroid = (120,140); pivot=(0.5,0.5): x=70, y=90
-		source.Received(1).Crop(new Rectangle(70, 90, 100, 100));
+		// centroid = (120,140); window 200x200: x=20, y=40 -> clamped to y=0
+		source.Received(1).Crop(new Rectangle(20, 0, 200, 200));
 	}
 
 	#endregion
