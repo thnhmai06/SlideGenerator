@@ -40,17 +40,13 @@ internal sealed class RoiOptionJsonConverter : JsonConverter<RoiOption>
 		{
 			"Anchor" => new AnchorOption
 			{
-				Type = root.TryGetProperty("anchorType", out var anchorEl)
-					? Enum.Parse<AnchorType>(anchorEl.GetString()!, true)
-					: AnchorType.Image,
+				Type = ReadEnum(root, "anchorType", AnchorType.Image),
 				Ratio = ReadVector2(root, "anchorRatio", Vector2.Zero),
 				Pivot = ReadVector2(root, "pivot", new Vector2(0.5f, 0.5f))
 			},
 			"Interest" => new InterestOption
 			{
-				Type = root.TryGetProperty("interestType", out var interestEl)
-					? Enum.Parse<InterestType>(interestEl.GetString()!, true)
-					: InterestType.Attention
+				Type = ReadEnum(root, "interestType", InterestType.Attention)
 			},
 			_ => throw new JsonException($"Unknown RoiOption type: '{typeName}'.")
 		};
@@ -79,12 +75,28 @@ internal sealed class RoiOptionJsonConverter : JsonConverter<RoiOption>
 		writer.WriteEndObject();
 	}
 
+	private static TEnum ReadEnum<TEnum>(JsonElement root, string propertyName, TEnum defaultValue)
+		where TEnum : struct, Enum
+	{
+		if (!root.TryGetProperty(propertyName, out var el)) return defaultValue;
+		return el.ValueKind == JsonValueKind.String && Enum.TryParse<TEnum>(el.GetString(), true, out var value) &&
+		       Enum.IsDefined(value)
+			? value
+			: throw new JsonException($"Invalid value for '{propertyName}' in RoiOption.");
+	}
+
+	private static float ReadFloat(JsonElement el, string propertyName, float defaultValue)
+	{
+		if (!el.TryGetProperty(propertyName, out var value)) return defaultValue;
+		return value.ValueKind == JsonValueKind.Number && value.GetSingle() is var number && float.IsFinite(number)
+			? number
+			: throw new JsonException($"Invalid number for '{propertyName}' in RoiOption.");
+	}
+
 	private static Vector2 ReadVector2(JsonElement root, string propertyName, Vector2 defaultValue)
 	{
 		if (!root.TryGetProperty(propertyName, out var el)) return defaultValue;
-		var x = el.TryGetProperty("x", out var xEl) ? xEl.GetSingle() : defaultValue.X;
-		var y = el.TryGetProperty("y", out var yEl) ? yEl.GetSingle() : defaultValue.Y;
-		return new Vector2(x, y);
+		return new Vector2(ReadFloat(el, "x", defaultValue.X), ReadFloat(el, "y", defaultValue.Y));
 	}
 
 	private static void WriteVector2(Utf8JsonWriter writer, string propertyName, Vector2 v)

@@ -26,7 +26,7 @@ internal static class RecipeNormalization
 	extension(Recipe recipe)
 	{
 		/// <summary>
-		///     Returns the recipe with every null collection replaced by an empty one, recursively (mappings, sources,
+		///     Returns the recipe with every null collection replaced by an empty one and every null list element dropped, recursively (mappings, sources,
 		///     instructions, placeholders, columns, shapes, ROI options). Members that are already non-null are kept,
 		///     and a null <see cref="WorksheetSource.UsedColumns" />/<see cref="WorksheetSource.RowFilter" /> keeps its
 		///     meaning (all columns / all rows). A null <see cref="Mapping.Template" /> is not repaired.
@@ -34,7 +34,7 @@ internal static class RecipeNormalization
 		public Recipe Normalized()
 		{
 			// ReSharper disable once NullCoalescingConditionIsAlwaysNotNullAccordingToAPIContract
-			return new Recipe([.. (recipe.Mappings ?? []).Select(Normalize)]);
+			return new Recipe([.. (recipe.Mappings ?? []).Where(m => m is not null).Select(Normalize)]);
 		}
 	}
 
@@ -43,9 +43,9 @@ internal static class RecipeNormalization
 		// ReSharper disable NullCoalescingConditionIsAlwaysNotNullAccordingToAPIContract
 		return mapping with
 		{
-			Sources = mapping.Sources ?? [],
-			Texts = [.. (mapping.Texts ?? []).Select(Normalize)],
-			Images = [.. (mapping.Images ?? []).Select(Normalize)]
+			Sources = [.. (mapping.Sources ?? []).Where(s => s is not null)],
+			Texts = [.. (mapping.Texts ?? []).Where(t => t is not null).Select(Normalize)],
+			Images = [.. (mapping.Images ?? []).Where(i => i is not null).Select(Normalize)]
 		};
 		// ReSharper restore NullCoalescingConditionIsAlwaysNotNullAccordingToAPIContract
 	}
