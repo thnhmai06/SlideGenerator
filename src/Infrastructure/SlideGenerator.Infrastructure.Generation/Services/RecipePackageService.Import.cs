@@ -351,6 +351,9 @@ internal sealed partial class RecipePackageService
 		Directory.CreateDirectory(Path.GetFullPath(Path.GetDirectoryName(destination)!));
 		ct.ThrowIfCancellationRequested();
 
+		if (created.Contains(destination))
+			throw new InvalidDataException($"Archive rejected: entry '{entryName}' appears twice.");
+
 		using var entryStream = zipEntry.Open();
 		// CreateNew: never overwrite a file this import did not create.
 		using var targetStream = new FileStream(destination, FileMode.CreateNew, FileAccess.Write);

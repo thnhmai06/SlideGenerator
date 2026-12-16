@@ -26,8 +26,8 @@ internal static class RecipeNormalization
 	extension(Recipe recipe)
 	{
 		/// <summary>
-		///     Returns the recipe with every null collection replaced by an empty one and every null list element dropped, recursively (mappings, sources,
-		///     instructions, placeholders, columns, shapes, ROI options). Members that are already non-null are kept,
+		///     Returns the recipe with every null collection replaced by an empty one and every null list element
+		///     dropped, recursively (mappings, sources, instructions, placeholders, columns, shapes, ROI options). Members that are already non-null are kept,
 		///     and a null <see cref="WorksheetSource.UsedColumns" />/<see cref="WorksheetSource.RowFilter" /> keeps its
 		///     meaning (all columns / all rows). A null <see cref="Mapping.Template" /> is not repaired.
 		/// </summary>

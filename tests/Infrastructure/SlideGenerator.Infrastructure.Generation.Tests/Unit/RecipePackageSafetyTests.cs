@@ -64,11 +64,7 @@ public sealed class RecipePackageSafetyTests : IDisposable
 	{
 		_anchor.Dispose();
 		if (Directory.Exists(_root))
-		{
-			foreach (var file in Directory.GetFiles(_root, "*", SearchOption.AllDirectories))
-				File.SetUnixFileMode(file, UnixFileMode.UserRead | UnixFileMode.UserWrite);
 			Directory.Delete(_root, true);
-		}
 	}
 
 	private string PathIn(string fileName)
@@ -220,6 +216,20 @@ public sealed class RecipePackageSafetyTests : IDisposable
 		var ct = TestContext.Current.CancellationToken;
 		var archive = BuildArchive(RecipeJson(MappingJson()),
 			("Workbooks/book.xlsx", [1]), ("Presentations/t.pptx", [2]), ("Presentations/../../evil.pptx", [3]));
+
+		var import = () => _packageService.ImportAsync(archive, Folders, ct);
+
+		await import.Should().ThrowAsync<InvalidDataException>();
+		AssertTargetsEmpty();
+	}
+
+	/// <summary>A package holding the same file twice is malformed, and neither copy stays.</summary>
+	[Fact]
+	public async Task ImportAsync_SameEntryTwice_ThrowsAndDeletesTheFile()
+	{
+		var ct = TestContext.Current.CancellationToken;
+		var archive = BuildArchive(RecipeJson(MappingJson()),
+			("Workbooks/book.xlsx", [1]), ("Workbooks/book.xlsx", [2]));
 
 		var import = () => _packageService.ImportAsync(archive, Folders, ct);
 
