@@ -377,7 +377,7 @@ public sealed class RunnerControlTests
 		first.Discarded.Should().BeFalse();
 
 		(await workflow.ResumeJobAsync(0)).Should().Be(ControlOutcome.Done);
-		await WaitForAsync(() => first.Status == JobStatus.Running);
+		await WaitForAsync(() => first.Runs.Count == 2);
 		first.Runs.Should().Equal(false, true);
 		second.Runs.Should().Equal(false);
 		await workflow.StopAsync();
