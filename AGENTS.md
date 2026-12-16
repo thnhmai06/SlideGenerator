@@ -211,11 +211,11 @@ Infrastructure module; an Infrastructure module registers only the contracts it 
 | Infrastructure.Images    | `AddImageServices()`                                                                       |
 | Infrastructure.Generation | `AddGenerationServices()` (also registers its `JsonConverter`s for the state codec)            |
 | Infrastructure.Workflows | `AddWorkflowServices()` — `IWorkflowStore`, `IStateCodec`                                  |
-| Application.Workflows    | `AddWorkflowRuntime()` — `Runtime`, `JobGate`, event publisher                             |
-| Application.Generation   | `AddGenerationApplication()` — planner, `GenerationWorkflowFactory`, image cache, handlers     |
+| Application.Workflows    | `AddWorkflowRuntime()` — `Runtime`, `WorkflowContext`                                      |
+| Application.Generation   | `AddGenerationApplication()` — planner, `GenerationWorkflowFactory`, image cache, `JobGate`, `TextComposer` |
 | Application.Images       | `AddImageApplication()` — `ICropper` and its anchor cropper                                |
-| Application.Documents    | `AddDocumentApplication()` — `TextComposer`                                                |
-| Host.Daemon              | `AddDaemon()` — Mediator, `BroadcastPublisher`, `DaemonServer`                             |
+| Application.Cloud        | `AddCloudApplication()` — `ICloudClient`                                                   |
+| Host.Daemon              | `AddDaemon()` — Mediator (handlers), `IEventPublisher`, `BroadcastPublisher`, `DaemonServer` |
 
 Mediator (martinothamar, source generated) lives in the daemon assembly with singleton lifetime and resolves every
 handler eagerly, so a handler whose ports are not registered breaks start-up: `SlideGenerator.Tests` composes the real
@@ -370,8 +370,12 @@ CreatingOutput → Generating → Committing (→ Done)
   Generation module) as `RowProgressed` (never persisted).
 - **Images.** `ImageSourcePolicy.Classify(cell, allowLocalPaths)` decides what a cell may mean: an existing local file
   (only when the request allows local paths), an absolute `http`/`https` URL with a dotted DNS or IP host, or `Ignored`.
-  URLs go through the workflow's `ImageCache`; the result is cropped with `ICropper`, falling back to
-  `FallbackImagePath` (the recipe author's own file, exempt from the policy). A failed crop is logged and skipped.
+  URLs go through the workflow's `ImageCache`; the result is cropped with `ICropper`. `FallbackImagePath` (the recipe
+  author's own file, exempt from the policy) is used when the cell is `Ignored`, or when the URL's image cannot be
+  fetched or cropped. A local file whose crop fails does **not** use the fallback. When no image results, the shape
+  keeps the template's picture. An exception while cropping is logged and skipped, but `IImageLoader.Open` runs outside
+  that `try`: a local or fallback file that cannot be opened as an image fails the whole job (downloads are validated
+  first).
 
 `ImageCache` is one per workflow, shared by its jobs, rooted at `{UserPath}/Cache/Workflows/{workflowId}`. Inspection
 and download are on demand and deduplicated (`Lazy<Task>` keyed by URL), with retry/backoff from `Network.Retry`;
@@ -438,7 +442,7 @@ One `Mapping` = one template slide + its instructions, fed by one or more worksh
 small closed set of shapes (`AllRowFilter` / `IndexRangeFilter` / `PartitionBlockFilter`). `ImageInstruction` carries
 target shapes, source columns, `ImageEditInstruction` (`Edit`, ordered `RoiOption`s) and an optional
 `FallbackImagePath`.
-`RecipeRepository` stores the recipe as JSON; export/import (`RecipePackageService`, partial class split into
+`SqliteRecipeRepository` stores the recipe as JSON; export/import (`RecipePackageService`, partial class split into
 `.Export.cs` / `.Import.cs`) works on `*.recipe` zip packages holding `Workbooks/`, `Presentations/` and `Images/` (the
 fallback images; extracted to `ImportedFolder.ImagesPath`, extension allow-list, Zip Slip guard, name collisions get a
 `_1` suffix). Import only keeps a `FallbackImagePath` whose file the package actually ships — any other fallback path
@@ -459,20 +463,20 @@ at every start.
 
 ## Image Processing
 
-`SlideGenerator.Infrastructure.Images` uses **NetVips** (`IImage`, implemented by `VipsImage`), loaded via
+`SlideGenerator.Infrastructure.Images` uses **NetVips** (the Domain's abstract `Image`, implemented by `VipsImage`), loaded via
 `IImageLoader.Open(path)`. The crop pipeline is fully in-memory and the result goes straight into
 `Shape.SetImage(Stream)` — never to a disk file.
 
-- `ISmartCropper.CropAsync(IImage, Size targetSize, params RoiOption[] options)` → `IImage?` — tries each `RoiOption` in
+- `ICropper.CropAsync(Image, Size targetSize, params RoiOption[] options)` → `Image?` — tries each `RoiOption` in
   order (`AnchorOption` via `IAnchorCropper`, `InterestOption` via `IInterestCropper`) and returns the first that
   succeeds; `null` if none do or `targetSize` is invalid.
-- `IImage.ToPng(Stream)` writes the PNG into a stream; image data travels as `Stream` (`ReadOnlyShape.OpenImage()`,
+- `Image.ToPng(Stream)` writes the PNG into a stream; image data travels as `Stream` (`ReadOnlyShape.OpenImage()`,
   `Shape.SetImage(Stream)`). The only `byte[]` is inside `SfShape`, because Syncfusion's `IPicture.ImageData` and
   `IPictureFill.ImageBytes` accept nothing else.
 - Face detection: `IFaceDetector.DetectAsync` (OpenCV YuNet; returns `DetectedFace` = `Face` + score), pooled via
   `YuNetPool` (generic `Pool<T>`, bounded by
   `Environment.ProcessorCount` — CPU-bound native work; unrelated to `MaxConcurrentJobs`).
-- Always `using` / `await using` for `IImage`.
+- Always `using` for `Image`.
 
 ## Testing
 
@@ -568,12 +572,12 @@ filePath = Path.GetFullPath(filePath); // method entry — breaks the taint chai
 ```
 
 `NameAndPaths.UserPath` resolves to `%LOCALAPPDATA%\SlideGenerator` normally, or to `BasePath` (the executable
-directory) when running portable. Both branches are wrapped in `Path.GetFullPath`, so all derived paths inherit the
-sanitization. **Do not remove those wrappers.** `NameAndPaths.IsPortable` is checked at each property access (no
-caching).
+directory) in a portable build (`NameAndPaths.Portable`, a constant set by `-p:Portable=true`). The
+`SLIDEGENERATOR_USER_PATH` environment variable overrides both (the tests use it). Every branch is wrapped in
+`Path.GetFullPath`, so all derived paths inherit the sanitization. **Do not remove those wrappers.**
 
 `NameAndPaths` lives in `SlideGenerator.Infrastructure.Storage/Services/NameAndPaths.cs`; Application code sees only
-`IWorkspace` (temp root, workflow log folder). Layout under `UserPath`:
+`IWorkspace` (temp root, workflow log folder, imported folders). Layout under `UserPath`:
 
 ```
 UserPath/
@@ -651,7 +655,7 @@ for this; replicate the pattern in any new service that logs file paths from ext
 - [ ] A buffered store write never demotes a terminal job status, and a failed flush never loses queued writes
 - [ ] Async library code uses `ConfigureAwait(false)`
 - [ ] `record` for data, `sealed` for logic by default
-- [ ] Image handling uses `IImage` / NetVips; byte arrays only at boundaries
+- [ ] Image handling uses `Image` / NetVips; byte arrays only at boundaries
 - [ ] All public APIs have XML documentation comments
 - [ ] Serilog never writes to stdout — stderr only
 - [ ] User-supplied file paths go through `Path.GetFullPath()` at method entry
