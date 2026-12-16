@@ -177,8 +177,6 @@ internal sealed class YuNet : IFaceDetector
 
 	private static Rectangle UnmapBoundingBox(Rectangle rect, PaddingInfo info)
 	{
-		if (info.Scale >= 1.0f) return rect;
-
 		var x = Math.Max(0, Unmap(rect.X, info.PadLeft));
 		var y = Math.Max(0, Unmap(rect.Y, info.PadTop));
 
@@ -197,8 +195,6 @@ internal sealed class YuNet : IFaceDetector
 
 	private static Point? UnmapLandmark(Point point, PaddingInfo info)
 	{
-		if (info.Scale >= 1.0f) return point;
-
 		var x = RoundToIntAwayFromZero((point.X - info.PadLeft) / info.Scale);
 		var y = RoundToIntAwayFromZero((point.Y - info.PadTop) / info.Scale);
 
