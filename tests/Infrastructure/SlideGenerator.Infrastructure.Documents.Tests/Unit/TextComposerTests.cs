@@ -188,6 +188,72 @@ public sealed class TextComposerTests
 		paragraphs[1].AllText().Should().Be("Score: 100");
 	}
 
+	/// <summary>Static text at the end of a paragraph stays in it instead of joining the next paragraph.</summary>
+	[Fact]
+	public void Compose_StaticParagraphBeforePlaceholder_ParagraphsStaySeparate()
+	{
+		var shape = ShapeWithParagraphs(["A"], ["B {{x}}"]);
+
+		_composer.Compose(shape, Values(("x", "X")));
+
+		shape.ParagraphTexts.Should().Equal("A", "B X");
+	}
+
+	/// <summary>Paragraphs that are blank in the template are spacing the author chose, so they survive.</summary>
+	[Fact]
+	public void Compose_BlankTemplateParagraph_IsKept()
+	{
+		var shape = ShapeWithParagraphs(["{{x}}"], [""], ["{{x}}"]);
+
+		_composer.Compose(shape, Values(("x", "X")));
+
+		shape.ParagraphTexts.Should().Equal("X", "", "X");
+	}
+
+	#endregion
+
+	#region Text that is not a placeholder
+
+	/// <summary>A shape without any tag keeps its own paragraphs: they are never rebuilt.</summary>
+	[Fact]
+	public void Compose_ShapeWithoutTag_KeepsItsParagraphs()
+	{
+		var shape = ShapeWithParagraphs(["Title"], ["Subtitle"]);
+		var before = shape.Paragraphs.ToList();
+
+		_composer.Compose(shape, Values(("x", "X")));
+
+		shape.Paragraphs.Should().Equal(before);
+	}
+
+	/// <summary>Braces that never close are plain text, wherever they are.</summary>
+	[Theory]
+	[InlineData("Hello {{ world", "Hello {{ world")]
+	[InlineData("{{x}} and {{ more", "X and {{ more")]
+	[InlineData("a {{ b {{x}}", "a {{ b X")]
+	public void Compose_UnclosedBraces_ArePlainText(string text, string expected)
+	{
+		var shape = ShapeWithParagraphs([text]);
+
+		_composer.Compose(shape, Values(("x", "X")));
+
+		shape.AllText.Should().Be(expected);
+	}
+
+	/// <summary>A placeholder split over many text parts renders its whole value, whatever the rounding.</summary>
+	[Theory]
+	[InlineData("abcdefghijkl")]
+	[InlineData("abcd")]
+	[InlineData("a")]
+	public void Compose_PlaceholderSplitIntoManyParts_ValueIsComplete(string value)
+	{
+		var shape = ShapeWithParagraphs(["{", "{", "l", "o", "n", "g", "}", "}"]);
+
+		_composer.Compose(shape, Values(("long", value)));
+
+		shape.AllText.Should().Be(value);
+	}
+
 	#endregion
 
 	#region Cross-paragraph section and placeholder
@@ -506,6 +572,9 @@ internal sealed class FakeShape : Shape
 
 	/// <summary>Returns the concatenated text of all paragraphs and text parts.</summary>
 	public string AllText => string.Concat(_paragraphs.Select(p => p.AllText()));
+
+	/// <summary>Returns the text of each paragraph.</summary>
+	public IEnumerable<string> ParagraphTexts => _paragraphs.Select(p => p.AllText());
 
 	/// <inheritdoc />
 	public override string Name => "FakeShape";
