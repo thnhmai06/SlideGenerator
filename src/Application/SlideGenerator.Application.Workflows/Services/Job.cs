@@ -41,6 +41,9 @@ public abstract class Job(DomainJob model)
 	/// <summary>The job's status. Set only by the owning workflow.</summary>
 	public DomainJobs.JobStatus Status => Workflow.StatusOf(this);
 
+	/// <summary>Why the job failed, when it did since the process started.</summary>
+	public string? Error { get; internal set; }
+
 	/// <summary>Whether the job takes a slot of the shared gate while it runs.</summary>
 	public virtual bool UsesGate => true;
 
@@ -75,7 +78,7 @@ public abstract class Job(DomainJob model)
 	public JobView ToView()
 	{
 		var progress = Progress;
-		return new JobView(Index, Kind, Status, progress.Phase, progress.Current, progress.Total, progress.Output);
+		return new JobView(Index, Kind, Status, progress.Phase, progress.Current, progress.Total, progress.Output, Error);
 	}
 }
 

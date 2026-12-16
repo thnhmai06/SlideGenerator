@@ -14,6 +14,7 @@
 
 using FluentAssertions;
 using SlideGenerator.Application.Workflows.Services;
+using SlideGenerator.Domain.Workflows.Control;
 using SlideGenerator.Domain.Workflows.Jobs;
 using SlideGenerator.Domain.Workflows.Workflows;
 using Xunit;
@@ -123,7 +124,55 @@ public sealed class RecoveryTests
 		rig.Store.Job(id, 1)!.Status.Should().Be(JobStatus.Cancelled);
 	}
 
-	/// <summary>A stop that a crash interrupted (some job already cancelled) is finished on recovery.</summary>
+	/// <summary>A workflow whose jobs all ended before a crash is completed on recovery, its clean-up included.</summary>
+	[Fact]
+	public async Task Recover_AllJobsEnded_CompletesAndCleansUp()
+	{
+		TestWorkflow? built = null;
+		var rig = new Rig(build: wf =>
+		{
+			built = wf;
+			wf.Put(new TestJob("complete"));
+		});
+		var id = WorkflowId.New();
+		await rig.Store.AddAsync(
+			new WorkflowRecord(id, "test", "seeded", "{}", WorkflowStatus.Running, DateTimeOffset.UtcNow, null),
+			[new JobRecord(id, 0, "test.job", JobStatus.Complete, "", DateTimeOffset.UtcNow)]);
+
+		await rig.Runtime.RecoverAsync(Ct);
+
+		(built!.Status, built.FinishedCalls).Should().Be((WorkflowStatus.Complete, 1));
+	}
+
+	/// <summary>A failed workflow comes back failed, with its failed job ready to be resumed from its state.</summary>
+	[Fact]
+	public async Task Recover_FailedWorkflow_CanBeResumed()
+	{
+		TestWorkflow? built = null;
+		var rig = new Rig(build: wf =>
+		{
+			built = wf;
+			wf.Put(new TestJob("complete"));
+			wf.Put(new TestJob("failed"));
+		});
+		var id = WorkflowId.New();
+		await rig.Store.AddAsync(
+			new WorkflowRecord(id, "test", "seeded", "{}", WorkflowStatus.Failed, DateTimeOffset.UtcNow, null),
+			[
+				new JobRecord(id, 0, "test.job", JobStatus.Complete, "", DateTimeOffset.UtcNow),
+				new JobRecord(id, 1, "test.job", JobStatus.Failed, "", DateTimeOffset.UtcNow)
+			]);
+
+		await rig.Runtime.RecoverAsync(Ct);
+
+		built!.Status.Should().Be(WorkflowStatus.Failed);
+		(await rig.Runtime.DeleteFinishedAsync()).Should().Be(0, "it can still be resumed");
+		(await built.ResumeAsync()).Should().Be(ControlOutcome.Done);
+		await built.WaitIdleAsync();
+		built.Status.Should().Be(WorkflowStatus.Complete);
+	}
+
+	/// <summary>A stop that a crash interrupted (stored as cancelled, with jobs still open) is finished on recovery.</summary>
 	[Fact]
 	public async Task Recover_InterruptedStop_FinishesTheStop()
 	{
@@ -138,7 +187,7 @@ public sealed class RecoveryTests
 		});
 		var id = WorkflowId.New();
 		await rig.Store.AddAsync(
-			new WorkflowRecord(id, "test", "seeded", "{}", WorkflowStatus.Running, DateTimeOffset.UtcNow, null),
+			new WorkflowRecord(id, "test", "seeded", "{}", WorkflowStatus.Cancelled, DateTimeOffset.UtcNow, null),
 			[
 				new JobRecord(id, 0, "test.job", JobStatus.Cancelled, "", DateTimeOffset.UtcNow),
 				new JobRecord(id, 1, "test.job", JobStatus.Running, "", DateTimeOffset.UtcNow),

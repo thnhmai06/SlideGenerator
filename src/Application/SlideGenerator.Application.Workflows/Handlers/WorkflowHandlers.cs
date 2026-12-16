@@ -52,6 +52,36 @@ public sealed class StopWorkflowHandler(Runtime runtime) : IRequestHandler<StopW
 	}
 }
 
+/// <summary>Handles <see cref="PauseJob" />.</summary>
+public sealed class PauseJobHandler(Runtime runtime) : IRequestHandler<PauseJob, ControlOutcome>
+{
+	/// <inheritdoc />
+	public async ValueTask<ControlOutcome> Handle(PauseJob request, CancellationToken ct)
+	{
+		return await runtime.PauseJobAsync(request.Id, request.Job).ConfigureAwait(false);
+	}
+}
+
+/// <summary>Handles <see cref="ResumeJob" />.</summary>
+public sealed class ResumeJobHandler(Runtime runtime) : IRequestHandler<ResumeJob, ControlOutcome>
+{
+	/// <inheritdoc />
+	public async ValueTask<ControlOutcome> Handle(ResumeJob request, CancellationToken ct)
+	{
+		return await runtime.ResumeJobAsync(request.Id, request.Job).ConfigureAwait(false);
+	}
+}
+
+/// <summary>Handles <see cref="StopJob" />.</summary>
+public sealed class StopJobHandler(Runtime runtime) : IRequestHandler<StopJob, ControlOutcome>
+{
+	/// <inheritdoc />
+	public async ValueTask<ControlOutcome> Handle(StopJob request, CancellationToken ct)
+	{
+		return await runtime.StopJobAsync(request.Id, request.Job).ConfigureAwait(false);
+	}
+}
+
 /// <summary>Handles <see cref="PauseAll" />.</summary>
 public sealed class PauseAllHandler(Runtime runtime) : IRequestHandler<PauseAll, int>
 {

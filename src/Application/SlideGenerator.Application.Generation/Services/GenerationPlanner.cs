@@ -140,10 +140,8 @@ internal sealed class GenerationPlanner(
 	{
 		return runtime.All
 			.OfType<GenerationWorkflow>()
-			.Where(workflow => workflow.Status is WorkflowStatus.Pending or WorkflowStatus.Running
-				or WorkflowStatus.Paused)
 			.SelectMany(workflow => workflow.Slides)
-			.Where(job => job.Status is JobStatus.Pending or JobStatus.Running or JobStatus.Paused)
+			.Where(job => job.Status is JobStatus.Pending or JobStatus.Running or JobStatus.Paused or JobStatus.Failed)
 			.Select(job => job.Output.OutputPath)
 			.ToHashSet(StringComparer.OrdinalIgnoreCase);
 	}

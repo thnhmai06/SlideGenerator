@@ -54,7 +54,8 @@ public sealed class WorkflowControlIntegrationTests
 
 		workflow.Status.Should().Be(WorkflowStatus.Paused);
 		first.Status.Should().Be(JobStatus.Paused);
-		second.Status.Should().Be(JobStatus.Pending, "a queued job must not start while the workflow is paused");
+		(second.Status, second.State.CurrentRow).Should()
+			.Be((JobStatus.Paused, 0), "a queued job must not start while the workflow is paused");
 
 		var parkedAt = first.State;
 		var eventCount = harness.Events.All.Count;

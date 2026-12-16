@@ -43,7 +43,8 @@ public sealed record WorkflowDeleted(WorkflowId Id) : Event;
 /// <param name="Id">The workflow.</param>
 /// <param name="Job">The job index.</param>
 /// <param name="Status">The new status.</param>
-public sealed record JobStatusChanged(WorkflowId Id, int Job, JobStatus Status) : Event;
+/// <param name="Error">Why the job failed, when it did.</param>
+public sealed record JobStatusChanged(WorkflowId Id, int Job, JobStatus Status, string? Error = null) : Event;
 
 /// <summary>A job made progress.</summary>
 /// <param name="Id">The workflow.</param>

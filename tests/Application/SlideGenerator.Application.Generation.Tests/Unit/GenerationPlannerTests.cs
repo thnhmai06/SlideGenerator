@@ -28,6 +28,7 @@ using SlideGenerator.Application.Storage.Ports;
 using SlideGenerator.Application.Workflows.Models;
 using SlideGenerator.Application.Workflows.Ports;
 using SlideGenerator.Application.Workflows.Services;
+using SlideGenerator.Domain.Workflows.Workflows;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Generation.Jobs;
@@ -47,6 +48,8 @@ public sealed class GenerationPlannerTests : IDisposable
 	private readonly GenerationPlanner _planner;
 	private readonly IRecipeRepository _recipes = Substitute.For<IRecipeRepository>();
 	private readonly Runtime _runtime;
+	private bool _sourceInUse;
+
 	private readonly string _tempDir = Path.Combine(Path.GetTempPath(), $"sg-planner-tests-{Guid.NewGuid():N}");
 
 	/// <summary>Creates the planner over a real runtime and a temp folder with empty input files.</summary>
@@ -61,6 +64,7 @@ public sealed class GenerationPlannerTests : IDisposable
 		workbooks.OpenWorkbookReadOnlyAsync(Arg.Any<WorkbookIdentifier>(), Arg.Any<CancellationToken>())
 			.Returns(async call =>
 			{
+				if (_sourceInUse) throw new IOException("in use");
 				await Task.Delay(Timeout.Infinite, call.ArgAt<CancellationToken>(1));
 				return null!;
 			});
@@ -275,6 +279,24 @@ public sealed class GenerationPlannerTests : IDisposable
 		second.Should().BeOfType<StartResult.Blocked>().Which.Jobs.Should().ContainSingle()
 			.Which.ConflictKind.Should().Be(ConflictKind.ConflictsWithActiveRequest);
 		_runtime.All.Should().ContainSingle();
+	}
+
+	/// <summary>A failed job still owns its output, because it can be resumed, until it is stopped.</summary>
+	[Fact]
+	public async Task StartAsync_PathOfFailedJob_IsBlockedUntilThatJobIsStopped()
+	{
+		SetupRecipe(MappingOf(TempPath("data.xlsx"), "Sheet1", TempPath("template.pptx")));
+		var ct = TestContext.Current.CancellationToken;
+		_sourceInUse = true;
+		await _planner.StartAsync(RequestFor(), ct);
+		var first = _runtime.All.Single();
+		await first.WaitIdleAsync();
+		first.Status.Should().Be(WorkflowStatus.Failed);
+
+		(await _planner.StartAsync(RequestFor(), ct)).Should().BeOfType<StartResult.Blocked>();
+
+		await first.StopJobAsync(0);
+		(await _planner.StartAsync(RequestFor(), ct)).Should().BeOfType<StartResult.Started>();
 	}
 
 	/// <summary>Two concurrent requests for the same output: exactly one starts.</summary>

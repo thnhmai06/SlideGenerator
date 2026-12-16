@@ -42,6 +42,9 @@ public sealed record WorkflowView(
 /// <param name="Current">How many units are done.</param>
 /// <param name="Total">The total number of units, once known.</param>
 /// <param name="Output">The path of the product, once there is one.</param>
+/// <param name="Error">
+///     Why the job failed, when it did since the daemon started; the log keeps the reason of earlier failures.
+/// </param>
 public sealed record JobView(
 	int Index,
 	string Kind,
@@ -49,4 +52,5 @@ public sealed record JobView(
 	string Phase,
 	int Current,
 	int? Total,
-	string? Output);
+	string? Output,
+	string? Error = null);

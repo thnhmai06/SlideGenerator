@@ -78,6 +78,30 @@ public sealed class Runtime(WorkflowContext context, IEnumerable<IWorkflowFactor
 		return ControlAsync(id, runner => runner.StopAsync());
 	}
 
+	/// <summary>Pauses one job of a workflow.</summary>
+	/// <param name="id">The workflow id.</param>
+	/// <param name="job">The job index.</param>
+	public Task<ControlOutcome> PauseJobAsync(WorkflowId id, int job)
+	{
+		return ControlAsync(id, runner => runner.PauseJobAsync(job));
+	}
+
+	/// <summary>Resumes one job of a workflow.</summary>
+	/// <param name="id">The workflow id.</param>
+	/// <param name="job">The job index.</param>
+	public Task<ControlOutcome> ResumeJobAsync(WorkflowId id, int job)
+	{
+		return ControlAsync(id, runner => runner.ResumeJobAsync(job));
+	}
+
+	/// <summary>Stops one job of a workflow.</summary>
+	/// <param name="id">The workflow id.</param>
+	/// <param name="job">The job index.</param>
+	public Task<ControlOutcome> StopJobAsync(WorkflowId id, int job)
+	{
+		return ControlAsync(id, runner => runner.StopJobAsync(job));
+	}
+
 	/// <summary>Pauses every workflow that can be paused.</summary>
 	/// <returns>How many paused.</returns>
 	public Task<int> PauseAllAsync()
@@ -92,7 +116,7 @@ public sealed class Runtime(WorkflowContext context, IEnumerable<IWorkflowFactor
 		return CountDoneAsync(runner => runner.StopAsync());
 	}
 
-	/// <summary>Deletes every finished workflow.</summary>
+	/// <summary>Deletes every finished workflow; a failed one is not finished, because it can be resumed.</summary>
 	/// <returns>How many were deleted.</returns>
 	public async Task<int> DeleteFinishedAsync()
 	{
@@ -176,7 +200,11 @@ public sealed class Runtime(WorkflowContext context, IEnumerable<IWorkflowFactor
 	/// <summary>Pauses every running workflow, so the next start resumes them like after a crash, and flushes the store.</summary>
 	public async Task ShutdownAsync()
 	{
-		await Task.WhenAll(_live.Values.Select(runner => runner.PauseAsync())).ConfigureAwait(false);
+		await Task.WhenAll(_live.Values.Select(async runner =>
+		{
+			await runner.PauseAsync().ConfigureAwait(false);
+			await runner.WaitIdleAsync().ConfigureAwait(false);
+		})).ConfigureAwait(false);
 		await context.Store.FlushAsync().ConfigureAwait(false);
 	}
 

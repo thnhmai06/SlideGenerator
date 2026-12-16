@@ -40,6 +40,30 @@ public static class WorkflowControl
 		return RunnerOf(workflow).StopAsync();
 	}
 
+	/// <summary>Pauses one running or waiting job.</summary>
+	/// <param name="workflow">A workflow started or recovered by the runtime.</param>
+	/// <param name="job">The job index.</param>
+	public static Task<ControlOutcome> PauseJobAsync(this Workflow workflow, int job)
+	{
+		return RunnerOf(workflow).PauseJobAsync(job);
+	}
+
+	/// <summary>Resumes one job that is paused, failed or not started.</summary>
+	/// <param name="workflow">A workflow started or recovered by the runtime.</param>
+	/// <param name="job">The job index.</param>
+	public static Task<ControlOutcome> ResumeJobAsync(this Workflow workflow, int job)
+	{
+		return RunnerOf(workflow).ResumeJobAsync(job);
+	}
+
+	/// <summary>Stops one job that has not finished.</summary>
+	/// <param name="workflow">A workflow started or recovered by the runtime.</param>
+	/// <param name="job">The job index.</param>
+	public static Task<ControlOutcome> StopJobAsync(this Workflow workflow, int job)
+	{
+		return RunnerOf(workflow).StopJobAsync(job);
+	}
+
 	/// <summary>A task that completes when the current run, if any, has unwound.</summary>
 	/// <param name="workflow">A workflow started or recovered by the runtime.</param>
 	public static Task WaitIdleAsync(this Workflow workflow)

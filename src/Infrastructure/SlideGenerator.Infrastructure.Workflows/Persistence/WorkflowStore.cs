@@ -26,7 +26,7 @@ internal sealed class WorkflowStore(IDbContextFactory<WorkflowsDbContext> factor
 	: BufferedRepository<(WorkflowId Workflow, int Index), JobRecord>(logger), IWorkflowStore
 {
 	private static readonly string[] Terminal =
-		[nameof(JobStatus.Complete), nameof(JobStatus.Failed), nameof(JobStatus.Cancelled), nameof(JobStatus.Skipped)];
+		[nameof(JobStatus.Complete), nameof(JobStatus.Cancelled), nameof(JobStatus.Skipped)];
 
 	/// <inheritdoc />
 	public async Task AddAsync(WorkflowRecord workflow, IReadOnlyList<JobRecord> jobs)
