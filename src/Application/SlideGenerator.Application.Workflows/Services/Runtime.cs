@@ -110,7 +110,16 @@ public sealed class Runtime(WorkflowContext context, IEnumerable<IWorkflowFactor
 		if (!_live.TryAdd(workflow.Id, runner))
 			throw new InvalidOperationException($"Workflow {workflow.Id} is already in the runtime.");
 
-		await runner.AddToStoreAsync().ConfigureAwait(false);
+		try
+		{
+			await runner.AddToStoreAsync().ConfigureAwait(false);
+		}
+		catch
+		{
+			_live.TryRemove(workflow.Id, out _);
+			throw;
+		}
+
 		runner.Begin();
 		return workflow;
 	}

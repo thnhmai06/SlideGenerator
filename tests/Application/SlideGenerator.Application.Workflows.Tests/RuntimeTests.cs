@@ -58,6 +58,21 @@ public sealed class RuntimeTests
 		rig.Store.Job(id, 0)!.Status.Should().Be(JobStatus.Paused);
 	}
 
+	/// <summary>A workflow the store cannot persist is not left behind in the runtime.</summary>
+	[Fact]
+	public async Task Start_StoreFails_Throws_AndLeavesNothingLive()
+	{
+		var rig = new Rig();
+		rig.Store.FailAdd = true;
+		var workflow = new TestWorkflow("doomed");
+		workflow.Put(new TestJob("job"));
+
+		var start = () => rig.Runtime.StartAsync(workflow);
+
+		await start.Should().ThrowAsync<IOException>();
+		rig.Runtime.All.Should().BeEmpty();
+	}
+
 	/// <summary>A pending workflow is recovered as Paused too.</summary>
 	[Fact]
 	public async Task Recover_PendingWorkflow_BecomesPaused()

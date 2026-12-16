@@ -123,9 +123,15 @@ public sealed class MemoryStore : IWorkflowStore
 	/// <summary>When set, <see cref="SaveNowAsync" /> awaits it before it writes, so a test can hold a write open.</summary>
 	public Func<JobRecord, Task>? BeforeSaveNow { get; set; }
 
+	/// <summary>When <see langword="true" />, <see cref="AddAsync" /> throws.</summary>
+	public bool FailAdd { get; set; }
+
 	/// <inheritdoc />
 	public Task AddAsync(WorkflowRecord workflow, IReadOnlyList<JobRecord> jobs)
 	{
+		if (FailAdd)
+			throw new IOException("The store is unavailable.");
+
 		lock (_lock)
 		{
 			_workflows[workflow.Id] = workflow;
