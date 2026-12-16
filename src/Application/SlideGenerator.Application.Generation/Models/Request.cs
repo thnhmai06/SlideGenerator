@@ -54,9 +54,6 @@ public enum ConflictKind
 	/// <summary>No conflict — this output path is free to write to.</summary>
 	None,
 
-	/// <summary>Another job computed from the same request would write to this same output path.</summary>
-	DuplicateWithinRequest,
-
 	/// <summary>A job of a different, currently active (running, pending, or paused) request already claims this output path.</summary>
 	ConflictsWithActiveRequest,
 
@@ -68,7 +65,7 @@ public enum ConflictKind
 }
 
 /// <summary>
-///     Why a planned job cannot run as configured. Unlike a conflict, it is a defect of the job's own inputs.
+///     Why a planned job cannot run as configured. Unlike a conflict, it is a defect of the request itself.
 ///     Returned by <see cref="PreviewGeneration" /> and enforced by <see cref="StartGeneration" />.
 /// </summary>
 public enum JobProblem
@@ -89,7 +86,10 @@ public enum JobProblem
 	///     The row filter selects nothing by construction: an index range with <c>Start</c> below 1 or <c>End</c> below
 	///     <c>Start</c>, or a partition whose count is not positive or whose index is outside <c>0..count-1</c>.
 	/// </summary>
-	InvalidRowFilter
+	InvalidRowFilter,
+
+	/// <summary>The output path is a workbook, template or fallback image that a job of the same request reads.</summary>
+	OverwritesInput
 }
 
 /// <summary>
@@ -111,11 +111,9 @@ public sealed record PlannedJob(
 	JobProblem Problem = JobProblem.None)
 {
 	/// <summary>
-	///     Whether the output path collides with another job of the request or with an active request — an
-	///     overwrite warning does not count.
+	///     Whether the output path collides with an active request — an overwrite warning does not count.
 	/// </summary>
-	public bool HasBlockingConflict => ConflictKind is ConflictKind.DuplicateWithinRequest
-		or ConflictKind.ConflictsWithActiveRequest;
+	public bool HasBlockingConflict => ConflictKind == ConflictKind.ConflictsWithActiveRequest;
 
 	/// <summary>
 	///     Whether this job stops the request from being created: an input problem, or an output-path conflict (an

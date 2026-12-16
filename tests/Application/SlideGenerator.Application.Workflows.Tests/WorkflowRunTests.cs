@@ -72,9 +72,9 @@ public sealed class WorkflowRunTests
 		workflow.Status.Should().Be(WorkflowStatus.Complete);
 	}
 
-	/// <summary>A failed job skips its dependents, its siblings complete and the workflow ends Failed.</summary>
+	/// <summary>A failed job leaves its dependents waiting, its siblings complete and the workflow ends Failed.</summary>
 	[Fact]
-	public async Task Run_JobThrows_SkipsDependentsAndKeepsSiblings()
+	public async Task Run_JobThrows_DependentsWaitAndSiblingsComplete()
 	{
 		var workflow = new TestWorkflow("failure");
 		var bad = workflow.Put(new TestJob("bad", (_, _, _) => throw new InvalidOperationException("boom")));
@@ -84,9 +84,9 @@ public sealed class WorkflowRunTests
 		await new Rig().RunAsync(workflow);
 
 		workflow.Jobs.Select(job => job.Status).Should()
-			.Equal(JobStatus.Failed, JobStatus.Skipped, JobStatus.Complete);
+			.Equal(JobStatus.Failed, JobStatus.Pending, JobStatus.Complete);
 		workflow.Status.Should().Be(WorkflowStatus.Failed);
-		workflow.Finished.Should().NotBeNull();
+		workflow.Finished.Should().BeNull();
 	}
 
 	/// <summary>Every status the workflow and its jobs go through is written to the store.</summary>

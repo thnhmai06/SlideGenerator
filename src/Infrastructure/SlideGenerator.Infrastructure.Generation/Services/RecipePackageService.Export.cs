@@ -58,13 +58,26 @@ internal sealed partial class RecipePackageService
 			var portableRecipe = RewriteForExport(
 				entry.Recipe, workbookMapping, presentationMapping, imageMapping);
 
-			using var outputStream = File.Create(outputPath);
-			using var archive = new ZipArchive(outputStream, ZipArchiveMode.Create);
+			// Written beside the target and moved over it last, so a failure never truncates a previous good package.
+			var tempPath = outputPath + ".tmp";
+			try
+			{
+				using (var outputStream = File.Create(tempPath))
+				using (var archive = new ZipArchive(outputStream, ZipArchiveMode.Create))
+				{
+					WriteRecipeFile(archive, portableRecipe);
+					WriteDataFiles(archive, workbookMapping, ct);
+					WriteDataFiles(archive, presentationMapping, ct);
+					WriteDataFiles(archive, imageMapping, ct);
+				}
 
-			WriteRecipeFile(archive, portableRecipe);
-			WriteDataFiles(archive, workbookMapping, ct);
-			WriteDataFiles(archive, presentationMapping, ct);
-			WriteDataFiles(archive, imageMapping, ct);
+				File.Move(tempPath, outputPath, true);
+			}
+			catch
+			{
+				File.Delete(tempPath);
+				throw;
+			}
 		}, ct).ConfigureAwait(false);
 	}
 

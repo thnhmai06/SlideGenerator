@@ -207,6 +207,13 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 			.OpenPresentationReadOnlyAsync(new PresentationIdentifier(path), ct);
 	}
 
+	/// <summary>The text of every slide of a presentation, in order: one string per slide.</summary>
+	public async Task<List<string>> TextsOfAsync(string path, CancellationToken ct = default)
+	{
+		using var presentation = await OpenPresentationReadOnlyAsync(path, ct);
+		return presentation.Slides.Select(slide => string.Join('|', slide.Shapes.Select(shape => shape.DisplayText))).ToList();
+	}
+
 	/// <summary>
 	///     Builds a fresh harness over the same SQLite file as <paramref name="previous" />, which is not disposed:
 	///     the new process of the crash-recovery scenario.
@@ -267,12 +274,12 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 				null, rowRange),
 			new PresentationSource(new PresentationIdentifier(TemplatePath), new SlideIdentifier(1)),
 			[
-				new TextInstruction(new HashSet<string> { "{{Provider}}" }, [new ColumnIdentifier("Provider")]),
-				new TextInstruction(new HashSet<string> { "{{Type}}" }, [new ColumnIdentifier("Type")]),
+				new TextInstruction(new HashSet<string> { "Provider" }, [new ColumnIdentifier("Provider")]),
+				new TextInstruction(new HashSet<string> { "Type" }, [new ColumnIdentifier("Type")]),
 				new TextInstruction(
-					new HashSet<string> { "{{ShouldDownload}}" },
+					new HashSet<string> { "ShouldDownload" },
 					[new ColumnIdentifier("ShouldDownload")]),
-				new TextInstruction(new HashSet<string> { "{{Url}}" }, [new ColumnIdentifier("Url")])
+				new TextInstruction(new HashSet<string> { "Url" }, [new ColumnIdentifier("Url")])
 			],
 			[],
 			outputPath);

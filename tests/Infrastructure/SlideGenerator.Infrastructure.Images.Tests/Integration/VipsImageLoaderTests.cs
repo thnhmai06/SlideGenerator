@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using System.Drawing;
 using FluentAssertions;
 using NetVips;
 using SlideGenerator.Domain.Images;
@@ -93,6 +94,52 @@ public sealed class VipsImageLoaderTests : IDisposable
 		var act = () => _loader.Open(Path.Combine(Path.GetTempPath(), "does_not_exist_xyz.png"));
 
 		act.Should().Throw<VipsException>();
+	}
+
+	#endregion
+
+	#region EXIF orientation
+
+	/// <summary>
+	///     Creates a temporary 40x20 JPEG, left half red and right half blue, tagged with EXIF orientation 6.
+	/// </summary>
+	private string CreateRotatedJpeg()
+	{
+		using var red = NetVipsImage.Black(20, 20, 3).Linear([1.0], [255.0, 0, 0]).Cast(Enums.BandFormat.Uchar);
+		using var blue = NetVipsImage.Black(20, 20, 3).Linear([1.0], [0, 0, 255.0]).Cast(Enums.BandFormat.Uchar);
+		using var joined = red.Join(blue, Enums.Direction.Horizontal);
+		var tagged = joined.Mutate(m => m.Set(GValue.GIntType, "orientation", 6));
+		var path = Path.ChangeExtension(Path.GetTempFileName(), ".jpg");
+		tagged.WriteToFile(path, new VOption { { "Q", 100 } });
+		_tempFiles.Add(path);
+		return path;
+	}
+
+	/// <summary>
+	///     Verifies that an image with EXIF orientation 6 is opened upright: dimensions swapped and
+	///     pixels rotated (the left half ends up at the top), from a path and from a stream.
+	/// </summary>
+	[Fact]
+	public void Open_ExifOrientation6_ReturnsRotatedImage()
+	{
+		var path = CreateRotatedJpeg();
+
+		using var fromPath = _loader.Open(path);
+		using var stream = File.OpenRead(path);
+		using var fromStream = _loader.Open(stream);
+
+		foreach (var image in new[] { fromPath, fromStream })
+		{
+			image.Metadata.Size.Should().Be(new Size(20, 40));
+			var pixels = image.ToPixels();
+			var data = pixels.Data.Span;
+			var top = (5 * 20 + 10) * 3;
+			var bottom = (35 * 20 + 10) * 3;
+			data[top].Should().BeGreaterThan(200);
+			data[top + 2].Should().BeLessThan(50);
+			data[bottom].Should().BeLessThan(50);
+			data[bottom + 2].Should().BeGreaterThan(200);
+		}
 	}
 
 	#endregion

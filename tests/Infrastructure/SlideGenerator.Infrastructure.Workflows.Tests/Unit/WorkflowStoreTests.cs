@@ -114,7 +114,6 @@ public sealed class WorkflowStoreTests : IAsyncLifetime
 	/// <summary>A late buffered write never demotes a job that already reached a terminal status.</summary>
 	[Theory]
 	[InlineData(JobStatus.Complete)]
-	[InlineData(JobStatus.Failed)]
 	[InlineData(JobStatus.Cancelled)]
 	[InlineData(JobStatus.Skipped)]
 	public async Task Save_OverTerminalJob_DoesNotDemote(JobStatus terminal)
@@ -130,19 +129,22 @@ public sealed class WorkflowStoreTests : IAsyncLifetime
 		job.State.Should().Be("final");
 	}
 
-	/// <summary>SaveNowAsync writes at once, allows Paused to Running and still refuses to demote a terminal job.</summary>
+	/// <summary>SaveNowAsync writes at once, allows Paused and Failed to Running, and still refuses to demote a terminal job.</summary>
 	[Fact]
-	public async Task SaveNowAsync_PausedToRunning_WritesButTerminalIsKept()
+	public async Task SaveNowAsync_ResumedJob_WritesButTerminalIsKept()
 	{
 		var wf = NewWorkflow();
-		await _store.AddAsync(wf, [Job(wf.Id, 0, JobStatus.Paused), Job(wf.Id, 1, JobStatus.Complete)]);
+		await _store.AddAsync(wf,
+			[Job(wf.Id, 0, JobStatus.Paused), Job(wf.Id, 1, JobStatus.Complete), Job(wf.Id, 2, JobStatus.Failed)]);
 
 		await _store.SaveNowAsync(Job(wf.Id, 0, JobStatus.Running));
 		await _store.SaveNowAsync(Job(wf.Id, 1, JobStatus.Running));
+		await _store.SaveNowAsync(Job(wf.Id, 2, JobStatus.Running));
 
 		var jobs = (await _store.LoadAllAsync())[0].Jobs;
 		jobs[0].Status.Should().Be(JobStatus.Running);
 		jobs[1].Status.Should().Be(JobStatus.Complete);
+		jobs[2].Status.Should().Be(JobStatus.Running);
 	}
 
 	/// <summary>SetStatusAsync updates the status and finish time of the workflow.</summary>

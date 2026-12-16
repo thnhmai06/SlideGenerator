@@ -17,6 +17,8 @@ using Mediator;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Registration = SlideGenerator.Infrastructure.Generation.Registration;
+using SlideGenerator.Application.Generation.Logic;
 using SlideGenerator.Application.Generation.Messages;
 using SlideGenerator.Application.Settings.Messages;
 using SlideGenerator.Application.Workflows.Messages;
@@ -24,9 +26,11 @@ using SlideGenerator.Application.Workflows.Models;
 using SlideGenerator.Client;
 using SlideGenerator.Host.Daemon;
 using SlideGenerator.Infrastructure.Storage.Services;
-using Xunit;
-using Registration = SlideGenerator.Infrastructure.Generation.Registration;
+using System.Net.Sockets;
+using System.Net;
+using System.Text;
 using WorkflowsRegistration = SlideGenerator.Infrastructure.Workflows.Registration;
+using Xunit;
 
 namespace SlideGenerator.Tests;
 
@@ -74,6 +78,37 @@ public sealed class DaemonCompositionTests : IDisposable
 		(await sender.Send(new ListRecipes())).Should().BeEmpty();
 		(await sender.Send(new GetSettings())).Should().NotBeNull();
 		(await sender.Send(new ListWorkflows(WorkflowFilter.Active))).Should().BeEmpty();
+	}
+
+	/// <summary>A link that redirects to itself is given up after ten steps.</summary>
+	[Fact]
+	public async Task DownloadClient_EndlessRedirect_StopsAfterTenSteps()
+	{
+		await using var provider = Compose();
+		using var server = new TcpListener(IPAddress.Loopback, 0);
+		server.Start();
+		var url = $"http://127.0.0.1:{((IPEndPoint)server.LocalEndpoint).Port}/";
+		var requests = 0;
+		var serving = Task.Run(async () =>
+		{
+			while (true)
+			{
+				using var client = await server.AcceptTcpClientAsync();
+				await using var stream = client.GetStream();
+				_ = await stream.ReadAsync(new byte[4096]);
+				requests++;
+				await stream.WriteAsync(Encoding.ASCII.GetBytes(
+					$"HTTP/1.1 302 Found\r\nLocation: {url}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"));
+			}
+		}, TestContext.Current.CancellationToken);
+
+		using var http = provider.GetRequiredService<IHttpClientFactory>().CreateClient(HttpClients.Download);
+		using var response = await http.GetAsync(url, TestContext.Current.CancellationToken);
+
+		response.StatusCode.Should().Be(HttpStatusCode.Found);
+		requests.Should().Be(11, "the first request plus ten redirects");
+		server.Stop();
+		await ((Func<Task>)(() => serving)).Should().ThrowAsync<Exception>();
 	}
 
 	/// <summary>A composed daemon serves a client over its pipe, and stops when told to.</summary>

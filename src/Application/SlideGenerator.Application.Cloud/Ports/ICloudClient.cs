@@ -42,8 +42,6 @@ public interface ICloudClient
 	///             downloadable resource rather than the sharing-page HTML.
 	///         </item>
 	///     </list>
-	///     Returns <see langword="null" /> only when the initial HTTP request fails entirely
-	///     (network error, timeout, DNS failure).
 	/// </summary>
 	/// <param name="uri">The starting URI to inspect.</param>
 	/// <param name="httpClient">
@@ -51,7 +49,11 @@ public interface ICloudClient
 	///     instance is created automatically with redirect-following enabled.
 	/// </param>
 	/// <param name="cancellationToken">Token to cancel the operation.</param>
-	Task<ContentInformation?> InspectAsync(
+	/// <exception cref="HttpRequestException">
+	///     The resource cannot be reached or answers with a failure, whose status the exception carries. A redirect
+	///     status means the redirects were not followed to their end.
+	/// </exception>
+	Task<ContentInformation> InspectAsync(
 		Uri uri,
 		HttpClient? httpClient = null,
 		CancellationToken cancellationToken = default);
@@ -65,6 +67,7 @@ public interface ICloudClient
 	///     propagates; the caller chooses the file name (typically a temporary one it moves into
 	///     place after validating the content).
 	/// </summary>
+	/// <exception cref="TimeoutException">The server stopped sending for longer than the client's timeout.</exception>
 	Task DownloadToFileAsync(
 		Uri uri,
 		string savePath,

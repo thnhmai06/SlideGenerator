@@ -21,19 +21,17 @@ namespace SlideGenerator.Application.Workflows.Services;
 
 /// <summary>
 ///     A workflow while the system runs: the live object around the Domain <see cref="DomainWorkflow" /> that holds
-///     its jobs' runtime (hooks, locks, the pause or stop reason). A concrete workflow adds its jobs in its
+///     its jobs' runtime (hooks, locks). A concrete workflow adds its jobs in its
 ///     constructor from its input, so the same input always gives the same jobs and the same indexes; the
 ///     <see cref="WorkflowRunner" /> executes it.
 /// </summary>
 /// <remarks>
-///     A pause cancels the run, so every running job is interrupted and the run unwinds; resuming runs the graph again
-///     and each unfinished job continues from its last saved state.
+///     Pausing interrupts the jobs at work; resuming runs the unfinished ones again, each from its last saved state.
 /// </remarks>
 public abstract class Workflow
 {
 	private readonly List<Job> _jobs = [];
 	private readonly Lock _lock = new();
-	private StopReason _reason;
 
 	/// <summary>Creates the live workflow around a new Domain model.</summary>
 	/// <param name="id">The workflow id.</param>
@@ -81,26 +79,14 @@ public abstract class Workflow
 	/// <summary>When the workflow reached a terminal status, if it has.</summary>
 	public DateTimeOffset? Finished => Model.Finished;
 
-	/// <summary>Gets whether the workflow ended for good: complete, failed or cancelled.</summary>
+	/// <summary>Gets whether the workflow ended for good: complete or cancelled.</summary>
 	public bool IsFinished => Model.IsFinished;
 
-	/// <summary>The status a run that was not interrupted ends with: failed when any job failed.</summary>
+	/// <summary>The status the workflow has when none of its jobs is at work.</summary>
 	public WorkflowStatus Outcome => Model.Outcome;
 
 	/// <summary>The jobs, by index.</summary>
 	public IReadOnlyList<Job> Jobs => _jobs;
-
-	/// <summary>Why the current run is being interrupted, if it is.</summary>
-	public StopReason Reason
-	{
-		get
-		{
-			lock (_lock)
-			{
-				return _reason;
-			}
-		}
-	}
 
 	/// <summary>Adds a job. The job gets the next index.</summary>
 	/// <param name="job">The job to add.</param>
@@ -145,55 +131,6 @@ public abstract class Workflow
 	#endregion
 
 	#region Transitions
-
-	/// <summary>Starts a run when the workflow is in the given status: it becomes running and the reason is cleared.</summary>
-	/// <param name="from">The status the workflow must be in (pending to start, paused to resume).</param>
-	/// <returns><see langword="false" /> when the workflow is in another status or is being stopped.</returns>
-	public bool TryBegin(WorkflowStatus from)
-	{
-		lock (_lock)
-		{
-			if (_reason == StopReason.Stop || Model.Status != from)
-				return false;
-
-			_reason = StopReason.None;
-			Model.SetStatus(WorkflowStatus.Running, default);
-			return true;
-		}
-	}
-
-	/// <summary>Asks the current run to pause or stop.</summary>
-	/// <param name="reason">Pause or stop.</param>
-	/// <param name="idle">Whether no run is going on, so a stop has nothing to unwind.</param>
-	/// <returns><see langword="false" /> when the request is not allowed in the current status.</returns>
-	public bool TryRequest(StopReason reason, out bool idle)
-	{
-		lock (_lock)
-		{
-			idle = Model.Status != WorkflowStatus.Running;
-			var allowed = reason switch
-			{
-				StopReason.Pause => Model.CanPause && _reason == StopReason.None,
-				StopReason.Stop => Model.CanStop && _reason != StopReason.Stop,
-				_ => false
-			};
-			if (allowed)
-				_reason = reason;
-
-			return allowed;
-		}
-	}
-
-	/// <summary>Copies the parent's pause or stop reason, so the child's jobs end the way the parent's do.</summary>
-	/// <param name="parent">The parent workflow.</param>
-	public void InheritReason(Workflow parent)
-	{
-		var reason = parent.Reason;
-		lock (_lock)
-		{
-			_reason = reason;
-		}
-	}
 
 	/// <summary>Sets the workflow's status; a terminal one also stamps <see cref="Finished" />.</summary>
 	/// <param name="status">The new status.</param>
@@ -246,6 +183,16 @@ public abstract class Workflow
 		}
 	}
 
+	/// <summary>Tells whether a job can never start, because a job it depends on was cancelled or skipped.</summary>
+	/// <param name="job">A job of this workflow.</param>
+	internal bool IsOrphan(Job job)
+	{
+		lock (_lock)
+		{
+			return job.Model.IsOrphan;
+		}
+	}
+
 	/// <summary>Tells whether a job may start now, must be skipped, or has to wait for its dependencies.</summary>
 	/// <param name="job">A job of this workflow.</param>
 	/// <exception cref="Exception">The job's condition threw.</exception>
@@ -258,17 +205,4 @@ public abstract class Workflow
 	}
 
 	#endregion
-}
-
-/// <summary>Why a run is being interrupted.</summary>
-public enum StopReason : byte
-{
-	/// <summary>The run is not being interrupted.</summary>
-	None,
-
-	/// <summary>The run is cancelled and its jobs continue later from their state.</summary>
-	Pause,
-
-	/// <summary>The run is cancelled and the partial work is discarded.</summary>
-	Stop
 }

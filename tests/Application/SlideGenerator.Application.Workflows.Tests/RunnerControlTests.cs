@@ -13,6 +13,7 @@
  */
 
 using FluentAssertions;
+using SlideGenerator.Application.Workflows.Messages;
 using SlideGenerator.Application.Workflows.Services;
 using SlideGenerator.Domain.Workflows.Control;
 using SlideGenerator.Domain.Workflows.Jobs;
@@ -254,6 +255,7 @@ public sealed class RunnerControlTests
 		var pause = workflow.PauseAsync();
 		workflow.Release.SetResult();
 		var result = await pause.WaitAsync(Limit, Ct);
+		await workflow.WaitIdleAsync().WaitAsync(Limit, Ct);
 
 		result.Should().Be(ControlOutcome.NotAllowed);
 		workflow.Status.Should().Be(WorkflowStatus.Complete);
@@ -281,4 +283,215 @@ public sealed class RunnerControlTests
 			await Release.Task.ConfigureAwait(false);
 		}
 	}
+
+	#region One job
+
+	private static TestJob Failing(string name, Func<bool> fails)
+	{
+		return new TestJob(name, (_, _, _) => fails() ? throw new IOException("in use") : Task.CompletedTask);
+	}
+
+	private static TestJob Blocking(string name)
+	{
+		return new TestJob(name, (self, _, ct) => self.BlockAsync(ct));
+	}
+
+	private static async Task WaitForAsync(Func<bool> condition)
+	{
+		var deadline = DateTime.UtcNow + Limit;
+		while (!condition() && DateTime.UtcNow < deadline) await Task.Delay(5, Ct);
+		condition().Should().BeTrue();
+	}
+
+	/// <summary>
+	///     A failed job leaves the others alone; the workflow is failed once they ended, and resuming it runs only the
+	///     failed job again, as a recovery, and then the job that waited for it.
+	/// </summary>
+	[Fact]
+	public async Task Resume_AfterJobFailed_RetriesOnlyThatJob()
+	{
+		var rig = new Rig();
+		var locked = true;
+		var workflow = new TestWorkflow("retry");
+		var failed = workflow.Put(Failing("failed", () => locked));
+		var other = workflow.Put(new TestJob("other"));
+		var dependent = workflow.Put(new TestJob("dependent"), [failed]);
+		await rig.Runtime.StartAsync(workflow);
+		await WaitForAsync(() => workflow.Status == WorkflowStatus.Failed);
+
+		(failed.Status, other.Status, dependent.Status).Should()
+			.Be((JobStatus.Failed, JobStatus.Complete, JobStatus.Pending));
+		workflow.ToView().Jobs[0].Error.Should().Be("in use");
+		workflow.FinishedCalls.Should().Be(0, "it can still be resumed");
+
+		locked = false;
+		(await workflow.ResumeAsync()).Should().Be(ControlOutcome.Done);
+		await WaitForAsync(() => workflow.Status == WorkflowStatus.Complete);
+
+		failed.Runs.Should().Equal(false, true);
+		other.Runs.Should().Equal(false);
+		dependent.Status.Should().Be(JobStatus.Complete);
+		workflow.ToView().Jobs[0].Error.Should().BeNull();
+		workflow.FinishedCalls.Should().Be(1);
+	}
+
+	/// <summary>A failed job is tried again while another job runs, without disturbing that one.</summary>
+	[Fact]
+	public async Task ResumeJob_WhileAnotherRuns_RetriesItAtOnce()
+	{
+		var rig = new Rig();
+		var locked = true;
+		var workflow = new TestWorkflow("retry");
+		var failed = workflow.Put(Failing("failed", () => locked));
+		var other = workflow.Put(Blocking("other"));
+		await rig.Runtime.StartAsync(workflow);
+		await other.Started.Task.WaitAsync(Limit, Ct);
+		await WaitForAsync(() => failed.Status == JobStatus.Failed);
+		workflow.Status.Should().Be(WorkflowStatus.Running);
+
+		locked = false;
+		(await workflow.ResumeJobAsync(0)).Should().Be(ControlOutcome.Done);
+
+		await WaitForAsync(() => failed.Status == JobStatus.Complete);
+		(other.Status, workflow.Status).Should().Be((JobStatus.Running, WorkflowStatus.Running));
+		other.Runs.Should().Equal(false);
+		await workflow.StopAsync();
+	}
+
+	/// <summary>Pausing one job leaves the other running, and resuming it continues only that job.</summary>
+	[Fact]
+	public async Task PauseJob_OneOfTwo_OnlyThatOnePauses()
+	{
+		var rig = new Rig();
+		var workflow = new TestWorkflow("pause");
+		var first = workflow.Put(Blocking("first"));
+		var second = workflow.Put(Blocking("second"));
+		await rig.Runtime.StartAsync(workflow);
+		await Task.WhenAll(first.Started.Task, second.Started.Task).WaitAsync(Limit, Ct);
+
+		(await workflow.PauseJobAsync(0)).Should().Be(ControlOutcome.Done);
+		(await workflow.PauseJobAsync(0)).Should().Be(ControlOutcome.NotAllowed);
+
+		(first.Status, second.Status, workflow.Status).Should()
+			.Be((JobStatus.Paused, JobStatus.Running, WorkflowStatus.Running));
+		first.Discarded.Should().BeFalse();
+
+		(await workflow.ResumeJobAsync(0)).Should().Be(ControlOutcome.Done);
+		await WaitForAsync(() => first.Runs.Count == 2);
+		first.Runs.Should().Equal(false, true);
+		second.Runs.Should().Equal(false);
+		await workflow.StopAsync();
+	}
+
+	/// <summary>Resuming one job of a paused workflow leaves the others paused; the workflow pauses again after it.</summary>
+	[Fact]
+	public async Task ResumeJob_PausedWorkflow_RunsOnlyThatJob()
+	{
+		var rig = new Rig();
+		var workflow = new TestWorkflow("pause");
+		var blocked = true;
+		var first = workflow.Put(new TestJob("first", (self, _, ct) => blocked ? self.BlockAsync(ct) : Task.CompletedTask));
+		var second = workflow.Put(Blocking("second"));
+		await rig.Runtime.StartAsync(workflow);
+		await Task.WhenAll(first.Started.Task, second.Started.Task).WaitAsync(Limit, Ct);
+		await workflow.PauseAsync();
+		blocked = false;
+
+		(await workflow.ResumeJobAsync(0)).Should().Be(ControlOutcome.Done);
+
+		await WaitForAsync(() => workflow.Status == WorkflowStatus.Paused && first.Status == JobStatus.Complete);
+		second.Status.Should().Be(JobStatus.Paused);
+		second.Runs.Should().Equal(false);
+	}
+
+	/// <summary>Stopping one job discards its work, skips what depends on it and leaves the other running.</summary>
+	[Fact]
+	public async Task StopJob_Running_DiscardsItAndSkipsItsDependents()
+	{
+		var rig = new Rig();
+		var workflow = new TestWorkflow("stop");
+		var first = workflow.Put(Blocking("first"));
+		var second = workflow.Put(Blocking("second"));
+		var dependent = workflow.Put(new TestJob("dependent"), [first]);
+		await rig.Runtime.StartAsync(workflow);
+		await Task.WhenAll(first.Started.Task, second.Started.Task).WaitAsync(Limit, Ct);
+
+		(await workflow.StopJobAsync(0)).Should().Be(ControlOutcome.Done);
+
+		(first.Status, first.Discarded).Should().Be((JobStatus.Cancelled, true));
+		await WaitForAsync(() => dependent.Status == JobStatus.Skipped);
+		(second.Status, workflow.Status).Should().Be((JobStatus.Running, WorkflowStatus.Running));
+		(await workflow.ResumeJobAsync(0)).Should().Be(ControlOutcome.NotAllowed);
+		await workflow.StopAsync();
+	}
+
+	/// <summary>Giving up the only failed job ends the workflow: complete when another job completed.</summary>
+	[Theory]
+	[InlineData(true, WorkflowStatus.Complete)]
+	[InlineData(false, WorkflowStatus.Cancelled)]
+	public async Task StopJob_LastFailedOne_EndsTheWorkflow(bool anotherCompleted, WorkflowStatus expected)
+	{
+		var rig = new Rig();
+		var workflow = new TestWorkflow("give up");
+		var failed = workflow.Put(Failing("failed", () => true));
+		if (anotherCompleted) workflow.Put(new TestJob("other"));
+		await rig.Runtime.StartAsync(workflow);
+		await WaitForAsync(() => workflow.Status == WorkflowStatus.Failed);
+
+		(await workflow.StopJobAsync(0)).Should().Be(ControlOutcome.Done);
+
+		(workflow.Status, failed.Status, failed.Discarded).Should().Be((expected, JobStatus.Cancelled, true));
+		(await rig.Store.LoadAllAsync()).Single().Workflow.Status.Should().Be(expected);
+		workflow.FinishedCalls.Should().Be(1);
+		rig.Events.All.OfType<WorkflowStatusChanged>().Select(e => e.Status).Should()
+			.Equal(WorkflowStatus.Running, WorkflowStatus.Failed, expected);
+	}
+
+	/// <summary>A job that does not exist is reported as such.</summary>
+	[Fact]
+	public async Task ControlJob_UnknownIndex_NotFound()
+	{
+		var (workflow, _) = await StartBlockedAsync(new Rig());
+
+		(await workflow.PauseJobAsync(7)).Should().Be(ControlOutcome.NotFound);
+		(await workflow.ResumeJobAsync(-1)).Should().Be(ControlOutcome.NotFound);
+		(await workflow.StopJobAsync(7)).Should().Be(ControlOutcome.NotFound);
+		await workflow.StopAsync();
+	}
+
+	/// <summary>
+	///     Any mix of concurrent requests on the same jobs leaves the workflow at rest in a status that its jobs agree
+	///     with, never stuck.
+	/// </summary>
+	[Fact]
+	public async Task Control_ManyAtOnce_NeverHangs()
+	{
+		for (var round = 0; round < 200; round++)
+		{
+			var rig = new Rig();
+			var workflow = new TestWorkflow("storm");
+			for (var i = 0; i < 3; i++)
+				workflow.Put(new TestJob("job", async (_, _, ct) => await Task.Delay(1, ct)));
+			await rig.Runtime.StartAsync(workflow);
+			var random = new Random(round);
+			var requests = Enumerable.Range(0, 12).Select(_ => (Action: random.Next(5), Job: random.Next(3))).ToList();
+
+			await Task.WhenAll(requests.Select(request => Task.Run<Task>(() => request.Action switch
+			{
+				0 => workflow.PauseAsync(),
+				1 => workflow.ResumeAsync(),
+				2 => workflow.PauseJobAsync(request.Job),
+				3 => workflow.ResumeJobAsync(request.Job),
+				_ => workflow.StopJobAsync(request.Job)
+			}).Unwrap())).WaitAsync(Limit, Ct);
+			await workflow.WaitIdleAsync().WaitAsync(Limit, Ct);
+
+			workflow.Status.Should().Be(workflow.Outcome);
+			await workflow.StopAsync().WaitAsync(Limit, Ct);
+			workflow.IsFinished.Should().BeTrue();
+			(await rig.Store.LoadAllAsync()).Single().Workflow.Status.Should().Be(workflow.Status);
+		}
+	}
+
+	#endregion
 }

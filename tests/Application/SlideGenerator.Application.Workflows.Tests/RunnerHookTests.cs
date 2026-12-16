@@ -102,16 +102,16 @@ public sealed class RunnerHookTests
 		(workflow.Status, workflow.Finishes).Should().Be((WorkflowStatus.Complete, 1));
 	}
 
-	/// <summary>The finish hook runs exactly once when the workflow fails.</summary>
+	/// <summary>The finish hook does not run when the workflow fails, because it can still be resumed.</summary>
 	[Fact]
-	public async Task OnFinished_Failed_RunsOnce()
+	public async Task OnFinished_Failed_DoesNotRun()
 	{
 		var workflow = new HookedWorkflow();
 		workflow.Put(new TestJob("job", (_, _, _) => throw new InvalidOperationException("boom")));
 
 		await RunAsync(workflow);
 
-		(workflow.Status, workflow.Finishes).Should().Be((WorkflowStatus.Failed, 1));
+		(workflow.Status, workflow.Finishes).Should().Be((WorkflowStatus.Failed, 0));
 	}
 
 	/// <summary>The finish hook runs exactly once when the workflow is stopped.</summary>

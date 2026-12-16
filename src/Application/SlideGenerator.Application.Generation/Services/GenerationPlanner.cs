@@ -95,7 +95,7 @@ internal sealed class GenerationPlanner(
 		var entry = await recipes.GetAsync(request.RecipeId, ct).ConfigureAwait(false)
 		            ?? throw new InvalidOperationException($"Recipe {request.RecipeId} not found.");
 
-		return
+		return WithUniquePaths(
 		[
 			.. entry.Recipe.Mappings.SelectMany(mapping => mapping.Sources.Select(source => new OutputPlan(
 				source,
@@ -104,7 +104,34 @@ internal sealed class GenerationPlanner(
 				mapping.Images,
 				BuildOutputPath(request, source.Workbook.Path, source.Worksheet.Name),
 				request.AllowLocalPaths)))
+		]);
+	}
+
+	/// <summary>
+	///     Gives every output its own path: the first keeps its name, later ones get <c> (1)</c>, <c> (2)</c> in recipe
+	///     order. A numbered name never takes the name another output has by itself, nor that of a file already on disk.
+	/// </summary>
+	private IReadOnlyList<OutputPlan> WithUniquePaths(IReadOnlyList<OutputPlan> outputs)
+	{
+		var reserved = outputs.Select(output => output.OutputPath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+		var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+		return
+		[
+			.. outputs.Select(output => used.Add(output.OutputPath)
+				? output
+				: output with { OutputPath = Number(output.OutputPath) })
 		];
+
+		string Number(string path)
+		{
+			var stem = Path.Combine(Path.GetDirectoryName(path)!, Path.GetFileNameWithoutExtension(path));
+			for (var number = 1;; number++)
+			{
+				var candidate = $"{stem} ({number}){Path.GetExtension(path)}";
+				if (reserved.Add(candidate) && !files.FileExists(candidate)) return candidate;
+			}
+		}
 	}
 
 	private static string BuildOutputPath(Request request, string bookPath, string sheetName)
@@ -116,22 +143,28 @@ internal sealed class GenerationPlanner(
 
 	private IReadOnlyList<PlannedJob> Plan(IReadOnlyList<OutputPlan> outputs)
 	{
-		var duplicates = outputs
-			.GroupBy(output => output.OutputPath, StringComparer.OrdinalIgnoreCase)
-			.Where(group => group.Count() > 1)
-			.Select(group => group.Key)
-			.ToHashSet(StringComparer.OrdinalIgnoreCase);
+		var inputs = outputs.SelectMany(InputPaths).ToHashSet(StringComparer.OrdinalIgnoreCase);
 		var active = ActiveOutputPaths();
 
 		return
 		[
 			.. outputs.Select(output => new PlannedJob(output.OutputPath, output.Source.Workbook,
 				output.Source.Worksheet,
-				duplicates.Contains(output.OutputPath) ? ConflictKind.DuplicateWithinRequest
-				: active.Contains(output.OutputPath) ? ConflictKind.ConflictsWithActiveRequest
+				active.Contains(output.OutputPath) ? ConflictKind.ConflictsWithActiveRequest
 				: files.FileExists(output.OutputPath) ? ConflictKind.OverwritesExistingFile
 				: ConflictKind.None,
-				FindProblem(output)))
+				FindProblem(output, inputs)))
+		];
+	}
+
+	/// <summary>The files a job reads: its workbook, its template and its fallback images.</summary>
+	private static IEnumerable<string> InputPaths(OutputPlan job)
+	{
+		return
+		[
+			job.Source.Workbook.Path,
+			job.Template.Presentation.Path,
+			.. job.ImageInstructions.Select(image => image.FallbackImagePath).OfType<string>()
 		];
 	}
 
@@ -140,18 +173,17 @@ internal sealed class GenerationPlanner(
 	{
 		return runtime.All
 			.OfType<GenerationWorkflow>()
-			.Where(workflow => workflow.Status is WorkflowStatus.Pending or WorkflowStatus.Running
-				or WorkflowStatus.Paused)
 			.SelectMany(workflow => workflow.Slides)
-			.Where(job => job.Status is JobStatus.Pending or JobStatus.Running or JobStatus.Paused)
+			.Where(job => job.Status is JobStatus.Pending or JobStatus.Running or JobStatus.Paused or JobStatus.Failed)
 			.Select(job => job.Output.OutputPath)
 			.ToHashSet(StringComparer.OrdinalIgnoreCase);
 	}
 
-	private JobProblem FindProblem(OutputPlan job)
+	private JobProblem FindProblem(OutputPlan job, HashSet<string> inputs)
 	{
 		if (!files.FileExists(job.Source.Workbook.Path)) return JobProblem.WorkbookNotFound;
 		if (!files.FileExists(job.Template.Presentation.Path)) return JobProblem.TemplateNotFound;
+		if (inputs.Contains(job.OutputPath)) return JobProblem.OverwritesInput;
 		if (job.Template.Slide.Index < 1) return JobProblem.InvalidTemplateSlide;
 
 		return job.Source.RowFilter switch

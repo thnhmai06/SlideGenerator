@@ -90,6 +90,43 @@ public sealed class FaceDetectionIntegrationTests(FaceDatasetFixture dataset, Im
 	}
 
 	/// <summary>
+	///     Verifies that a face keeps its proportional position when the image is small enough to be
+	///     padded (not scaled) into the detector input, i.e. that the padding is subtracted.
+	/// </summary>
+	[Fact]
+	public async Task DetectAsync_SmallImage_FaceCenterMatchesLargeImageProportionally()
+	{
+		var images = dataset.GetSingleImages();
+		if (images.Length == 0) Assert.Skip("No single images cached — run with network access to download.");
+
+		var checkedAny = false;
+		foreach (var path in images)
+		{
+			using var large = services.ImageLoader.Open(path);
+			var largeFaces = await services.FaceDetector.DetectAsync(large);
+			if (largeFaces.Count != 1) continue;
+
+			var factor = 250d / Math.Max(large.Metadata.Size.Width, large.Metadata.Size.Height);
+			using var small = large.Resize(new Size(
+				(int)Math.Round(large.Metadata.Size.Width * factor),
+				(int)Math.Round(large.Metadata.Size.Height * factor)));
+			var smallFaces = await services.FaceDetector.DetectAsync(small);
+			if (smallFaces.Count != 1) continue;
+
+			var a = largeFaces[0].Face.FaceCenter;
+			var b = smallFaces[0].Face.FaceCenter;
+			(b.X / (double)small.Metadata.Size.Width).Should()
+				.BeApproximately(a.X / (double)large.Metadata.Size.Width, 0.05);
+			(b.Y / (double)small.Metadata.Size.Height).Should()
+				.BeApproximately(a.Y / (double)large.Metadata.Size.Height, 0.05);
+			checkedAny = true;
+			break;
+		}
+
+		if (!checkedAny) Assert.Skip("No fixture photo has exactly one detectable face at both sizes.");
+	}
+
+	/// <summary>
 	///     Verifies that <see cref="IFaceDetector.DetectAsync" /> completes without throwing
 	///     when processing a random group image from WIDER FACE.
 	/// </summary>

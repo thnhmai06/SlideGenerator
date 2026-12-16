@@ -115,13 +115,13 @@ public sealed record PartitionBlockFilter(int PartitionIndex, int PartitionCount
 	/// <summary>Resolves the inclusive start row (0-based) for the given total row count.</summary>
 	public int GetStart(int totalRows)
 	{
-		return totalRows * PartitionIndex / PartitionCount;
+		return (int)((long)totalRows * PartitionIndex / PartitionCount);
 	}
 
 	/// <summary>Resolves the exclusive end row (0-based) for the given total row count.</summary>
 	public int GetEnd(int totalRows)
 	{
-		return totalRows * (PartitionIndex + 1) / PartitionCount;
+		return (int)(totalRows * (PartitionIndex + 1L) / PartitionCount);
 	}
 
 	/// <inheritdoc />

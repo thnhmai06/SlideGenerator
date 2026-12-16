@@ -15,7 +15,6 @@
 using SlideGenerator.Application.Documents.Ports;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Infrastructure.Documents.Adapters.Presentations;
-using SlideGenerator.Shared;
 using Syncfusion.Presentation;
 using Syncfusion.PresentationRenderer;
 using Presentation = SlideGenerator.Domain.Documents.Presentations.Presentation;
@@ -28,43 +27,19 @@ namespace SlideGenerator.Infrastructure.Documents.Services;
 internal sealed class SfPresentationService(ITemplateEngine templateEngine) : IPresentationService
 {
 	/// <inheritdoc />
-	public async Task<Presentation> OpenPresentationAsync(PresentationIdentifier identifier,
+	public Task<Presentation> OpenPresentationAsync(PresentationIdentifier identifier,
 		CancellationToken ct = default)
 	{
-		while (true)
-		{
-			ct.ThrowIfCancellationRequested();
-			try
-			{
-				return CreatePresentationInstance(identifier);
-			}
-			catch (IOException ex) when (FileAccessHelper.IsFileLockedException(ex))
-			{
-				_ = ex;
-			}
-
-			await FileAccessHelper.WaitForFileChangeAsync(identifier.Path, ct).ConfigureAwait(false);
-		}
+		ct.ThrowIfCancellationRequested();
+		return Task.FromResult<Presentation>(CreatePresentationInstance(identifier));
 	}
 
 	/// <inheritdoc />
-	public async Task<ReadOnlyPresentation> OpenPresentationReadOnlyAsync(PresentationIdentifier identifier,
+	public Task<ReadOnlyPresentation> OpenPresentationReadOnlyAsync(PresentationIdentifier identifier,
 		CancellationToken ct = default)
 	{
-		while (true)
-		{
-			ct.ThrowIfCancellationRequested();
-			try
-			{
-				return CreatePresentationReadOnlyInstance(identifier);
-			}
-			catch (IOException ex) when (FileAccessHelper.IsFileLockedException(ex))
-			{
-				_ = ex;
-			}
-
-			await FileAccessHelper.WaitForFileChangeAsync(identifier.Path, ct).ConfigureAwait(false);
-		}
+		ct.ThrowIfCancellationRequested();
+		return Task.FromResult<ReadOnlyPresentation>(CreatePresentationReadOnlyInstance(identifier));
 	}
 
 	/// <inheritdoc />
@@ -88,13 +63,24 @@ internal sealed class SfPresentationService(ITemplateEngine templateEngine) : IP
 
 	private SfPresentation CreatePresentationReadOnlyInstance(PresentationIdentifier identifier)
 	{
-		var fileStream =
-			new FileStream(identifier.Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-		var presentation = Syncfusion.Presentation.Presentation.Open(fileStream, identifier.Password);
-		ConfigureFontFallback(presentation);
+		// Read into memory first: the presentation may stay open for a whole job, the file must not.
+		var content = new MemoryStream();
+		using (var file = new FileStream(identifier.Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+		{
+			file.CopyTo(content);
+		}
 
-		return new SfPresentation(presentation, identifier, templateEngine, PreviewFolder.For(identifier.Path),
-			fileStream);
+		content.Position = 0;
+		return new SfPresentation(Open(content, identifier.Password), identifier, templateEngine,
+			PreviewFolder.For(identifier.Path));
+	}
+
+	/// <summary>Opens a presentation from memory, ready to be rendered.</summary>
+	internal static IPresentation Open(Stream content, string? password)
+	{
+		var presentation = Syncfusion.Presentation.Presentation.Open(content, password);
+		ConfigureFontFallback(presentation);
+		return presentation;
 	}
 
 	// Without a fallback/substitute font, resolving a font missing on this machine (or a script the

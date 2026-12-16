@@ -35,8 +35,9 @@ namespace SlideGenerator.Application.Generation.Logic;
 ///             as Renderable (variables) or Structural (sections/loops).
 ///         </item>
 ///         <item>
-///             Build a marked template: wrap Renderable and static-text segments with unique
-///             XML-like markers; inject paragraph-break sentinels; pass Structural tags through.
+///             Build a marked template: wrap Renderable tags with unique XML-like markers, put an empty
+///             marker where static text goes, so the engine never reads it; inject paragraph-break
+///             sentinels; pass Structural tags through.
 ///         </item>
 ///         <item>Render the marked template via <see cref="ITemplateEngine" />.</item>
 ///         <item>Parse the rendered output to extract per-paragraph chunks and per-marker content.</item>
@@ -63,12 +64,18 @@ public sealed partial class TextComposer(ITemplateEngine templateEngine)
 		var (flat, partSpans, paraEnds) = FlattenShape(shape);
 		if (string.IsNullOrWhiteSpace(flat)) return;
 
-		var segments = ScanSegments(flat);
+		var segments = ScanSegments(flat, paraEnds);
+		if (segments.TrueForAll(segment => segment.Kind == SegmentKind.StaticText)) return;
+
 		var (markedTemplate, markerMap) = BuildMarkedTemplate(flat, segments, partSpans, paraEnds);
 		var rendered = templateEngine.Render(markedTemplate, resolvedValue);
 		var validParaIndices = paraEnds.Select(e => e.ParagraphIndex).ToHashSet();
 		var chunks = ParseChunks(rendered, markerMap, validParaIndices);
-		ReconstructShape(shape, chunks, markerMap);
+		var blankParagraphs = paraEnds
+			.Where((end, i) => end.Position == (i == 0 ? 0 : paraEnds[i - 1].Position))
+			.Select(end => end.ParagraphIndex)
+			.ToHashSet();
+		ReconstructShape(shape, chunks, markerMap, blankParagraphs);
 	}
 
 	#endregion
@@ -156,7 +163,7 @@ public sealed partial class TextComposer(ITemplateEngine templateEngine)
 	///     A tuple containing the marked template string and a dictionary mapping unique marker IDs
 	///     to their respective coverage entries, which represent the ownership of text parts over specific segments.
 	/// </returns>
-	private static (string MarkedTemplate, Dictionary<string, List<CoverageEntry>> MarkerMap)
+	private static (string MarkedTemplate, Dictionary<string, Marker> MarkerMap)
 		BuildMarkedTemplate(
 			string flat,
 			IReadOnlyList<FlatSegment> segments,
@@ -164,7 +171,7 @@ public sealed partial class TextComposer(ITemplateEngine templateEngine)
 			IReadOnlyList<ParagraphEnd> paraEnds)
 	{
 		var sb = new StringBuilder();
-		var markerMap = new Dictionary<string, List<CoverageEntry>>();
+		var markerMap = new Dictionary<string, Marker>();
 		var pbIdx = 0;
 
 		foreach (var seg in segments)
@@ -178,9 +185,11 @@ public sealed partial class TextComposer(ITemplateEngine templateEngine)
 			}
 
 			var id = $"m{Guid.NewGuid():N}";
-			markerMap[id] = CalculateCoverage(seg.Start, seg.Length, partSpans);
+			var isStatic = seg.Kind == SegmentKind.StaticText;
+			markerMap[id] = new Marker(CalculateCoverage(seg.Start, seg.Length, partSpans),
+				isStatic ? seg.Content : null);
 			sb.Append('<').Append(id).Append('>')
-				.Append(seg.Content)
+				.Append(isStatic ? "" : seg.Content)
 				.Append("</").Append(id).Append('>');
 		}
 
@@ -204,12 +213,13 @@ public sealed partial class TextComposer(ITemplateEngine templateEngine)
 	///     or tags.
 	/// </summary>
 	/// <param name="flat">The input string to scan and segmentize.</param>
+	/// <param name="paraEnds">Where the paragraphs end: static text is cut there, a tag is not.</param>
 	/// <returns>
 	///     A list of segments, where each segment contains metadata
 	///     like start position, length, content, and categorization (e.g.,
 	///     static text or tag).
 	/// </returns>
-	private static List<FlatSegment> ScanSegments(string flat)
+	private static List<FlatSegment> ScanSegments(string flat, IReadOnlyList<ParagraphEnd> paraEnds)
 	{
 		var segments = new List<FlatSegment>();
 		var i = 0;
@@ -223,29 +233,39 @@ public sealed partial class TextComposer(ITemplateEngine templateEngine)
 				continue;
 			}
 
-			if (i > lastEnd)
-				segments.Add(new FlatSegment(lastEnd, i - lastEnd, flat[lastEnd..i], SegmentKind.StaticText));
-
 			var isTriple = i + 2 < flat.Length && flat[i + 2] == '{';
 			var closing = isTriple ? "}}}" : "}}";
-			var closeIdx = flat.IndexOf(closing, i + (isTriple ? 3 : 2), StringComparison.Ordinal);
+			var contentStart = i + closing.Length;
+			var closeIdx = flat.IndexOf(closing, contentStart, StringComparison.Ordinal);
 
-			if (closeIdx < 0)
+			// Braces that never close, or only after another tag opened, are plain text.
+			if (closeIdx < 0 || flat.IndexOf("{{", contentStart, closeIdx - contentStart, StringComparison.Ordinal) >= 0)
 			{
 				i++;
 				continue;
 			}
 
+			AddStaticText(i);
 			var tagEnd = closeIdx + closing.Length;
 			var content = flat[i..tagEnd];
 			segments.Add(new FlatSegment(i, tagEnd - i, content, ClassifyTag(content)));
 			lastEnd = i = tagEnd;
 		}
 
-		if (lastEnd < flat.Length)
-			segments.Add(new FlatSegment(lastEnd, flat.Length - lastEnd, flat[lastEnd..], SegmentKind.StaticText));
-
+		AddStaticText(flat.Length);
 		return segments;
+
+		void AddStaticText(int end)
+		{
+			var start = lastEnd;
+			foreach (var position in paraEnds.Select(e => e.Position).Where(p => p > lastEnd && p < end).Append(end))
+			{
+				if (position > start)
+					segments.Add(new FlatSegment(start, position - start, flat[start..position],
+						SegmentKind.StaticText));
+				start = position;
+			}
+		}
 	}
 
 	/// <summary>
@@ -279,7 +299,7 @@ public sealed partial class TextComposer(ITemplateEngine templateEngine)
 	/// <returns>A list of tuples, where each tuple contains the paragraph index and the corresponding text chunk.</returns>
 	private static List<(int ParaIndex, string Chunk)> ParseChunks(
 		string rendered,
-		IReadOnlyDictionary<string, List<CoverageEntry>> markerMap,
+		IReadOnlyDictionary<string, Marker> markerMap,
 		HashSet<int> validParaIndices)
 	{
 		// Scan only real marker ranges (same logic as ParseChunkMarkers) so that
@@ -316,7 +336,7 @@ public sealed partial class TextComposer(ITemplateEngine templateEngine)
 	/// </summary>
 	private static List<(int Start, int End)> ScanValidMarkerRanges(
 		string text,
-		IReadOnlyDictionary<string, List<CoverageEntry>> markerMap)
+		IReadOnlyDictionary<string, Marker> markerMap)
 	{
 		const int openTagLength = 35;
 		var ranges = new List<(int, int)>();
@@ -388,12 +408,14 @@ public sealed partial class TextComposer(ITemplateEngine templateEngine)
 		var result = new List<(TextPart, string)>(coverages.Count);
 		var total = content.Length;
 		var allocated = 0;
+		var ratio = 0d;
 
 		for (var i = 0; i < coverages.Count; i++)
 		{
-			var charCount = i == coverages.Count - 1
-				? total - allocated
-				: (int)Math.Round(coverages[i].Ratio * total);
+			// Rounding the running total, not each share, keeps the shares inside the content.
+			ratio += coverages[i].Ratio;
+			var end = i == coverages.Count - 1 ? total : Math.Min(total, (int)Math.Round(ratio * total));
+			var charCount = end - allocated;
 			result.Add((coverages[i].Source, content.Substring(allocated, charCount)));
 			allocated += charCount;
 		}
@@ -417,23 +439,28 @@ public sealed partial class TextComposer(ITemplateEngine templateEngine)
 	///     coverage entries. Each coverage entry maps original text parts to their fractional ownership in the marker
 	///     segments.
 	/// </param>
+	/// <param name="blankParagraphs">The paragraphs without text in the template: they are spacing, so they are kept.</param>
 	private static void ReconstructShape(
 		Shape shape,
 		IReadOnlyList<(int ParaIndex, string Chunk)> chunks,
-		Dictionary<string, List<CoverageEntry>> markerMap)
+		Dictionary<string, Marker> markerMap,
+		HashSet<int> blankParagraphs)
 	{
+		var sources = shape.Paragraphs.ToList();
 		shape.ClearParagraph();
 
-		foreach (var (_, chunk) in chunks)
+		foreach (var (paraIndex, chunk) in chunks)
 		{
-			Paragraph? para = null;
+			var para = blankParagraphs.Contains(paraIndex) ? shape.AddParagraph(sources[paraIndex]) : null;
 
-			foreach (var (id, content) in ParseChunkMarkers(chunk, markerMap))
+			foreach (var (id, rendered) in ParseChunkMarkers(chunk, markerMap))
 			{
+				var marker = markerMap[id];
+				var content = marker.StaticText ?? rendered;
 				if (content.Length == 0) continue;
-				para ??= shape.AddParagraph();
+				para ??= shape.AddParagraph(sources[paraIndex]);
 
-				foreach (var (source, text) in SplitByRatio(content, markerMap[id]))
+				foreach (var (source, text) in SplitByRatio(content, marker.Coverages))
 				{
 					if (text.Length == 0) continue;
 					var newPart = para.AddTextPart(source);
@@ -450,7 +477,7 @@ public sealed partial class TextComposer(ITemplateEngine templateEngine)
 	/// </summary>
 	private static IEnumerable<(string Id, string Content)> ParseChunkMarkers(
 		string chunk,
-		IReadOnlyDictionary<string, List<CoverageEntry>> markerMap)
+		IReadOnlyDictionary<string, Marker> markerMap)
 	{
 		// Opening tag layout: '<' + 'm' + 32 hex chars + '>' = 35 characters.
 		const int openTagLength = 35;
@@ -568,6 +595,11 @@ public sealed partial class TextComposer(ITemplateEngine templateEngine)
 	///     distribution of content during text rendering and formatting.
 	/// </remarks>
 	private record CoverageEntry(TextPart Source, double Ratio);
+
+	/// <summary>Represents what a marker in the template stands for.</summary>
+	/// <param name="Coverages">The text parts the marked segment came from.</param>
+	/// <param name="StaticText">The text of a static segment; <see langword="null" /> when the engine renders it.</param>
+	private record Marker(IReadOnlyList<CoverageEntry> Coverages, string? StaticText);
 
 	#endregion
 

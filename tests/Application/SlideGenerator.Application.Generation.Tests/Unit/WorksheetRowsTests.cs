@@ -152,5 +152,21 @@ public sealed class WorksheetRowsTests
 		worksheet.DidNotReceive().GetRowValues(Arg.Any<int>());
 	}
 
+	/// <summary>Spaces around a header, in the sheet or in the recipe, do not hide the column.</summary>
+	[Fact]
+	public void ReadRows_HeaderWithOuterSpaces_IsFoundByTrimmedName()
+	{
+		var worksheet = Substitute.For<ReadOnlyWorksheet>();
+		worksheet.GetRowValues(1).Returns(new[] { " Name ", "City" });
+		worksheet.GetRowValues(2).Returns(new[] { "Alice", "Hue" });
+		IReadOnlySet<ColumnIdentifier> used = new HashSet<ColumnIdentifier> { new("Name"), new("City ") };
+
+		var columns = WorksheetRows.FilterColumns(WorksheetRows.BuildHeaderToIndexMap(worksheet), used);
+		var row = WorksheetRows.ReadRows(worksheet, columns, [1])[0];
+
+		row[new ColumnIdentifier("Name")].Should().Be("Alice");
+		row[new ColumnIdentifier("City ")].Should().Be("Hue");
+	}
+
 	#endregion
 }

@@ -41,27 +41,24 @@ public sealed class WorkflowTests
 		workflow.SetJobStatus(first, JobStatus.Complete);
 		workflow.Evaluate(second).Should().Be(JobReadiness.Ready);
 		workflow.SetJobStatus(first, JobStatus.Failed);
+		workflow.Evaluate(second).Should().Be(JobReadiness.Wait, "the failed job can be resumed");
+		workflow.SetJobStatus(first, JobStatus.Cancelled);
 		workflow.Evaluate(second).Should().Be(JobReadiness.Skip);
 	}
 
-	/// <summary>Progress counts the complete jobs; the status decides which control requests are allowed.</summary>
+	/// <summary>Progress counts the complete jobs, and finishing stamps the time.</summary>
 	[Fact]
-	public void Progress_AndControlRules_FollowTheStatuses()
+	public void Progress_AndFinished_FollowTheStatuses()
 	{
 		var workflow = Create();
 		var job = workflow.Add(new Job("a"));
 		workflow.Add(new Job("b"));
 
 		workflow.SetStatus(WorkflowStatus.Running, default);
-		workflow.CanPause.Should().BeTrue();
-		workflow.CanResume.Should().BeFalse();
 		workflow.SetJobStatus(job, JobStatus.Complete);
 		workflow.Progress.Should().Be(new WorkflowProgress(1, 2));
 
-		workflow.SetStatus(WorkflowStatus.Paused, default);
-		workflow.CanResume.Should().BeTrue();
 		workflow.SetStatus(WorkflowStatus.Complete, DateTimeOffset.UnixEpoch);
-		workflow.CanStop.Should().BeFalse();
 		workflow.Finished.Should().Be(DateTimeOffset.UnixEpoch);
 	}
 
@@ -114,7 +111,6 @@ public sealed class WorkflowTests
 	/// <summary>The first terminal status stamps the finish time.</summary>
 	[Theory]
 	[InlineData(WorkflowStatus.Complete)]
-	[InlineData(WorkflowStatus.Failed)]
 	[InlineData(WorkflowStatus.Cancelled)]
 	public void SetStatus_Terminal_StampsFinished(WorkflowStatus status)
 	{
@@ -130,7 +126,7 @@ public sealed class WorkflowTests
 	public void SetStatus_SecondTerminal_KeepsFirstFinished()
 	{
 		var workflow = Create();
-		workflow.SetStatus(WorkflowStatus.Failed, DateTimeOffset.UnixEpoch);
+		workflow.SetStatus(WorkflowStatus.Complete, DateTimeOffset.UnixEpoch);
 
 		workflow.SetStatus(WorkflowStatus.Cancelled, DateTimeOffset.UnixEpoch.AddDays(1));
 
@@ -142,6 +138,7 @@ public sealed class WorkflowTests
 	[InlineData(WorkflowStatus.Pending)]
 	[InlineData(WorkflowStatus.Running)]
 	[InlineData(WorkflowStatus.Paused)]
+	[InlineData(WorkflowStatus.Failed)]
 	public void SetStatus_NotTerminal_LeavesFinishedNull(WorkflowStatus status)
 	{
 		var workflow = Create();
@@ -178,11 +175,12 @@ public sealed class WorkflowTests
 		workflow.Finished.Should().Be(finished);
 	}
 
-	/// <summary>A run that was not interrupted ends Failed when any job failed, whatever the others did.</summary>
+	/// <summary>A workflow at rest is Failed when any job failed, whatever the others did.</summary>
 	[Theory]
 	[InlineData(JobStatus.Complete)]
 	[InlineData(JobStatus.Skipped)]
 	[InlineData(JobStatus.Cancelled)]
+	[InlineData(JobStatus.Paused)]
 	public void Outcome_AnyJobFailed_IsFailed(JobStatus other)
 	{
 		var workflow = Create();
@@ -192,7 +190,21 @@ public sealed class WorkflowTests
 		workflow.Outcome.Should().Be(WorkflowStatus.Failed);
 	}
 
-	/// <summary>A run whose jobs are only complete, skipped or cancelled ends Complete.</summary>
+	/// <summary>Without a failure, an unfinished job keeps the workflow paused; with only cancelled jobs it is cancelled.</summary>
+	[Theory]
+	[InlineData(JobStatus.Paused, WorkflowStatus.Paused)]
+	[InlineData(JobStatus.Pending, WorkflowStatus.Paused)]
+	[InlineData(JobStatus.Skipped, WorkflowStatus.Cancelled)]
+	public void Outcome_NothingFailedOrComplete_DependsOnWhatIsLeft(JobStatus other, WorkflowStatus expected)
+	{
+		var workflow = Create();
+		workflow.SetJobStatus(workflow.Add(new Job("a")), JobStatus.Cancelled);
+		workflow.SetJobStatus(workflow.Add(new Job("b")), other);
+
+		workflow.Outcome.Should().Be(expected);
+	}
+
+	/// <summary>A workflow with a complete job and nothing left to do is Complete, even when other jobs were cancelled.</summary>
 	[Fact]
 	public void Outcome_NoJobFailed_IsComplete()
 	{
@@ -215,27 +227,10 @@ public sealed class WorkflowTests
 		workflow.Progress.Should().Be(new WorkflowProgress(2, 4));
 	}
 
-	/// <summary>Pause is allowed only while running, resume only while paused, stop while not finished.</summary>
-	[Theory]
-	[InlineData(WorkflowStatus.Pending, false, false, true)]
-	[InlineData(WorkflowStatus.Running, true, false, true)]
-	[InlineData(WorkflowStatus.Paused, false, true, true)]
-	[InlineData(WorkflowStatus.Complete, false, false, false)]
-	[InlineData(WorkflowStatus.Failed, false, false, false)]
-	[InlineData(WorkflowStatus.Cancelled, false, false, false)]
-	public void ControlRules_EachStatus_AllowTheRightRequests(WorkflowStatus status, bool pause, bool resume, bool stop)
-	{
-		var workflow = Create();
-		workflow.SetStatus(status, default);
-
-		(workflow.CanPause, workflow.CanResume, workflow.CanStop).Should().Be((pause, resume, stop));
-	}
-
-	/// <summary>A job that is not Pending or Paused has nothing left to schedule, so it waits.</summary>
+	/// <summary>A job that runs or has ended for good has nothing left to schedule, so it waits.</summary>
 	[Theory]
 	[InlineData(JobStatus.Running)]
 	[InlineData(JobStatus.Complete)]
-	[InlineData(JobStatus.Failed)]
 	[InlineData(JobStatus.Skipped)]
 	[InlineData(JobStatus.Cancelled)]
 	public void Evaluate_JobAlreadyStartedOrEnded_Waits(JobStatus status)

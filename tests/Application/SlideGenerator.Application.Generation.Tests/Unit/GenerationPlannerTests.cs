@@ -28,6 +28,7 @@ using SlideGenerator.Application.Storage.Ports;
 using SlideGenerator.Application.Workflows.Models;
 using SlideGenerator.Application.Workflows.Ports;
 using SlideGenerator.Application.Workflows.Services;
+using SlideGenerator.Domain.Workflows.Workflows;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Domain.Generation.Jobs;
@@ -47,6 +48,8 @@ public sealed class GenerationPlannerTests : IDisposable
 	private readonly GenerationPlanner _planner;
 	private readonly IRecipeRepository _recipes = Substitute.For<IRecipeRepository>();
 	private readonly Runtime _runtime;
+	private bool _sourceInUse;
+
 	private readonly string _tempDir = Path.Combine(Path.GetTempPath(), $"sg-planner-tests-{Guid.NewGuid():N}");
 
 	/// <summary>Creates the planner over a real runtime and a temp folder with empty input files.</summary>
@@ -61,6 +64,7 @@ public sealed class GenerationPlannerTests : IDisposable
 		workbooks.OpenWorkbookReadOnlyAsync(Arg.Any<WorkbookIdentifier>(), Arg.Any<CancellationToken>())
 			.Returns(async call =>
 			{
+				if (_sourceInUse) throw new IOException("in use");
 				await Task.Delay(Timeout.Infinite, call.ArgAt<CancellationToken>(1));
 				return null!;
 			});
@@ -101,9 +105,9 @@ public sealed class GenerationPlannerTests : IDisposable
 		if (Directory.Exists(_tempDir)) Directory.Delete(_tempDir, true);
 	}
 
-	private string TempPath(string fileName)
+	private string TempPath(params string[] parts)
 	{
-		return Path.Combine(_tempDir, fileName);
+		return Path.Combine([_tempDir, .. parts]);
 	}
 
 	private Request RequestFor()
@@ -155,17 +159,87 @@ public sealed class GenerationPlannerTests : IDisposable
 		planned.Should().BeEmpty();
 	}
 
-	/// <summary>Two mappings that resolve to the same output path are both flagged and block the request.</summary>
-	[Fact]
-	public async Task PreviewAsync_TwoMappingsSameWorksheet_FlagsDuplicateWithinRequest()
+	/// <summary>
+	///     Outputs with the same name are numbered in recipe order, ignoring case, and a number never takes the name
+	///     that another sheet has by itself.
+	/// </summary>
+	[Theory]
+	[InlineData(new[] { "A", "A", "A" }, new[] { "A.pptx", "A (1).pptx", "A (2).pptx" })]
+	[InlineData(new[] { "A", "a" }, new[] { "A.pptx", "a (1).pptx" })]
+	[InlineData(new[] { "A", "A", "A (1)" }, new[] { "A.pptx", "A (2).pptx", "A (1).pptx" })]
+	[InlineData(new[] { "A", "A", "A (1)", "A (1)" },
+		new[] { "A.pptx", "A (2).pptx", "A (1).pptx", "A (1) (1).pptx" })]
+	public async Task PreviewAsync_SameOutputName_NumbersLaterOnes(string[] sheets, string[] expected)
 	{
-		SetupRecipe(MappingOf(TempPath("data.xlsx"), "Sheet1", TempPath("a.pptx")),
-			MappingOf(TempPath("data.xlsx"), "Sheet1", TempPath("b.pptx")));
+		SetupRecipe([.. sheets.Select(sheet => MappingOf(TempPath("data.xlsx"), sheet, TempPath("a.pptx")))]);
 
 		var planned = await _planner.PreviewAsync(RequestFor(), TestContext.Current.CancellationToken);
 
-		planned.Should().HaveCount(2).And.OnlyContain(job =>
-			job.ConflictKind == ConflictKind.DuplicateWithinRequest && job.IsBlocked);
+		planned.Select(job => Path.GetFileName(job.OutputPath)).Should().Equal(expected);
+		planned.Should().OnlyContain(job => !job.IsBlocked && job.ConflictKind == ConflictKind.None);
+	}
+
+	/// <summary>A numbered name skips the files already on disk, while the first output still replaces its own file.</summary>
+	[Fact]
+	public async Task PreviewAsync_NumberedFileExists_TakesTheNextFreeNumber()
+	{
+		Directory.CreateDirectory(TempPath("data"));
+		foreach (var name in new[] { "A.pptx", "A (1).pptx", "A (2).pptx" })
+			File.WriteAllBytes(TempPath("data", name), []);
+		SetupRecipe([
+			.. Enumerable.Repeat(MappingOf(TempPath("data.xlsx"), "A", TempPath("a.pptx")), 3)
+		]);
+
+		var planned = await _planner.PreviewAsync(RequestFor(), TestContext.Current.CancellationToken);
+
+		planned.Select(job => Path.GetFileName(job.OutputPath)).Should()
+			.Equal("A.pptx", "A (3).pptx", "A (4).pptx");
+		planned.Select(job => job.ConflictKind).Should()
+			.Equal(ConflictKind.OverwritesExistingFile, ConflictKind.None, ConflictKind.None);
+	}
+
+	/// <summary>Workbooks of the same name in different folders share an output folder, so their sheets are numbered.</summary>
+	[Fact]
+	public async Task StartAsync_SameWorkbookNameInTwoFolders_JobsWriteThePreviewedPaths()
+	{
+		Directory.CreateDirectory(TempPath("other"));
+		File.WriteAllBytes(TempPath("other", "data.xlsx"), []);
+		SetupRecipe(MappingOf(TempPath("data.xlsx"), "Sheet1", TempPath("a.pptx")),
+			MappingOf(TempPath("other", "data.xlsx"), "Sheet1", TempPath("a.pptx")));
+		var ct = TestContext.Current.CancellationToken;
+
+		var planned = await _planner.PreviewAsync(RequestFor(), ct);
+		await _planner.StartAsync(RequestFor(), ct);
+
+		planned.Select(job => job.OutputPath).Should()
+			.Equal(TempPath("data", "Sheet1.pptx"), TempPath("data", "Sheet1 (1).pptx"));
+		_runtime.All.OfType<GenerationWorkflow>().Single().Slides.Select(job => job.Output.OutputPath).Should()
+			.Equal(planned.Select(job => job.OutputPath));
+	}
+
+	/// <summary>An output that is a template or a fallback image of any job in the request blocks the request.</summary>
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public async Task StartAsync_OutputIsAnInputOfTheRequest_IsBlocked(bool asTemplate)
+	{
+		Directory.CreateDirectory(TempPath("data"));
+		File.WriteAllBytes(TempPath("data", "Sheet1.pptx"), []);
+		var writer = MappingOf(TempPath("data.xlsx"), "Sheet1", TempPath("template.pptx"));
+		var reader = MappingOf(TempPath("data.xlsx"), "Sheet2",
+			asTemplate ? TempPath("data", "Sheet1.pptx") : TempPath("template.pptx"));
+		if (!asTemplate)
+			reader = reader with
+			{
+				Images = [new ImageInstruction(new HashSet<ShapeIdentifier>(), [], new ImageEditInstruction([]), TempPath("data", "Sheet1.pptx"))]
+			};
+		SetupRecipe(writer, reader);
+
+		var result = await _planner.StartAsync(RequestFor(), TestContext.Current.CancellationToken);
+
+		result.Should().BeOfType<StartResult.Blocked>().Which.Jobs.Select(job => job.Problem).Should()
+			.Equal(JobProblem.OverwritesInput, JobProblem.None);
+		_runtime.All.Should().BeEmpty();
 	}
 
 	/// <summary>A missing workbook is reported as a problem.</summary>
@@ -275,6 +349,24 @@ public sealed class GenerationPlannerTests : IDisposable
 		second.Should().BeOfType<StartResult.Blocked>().Which.Jobs.Should().ContainSingle()
 			.Which.ConflictKind.Should().Be(ConflictKind.ConflictsWithActiveRequest);
 		_runtime.All.Should().ContainSingle();
+	}
+
+	/// <summary>A failed job still owns its output, because it can be resumed, until it is stopped.</summary>
+	[Fact]
+	public async Task StartAsync_PathOfFailedJob_IsBlockedUntilThatJobIsStopped()
+	{
+		SetupRecipe(MappingOf(TempPath("data.xlsx"), "Sheet1", TempPath("template.pptx")));
+		var ct = TestContext.Current.CancellationToken;
+		_sourceInUse = true;
+		await _planner.StartAsync(RequestFor(), ct);
+		var first = _runtime.All.Single();
+		await first.WaitIdleAsync();
+		first.Status.Should().Be(WorkflowStatus.Failed);
+
+		(await _planner.StartAsync(RequestFor(), ct)).Should().BeOfType<StartResult.Blocked>();
+
+		await first.StopJobAsync(0);
+		(await _planner.StartAsync(RequestFor(), ct)).Should().BeOfType<StartResult.Started>();
 	}
 
 	/// <summary>Two concurrent requests for the same output: exactly one starts.</summary>

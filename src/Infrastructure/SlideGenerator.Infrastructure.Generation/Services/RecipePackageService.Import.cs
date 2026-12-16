@@ -34,22 +34,48 @@ internal sealed partial class RecipePackageService
 		var presentationsDirectory = Path.GetFullPath(saveFolders.Presentations);
 		var imagesDirectory = Path.GetFullPath(saveFolders.Images);
 
-		var recipe = await Task.Run(() =>
+		// Every file this import creates, so a later failure removes exactly those and nothing else.
+		var created = new List<string>();
+		try
 		{
-			using var inputStream = File.OpenRead(filePath);
-			using var archive = new ZipArchive(inputStream, ZipArchiveMode.Read);
+			var recipe = await Task.Run(() =>
+			{
+				using var inputStream = File.OpenRead(filePath);
+				using var archive = new ZipArchive(inputStream, ZipArchiveMode.Read);
 
-			var recipe = ReadRecipeFile(archive);
-			var (workbookMapping, presentationMapping, imageMapping) = BuildPathMappings(
-				recipe, workbooksDirectory, presentationsDirectory, imagesDirectory, GetImageEntryNames(archive));
-			var relocatedRecipe = RewriteForImport(recipe, workbookMapping, presentationMapping, imageMapping);
-			ExtractDataFiles(
-				archive, workbookMapping, presentationMapping, imageMapping,
-				workbooksDirectory, presentationsDirectory, imagesDirectory, ct);
-			return relocatedRecipe;
-		}, ct).ConfigureAwait(false);
+				var recipe = ReadRecipeFile(archive);
+				var (workbookMapping, presentationMapping, imageMapping) = BuildPathMappings(
+					recipe, workbooksDirectory, presentationsDirectory, imagesDirectory, GetImageEntryNames(archive));
+				var relocatedRecipe = RewriteForImport(recipe, workbookMapping, presentationMapping, imageMapping);
+				ExtractDataFiles(
+					archive, workbookMapping, presentationMapping, imageMapping,
+					workbooksDirectory, presentationsDirectory, imagesDirectory, created, ct);
+				return relocatedRecipe;
+			}, ct).ConfigureAwait(false);
 
-		return await recipeRepository.AddAsync(new RecipeInput(name, recipe), ct).ConfigureAwait(false);
+			return await recipeRepository.AddAsync(new RecipeInput(name, recipe), ct).ConfigureAwait(false);
+		}
+		catch
+		{
+			DeleteQuietly(created);
+			throw;
+		}
+	}
+
+	/// <summary>Deletes the files an import created. A failure to delete one never hides the original exception.</summary>
+	private static void DeleteQuietly(IEnumerable<string> files)
+	{
+		foreach (var file in files)
+			try
+			{
+				File.Delete(file);
+			}
+			catch (IOException)
+			{
+			}
+			catch (UnauthorizedAccessException)
+			{
+			}
 	}
 
 	/// <summary>
@@ -78,13 +104,29 @@ internal sealed partial class RecipePackageService
 				             $"Archive rejected: '{RecipePackageFormat.Data.Recipe.FileName}' deserialize as null.");
 			// Runtime collections (including "mappings") can be null when the JSON omits or nulls them:
 			// System.Text.Json does not enforce nullable annotations.
-			return recipe.Normalized();
+			return RequireValid(recipe.Normalized());
 		}
-		catch (JsonException ex)
+		catch (Exception ex) when (ex is JsonException or ArgumentException)
 		{
+			// ArgumentException: the path properties normalize their value with Path.GetFullPath when deserialized.
 			throw new InvalidDataException(
 				$"Archive rejected: '{RecipePackageFormat.Data.Recipe.FileName}' contains invalid JSON.", ex);
 		}
+	}
+
+	/// <summary>Rejects a recipe whose sources or templates have no path, or whose fallback image path is invalid.</summary>
+	private static Recipe RequireValid(Recipe recipe)
+	{
+		foreach (var mapping in recipe.Mappings)
+		{
+			if (mapping.Sources.Any(s => string.IsNullOrWhiteSpace(s.Workbook.Path)) ||
+			    string.IsNullOrWhiteSpace(mapping.Template.Presentation.Path))
+				throw new InvalidDataException("Archive rejected: a source or template has no path.");
+			if (mapping.Images.Any(i => i.FallbackImagePath?.IndexOfAny(Path.GetInvalidPathChars()) >= 0))
+				throw new InvalidDataException("Archive rejected: a fallback image path is invalid.");
+		}
+
+		return recipe;
 	}
 
 	/// <summary>
@@ -228,7 +270,7 @@ internal sealed partial class RecipePackageService
 		Dictionary<string, string> presentationMapping,
 		Dictionary<string, string> imageMapping,
 		string workbooksDirectory, string presentationsDirectory, string imagesDirectory,
-		CancellationToken ct)
+		List<string> created, CancellationToken ct)
 	{
 		foreach (var zipEntry in archive.Entries)
 		{
@@ -240,7 +282,7 @@ internal sealed partial class RecipePackageService
 				continue;
 			ExtractEntry(
 				zipEntry, entryName, workbookMapping, presentationMapping, imageMapping,
-				workbooksDirectory, presentationsDirectory, imagesDirectory, ct);
+				workbooksDirectory, presentationsDirectory, imagesDirectory, created, ct);
 		}
 	}
 
@@ -256,7 +298,7 @@ internal sealed partial class RecipePackageService
 		Dictionary<string, string> presentationMapping,
 		Dictionary<string, string> imageMapping,
 		string workbooksDirectory, string presentationsDirectory, string imagesDirectory,
-		CancellationToken ct)
+		List<string> created, CancellationToken ct)
 	{
 		string directory;
 		string relativeName;
@@ -298,7 +340,9 @@ internal sealed partial class RecipePackageService
 		// "...\WorkbooksEvil\") — GetRelativePath is the robust way to ask "is this still inside?"
 		var reconstructed = Path.GetFullPath(Path.Combine(directory, relativeName));
 		var relativeToTarget = Path.GetRelativePath(directory, reconstructed);
-		if (relativeToTarget.StartsWith("..") || Path.IsPathRooted(relativeToTarget))
+		if (relativeToTarget == ".." ||
+		    relativeToTarget.StartsWith(".." + Path.DirectorySeparatorChar) ||
+		    relativeToTarget.StartsWith(".." + Path.AltDirectorySeparatorChar) || Path.IsPathRooted(relativeToTarget))
 			throw new InvalidDataException($"Archive rejected: entry '{entryName}' escapes the target directory.");
 
 		// Allowlist check: filename must appear in the recipe's own mapping.
@@ -307,8 +351,13 @@ internal sealed partial class RecipePackageService
 		Directory.CreateDirectory(Path.GetFullPath(Path.GetDirectoryName(destination)!));
 		ct.ThrowIfCancellationRequested();
 
+		if (created.Contains(destination))
+			throw new InvalidDataException($"Archive rejected: entry '{entryName}' appears twice.");
+
 		using var entryStream = zipEntry.Open();
-		using var targetStream = File.Create(destination);
+		// CreateNew: never overwrite a file this import did not create.
+		using var targetStream = new FileStream(destination, FileMode.CreateNew, FileAccess.Write);
+		created.Add(destination);
 		entryStream.CopyTo(targetStream);
 	}
 }

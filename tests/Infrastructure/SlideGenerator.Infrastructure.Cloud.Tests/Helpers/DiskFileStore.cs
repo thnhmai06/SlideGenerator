@@ -26,6 +26,12 @@ internal sealed class DiskFileStore : IFileStore
 	}
 
 	/// <inheritdoc />
+	public IDisposable LockFile(string path)
+	{
+		throw new NotSupportedException();
+	}
+
+	/// <inheritdoc />
 	public void DeleteFile(string path)
 	{
 		File.Delete(path);

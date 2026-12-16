@@ -71,8 +71,9 @@ public abstract class Shape : ReadOnlyShape
 	/// <param name="image">The encoded picture, read from its current position to the end.</param>
 	public abstract void SetImage(Stream image);
 
-	/// <summary>Appends an empty paragraph and returns it.</summary>
-	public abstract Paragraph AddParagraph();
+	/// <summary>Appends an empty paragraph formatted like another one and returns it.</summary>
+	/// <param name="source">The paragraph whose format is copied. It may have been removed from the shape.</param>
+	public abstract Paragraph AddParagraph(Paragraph source);
 
 	/// <summary>Removes every paragraph.</summary>
 	public abstract void ClearParagraph();

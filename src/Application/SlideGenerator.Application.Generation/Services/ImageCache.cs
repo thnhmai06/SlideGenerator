@@ -57,9 +57,9 @@ internal sealed class ImageCache(
 	private const int MaxParallelDownloads = 4;
 	private readonly CancellationTokenSource _cts = new();
 	private readonly SemaphoreSlim _downloadSlots = new(MaxParallelDownloads);
-	private readonly ConcurrentDictionary<string, Lazy<Task<string?>>> _downloads = new();
+	private readonly ConcurrentDictionary<string, Lazy<Task<ImageFetch>>> _downloads = new();
 
-	private readonly ConcurrentDictionary<string, Lazy<Task<ContentInformation?>>> _inspections = new();
+	private readonly ConcurrentDictionary<string, Lazy<Task<Inspection>>> _inspections = new();
 	private bool _disposed;
 
 	/// <summary>
@@ -85,40 +85,32 @@ internal sealed class ImageCache(
 	}
 
 	/// <summary>
-	///     Returns the local file holding the image behind <paramref name="source" />, or <see langword="null" />
-	///     when the resource is not an image, is unreachable, exceeds the size cap, or is undecodable.
+	///     Returns the local file holding the image behind <paramref name="source" />, or why there is none: the
+	///     resource is not an image, is unreachable, exceeds the size cap, or is undecodable.
 	/// </summary>
 	/// <param name="source">The image source URI as it appears in the worksheet cell.</param>
 	/// <param name="onDownloading">Optional callback invoked exactly once, right before each distinct download starts.</param>
 	/// <param name="ct">Token to cancel THIS caller's wait — does not cancel the shared work.</param>
 	/// <exception cref="OperationCanceledException">Propagated when <paramref name="ct" /> is cancelled.</exception>
-	public async Task<string?> GetImagePathAsync(Uri source, Action<Uri>? onDownloading, CancellationToken ct)
+	public async Task<ImageFetch> FetchAsync(Uri source, Action<Uri>? onDownloading, CancellationToken ct)
 	{
 		var key = Normalize(source);
 		var inspection = _inspections.GetOrAdd(
 			key,
-			_ => new Lazy<Task<ContentInformation?>>(() => InspectAsync(source)));
+			_ => new Lazy<Task<Inspection>>(() => InspectAsync(source)));
 
-		ContentInformation? inspected;
-		try
-		{
-			inspected = await inspection.Value.WaitAsync(ct).ConfigureAwait(false);
-		}
-		catch (OperationCanceledException) when (ct.IsCancellationRequested)
-		{
-			throw;
-		}
-
-		if (inspected is not { } info) return null;
+		var inspected = await inspection.Value.WaitAsync(ct).ConfigureAwait(false);
+		if (inspected.Content is not { } info) return new ImageFetch(null, inspected.Failure);
 
 		// Relaxed MIME filter: only reject known non-image types. Unknown / null / octet-stream still download —
 		// validation after the download decides whether the bytes are usable.
-		if (!IsAcceptableMime(info.MimeType)) return null;
+		if (!IsAcceptableMime(info.MimeType))
+			return new ImageFetch(null, $"the link leads to {info.MimeType}, not an image");
 
 		var target = info.Uri.AbsoluteUri.HashText();
 		var download = _downloads.GetOrAdd(
 			target,
-			_ => new Lazy<Task<string?>>(() => DownloadAsync(info, target, onDownloading)));
+			_ => new Lazy<Task<ImageFetch>>(() => DownloadAsync(info, target, onDownloading)));
 
 		return await download.Value.WaitAsync(ct).ConfigureAwait(false);
 	}
@@ -196,43 +188,61 @@ internal sealed class ImageCache(
 	}
 
 	/// <summary>
-	///     Runs <paramref name="action" /> with the network retry setting: an exception or a <see langword="null" />
-	///     result is retried with exponential backoff and jitter; cancellation is never retried. The last
-	///     attempt's exception propagates, its <see langword="null" /> result is returned.
+	///     Runs <paramref name="action" /> with the network retry setting: a failure that may pass is retried with
+	///     exponential backoff and jitter. The last attempt's exception propagates.
 	/// </summary>
-	private static async Task<T?> RetryAsync<T>(Setting.RetrySetting retry, Func<Task<T?>> action,
+	private static async Task<T> RetryAsync<T>(Setting.RetrySetting retry, Func<Task<T>> action,
 		CancellationToken ct)
 	{
 		if (retry.MaxRetries < 1) return await action().ConfigureAwait(false); // Polly needs at least one retry.
 
-		var pipeline = new ResiliencePipelineBuilder<T?>()
-			.AddRetry(new RetryStrategyOptions<T?>
+		var pipeline = new ResiliencePipelineBuilder()
+			.AddRetry(new RetryStrategyOptions
 			{
 				MaxRetryAttempts = retry.MaxRetries,
 				Delay = TimeSpan.FromSeconds(1),
 				BackoffType = DelayBackoffType.Exponential,
 				UseJitter = true,
 				MaxDelay = TimeSpan.FromSeconds(retry.MaxRetryDelay),
-				ShouldHandle = new PredicateBuilder<T?>().Handle<Exception>(e => e is not OperationCanceledException)
-					.HandleResult(result => result is null)
+				ShouldHandle = new PredicateBuilder()
+					.Handle<Exception>(e => !ct.IsCancellationRequested && !IsPermanent(e))
 			})
 			.Build();
 		return await pipeline.ExecuteAsync(async _ => await action().ConfigureAwait(false), ct).ConfigureAwait(false);
 	}
 
 	/// <summary>
-	///     Inspects <paramref name="source" /> once and caches the result. Any non-cancellation failure is
-	///     logged and surfaced as <see langword="null" /> so callers do not retry.
+	///     Whether asking again cannot help: the server refuses the request, or the redirects never ended. A timeout
+	///     (408) and a rate limit (429) may pass.
 	/// </summary>
-	private async Task<ContentInformation?> InspectAsync(Uri source)
+	private static bool IsPermanent(Exception exception)
+	{
+		return exception is HttpRequestException { StatusCode: { } status } &&
+		       (int)status is >= 300 and < 500 and not (408 or 429);
+	}
+
+	/// <summary>Says why a link gave no image, for the person who reads the workflow log.</summary>
+	private static string Describe(Exception exception)
+	{
+		return exception is HttpRequestException { StatusCode: { } status } && (int)status is >= 300 and < 400
+			? $"the link keeps redirecting ({(int)status})"
+			: exception.Message;
+	}
+
+	/// <summary>
+	///     Inspects <paramref name="source" /> once and caches the result. Any non-cancellation failure is
+	///     logged and recorded so callers do not retry.
+	/// </summary>
+	private async Task<Inspection> InspectAsync(Uri source)
 	{
 		using var httpClient = httpClientFactory.CreateHttpClientWithSetting(settingProvider);
 		var retry = settingProvider.Current.Network.Retry;
 		try
 		{
-			return await RetryAsync(
+			var content = await RetryAsync(
 					retry, () => cloudClient.InspectAsync(source, httpClient, _cts.Token), _cts.Token)
 				.ConfigureAwait(false);
+			return new Inspection(content, null);
 		}
 		catch (OperationCanceledException) when (_cts.IsCancellationRequested)
 		{
@@ -241,7 +251,7 @@ internal sealed class ImageCache(
 		catch (Exception ex)
 		{
 			logger.LogWarning(ex, "Inspect failed for {Source}.", source);
-			return null;
+			return new Inspection(null, Describe(ex));
 		}
 	}
 
@@ -250,17 +260,19 @@ internal sealed class ImageCache(
 	///     <see cref="IImageLoader.TryGetMetadata" />, then moves it onto the final path.
 	///     A previously cached final file is returned as-is (resume path). A leftover <c>.tmp</c> is never
 	///     treated as a hit — it is overwritten on the next attempt. Any failure cleans up the tmp and
-	///     returns <see langword="null" /> so the shared Lazy records the failure for the rest of the run.
+	///     returns its reason so the shared Lazy records the failure for the rest of the run.
 	/// </summary>
-	private async Task<string?> DownloadAsync(ContentInformation information, string target, Action<Uri>? onDownloading)
+	private async Task<ImageFetch> DownloadAsync(
+		ContentInformation information, string target, Action<Uri>? onDownloading)
 	{
 		var final = Path.Combine(folder, target);
-		if (files.FileExists(final)) return final;
+		if (files.FileExists(final)) return new ImageFetch(final, null);
 
 		await _downloadSlots.WaitAsync(_cts.Token).ConfigureAwait(false);
 		try
 		{
-			if (files.FileExists(final)) return final; // a previous caller may have completed while we waited.
+			// A previous caller may have completed while we waited.
+			if (files.FileExists(final)) return new ImageFetch(final, null);
 
 			files.CreateDirectory(folder);
 			var tmp = final + ".tmp";
@@ -301,14 +313,14 @@ internal sealed class ImageCache(
 			{
 				logger.LogWarning(ex, "Download failed for {Uri}.", information.Uri);
 				TryDelete(tmp);
-				return null;
+				return new ImageFetch(null, Describe(ex));
 			}
 
 			if (rejected)
 			{
 				logger.LogWarning("Skipped download exceeding MaxDownloadBytes: {Uri}", information.Uri);
 				TryDelete(tmp);
-				return null;
+				return new ImageFetch(null, $"the file is larger than the {maxBytes} byte limit");
 			}
 
 			// Validate the bytes are a real image BEFORE promoting to the final path.
@@ -316,11 +328,11 @@ internal sealed class ImageCache(
 			{
 				logger.LogWarning("Downloaded file is not a valid image: {Uri}", information.Uri);
 				TryDelete(tmp);
-				return null;
+				return new ImageFetch(null, "the downloaded file is not a valid image");
 			}
 
 			files.MoveFile(tmp, final, true);
-			return final;
+			return new ImageFetch(final, null);
 		}
 		finally
 		{
@@ -332,7 +344,7 @@ internal sealed class ImageCache(
 	{
 		try
 		{
-			await GetImagePathAsync(source, null, _cts.Token).ConfigureAwait(false);
+			await FetchAsync(source, null, _cts.Token).ConfigureAwait(false);
 		}
 		catch (Exception ex)
 		{
@@ -356,8 +368,16 @@ internal sealed class ImageCache(
 		}
 	}
 
+	/// <summary>What is known about a link: its content, or why there is none.</summary>
+	private readonly record struct Inspection(ContentInformation? Content, string? Failure);
+
 	#endregion
 }
+
+/// <summary>The outcome of fetching an image.</summary>
+/// <param name="Path">The local file, or <see langword="null" /> when the image could not be had.</param>
+/// <param name="Failure">Why there is no file; <see langword="null" /> when there is one.</param>
+internal readonly record struct ImageFetch(string? Path, string? Failure);
 
 /// <summary>
 ///     Builds <see cref="ImageCache" /> instances scoped to a workflow's temp folder and exposes the

@@ -58,25 +58,21 @@ public sealed class Workflow(WorkflowId id, string name, string kind, object inp
 	/// <summary>The jobs, by index.</summary>
 	public IReadOnlyList<Job> Jobs => _jobs;
 
-	/// <summary>Gets whether the workflow ended for good: complete, failed or cancelled.</summary>
-	public bool IsFinished => Status is WorkflowStatus.Complete or WorkflowStatus.Failed or WorkflowStatus.Cancelled;
+	/// <summary>Gets whether the workflow ended for good: complete or cancelled. A failed one can be resumed.</summary>
+	public bool IsFinished => Status is WorkflowStatus.Complete or WorkflowStatus.Cancelled;
 
-	/// <summary>The status a run that was not interrupted ends with: failed when any job failed.</summary>
+	/// <summary>
+	///     The status the workflow has when none of its jobs is at work: failed when any job failed, paused while any is
+	///     unfinished, cancelled when every job that could run was cancelled, otherwise complete.
+	/// </summary>
 	public WorkflowStatus Outcome =>
-		_jobs.Any(job => job.Status == JobStatus.Failed) ? WorkflowStatus.Failed : WorkflowStatus.Complete;
+		Has(JobStatus.Failed) ? WorkflowStatus.Failed :
+		Has(JobStatus.Pending) || Has(JobStatus.Running) || Has(JobStatus.Paused) ? WorkflowStatus.Paused :
+		Has(JobStatus.Cancelled) && !Has(JobStatus.Complete) ? WorkflowStatus.Cancelled : WorkflowStatus.Complete;
 
 	/// <summary>How many of the jobs are complete.</summary>
 	public WorkflowProgress Progress =>
 		new(_jobs.Count(job => job.Status == JobStatus.Complete), _jobs.Count);
-
-	/// <summary>Gets whether a pause is allowed in the current status.</summary>
-	public bool CanPause => Status == WorkflowStatus.Running;
-
-	/// <summary>Gets whether a resume is allowed in the current status.</summary>
-	public bool CanResume => Status == WorkflowStatus.Paused;
-
-	/// <summary>Gets whether a stop is allowed in the current status.</summary>
-	public bool CanStop => !IsFinished;
 
 	#region Building
 
@@ -110,17 +106,21 @@ public sealed class Workflow(WorkflowId id, string name, string kind, object inp
 	/// <exception cref="Exception">The job's condition threw.</exception>
 	public JobReadiness Evaluate(Job job)
 	{
-		if (job.Status is not (JobStatus.Pending or JobStatus.Paused))
+		if (job.Status is not (JobStatus.Pending or JobStatus.Paused or JobStatus.Failed))
 			return JobReadiness.Wait;
 
-		if (job.Dependencies.Any(dependency =>
-			    dependency.Status is JobStatus.Failed or JobStatus.Skipped or JobStatus.Cancelled))
+		if (job.IsOrphan)
 			return JobReadiness.Skip;
 
 		if (job.Dependencies.Any(dependency => dependency.Status != JobStatus.Complete))
 			return JobReadiness.Wait;
 
 		return job.Condition is { } condition && !condition() ? JobReadiness.Skip : JobReadiness.Ready;
+	}
+
+	private bool Has(JobStatus status)
+	{
+		return _jobs.Any(job => job.Status == status);
 	}
 
 	#endregion
@@ -170,10 +170,10 @@ public sealed class Workflow(WorkflowId id, string name, string kind, object inp
 /// <summary>What a workflow says about a job that has not run yet.</summary>
 public enum JobReadiness : byte
 {
-	/// <summary>Not now: it already ran or waits for its dependencies.</summary>
+	/// <summary>Not now: it runs, has finished, or waits for its dependencies.</summary>
 	Wait,
 
-	/// <summary>A dependency failed or was skipped, or its condition is false.</summary>
+	/// <summary>A dependency was cancelled or skipped, or its condition is false.</summary>
 	Skip,
 
 	/// <summary>It may start.</summary>

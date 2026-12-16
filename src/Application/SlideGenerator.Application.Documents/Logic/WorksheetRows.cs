@@ -58,10 +58,10 @@ public static class WorksheetRows
 	{
 		if (usedColumns is null) return headerToIndex;
 
-		var usedNames = new HashSet<string>(usedColumns.Select(c => c.Name), StringComparer.OrdinalIgnoreCase);
+		var used = new HashSet<ColumnIdentifier>(usedColumns, ColumnIdentifierComparer.Instance);
 		var result = new Dictionary<ColumnIdentifier, int>(ColumnIdentifierComparer.Instance);
 		foreach (var (column, index) in headerToIndex)
-			if (usedNames.Contains(column.Name))
+			if (used.Contains(column))
 				result[column] = index;
 
 		return result;
@@ -97,19 +97,19 @@ public static class WorksheetRows
 		return result;
 	}
 
-	/// <summary>Case-insensitive equality on <see cref="ColumnIdentifier.Name" />.</summary>
+	/// <summary>Equality on <see cref="ColumnIdentifier.Name" /> that ignores case and outer spaces.</summary>
 	private sealed class ColumnIdentifierComparer : IEqualityComparer<ColumnIdentifier>
 	{
 		public static readonly ColumnIdentifierComparer Instance = new();
 
 		public bool Equals(ColumnIdentifier x, ColumnIdentifier y)
 		{
-			return string.Equals(x.Name, y.Name, StringComparison.OrdinalIgnoreCase);
+			return string.Equals(x.Name.Trim(), y.Name.Trim(), StringComparison.OrdinalIgnoreCase);
 		}
 
 		public int GetHashCode(ColumnIdentifier obj)
 		{
-			return StringComparer.OrdinalIgnoreCase.GetHashCode(obj.Name);
+			return StringComparer.OrdinalIgnoreCase.GetHashCode(obj.Name.Trim());
 		}
 	}
 }

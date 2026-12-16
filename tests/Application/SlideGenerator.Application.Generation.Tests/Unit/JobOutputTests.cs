@@ -16,6 +16,7 @@ using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
 using SlideGenerator.Application.Generation.Logic;
+using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Infrastructure.Storage.Services;
 using Xunit;
 
@@ -110,5 +111,34 @@ public sealed class JobOutputTests
 		var dir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
 		Directory.CreateDirectory(dir);
 		return dir;
+	}
+
+	/// <summary>A save that dies half way leaves the rows saved before it untouched.</summary>
+	[Fact]
+	public void SavePartial_SaveFails_KeepsTheWorkingFile()
+	{
+		var folder = Directory.CreateTempSubdirectory();
+		try
+		{
+			var output = Path.Combine(folder.FullName, "a.pptx");
+			File.WriteAllText(JobOutput.GetPartialPath(output), "ten rows");
+			var presentation = Substitute.For<Presentation>();
+			presentation.When(p => p.Save(Arg.Any<string>())).Do(call =>
+			{
+				File.WriteAllText(call.Arg<string>(), "half");
+				throw new IOException("disk full");
+			});
+
+			var act = () => JobOutput.SavePartial(new LocalFileStore(), presentation, output);
+
+			act.Should().Throw<IOException>();
+			File.ReadAllText(JobOutput.GetPartialPath(output)).Should().Be("ten rows");
+			JobOutput.DiscardPartial(new LocalFileStore(), output, Logger);
+			folder.GetFiles().Should().BeEmpty("discarding also removes the half-written save");
+		}
+		finally
+		{
+			folder.Delete(true);
+		}
 	}
 }

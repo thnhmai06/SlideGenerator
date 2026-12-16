@@ -60,7 +60,13 @@ public static class Registration
 			.ConfigurePrimaryHttpMessageHandler(sp =>
 			{
 				var proxy = sp.GetRequiredService<ISettingProvider>().Current.Network.Proxy;
-				return new HttpClientHandler { UseProxy = proxy.UseProxy, Proxy = proxy.GetWebProxy() };
+				return new HttpClientHandler
+				{
+					UseProxy = proxy.UseProxy,
+					Proxy = proxy.GetWebProxy(),
+					// A link still redirecting after this many steps is treated as broken.
+					MaxAutomaticRedirections = 10
+				};
 			});
 		return services;
 	}

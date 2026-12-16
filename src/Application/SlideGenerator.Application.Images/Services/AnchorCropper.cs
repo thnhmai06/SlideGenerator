@@ -72,14 +72,16 @@ internal sealed class AnchorCropper(IFaceDetector faceDetector) : IAnchorCropper
 	#region Geometry helpers
 
 	/// <summary>
-	///     Calculates the ROI, crops the source image, and resizes it to match the target aspect ratio.
+	///     Crops the largest area of the source with the target aspect ratio around the anchor, and
+	///     resizes it to the target only when it is larger (a smaller window is never enlarged).
 	/// </summary>
 	private static Image CropAndResize(Image source, Size sourceSize, Size targetSize, Point anchor, Vector2 pivot)
 	{
-		var roi = AnchorRectangle.Calculate(sourceSize, targetSize, anchor, pivot);
-		using var cropped = source.Crop(roi);
-		var current = new Size(cropped.Metadata.Size.Width, cropped.Metadata.Size.Height);
-		return cropped.Resize(current.GetMaxAspectSize(targetSize));
+		var window = sourceSize.GetMaxAspectSize(targetSize);
+		var roi = AnchorRectangle.Calculate(sourceSize, window, anchor, pivot);
+		var cropped = source.Crop(roi);
+		if (window.Width <= targetSize.Width && window.Height <= targetSize.Height) return cropped;
+		using (cropped) return cropped.Resize(targetSize);
 	}
 
 	/// <summary>

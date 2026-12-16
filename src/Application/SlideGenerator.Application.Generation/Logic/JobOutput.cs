@@ -14,6 +14,7 @@
 
 using Microsoft.Extensions.Logging;
 using SlideGenerator.Application.Storage.Ports;
+using SlideGenerator.Domain.Documents.Presentations;
 
 namespace SlideGenerator.Application.Generation.Logic;
 
@@ -43,7 +44,18 @@ internal static class JobOutput
 	}
 
 	/// <summary>
-	///     Deletes the working file of <paramref name="outputPath" /> if it exists, leaving the final output
+	///     Saves <paramref name="presentation" /> as the working file of <paramref name="outputPath" />. It is written
+	///     beside that file and then replaces it, so a crash while saving never damages the rows saved before.
+	/// </summary>
+	public static void SavePartial(IFileStore files, Presentation presentation, string outputPath)
+	{
+		var savingPath = GetSavingPath(outputPath);
+		presentation.Save(savingPath);
+		files.MoveFile(savingPath, GetPartialPath(outputPath), true);
+	}
+
+	/// <summary>
+	///     Deletes the working files of <paramref name="outputPath" /> if they exist, leaving the final output
 	///     itself untouched. Used when a job ends without completing; an I/O failure is logged, never thrown.
 	/// </summary>
 	/// <param name="outputPath">The job's final output path.</param>
@@ -51,17 +63,23 @@ internal static class JobOutput
 	/// <param name="files">The file system the working file lives on.</param>
 	public static void DiscardPartial(IFileStore files, string outputPath, ILogger logger)
 	{
-		var partialPath = GetPartialPath(outputPath);
-		try
-		{
-			if (!files.FileExists(partialPath)) return;
+		foreach (var path in (string[])[GetPartialPath(outputPath), GetSavingPath(outputPath)])
+			try
+			{
+				if (!files.FileExists(path)) continue;
 
-			files.DeleteFile(partialPath);
-			logger.LogInformation("Removed working file '{PartialPath}'", partialPath);
-		}
-		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-		{
-			logger.LogWarning(ex, "Failed to clean up working file at '{PartialPath}'", partialPath);
-		}
+				files.DeleteFile(path);
+				logger.LogInformation("Removed working file '{Path}'", path);
+			}
+			catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+			{
+				logger.LogWarning(ex, "Failed to clean up working file at '{Path}'", path);
+			}
+	}
+
+	/// <summary>Returns the file a save is written to before it becomes the working file.</summary>
+	private static string GetSavingPath(string outputPath)
+	{
+		return Path.ChangeExtension(GetPartialPath(outputPath), ".saving" + Path.GetExtension(outputPath));
 	}
 }

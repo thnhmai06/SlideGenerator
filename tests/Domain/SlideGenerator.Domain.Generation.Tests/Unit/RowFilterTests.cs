@@ -75,6 +75,7 @@ public sealed class RowFilterTests
 	[InlineData(2, 2, 10, new int[] { })]
 	[InlineData(-1, 3, 10, new int[] { })]
 	[InlineData(0, 3, 0, new int[] { })]
+	[InlineData(99_999, 100_000, 100_000, new[] { 100_000 })]
 	public void PartitionBlockFilter_GetIndices_InvalidOrEmptySelection_ReturnsEmpty(
 		int partitionIndex, int partitionCount, int dataCount, int[] expected)
 	{
