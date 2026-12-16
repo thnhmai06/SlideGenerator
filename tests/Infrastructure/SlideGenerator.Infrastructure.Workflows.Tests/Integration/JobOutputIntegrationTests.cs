@@ -191,9 +191,9 @@ public sealed class JobOutputIntegrationTests
 		await workflow.WaitIdleAsync().WaitAsync(TestTimeout, Ct);
 
 		workflow.Status.Should().Be(WorkflowStatus.Complete, harness.ReadLog(workflow.Id));
-		var resumed = await TextsOfAsync(harness, outputPath);
+		var resumed = await harness.TextsOfAsync(outputPath, Ct);
 		resumed.Should().HaveCount(18).And.OnlyHaveUniqueItems("every row has its own link");
-		resumed.Should().Equal(await TextsOfAsync(harness, uninterrupted.OutputPath));
+		resumed.Should().Equal(await harness.TextsOfAsync(uninterrupted.OutputPath, Ct));
 	}
 
 	/// <summary>A job with no row to generate completes without touching the previous result.</summary>
@@ -215,11 +215,5 @@ public sealed class JobOutputIntegrationTests
 		(await File.ReadAllBytesAsync(outputPath, Ct)).Should().Equal(PreviousResult);
 		File.Exists(PartialOf(outputPath)).Should().BeFalse();
 		harness.ReadLog(workflow.Id).Should().Contain("no file is written");
-	}
-
-	private static async Task<List<string>> TextsOfAsync(WorkflowTestHarness harness, string path)
-	{
-		using var presentation = await harness.OpenPresentationReadOnlyAsync(path, Ct);
-		return presentation.Slides.Select(slide => string.Join('|', slide.Shapes.Select(shape => shape.DisplayText))).ToList();
 	}
 }

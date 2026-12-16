@@ -65,6 +65,7 @@ public sealed class SlideJobResumeIntegrationTests
 
 		await using var first = new WorkflowTestHarness();
 		var (id, output, partial, state) = await PauseAfterFirstRowAsync(first);
+		var savedRows = await first.TextsOfAsync(partial, Ct);
 		await File.WriteAllTextAsync(output, "old result", Ct);
 		await SetStateAsync(first, state with { Phase = GenerationPhase.Committing });
 
@@ -75,7 +76,12 @@ public sealed class SlideJobResumeIntegrationTests
 
 		recovered.Slides[0].State.Phase.Should().Be(GenerationPhase.Done);
 		File.Exists(partial).Should().BeFalse();
-		(await File.ReadAllBytesAsync(output, Ct)).Length.Should().BeGreaterThan("old result".Length);
+		var committed = await second.TextsOfAsync(output, Ct);
+		committed.Should().HaveCount(state.CurrentRow).And.Equal(savedRows);
+		var uninterrupted = second.BuildSpec();
+		var reference = await second.StartAsync([uninterrupted], "reference");
+		await reference.WaitIdleAsync().WaitAsync(TestTimeout, Ct);
+		committed.Should().Equal((await second.TextsOfAsync(uninterrupted.OutputPath, Ct)).Take(committed.Count));
 	}
 
 	/// <summary>A source whose row count differs from the one the job started with fails the job.</summary>
