@@ -60,10 +60,17 @@ internal sealed class SqliteRecipeRepository(IDbContextFactory<RecipesDbContext>
 	public async Task<IReadOnlyList<IRecipeMetadata>> ListAsync(CancellationToken ct = default)
 	{
 		await using var db = await factory.CreateDbContextAsync(ct).ConfigureAwait(false);
+		// The Recipe column is not read: a row with unreadable JSON must still be listed.
 		var rows = await db.Recipes.AsNoTracking()
 			.OrderByDescending(r => r.UpdatedTimestamp).ThenByDescending(r => r.CreatedTimestamp)
-			.ThenByDescending(r => r.Id).ToListAsync(ct).ConfigureAwait(false);
-		return [.. rows.Select(DbReadEntry)];
+			.ThenByDescending(r => r.Id)
+			.Select(r => new { r.Id, r.Name, r.CreatedTimestamp, r.UpdatedTimestamp })
+			.ToListAsync(ct).ConfigureAwait(false);
+		return
+		[
+			.. rows.Select(r => new RecipeMetadata(
+				r.Id, r.Name, ParseUtc(r.CreatedTimestamp), ParseUtc(r.UpdatedTimestamp)))
+		];
 	}
 
 	/// <inheritdoc />
@@ -104,25 +111,27 @@ internal sealed class SqliteRecipeRepository(IDbContextFactory<RecipesDbContext>
 			graph = JsonSerializer.Deserialize<Recipe>(row.Recipe, RecipePackageFormat.Data.Recipe.Format) ??
 			        new Recipe([]);
 		}
-		catch (JsonException)
+		catch (JsonException ex)
 		{
-			graph = new Recipe([]);
+			// Never read it as an empty recipe: saving that would destroy the stored text.
+			throw new InvalidDataException($"The stored recipe {row.Id} is not valid JSON.", ex);
 		}
 
 		// A row whose JSON omits collections reads back with empty ones, never null.
 		graph = graph.Normalized();
 
-		return new RecipeEntry(
-			row.Id,
-			row.Name,
-			graph,
-			DateTimeOffset.Parse(row.CreatedTimestamp,
-				CultureInfo.InvariantCulture,
-				DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal),
-			DateTimeOffset.Parse(row.UpdatedTimestamp,
-				CultureInfo.InvariantCulture,
-				DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal));
+		return new RecipeEntry(row.Id, row.Name, graph, ParseUtc(row.CreatedTimestamp), ParseUtc(row.UpdatedTimestamp));
+	}
+
+	private static DateTimeOffset ParseUtc(string value)
+	{
+		return DateTimeOffset.Parse(value, CultureInfo.InvariantCulture,
+			DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal);
 	}
 
 	#endregion
 }
+
+/// <summary>The identity and timestamps of a stored recipe, read without its JSON.</summary>
+internal sealed record RecipeMetadata(int Id, string Name, DateTimeOffset Created, DateTimeOffset Updated)
+	: IRecipeMetadata;

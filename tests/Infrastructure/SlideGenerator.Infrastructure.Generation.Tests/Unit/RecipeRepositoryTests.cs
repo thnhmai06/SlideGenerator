@@ -13,6 +13,7 @@
  */
 
 using System.IO.Compression;
+using System.Text.Json;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using SlideGenerator.Domain.Documents.Presentations;
@@ -205,10 +206,55 @@ public sealed class SqliteRecipeRepositoryTests : IDisposable
 		mapping.Images.Should().NotBeNull().And.BeEmpty();
 		mapping.Sources.Count.Should().Be(0);
 
-		var listed = (RecipeEntry)list.Single(e => e.Id == id);
-		listed.Recipe.Mappings.Single().Sources.Should().NotBeNull().And.BeEmpty();
-		listed.Recipe.Mappings.Single().Texts.Should().NotBeNull().And.BeEmpty();
-		listed.Recipe.Mappings.Single().Images.Should().NotBeNull().And.BeEmpty();
+		list.Single(e => e.Id == id).Name.Should().Be("Crafted");
+	}
+
+	private async Task<long> InsertRawAsync(string json)
+	{
+		await using var command = _anchor.CreateCommand();
+		command.CommandText =
+			"INSERT INTO Recipes (Name, Recipe, CreatedTimestamp, UpdatedTimestamp) " +
+			"VALUES ('Broken', @recipe, '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z'); " +
+			"SELECT last_insert_rowid();";
+		command.Parameters.AddWithValue("@recipe", json);
+		return (long)(await command.ExecuteScalarAsync(TestContext.Current.CancellationToken))!;
+	}
+
+	private async Task<string?> ReadRawAsync(long id)
+	{
+		await using var command = _anchor.CreateCommand();
+		command.CommandText = "SELECT Recipe FROM Recipes WHERE Id = @id";
+		command.Parameters.AddWithValue("@id", id);
+		return (string?)await command.ExecuteScalarAsync(TestContext.Current.CancellationToken);
+	}
+
+	/// <summary>A row with invalid JSON is listed, cannot be opened, and keeps its stored text.</summary>
+	[Fact]
+	public async Task GetAsync_CorruptRow_ThrowsInvalidDataExceptionAndListStillShowsIt()
+	{
+		var ct = TestContext.Current.CancellationToken;
+		const string corrupt = "{ not json";
+		var id = await InsertRawAsync(corrupt);
+
+		var list = await _repo.ListAsync(ct);
+		var open = () => _repo.GetAsync((int)id, ct);
+
+		list.Should().ContainSingle(e => e.Id == id && e.Name == "Broken");
+		(await open.Should().ThrowAsync<InvalidDataException>().WithMessage($"*{id}*"))
+			.Which.InnerException.Should().BeOfType<JsonException>();
+		(await ReadRawAsync(id)).Should().Be(corrupt);
+	}
+
+	/// <summary>A corrupt row can still be replaced and deleted.</summary>
+	[Fact]
+	public async Task UpdateAndDelete_CorruptRow_StillWork()
+	{
+		var ct = TestContext.Current.CancellationToken;
+		var id = (int)await InsertRawAsync("{ not json");
+
+		await _repo.UpdateAsync(id, Input("Fixed"), ct);
+		(await _repo.GetAsync(id, ct))!.Name.Should().Be("Fixed");
+		(await _repo.DeleteAsync(id, ct)).Should().BeTrue();
 	}
 
 	/// <summary>Listing against an empty database returns an empty result.</summary>
