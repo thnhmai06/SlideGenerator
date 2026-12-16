@@ -28,12 +28,12 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<None Include="..\..\fixtures\data\Template.pptx">
-			<Link>fixtures\data\Template.pptx</Link>
+		<None Include="..\..\fixtures\data\**">
+			<Link>fixtures\data\%(RecursiveDir)%(Filename)%(Extension)</Link>
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</None>
-		<None Include="..\..\fixtures\data\Data.json">
-			<Link>fixtures\data\Data.json</Link>
+		<None Include="..\..\fixtures\golden\*-shapes.json;..\..\fixtures\golden\*-rows.json">
+			<Link>fixtures\golden\%(Filename)%(Extension)</Link>
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</None>
 	</ItemGroup>
