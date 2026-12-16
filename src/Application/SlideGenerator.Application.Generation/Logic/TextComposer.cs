@@ -446,18 +446,19 @@ public sealed partial class TextComposer(ITemplateEngine templateEngine)
 		Dictionary<string, Marker> markerMap,
 		HashSet<int> blankParagraphs)
 	{
+		var sources = shape.Paragraphs.ToList();
 		shape.ClearParagraph();
 
 		foreach (var (paraIndex, chunk) in chunks)
 		{
-			var para = blankParagraphs.Contains(paraIndex) ? shape.AddParagraph() : null;
+			var para = blankParagraphs.Contains(paraIndex) ? shape.AddParagraph(sources[paraIndex]) : null;
 
 			foreach (var (id, rendered) in ParseChunkMarkers(chunk, markerMap))
 			{
 				var marker = markerMap[id];
 				var content = marker.StaticText ?? rendered;
 				if (content.Length == 0) continue;
-				para ??= shape.AddParagraph();
+				para ??= shape.AddParagraph(sources[paraIndex]);
 
 				foreach (var (source, text) in SplitByRatio(content, marker.Coverages))
 				{

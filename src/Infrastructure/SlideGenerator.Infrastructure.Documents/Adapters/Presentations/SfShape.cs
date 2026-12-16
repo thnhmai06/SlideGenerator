@@ -59,10 +59,12 @@ internal sealed class SfShape(IShape core) : Shape
 		GetOrSetImageData(buffer.ToArray());
 	}
 
-	public override Paragraph AddParagraph()
+	public override Paragraph AddParagraph(Paragraph source)
 	{
-		var coreParagraph = core.TextBody.AddParagraph();
-		return new SfParagraph(coreParagraph);
+		var paragraph = ((SfParagraph)source).Core.Clone();
+		paragraph.TextParts.Clear();
+		core.TextBody.Paragraphs.Insert(core.TextBody.Paragraphs.Count, paragraph);
+		return new SfParagraph(paragraph);
 	}
 
 	public override void ClearParagraph()

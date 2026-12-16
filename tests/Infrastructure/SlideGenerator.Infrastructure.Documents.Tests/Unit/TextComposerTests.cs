@@ -609,7 +609,7 @@ internal sealed class FakeShape : Shape
 	}
 
 	/// <inheritdoc />
-	public override Paragraph AddParagraph()
+	public override Paragraph AddParagraph(Paragraph source)
 	{
 		var para = new FakeParagraph();
 		_paragraphs.Add(para);
