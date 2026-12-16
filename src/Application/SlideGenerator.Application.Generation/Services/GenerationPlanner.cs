@@ -109,9 +109,9 @@ internal sealed class GenerationPlanner(
 
 	/// <summary>
 	///     Gives every output its own path: the first keeps its name, later ones get <c> (1)</c>, <c> (2)</c> in recipe
-	///     order. A numbered name never takes the name another output has by itself.
+	///     order. A numbered name never takes the name another output has by itself, nor that of a file already on disk.
 	/// </summary>
-	private static IReadOnlyList<OutputPlan> WithUniquePaths(IReadOnlyList<OutputPlan> outputs)
+	private IReadOnlyList<OutputPlan> WithUniquePaths(IReadOnlyList<OutputPlan> outputs)
 	{
 		var reserved = outputs.Select(output => output.OutputPath).ToHashSet(StringComparer.OrdinalIgnoreCase);
 		var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -129,7 +129,7 @@ internal sealed class GenerationPlanner(
 			for (var number = 1;; number++)
 			{
 				var candidate = $"{stem} ({number}){Path.GetExtension(path)}";
-				if (reserved.Add(candidate)) return candidate;
+				if (reserved.Add(candidate) && !files.FileExists(candidate)) return candidate;
 			}
 		}
 	}

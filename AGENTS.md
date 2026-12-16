@@ -362,7 +362,8 @@ recipe (one `OutputPlan` per mapping × worksheet source, output path
 `{SaveFolder}/{workbook name}/{sanitized sheet name}{ext}`), rejects any problem or conflict with
 `Blocked`, and otherwise starts one `GenerationWorkflow`. Preview and start build the same paths. When several outputs
 of one request get the same path, the first keeps it and the later ones get ` (1)`, ` (2)` before the extension, in
-recipe order; a suffix never takes another output's natural name, and paths are compared ignoring case
+recipe order; a suffix never takes another output's natural name nor that of a file already on disk (so a rerun writes
+new numbered files, while the first output replaces its own), and paths are compared ignoring case
 (`WithUniquePaths`). `JobProblem.OverwritesInput` blocks a request in which an output path is also the workbook,
 template or fallback image of any job in it. Calls are serialized by a `SemaphoreSlim`; conflicts with other
 workflows are found by reading the `SlideJob`s that are `Pending`, `Running`, `Paused` or `Failed` (a failed job can be

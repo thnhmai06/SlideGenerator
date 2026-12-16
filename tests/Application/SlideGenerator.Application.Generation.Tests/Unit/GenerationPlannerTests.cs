@@ -179,6 +179,25 @@ public sealed class GenerationPlannerTests : IDisposable
 		planned.Should().OnlyContain(job => !job.IsBlocked && job.ConflictKind == ConflictKind.None);
 	}
 
+	/// <summary>A numbered name skips the files already on disk, while the first output still replaces its own file.</summary>
+	[Fact]
+	public async Task PreviewAsync_NumberedFileExists_TakesTheNextFreeNumber()
+	{
+		Directory.CreateDirectory(TempPath("data"));
+		foreach (var name in new[] { "A.pptx", "A (1).pptx", "A (2).pptx" })
+			File.WriteAllBytes(TempPath("data", name), []);
+		SetupRecipe([
+			.. Enumerable.Repeat(MappingOf(TempPath("data.xlsx"), "A", TempPath("a.pptx")), 3)
+		]);
+
+		var planned = await _planner.PreviewAsync(RequestFor(), TestContext.Current.CancellationToken);
+
+		planned.Select(job => Path.GetFileName(job.OutputPath)).Should()
+			.Equal("A.pptx", "A (3).pptx", "A (4).pptx");
+		planned.Select(job => job.ConflictKind).Should()
+			.Equal(ConflictKind.OverwritesExistingFile, ConflictKind.None, ConflictKind.None);
+	}
+
 	/// <summary>Workbooks of the same name in different folders share an output folder, so their sheets are numbered.</summary>
 	[Fact]
 	public async Task StartAsync_SameWorkbookNameInTwoFolders_JobsWriteThePreviewedPaths()
