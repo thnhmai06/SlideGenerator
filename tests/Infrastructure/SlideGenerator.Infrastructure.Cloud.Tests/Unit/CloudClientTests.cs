@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using System.IO.Pipelines;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
@@ -102,9 +103,8 @@ public sealed class CloudClientTests : IDisposable
 
 		var result = await _sut.InspectAsync(TestUri, client, ct);
 
-		result.Should().NotBeNull();
-		result!.Value.IsImage().Should().BeTrue();
-		result!.Value.MimeType.Should().Be("image/jpeg");
+		result.IsImage().Should().BeTrue();
+		result.MimeType.Should().Be("image/jpeg");
 	}
 
 	/// <summary>
@@ -125,8 +125,7 @@ public sealed class CloudClientTests : IDisposable
 
 		var result = await _sut.InspectAsync(TestUri, client, ct);
 
-		result.Should().NotBeNull();
-		result!.Value.IsImage().Should().BeFalse();
+		result.IsImage().Should().BeFalse();
 	}
 
 	/// <summary>
@@ -148,8 +147,7 @@ public sealed class CloudClientTests : IDisposable
 
 		var result = await _sut.InspectAsync(TestUri, client, ct);
 
-		result.Should().NotBeNull();
-		result!.Value.Length.Should().Be(4096u);
+		result.Length.Should().Be(4096u);
 	}
 
 	/// <summary>
@@ -172,40 +170,32 @@ public sealed class CloudClientTests : IDisposable
 
 		var result = await _sut.InspectAsync(TestUri, client, ct);
 
-		result.Should().NotBeNull();
-		result!.Value.Uri.Should().Be(finalUri);
+		result.Uri.Should().Be(finalUri);
 	}
 
-	/// <summary>
-	///     Verifies that <see cref="CloudClient.InspectAsync" /> returns <see langword="null" />
-	///     when the HTTP request throws an exception (network error, timeout, etc.).
-	/// </summary>
+	/// <summary>A request that never gets an answer reports why.</summary>
 	[Fact]
-	public async Task InspectAsync_HttpException_ReturnsNull()
+	public async Task InspectAsync_HttpException_Throws()
 	{
-		var ct = TestContext.Current.CancellationToken;
 		var handler = new FakeHttpHandler(_ => throw new HttpRequestException("Network error"));
 		using var client = new HttpClient(handler);
 
-		var result = await _sut.InspectAsync(TestUri, client, ct);
+		var act = () => _sut.InspectAsync(TestUri, client, TestContext.Current.CancellationToken);
 
-		result.Should().BeNull();
+		await act.Should().ThrowAsync<HttpRequestException>();
 	}
 
-	/// <summary>
-	///     Verifies that <see cref="CloudClient.InspectAsync" /> creates its own <see cref="HttpClient" />
-	///     when <see langword="null" /> is passed and returns <see langword="null" /> gracefully for an
-	///     unreachable host (instead of throwing).
-	/// </summary>
+
+	/// <summary>Without a client from the caller, the service uses its own, and an unreachable host is reported.</summary>
 	[Fact]
-	public async Task InspectAsync_NullHttpClient_DoesNotThrow()
+	public async Task InspectAsync_NullHttpClient_ReportsUnreachableHost()
 	{
-		var ct = TestContext.Current.CancellationToken;
+		var act = () => _sut.InspectAsync(new Uri("https://this-host-does-not-exist.invalid"), null,
+			TestContext.Current.CancellationToken);
 
-		var result = await _sut.InspectAsync(new Uri("https://this-host-does-not-exist.invalid"), null, ct);
-
-		result.Should().BeNull();
+		await act.Should().ThrowAsync<HttpRequestException>();
 	}
+
 
 	#endregion
 
@@ -232,8 +222,7 @@ public sealed class CloudClientTests : IDisposable
 
 		var result = await _sut.InspectAsync(driveUri, client, ct);
 
-		result.Should().NotBeNull();
-		result!.Value.Uri.AbsoluteUri.Should().Be($"https://drive.google.com/uc?export=download&id={fileId}");
+		result.Uri.AbsoluteUri.Should().Be($"https://drive.google.com/uc?export=download&id={fileId}");
 	}
 
 	/// <summary>
@@ -257,8 +246,7 @@ public sealed class CloudClientTests : IDisposable
 
 		var result = await _sut.InspectAsync(driveUri, client, ct);
 
-		result.Should().NotBeNull();
-		result!.Value.IsImage().Should().BeTrue();
+		result.IsImage().Should().BeTrue();
 	}
 
 	/// <summary>
@@ -275,8 +263,7 @@ public sealed class CloudClientTests : IDisposable
 
 		var result = await _sut.InspectAsync(uri, client, ct);
 
-		result.Should().NotBeNull();
-		result!.Value.Uri.Should().Be(uri);
+		result.Uri.Should().Be(uri);
 	}
 
 	/// <summary>
@@ -301,8 +288,7 @@ public sealed class CloudClientTests : IDisposable
 
 		var result = await _sut.InspectAsync(folderUri, client, ct);
 
-		result.Should().NotBeNull();
-		result!.Value.Uri.Should().Be(folderUri);
+		result.Uri.Should().Be(folderUri);
 	}
 
 	#endregion
@@ -368,42 +354,29 @@ public sealed class CloudClientTests : IDisposable
 
 		var result = await _sut.InspectAsync(TestUri, client, ct);
 
-		result.Should().NotBeNull();
-		result!.Value.IsImage().Should().BeTrue();
+		result.IsImage().Should().BeTrue();
 		handler.Methods.Should().NotContain(HttpMethod.Get);
 	}
 
 	/// <summary>
-	///     Verifies that <see cref="CloudClient.InspectAsync" /> returns <see langword="null" />
-	///     when both the HEAD and the fallback GET answer with a non-success status.
+	///     A resource that answers both requests with a failure, or with a redirect nobody follows any further,
+	///     is reported with its status.
 	/// </summary>
-	[Fact]
-	public async Task InspectAsync_HeadAndGetNotFound_ReturnsNull()
+	[Theory]
+	[InlineData(HttpStatusCode.NotFound)]
+	[InlineData(HttpStatusCode.ServiceUnavailable)]
+	[InlineData(HttpStatusCode.Redirect)]
+	public async Task InspectAsync_HeadAndGetFail_ThrowsWithStatus(HttpStatusCode status)
 	{
-		var ct = TestContext.Current.CancellationToken;
-		var handler = new FakeHttpHandler(_ => new HttpResponseMessage(HttpStatusCode.NotFound));
+		var handler = new FakeHttpHandler(_ => new HttpResponseMessage(status));
 		using var client = new HttpClient(handler);
 
-		var result = await _sut.InspectAsync(TestUri, client, ct);
+		var act = () => _sut.InspectAsync(TestUri, client, TestContext.Current.CancellationToken);
 
-		result.Should().BeNull();
+		(await act.Should().ThrowAsync<HttpRequestException>()).Which.StatusCode.Should().Be(status);
 	}
 
-	/// <summary>
-	///     Verifies that <see cref="CloudClient.InspectAsync" /> returns <see langword="null" />
-	///     when both the HEAD and the fallback GET throw.
-	/// </summary>
-	[Fact]
-	public async Task InspectAsync_HeadAndGetThrow_ReturnsNull()
-	{
-		var ct = TestContext.Current.CancellationToken;
-		var handler = new FakeHttpHandler(_ => throw new HttpRequestException("Network error"));
-		using var client = new HttpClient(handler);
 
-		var result = await _sut.InspectAsync(TestUri, client, ct);
-
-		result.Should().BeNull();
-	}
 
 	/// <summary>
 	///     Verifies that a cancelled token is not swallowed into a <see langword="null" /> result but
@@ -445,8 +418,7 @@ public sealed class CloudClientTests : IDisposable
 
 		var result = await _sut.InspectAsync(TestUri, client, cancellationToken);
 
-		result.Should().NotBeNull();
-		result!.Value.IsImage().Should().BeTrue();
+		result.IsImage().Should().BeTrue();
 		handler.Methods.Should().Contain(HttpMethod.Head);
 		handler.Methods.Should().Contain(HttpMethod.Get);
 	}
@@ -578,6 +550,27 @@ public sealed class CloudClientTests : IDisposable
 		var act = () => _sut.DownloadToFileAsync(TestUri, savePath, 0, client, cts.Token);
 
 		await act.Should().ThrowAsync<OperationCanceledException>();
+		File.Exists(savePath).Should().BeFalse();
+	}
+
+	/// <summary>A server that stops sending in the middle of the body does not hold the download forever.</summary>
+	[Fact]
+	public async Task DownloadToFileAsync_BodyStalls_TimesOutAndLeavesNoFile()
+	{
+		var savePath = Path.Combine(_tempDirectory, "stalled.bin");
+		var body = new Pipe();
+		await body.Writer.WriteAsync(new byte[16], TestContext.Current.CancellationToken);
+		var handler = new FakeHttpHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+		{
+			Content = new StreamContent(body.Reader.AsStream())
+		});
+		using var client = new HttpClient(handler);
+		client.Timeout = TimeSpan.FromMilliseconds(200);
+
+		var act = () => _sut.DownloadToFileAsync(TestUri, savePath, 0, client, TestContext.Current.CancellationToken)
+			.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+
+		await act.Should().ThrowAsync<TimeoutException>().WithMessage("*no data*");
 		File.Exists(savePath).Should().BeFalse();
 	}
 

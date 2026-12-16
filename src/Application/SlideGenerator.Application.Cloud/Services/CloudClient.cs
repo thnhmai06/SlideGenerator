@@ -58,10 +58,8 @@ internal sealed class CloudClient(
 	///             the downloadable resource (not the sharing-page HTML).
 	///         </item>
 	///     </list>
-	///     Returns <see langword="null" /> only when the initial HTTP request fails entirely
-	///     (network error, timeout, DNS failure).
 	/// </remarks>
-	public async Task<ContentInformation?> InspectAsync(
+	public async Task<ContentInformation> InspectAsync(
 		Uri uri,
 		HttpClient? httpClient = null,
 		CancellationToken cancellationToken = default)
@@ -73,12 +71,7 @@ internal sealed class CloudClient(
 			logger?.LogDebug("HTTP inspect start | Uri: {Uri}", uri);
 
 			// First Collect
-			var inspected = await CollectContentInformation(uri, httpClient, cancellationToken).ConfigureAwait(false);
-			if (inspected is not { } info)
-			{
-				logger?.LogWarning("HTTP inspect failed, skipped | Uri: {Uri}", uri);
-				return null;
-			}
+			var info = await CollectContentInformation(uri, httpClient, cancellationToken).ConfigureAwait(false);
 
 			// Resolve
 			var finalUri = info.Uri;
@@ -157,7 +150,8 @@ internal sealed class CloudClient(
 				var buffer = new byte[81920];
 				long total = 0;
 				int read;
-				while ((read = await source.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
+				while ((read = await ReadAsync(source, buffer, httpClient.Timeout, cancellationToken)
+					       .ConfigureAwait(false)) > 0)
 				{
 					total += read;
 					if (maxBytes > 0 && total > maxBytes)
@@ -183,29 +177,47 @@ internal sealed class CloudClient(
 	#region Private helpers
 
 	/// <summary>
+	///     Reads the next part of a body. <see cref="HttpClient.Timeout" /> stops counting once the headers are in, so
+	///     the same limit is applied here to the wait for each part.
+	/// </summary>
+	private static async ValueTask<int> ReadAsync(
+		Stream source, Memory<byte> buffer, TimeSpan timeout, CancellationToken cancellationToken)
+	{
+		using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+		limit.CancelAfter(timeout);
+		try
+		{
+			return await source.ReadAsync(buffer, limit.Token).ConfigureAwait(false);
+		}
+		catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
+		{
+			throw new TimeoutException($"The server sent no data for {timeout.TotalSeconds} seconds.", ex);
+		}
+	}
+
+	/// <summary>
 	///     Sends a HEAD request to <paramref name="uri" />, falling back to a header-only GET when the
 	///     HEAD fails for any reason, and returns a <see cref="ContentInformation" /> with the final URI,
-	///     content-type, and content-length. Returns <see langword="null" /> when no request succeeds.
+	///     content-type, and content-length.
 	/// </summary>
-	private static async Task<ContentInformation?> CollectContentInformation(
+	private static async Task<ContentInformation> CollectContentInformation(
 		Uri uri,
 		HttpClient httpClient,
 		CancellationToken cancellationToken)
 	{
 		// Many servers reject HEAD (403/404/405/501) or drop the connection, so any failed HEAD falls back to a GET
 		// that reads only the response headers.
-		var response = await TrySendAsync(httpClient, HttpMethod.Head, uri, cancellationToken).ConfigureAwait(false);
+		var response = await TryHeadAsync(httpClient, uri, cancellationToken).ConfigureAwait(false);
 		if (response is null || !response.IsSuccessStatusCode)
 		{
 			response?.Dispose();
-			response = await TrySendAsync(httpClient, HttpMethod.Get, uri, cancellationToken).ConfigureAwait(false);
+			response = await httpClient.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
+				.ConfigureAwait(false);
 		}
-
-		if (response is null) return null;
 
 		using (response)
 		{
-			if (!response.IsSuccessStatusCode) return null;
+			response.EnsureSuccessStatusCode();
 
 			var finalUri = response.RequestMessage?.RequestUri ?? uri;
 			var mimeType = response.Content.Headers.ContentType?.MediaType;
@@ -216,17 +228,16 @@ internal sealed class CloudClient(
 	}
 
 	/// <summary>
-	///     Sends a single request reading only the response headers. Returns <see langword="null" />
+	///     Sends a HEAD request. Returns <see langword="null" />
 	///     for any transport failure; a cancellation requested through
 	///     <paramref name="cancellationToken" /> is rethrown instead of being swallowed.
 	/// </summary>
-	private static async Task<HttpResponseMessage?> TrySendAsync(
+	private static async Task<HttpResponseMessage?> TryHeadAsync(
 		HttpClient httpClient,
-		HttpMethod method,
 		Uri uri,
 		CancellationToken cancellationToken)
 	{
-		using var request = new HttpRequestMessage(method, uri);
+		using var request = new HttpRequestMessage(HttpMethod.Head, uri);
 		try
 		{
 			return await httpClient
@@ -276,7 +287,7 @@ internal sealed class CloudClient(
 	/// <summary>Creates a new <see cref="HttpClient" /> with auto-redirect enabled (the default).</summary>
 	private static HttpClient DefaultClient()
 	{
-		return new HttpClient(new HttpClientHandler { AllowAutoRedirect = true });
+		return new HttpClient(new HttpClientHandler { MaxAutomaticRedirections = 10 });
 	}
 
 	#endregion

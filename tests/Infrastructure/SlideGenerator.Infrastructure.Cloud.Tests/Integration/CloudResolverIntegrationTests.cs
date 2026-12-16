@@ -60,11 +60,19 @@ public sealed class CloudResolverIntegrationTests
 		var uri = UriParsing.TryCreateUri(tc.Url);
 		if (uri is not null && !await IsReachableAsync(uri))
 			Assert.Skip($"{uri.Host} is unreachable from this machine.");
-		var info = uri is not null
-			? await Client.InspectAsync(uri, SharedHttpClient, TestContext.Current.CancellationToken)
-			: null;
 
-		var actual = info?.IsImage() ?? false;
+		var actual = false;
+		try
+		{
+			if (uri is not null)
+				actual = (await Client.InspectAsync(uri, SharedHttpClient, TestContext.Current.CancellationToken))
+					.IsImage();
+		}
+		catch (HttpRequestException)
+		{
+			// A link that answers with a failure is not downloadable.
+		}
+
 		actual.Should().Be(tc.ShouldDownload, tc.ToString());
 	}
 

@@ -145,6 +145,7 @@ public sealed class SlideJobIntegrationTests
 		{
 			var statuses = events.Where(e => e.Row == row && e.Stage == RowStage.None).Select(e => e.Status).ToList();
 			statuses.Should().Equal(RowStatus.Processing, RowStatus.Done);
+			events.Last(e => e.Row == row).Status.Should().Be(RowStatus.Done, "nothing follows a finished row");
 		}
 	}
 }

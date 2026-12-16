@@ -142,7 +142,6 @@ public sealed class SlideJob : LoggedJob<SlideJobState>
 			if (templateSlide is null)
 				throw new InvalidOperationException(
 					$"Template slide #{Output.Template.Slide.Index} not found in '{Output.Template.Presentation.Path}'.");
-			var templateShapesByIdentifier = templateSlide.Shapes.ToDictionary(s => s.Identifier);
 
 			// CurrentRow is the number of rows whose slide is already saved in the working file, so it is exactly
 			// where the per-row pipeline continues.
@@ -154,9 +153,7 @@ public sealed class SlideJob : LoggedJob<SlideJobState>
 
 			startIndex = Math.Clamp(startIndex, 0, dataRows.Count);
 
-			await GenerateAsync(run, rows, templateSlide, templateShapesByIdentifier, presentation, startIndex,
-					dataRows,
-					ct)
+			await GenerateAsync(run, rows, templateSlide, presentation, startIndex, dataRows, ct)
 				.ConfigureAwait(false);
 
 			// Commit: release the working file, then rename it onto the final output path (same directory, so
@@ -219,8 +216,7 @@ public sealed class SlideJob : LoggedJob<SlideJobState>
 
 	private async Task GenerateAsync(
 		LoggedRun run, IReadOnlyList<IReadOnlyDictionary<ColumnIdentifier, string>> rows, Slide templateSlide,
-		IReadOnlyDictionary<ShapeIdentifier, Shape> templateShapesByIdentifier, Presentation presentation,
-		int startIndex, IReadOnlyList<int> dataRows, CancellationToken ct)
+		Presentation presentation, int startIndex, IReadOnlyList<int> dataRows, CancellationToken ct)
 	{
 		var images = ((GenerationWorkflow)Workflow).Images;
 		var lastSavedIndex = startIndex;
@@ -250,30 +246,26 @@ public sealed class SlideJob : LoggedJob<SlideJobState>
 			var textValues = BuildRowTextValues(rowValues, Output.TextInstructions);
 			foreach (var shape in slide.Shapes) _services.Text.Compose(shape, textValues);
 
-			// 3. Images.
-			var shapesByIdentifier = slide.Shapes.ToDictionary(s => s.Identifier);
+			// 3. Images. Several shapes may carry the same name: each gets the image, cropped to its own frame.
+			var problems = new HashSet<string>();
 			foreach (var instruction in Output.ImageInstructions)
 			{
 				var source = RowValues.GetSource(rowValues, instruction.Columns);
-				foreach (var shapeIdentifier in instruction.Shapes)
+				foreach (var shape in slide.Shapes.Where(s => instruction.Shapes.Contains(s.Identifier)))
 				{
-					if (!templateShapesByIdentifier.TryGetValue(shapeIdentifier, out var templateShape)) continue;
-					if (!shapesByIdentifier.TryGetValue(shapeIdentifier, out var targetShape)) continue;
-
 					var targetSize = new Size(
-						Math.Max(1,
-							(int)Math.Round(templateShape.Bounds.Width, MidpointRounding.AwayFromZero)),
-						Math.Max(1,
-							(int)Math.Round(templateShape.Bounds.Height, MidpointRounding.AwayFromZero)));
+						Math.Max(1, (int)Math.Round(shape.Bounds.Width, MidpointRounding.AwayFromZero)),
+						Math.Max(1, (int)Math.Round(shape.Bounds.Height, MidpointRounding.AwayFromZero)));
 
-					await using var imageData = await ResolveShapeImageAsync(source, instruction, targetSize, images,
-						row, run, ct).ConfigureAwait(false);
-					if (imageData != null) targetShape.SetImage(imageData);
+					var (image, problem) = await ResolveShapeImageAsync(source, instruction, targetSize, images,
+						row, run.Logger, ct).ConfigureAwait(false);
+					await using var _ = image;
+					if (image != null) shape.SetImage(image);
+					else if (problem != null) problems.Add(problem);
 				}
 			}
 
 			// Live progress only: the saved row must never run ahead of the working file.
-			Rows.Report(row, RowStatus.Done);
 			Show(new SlideJobState(GenerationPhase.Generating, i + 1, dataRows.Count));
 
 			var isLast = i == dataRows.Count - 1;
@@ -286,6 +278,8 @@ public sealed class SlideJob : LoggedJob<SlideJobState>
 				await SaveAsync(new SlideJobState(GenerationPhase.Generating, lastSavedIndex, dataRows.Count))
 					.ConfigureAwait(false);
 			}
+
+			Rows.Report(row, RowStatus.Done, note: problems.Count == 0 ? null : string.Join("; ", problems));
 		}
 	}
 
@@ -306,37 +300,60 @@ public sealed class SlideJob : LoggedJob<SlideJobState>
 
 	#region Image helpers
 
-	private async Task<MemoryStream?> ResolveShapeImageAsync(
-		string source, ImageInstruction instruction, Size targetSize, ImageCache images, int row, LoggedRun run,
+	/// <summary>
+	///     Returns the image a shape gets, from the cell or else from the fallback. Without one, returns why, or
+	///     nothing when the row simply names no image.
+	/// </summary>
+	private async Task<(MemoryStream? Image, string? Problem)> ResolveShapeImageAsync(
+		string source, ImageInstruction instruction, Size targetSize, ImageCache images, int row, ILogger logger,
 		CancellationToken ct)
 	{
-		var files = _services.Files;
-		switch (ImageSourcePolicy.Classify(files, source, Output.AllowLocalPaths, out var url))
+		string? path = null;
+		string? problem = null;
+		switch (ImageSourcePolicy.Classify(_services.Files, source, Output.AllowLocalPaths, out var url))
 		{
 			case ImageSourceKind.LocalFile:
-				return await EditImageFromPathAsync(source, targetSize, instruction.Edit, run.Logger)
-					.ConfigureAwait(false);
+				path = source;
+				break;
 
 			case ImageSourceKind.Url:
-			{
-				var path = await images.GetImagePathAsync(url!, u => Rows.Report(row, RowStatus.Processing,
+				(path, problem) = await images.FetchAsync(url!, u => Rows.Report(row, RowStatus.Processing,
 					RowStage.Downloading, u.ToString()), ct).ConfigureAwait(false);
-				if (path != null)
-				{
-					var edited = await EditImageFromPathAsync(path, targetSize, instruction.Edit, run.Logger)
-						.ConfigureAwait(false);
-					if (edited != null) return edited;
-				}
-
 				break;
-			}
+
+			default:
+				if (source.Length > 0) problem = "not an image link or an allowed file";
+				break;
 		}
 
-		if (instruction.FallbackImagePath is { } fallback && files.FileExists(fallback))
-			return await EditImageFromPathAsync(fallback, targetSize, instruction.Edit, run.Logger)
-				.ConfigureAwait(false);
+		if (path != null)
+		{
+			(var image, problem) = await EditImageAsync(path, targetSize, instruction.Edit).ConfigureAwait(false);
+			if (image != null) return (image, null);
+		}
 
-		return null;
+		if (problem != null)
+		{
+			problem = $"{SingleLine(source)}: {SingleLine(problem)}";
+			logger.LogWarning("No image from {Problem}", problem);
+		}
+
+		if (instruction.FallbackImagePath is not { } fallback) return (null, problem);
+
+		var (fallbackImage, fallbackProblem) = _services.Files.FileExists(fallback)
+			? await EditImageAsync(fallback, targetSize, instruction.Edit).ConfigureAwait(false)
+			: (null, "the file does not exist");
+		if (fallbackImage != null) return (fallbackImage, null);
+
+		fallbackProblem = $"{SingleLine(fallback)}: {SingleLine(fallbackProblem!)}";
+		logger.LogWarning("No image from the fallback {Problem}", fallbackProblem);
+		return (null, problem is null ? fallbackProblem : $"{problem}; {fallbackProblem}");
+	}
+
+	/// <summary>Strips line endings, so a cell or a message cannot forge lines in the log.</summary>
+	private static string SingleLine(string value)
+	{
+		return value.ReplaceLineEndings(" ");
 	}
 
 	private void PrefetchAhead(
@@ -358,34 +375,24 @@ public sealed class SlideJob : LoggedJob<SlideJobState>
 		}
 	}
 
-	private async Task<MemoryStream?> EditImageFromPathAsync(
-		string path, Size targetSize, ImageEditInstruction editInstruction, ILogger logger)
-	{
-		using var image = _services.ImageLoader.Open(path);
-		return await CropToPngAsync(image, targetSize, editInstruction, path, logger).ConfigureAwait(false);
-	}
-
-	private async Task<MemoryStream?> CropToPngAsync(
-		Image image, Size targetSize, ImageEditInstruction editInstruction, string sourceLabel, ILogger logger)
+	/// <summary>Opens an image file and crops it to a frame. Returns why when the file gives no image.</summary>
+	private async Task<(MemoryStream? Image, string? Problem)> EditImageAsync(
+		string path, Size targetSize, ImageEditInstruction edit)
 	{
 		try
 		{
-			using var cropped = await _services.Cropper.CropAsync(image, targetSize, [.. editInstruction.RoiOptions])
+			using var image = _services.ImageLoader.Open(path);
+			using var cropped = await _services.Cropper.CropAsync(image, targetSize, [.. edit.RoiOptions])
 				.ConfigureAwait(false);
-			if (cropped == null) return null;
+			if (cropped == null) return (null, "no area of the image fits the crop options");
 			var png = new MemoryStream();
 			cropped.ToPng(png);
 			png.Position = 0;
-			return png;
+			return (png, null);
 		}
-		catch (OperationCanceledException)
+		catch (Exception ex) when (ex is not OperationCanceledException)
 		{
-			throw;
-		}
-		catch (Exception ex)
-		{
-			logger.LogWarning(ex, "Image edit failed: {Source}", sourceLabel);
-			return null;
+			return (null, ex.Message);
 		}
 	}
 

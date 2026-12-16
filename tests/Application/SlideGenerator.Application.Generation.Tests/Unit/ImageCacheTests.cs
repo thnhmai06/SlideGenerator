@@ -13,9 +13,11 @@
  */
 
 using System.Drawing;
+using System.Net;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using SlideGenerator.Application.Cloud.Ports;
 using SlideGenerator.Application.Generation.Services;
 using SlideGenerator.Application.Images.Ports;
@@ -64,7 +66,7 @@ public sealed class ImageCacheTests : IDisposable
 
 	/// <summary>Second caller for the same source reuses the first call's inspection and download.</summary>
 	[Fact]
-	public async Task GetImagePathAsync_SameSourceTwice_InspectsAndDownloadsOnce()
+	public async Task FetchAsync_SameSourceTwice_InspectsAndDownloadsOnce()
 	{
 		var uri = new Uri("https://example.com/img.png");
 		var bytes = MakePngBytes(8);
@@ -86,8 +88,8 @@ public sealed class ImageCacheTests : IDisposable
 			MakeSettings(0, 0),
 			NullLogger<ImageCache>.Instance);
 
-		var path1 = await cache.GetImagePathAsync(uri, null, TestContext.Current.CancellationToken);
-		var path2 = await cache.GetImagePathAsync(uri, null, TestContext.Current.CancellationToken);
+		var path1 = (await cache.FetchAsync(uri, null, TestContext.Current.CancellationToken)).Path;
+		var path2 = (await cache.FetchAsync(uri, null, TestContext.Current.CancellationToken)).Path;
 
 		path1.Should().NotBeNull();
 		path1.Should().Be(path2, "both calls hit the same dedup target");
@@ -98,7 +100,7 @@ public sealed class ImageCacheTests : IDisposable
 
 	/// <summary>Two source URIs whose <c>InspectAsync</c> resolves to the same final URI share one download.</summary>
 	[Fact]
-	public async Task GetImagePathAsync_TwoSourcesResolvingToTheSameUri_DownloadOnceAndShareTheFile()
+	public async Task FetchAsync_TwoSourcesResolvingToTheSameUri_DownloadOnceAndShareTheFile()
 	{
 		var source1 = new Uri("https://drive.google.com/file/d/abc/view");
 		var source2 = new Uri("https://example.com/redirect");
@@ -126,8 +128,8 @@ public sealed class ImageCacheTests : IDisposable
 			MakeSettings(0, 0),
 			NullLogger<ImageCache>.Instance);
 
-		var path1 = await cache.GetImagePathAsync(source1, null, TestContext.Current.CancellationToken);
-		var path2 = await cache.GetImagePathAsync(source2, null, TestContext.Current.CancellationToken);
+		var path1 = (await cache.FetchAsync(source1, null, TestContext.Current.CancellationToken)).Path;
+		var path2 = (await cache.FetchAsync(source2, null, TestContext.Current.CancellationToken)).Path;
 
 		path1.Should().NotBeNull();
 		path2.Should().NotBeNull();
@@ -138,7 +140,7 @@ public sealed class ImageCacheTests : IDisposable
 
 	/// <summary>Parallel callers for the same target start exactly one download.</summary>
 	[Fact]
-	public async Task GetImagePathAsync_ParallelCallersSameTarget_StartExactlyOneDownload()
+	public async Task FetchAsync_ParallelCallersSameTarget_StartExactlyOneDownload()
 	{
 		var uri = new Uri("https://example.com/img.png");
 		var bytes = MakePngBytes(8);
@@ -166,7 +168,7 @@ public sealed class ImageCacheTests : IDisposable
 			NullLogger<ImageCache>.Instance);
 
 		var callers = Enumerable.Range(0, 8)
-			.Select(_ => Task.Run(() => cache.GetImagePathAsync(uri, null, CancellationToken.None)))
+			.Select(_ => Task.Run(() => cache.FetchAsync(uri, null, CancellationToken.None)))
 			.ToArray();
 
 		// Let all 8 callers race to the same Lazy
@@ -181,7 +183,7 @@ public sealed class ImageCacheTests : IDisposable
 
 	/// <summary>A leftover <c>.tmp</c> file is not treated as a hit — the real download still happens.</summary>
 	[Fact]
-	public async Task GetImagePathAsync_LeftoverTmpFile_IsNotTreatedAsAHit()
+	public async Task FetchAsync_LeftoverTmpFile_IsNotTreatedAsAHit()
 	{
 		var uri = new Uri("https://example.com/img.png");
 		var bytes = MakePngBytes(8);
@@ -211,7 +213,7 @@ public sealed class ImageCacheTests : IDisposable
 			MakeSettings(0, 0),
 			NullLogger<ImageCache>.Instance);
 
-		var path = await cache.GetImagePathAsync(uri, null, TestContext.Current.CancellationToken);
+		var path = (await cache.FetchAsync(uri, null, TestContext.Current.CancellationToken)).Path;
 
 		path.Should().NotBeNull();
 		path.Should().NotEndWith(".tmp", "the returned path must be the validated final file");
@@ -223,7 +225,7 @@ public sealed class ImageCacheTests : IDisposable
 
 	/// <summary>A non-image download is rejected once, no retry, no leftover file.</summary>
 	[Fact]
-	public async Task GetImagePathAsync_DownloadIsNotAnImage_ReturnsNullAndRemovesTmpAndDoesNotRetryForOtherCallers()
+	public async Task FetchAsync_DownloadIsNotAnImage_ReturnsNullAndRemovesTmpAndDoesNotRetryForOtherCallers()
 	{
 		var uri = new Uri("https://example.com/not-image");
 		var bytes = MakePngBytes(8); // bytes don't matter — loader rejects them
@@ -248,8 +250,8 @@ public sealed class ImageCacheTests : IDisposable
 			MakeSettings(0, 0),
 			NullLogger<ImageCache>.Instance);
 
-		var path1 = await cache.GetImagePathAsync(uri, null, TestContext.Current.CancellationToken);
-		var path2 = await cache.GetImagePathAsync(uri, null, TestContext.Current.CancellationToken);
+		var path1 = (await cache.FetchAsync(uri, null, TestContext.Current.CancellationToken)).Path;
+		var path2 = (await cache.FetchAsync(uri, null, TestContext.Current.CancellationToken)).Path;
 
 		path1.Should().BeNull();
 		path2.Should().BeNull();
@@ -261,14 +263,41 @@ public sealed class ImageCacheTests : IDisposable
 		File.Exists(Path.Combine(folder, targetHash + ".tmp")).Should().BeFalse("no leftover tmp file");
 	}
 
+	/// <summary>
+	///     Only a failure that may pass is tried again: a missing page or an endless redirect stays what it is. The
+	///     caller is told the reason either way.
+	/// </summary>
+	[Theory]
+	[InlineData(HttpStatusCode.NotFound, 1)]
+	[InlineData(HttpStatusCode.Forbidden, 1)]
+	[InlineData(HttpStatusCode.Redirect, 1)]
+	[InlineData(HttpStatusCode.RequestTimeout, 3)]
+	[InlineData(HttpStatusCode.TooManyRequests, 3)]
+	[InlineData(HttpStatusCode.ServiceUnavailable, 3)]
+	public async Task FetchAsync_HttpFailure_RetriesOnlyWhatMayPass(HttpStatusCode status, int attempts)
+	{
+		var uri = new Uri("https://example.com/photo");
+		var cloud = Substitute.For<ICloudClient>();
+		cloud.InspectAsync(uri, Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>())
+			.ThrowsAsync(new HttpRequestException("failed", null, status));
+		using var cache = new ImageCache(new LocalFileStore(), CreateCacheFolder(), cloud, MakeLoader(true),
+			MakeHttpClientFactory(), MakeSettings(2, 0, 0), NullLogger<ImageCache>.Instance);
+
+		var fetch = await cache.FetchAsync(uri, null, TestContext.Current.CancellationToken);
+
+		fetch.Path.Should().BeNull();
+		fetch.Failure.Should().NotBeNullOrEmpty();
+		await cloud.Received(attempts).InspectAsync(uri, Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>());
+	}
+
 	/// <summary>A failed inspect is recorded as null and never retried within the run.</summary>
 	[Fact]
-	public async Task GetImagePathAsync_InspectFails_ReturnsNullAndIsAttemptedOnlyOncePerRun()
+	public async Task FetchAsync_InspectFails_ReturnsNullAndIsAttemptedOnlyOncePerRun()
 	{
 		var uri = new Uri("https://example.com/missing");
 		var cloud = Substitute.For<ICloudClient>();
 		cloud.InspectAsync(uri, Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>())
-			.Returns((ContentInformation?)null);
+			.ThrowsAsync(new HttpRequestException("Network error"));
 
 		using var cache = new ImageCache(new LocalFileStore(),
 			CreateCacheFolder(),
@@ -280,7 +309,7 @@ public sealed class ImageCacheTests : IDisposable
 
 		for (var i = 0; i < 5; i++)
 		{
-			var path = await cache.GetImagePathAsync(uri, null, TestContext.Current.CancellationToken);
+			var path = (await cache.FetchAsync(uri, null, TestContext.Current.CancellationToken)).Path;
 			path.Should().BeNull();
 		}
 
@@ -289,7 +318,7 @@ public sealed class ImageCacheTests : IDisposable
 
 	/// <summary>octet-stream MIME is treated as unknown — the download still happens, validation decides.</summary>
 	[Fact]
-	public async Task GetImagePathAsync_OctetStreamOrUnknownMime_StillDownloads()
+	public async Task FetchAsync_OctetStreamOrUnknownMime_StillDownloads()
 	{
 		var uri = new Uri("https://example.com/blob");
 		var bytes = MakePngBytes(8);
@@ -313,7 +342,7 @@ public sealed class ImageCacheTests : IDisposable
 			MakeSettings(0, 0),
 			NullLogger<ImageCache>.Instance);
 
-		var path = await cache.GetImagePathAsync(uri, null, TestContext.Current.CancellationToken);
+		var path = (await cache.FetchAsync(uri, null, TestContext.Current.CancellationToken)).Path;
 
 		path.Should().NotBeNull();
 		await cloud.Received(1).DownloadToFileAsync(uri, Arg.Any<string>(), Arg.Any<long>(),
@@ -322,7 +351,7 @@ public sealed class ImageCacheTests : IDisposable
 
 	/// <summary>An HTML MIME is short-circuited: no download is attempted at all.</summary>
 	[Fact]
-	public async Task GetImagePathAsync_HtmlMime_IsSkippedWithoutDownloading()
+	public async Task FetchAsync_HtmlMime_IsSkippedWithoutDownloading()
 	{
 		var uri = new Uri("https://example.com/page");
 		var cloud = Substitute.For<ICloudClient>();
@@ -337,7 +366,7 @@ public sealed class ImageCacheTests : IDisposable
 			MakeSettings(0, 0),
 			NullLogger<ImageCache>.Instance);
 
-		var path = await cache.GetImagePathAsync(uri, null, TestContext.Current.CancellationToken);
+		var path = (await cache.FetchAsync(uri, null, TestContext.Current.CancellationToken)).Path;
 
 		path.Should().BeNull();
 		await cloud.DidNotReceive().DownloadToFileAsync(Arg.Any<Uri>(), Arg.Any<string>(), Arg.Any<long>(),
@@ -346,7 +375,7 @@ public sealed class ImageCacheTests : IDisposable
 
 	/// <summary>A size-cap rejection is final — no retry, no leftover file.</summary>
 	[Fact]
-	public async Task GetImagePathAsync_DownloadExceedsLimit_ReturnsNullLeavesNoFileAndIsNotRetried()
+	public async Task FetchAsync_DownloadExceedsLimit_ReturnsNullLeavesNoFileAndIsNotRetried()
 	{
 		var uri = new Uri("https://example.com/huge");
 		var cloud = Substitute.For<ICloudClient>();
@@ -365,8 +394,8 @@ public sealed class ImageCacheTests : IDisposable
 			MakeSettings(2, 0),
 			NullLogger<ImageCache>.Instance);
 
-		var path1 = await cache.GetImagePathAsync(uri, null, TestContext.Current.CancellationToken);
-		var path2 = await cache.GetImagePathAsync(uri, null, TestContext.Current.CancellationToken);
+		var path1 = (await cache.FetchAsync(uri, null, TestContext.Current.CancellationToken)).Path;
+		var path2 = (await cache.FetchAsync(uri, null, TestContext.Current.CancellationToken)).Path;
 
 		path1.Should().BeNull();
 		path2.Should().BeNull();
@@ -380,7 +409,7 @@ public sealed class ImageCacheTests : IDisposable
 
 	/// <summary>An existing final file (e.g. from a resume) is reused without downloading.</summary>
 	[Fact]
-	public async Task GetImagePathAsync_ExistingFinalFile_IsReusedWithoutDownloading()
+	public async Task FetchAsync_ExistingFinalFile_IsReusedWithoutDownloading()
 	{
 		var uri = new Uri("https://example.com/img.png");
 		var folder = CreateCacheFolder();
@@ -400,7 +429,7 @@ public sealed class ImageCacheTests : IDisposable
 			MakeSettings(0, 0),
 			NullLogger<ImageCache>.Instance);
 
-		var path = await cache.GetImagePathAsync(uri, null, TestContext.Current.CancellationToken);
+		var path = (await cache.FetchAsync(uri, null, TestContext.Current.CancellationToken)).Path;
 
 		path.Should().Be(finalPath);
 		await cloud.DidNotReceive().DownloadToFileAsync(Arg.Any<Uri>(), Arg.Any<string>(), Arg.Any<long>(),
@@ -409,7 +438,7 @@ public sealed class ImageCacheTests : IDisposable
 
 	/// <summary>A caller that cancels while waiting does not poison the lazy for other callers.</summary>
 	[Fact]
-	public async Task GetImagePathAsync_CallerCancels_DoesNotPoisonOtherCallers()
+	public async Task FetchAsync_CallerCancels_DoesNotPoisonOtherCallers()
 	{
 		var uri = new Uri("https://example.com/img.png");
 		var bytes = MakePngBytes(8);
@@ -438,7 +467,7 @@ public sealed class ImageCacheTests : IDisposable
 
 		using var cancelledCts = new CancellationTokenSource();
 		var cancelledCaller = Task.Run(() =>
-			cache.GetImagePathAsync(uri, null, cancelledCts.Token));
+			cache.FetchAsync(uri, null, cancelledCts.Token));
 
 		await downloadStarted.Task.WaitAsync(ShortTimeout, TestContext.Current.CancellationToken);
 		await cancelledCts.CancelAsync();
@@ -446,10 +475,10 @@ public sealed class ImageCacheTests : IDisposable
 		var act = async () => await cancelledCaller;
 		await act.Should().ThrowAsync<OperationCanceledException>();
 
-		var healthyCaller = cache.GetImagePathAsync(uri, null, TestContext.Current.CancellationToken);
+		var healthyCaller = cache.FetchAsync(uri, null, TestContext.Current.CancellationToken);
 		release.SetResult();
 
-		var path = await healthyCaller;
+		var path = (await healthyCaller).Path;
 		path.Should().NotBeNull();
 		File.Exists(path).Should().BeTrue();
 	}
@@ -461,7 +490,7 @@ public sealed class ImageCacheTests : IDisposable
 		var uri = new Uri("https://example.com/missing");
 		var cloud = Substitute.For<ICloudClient>();
 		cloud.InspectAsync(uri, Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>())
-			.Returns((ContentInformation?)null);
+			.ThrowsAsync(new HttpRequestException("Network error"));
 
 		using var cache = new ImageCache(new LocalFileStore(),
 			CreateCacheFolder(),
@@ -554,7 +583,7 @@ public sealed class ImageCacheTests : IDisposable
 		return new StubHttpClientFactory();
 	}
 
-	private static ISettingProvider MakeSettings(int maxRetries, uint maxBytes)
+	private static ISettingProvider MakeSettings(int maxRetries, uint maxBytes, int maxRetryDelay = 16)
 	{
 		var provider = Substitute.For<ISettingProvider>();
 		provider.Current.Returns(new Setting
@@ -562,7 +591,7 @@ public sealed class ImageCacheTests : IDisposable
 			Network = new Setting.NetworkSetting
 			{
 				MaxDownloadBytes = maxBytes,
-				Retry = new Setting.RetrySetting { MaxRetries = maxRetries, MaxRetryDelay = 16, Timeout = 30 }
+				Retry = new Setting.RetrySetting { MaxRetries = maxRetries, MaxRetryDelay = maxRetryDelay, Timeout = 30 }
 			}
 		});
 		return provider;
