@@ -295,9 +295,7 @@ public sealed class SlideJob : LoggedJob<SlideJobState>
 		var result = new Dictionary<string, string>();
 		foreach (var instruction in instructions)
 		{
-			var value = instruction.Columns
-				.Select(rowValues.GetValueOrDefault)
-				.FirstOrDefault(v => !string.IsNullOrEmpty(v)) ?? "";
+			var value = RowValues.GetSource(rowValues, instruction.Columns);
 			foreach (var placeholder in instruction.Placeholders) result[placeholder] = value;
 		}
 

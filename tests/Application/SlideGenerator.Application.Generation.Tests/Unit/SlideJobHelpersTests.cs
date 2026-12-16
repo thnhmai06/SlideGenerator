@@ -173,5 +173,21 @@ public sealed class SlideJobHelpersTests
 		result.Should().ContainKey("Role").WhoseValue.Should().Be("Manager");
 	}
 
+	/// <summary>A cell that only holds spaces counts as blank, and the value used is trimmed, as for images.</summary>
+	[Fact]
+	public void BuildTextValues_BlankCell_FallsToNextColumnAndTrims()
+	{
+		var rowValues = new Dictionary<ColumnIdentifier, string>
+			{ [new ColumnIdentifier("ColA")] = "  ", [new ColumnIdentifier("ColB")] = " X " };
+		var instructions = new List<TextInstruction>
+		{
+			new(new HashSet<string> { "Placeholder" }, new List<ColumnIdentifier> { new("ColA"), new("ColB") })
+		};
+
+		var result = SlideJob.BuildRowTextValues(rowValues, instructions);
+
+		result["Placeholder"].Should().Be("X");
+	}
+
 	#endregion
 }
