@@ -133,6 +133,8 @@ named `SlideFiller.{Layer}.{Module}`.
 │   │   └── fixtures/                        shared data; golden/ pins the persisted JSON shapes
 │   └── tools/ApplyCopyright/           — build-time tool (in the slnx, not a module)
 ├── assets/                             — logos and other artwork shared by every client
+├── clients/desktop/                    — Tauri 2 + Vite + React + TypeScript (Bun) UI; a client of the daemon, outside `daemon/`
+│   └── src/                            — feature-based: `app/` (bootstrap, router), `features/<name>/` (components, store, hooks; features never import each other), `components/ui/` (shared primitives), `daemon/` (client of the daemon), `lib/` (pure helpers)
 ├── plans/                              — workflows-daemon.md (the design spec of the daemon rewrite); not source of truth for code
 └── .github/                            — workflows (ci, codeql, qodana, sponsors), codeql config, CODEOWNERS
 ```
