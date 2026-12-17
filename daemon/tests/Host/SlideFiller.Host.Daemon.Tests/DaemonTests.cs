@@ -16,14 +16,19 @@ using System.IO.Pipes;
 using System.Text.Json;
 using FluentAssertions;
 using Mediator;
+using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using SlideFiller.Application.Documents.Messages;
 using SlideFiller.Application.Documents.Ports;
+using SlideFiller.Application.Generation.Messages;
+using SlideFiller.Application.Generation.Models;
+using SlideFiller.Application.Generation.Services;
 using SlideFiller.Application.Workflows.Messages;
 using SlideFiller.Application.Workflows.Models;
 using SlideFiller.Application.Workflows.Ports;
 using SlideFiller.Application.Workflows.Services;
 using SlideFiller.Client;
+using SlideFiller.Domain.Documents.Presentations;
 using SlideFiller.Domain.Documents.Workbooks;
 using SlideFiller.Domain.Workflows.Control;
 using SlideFiller.Domain.Workflows.Workflows;
@@ -74,6 +79,23 @@ public sealed class DaemonTests
 			raw.InvokeAsync<JsonElement>(RpcContract.SendMethod, "StartGeneration", body));
 
 		error.ErrorCode.Should().Be(RpcContract.InvalidBody);
+	}
+
+	/// <summary>A client gets back the case the planner answered, started or blocked, not an empty object.</summary>
+	[Fact]
+	public async Task SendAsync_StartGeneration_ReturnsTheCaseTheDaemonAnswered()
+	{
+		await using var daemon = DaemonHarness.Start();
+		await using var client = await daemon.ConnectAsync();
+		var request = new Request(1, "Test", PresentationType.Pptx, Path.GetTempPath());
+		var id = WorkflowId.New();
+		var planner = daemon.Port<IGenerationPlanner>();
+		planner.StartAsync(request, Arg.Any<CancellationToken>()).Returns(new StartResult.Started(id));
+
+		(await client.Client.SendAsync(new StartGeneration(request))).Should().Be(new StartResult.Started(id));
+
+		planner.StartAsync(request, Arg.Any<CancellationToken>()).Returns(new StartResult.Blocked([]));
+		(await client.Client.SendAsync(new StartGeneration(request))).Should().BeOfType<StartResult.Blocked>();
 	}
 
 	/// <summary>A name outside the catalog is an error, and the connection keeps working.</summary>

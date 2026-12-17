@@ -18,8 +18,10 @@ using FluentAssertions;
 using Mediator;
 using SlideFiller.Application.Documents.Messages;
 using SlideFiller.Application.Generation.Messages;
+using SlideFiller.Application.Generation.Models;
 using SlideFiller.Application.Settings.Messages;
 using SlideFiller.Application.Workflows.Messages;
+using SlideFiller.Domain.Documents.Workbooks;
 using SlideFiller.Domain.Settings;
 using SlideFiller.Domain.Workflows.Control;
 using SlideFiller.Domain.Workflows.Jobs;
@@ -103,5 +105,41 @@ public sealed class ProtocolTests
 		var setting = new Setting();
 		JsonSerializer.Deserialize<Setting>(JsonSerializer.Serialize(setting, ProtocolJson.Options),
 			ProtocolJson.Options).Should().BeEquivalentTo(setting);
+	}
+
+	/// <summary>A started generation keeps its case and its workflow id through the protocol JSON.</summary>
+	[Fact]
+	public void ProtocolJson_StartedResult_RoundTripsAsStarted()
+	{
+		StartResult started = new StartResult.Started(WorkflowId.New());
+
+		var json = JsonSerializer.Serialize(started, ProtocolJson.Options);
+
+		json.Should().Contain("\"Started\"");
+		JsonSerializer.Deserialize<StartResult>(json, ProtocolJson.Options).Should().Be(started);
+	}
+
+	/// <summary>A blocked generation keeps its case and its plan through the protocol JSON.</summary>
+	[Fact]
+	public void ProtocolJson_BlockedResult_RoundTripsAsBlocked()
+	{
+		var job = new PlannedJob("/out/a.pptx", new WorkbookIdentifier("/in/a.xlsx"), new WorksheetIdentifier("Sheet1"),
+			ConflictKind.ConflictsWithActiveRequest, JobProblem.WorkbookNotFound);
+		StartResult blocked = new StartResult.Blocked([job]);
+
+		var json = JsonSerializer.Serialize(blocked, ProtocolJson.Options);
+
+		json.Should().Contain("\"Blocked\"");
+		var back = JsonSerializer.Deserialize<StartResult>(json, ProtocolJson.Options);
+		back.Should().BeOfType<StartResult.Blocked>().Which.Jobs.Should().BeEquivalentTo([job]);
+	}
+
+	/// <summary>A result naming a case that does not exist is refused.</summary>
+	[Fact]
+	public void ProtocolJson_UnknownResultCase_Throws()
+	{
+		var act = () => JsonSerializer.Deserialize<StartResult>("{\"type\":\"Other\"}", ProtocolJson.Options);
+
+		act.Should().Throw<JsonException>();
 	}
 }

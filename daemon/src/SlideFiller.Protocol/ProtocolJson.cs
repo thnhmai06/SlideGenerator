@@ -15,6 +15,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
+using SlideFiller.Application.Generation.Models;
 using SlideFiller.Infrastructure.Generation.Serialization;
 
 namespace SlideFiller.Protocol;
@@ -35,8 +36,27 @@ public static class ProtocolJson
 		options.Converters.Add(new ImageEditInstructionJsonConverter());
 		var resolver = new DefaultJsonTypeInfoResolver();
 		resolver.Modifiers.Add(ImageEditInstructionJsonConverter.ConfigureModel);
+		resolver.Modifiers.Add(TagStartResult);
 		options.TypeInfoResolver = resolver;
 		options.MakeReadOnly();
 		return options;
+	}
+
+	// Application stays free of JSON attributes, so the cases of StartResult are named here.
+	private static void TagStartResult(JsonTypeInfo info)
+	{
+		if (info.Type != typeof(StartResult))
+			return;
+
+		info.PolymorphismOptions = new JsonPolymorphismOptions
+		{
+			TypeDiscriminatorPropertyName = "type",
+			UnknownDerivedTypeHandling = JsonUnknownDerivedTypeHandling.FailSerialization,
+			DerivedTypes =
+			{
+				new JsonDerivedType(typeof(StartResult.Started), nameof(StartResult.Started)),
+				new JsonDerivedType(typeof(StartResult.Blocked), nameof(StartResult.Blocked))
+			}
+		};
 	}
 }
