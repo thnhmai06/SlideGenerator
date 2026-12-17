@@ -186,6 +186,53 @@ public sealed class DaemonTests
 		(await fresh.Client.SendAsync(new ListWorkflows(WorkflowFilter.All))).Should().ContainSingle();
 	}
 
+	/// <summary>
+	///     A client that sends a broken frame and drops must not leave an unobserved task exception behind, and
+	///     the daemon must go on serving other clients.
+	/// </summary>
+	[Fact]
+	public async Task Connect_BrokenFrameThenDrop_LeavesNoUnobservedException()
+	{
+		await using var daemon = DaemonHarness.Start();
+		var unobserved = new List<Exception>();
+		void Record(object? sender, UnobservedTaskExceptionEventArgs e)
+		{
+			if (e.Exception.ToString().Contains("StreamJsonRpc", StringComparison.Ordinal))
+				lock (unobserved)
+					unobserved.Add(e.Exception);
+		}
+
+		TaskScheduler.UnobservedTaskException += Record;
+		try
+		{
+			await using (var pipe = new NamedPipeClientStream(".", daemon.PipeName,
+				             PipeDirection.InOut, PipeOptions.CurrentUserOnly | PipeOptions.Asynchronous))
+			{
+				await pipe.ConnectAsync((int)DaemonHarness.Timeout.TotalMilliseconds);
+				// A 4-byte big-endian length, then a body that is not JSON.
+				await pipe.WriteAsync(new byte[] { 0, 0, 0, 5, (byte)'x', (byte)'x', (byte)'x', (byte)'x', (byte)'x' });
+				await pipe.FlushAsync();
+			}
+
+			await Eventually(() => daemon.Server.ClientCount == 0);
+			for (var i = 0; i < 3; i++)
+			{
+				GC.Collect();
+				GC.WaitForPendingFinalizers();
+				await Task.Delay(50);
+			}
+		}
+		finally
+		{
+			TaskScheduler.UnobservedTaskException -= Record;
+		}
+
+		lock (unobserved)
+			unobserved.Should().BeEmpty();
+		await using var fresh = await daemon.ConnectAsync();
+		(await fresh.Client.SendAsync(new ListWorkflows(WorkflowFilter.All))).Should().NotBeNull();
+	}
+
 	private static async Task<JsonRpc> RawAsync(DaemonHarness daemon)
 	{
 		var pipe = new NamedPipeClientStream(".", daemon.PipeName,

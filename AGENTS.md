@@ -357,6 +357,7 @@ only — never image bytes. Paths from outside go through `Path.GetFullPath` at 
 request and event name; wire input is never resolved with `Type.GetType`. A catalog test fails when a message type is
 missing. Unknown names and invalid bodies become JSON-RPC errors; a handler failure returns only a truncated message.
 Each client session has a bounded queue (10 000 events); a client that falls behind is disconnected and re-queries.
+A broken frame or a connection dropped mid-message ends that session and is logged at Warning (`ClientSession` observes `JsonRpc.Completion`); a normal disconnect logs nothing.
 A client disconnecting never affects running workflows. Adding a message means: the record, its handler, one catalog
 line.
 

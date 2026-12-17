@@ -77,7 +77,13 @@ internal sealed class ClientSession : IAsyncDisposable
 	{
 		_rpc.StartListening();
 		Completion = PumpAsync();
-		_ = _rpc.Completion.ContinueWith(_ => _stop.Cancel(), TaskScheduler.Default);
+		_ = _rpc.Completion.ContinueWith(task =>
+		{
+			// Reading Exception observes it; a broken frame or a drop mid-message faults the connection.
+			if (task.Exception is { } failure)
+				_logger.LogWarning(failure.GetBaseException(), "A client connection failed and was closed.");
+			_stop.Cancel();
+		}, TaskScheduler.Default);
 	}
 
 	/// <summary>Queues an event; a client whose queue is full is disconnected.</summary>
