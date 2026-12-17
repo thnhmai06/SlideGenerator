@@ -64,8 +64,10 @@ public sealed class WorkflowResumeIntegrationTests
 		File.Exists(outputPath).Should().BeFalse();
 
 		(await recovered.ResumeAsync()).Should().Be(ControlOutcome.Done);
-		await WorkflowTestHarness.WaitForStatusAsync(recovered, WorkflowStatus.Complete, TestTimeout, Ct);
+		// Idle comes after the final status is stored; the status in memory changes just before that.
+		await recovered.WaitIdleAsync().WaitAsync(TestTimeout, Ct);
 
+		recovered.Status.Should().Be(WorkflowStatus.Complete, second.ReadLog(workflow.Id));
 		recovered.Slides[0].Status.Should().Be(JobStatus.Complete);
 		recovered.Slides[0].State.Phase.Should().Be(GenerationPhase.Done);
 		File.Exists(outputPath).Should().BeTrue();
