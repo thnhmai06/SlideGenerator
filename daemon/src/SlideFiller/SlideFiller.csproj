@@ -37,6 +37,7 @@
 		<ProjectReference Include="..\Application\SlideFiller.Application.Settings\SlideFiller.Application.Settings.csproj"/>
 		<ProjectReference Include="..\Domain\SlideFiller.Domain.Workflows\SlideFiller.Domain.Workflows.csproj"/>
 		<ProjectReference Include="..\Host\SlideFiller.Host.Daemon\SlideFiller.Host.Daemon.csproj"/>
+		<ProjectReference Include="..\SlideFiller.Protocol\SlideFiller.Protocol.csproj"/>
 		<ProjectReference Include="..\Application\SlideFiller.Application.Documents\SlideFiller.Application.Documents.csproj"/>
 		<ProjectReference Include="..\Application\SlideFiller.Application.Cloud\SlideFiller.Application.Cloud.csproj"/>
 		<ProjectReference Include="..\Application\SlideFiller.Application.Workflows\SlideFiller.Application.Workflows.csproj"/>

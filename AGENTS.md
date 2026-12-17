@@ -234,9 +234,14 @@ missing registration.
 1. `VelopackApp.Build().Run()` (install/update hooks, may exit the process).
 2. Build bootstrap configuration (`appsettings.json`, env vars, command line). `serve` (or no command) runs the
    daemon; any other command exits with code 2.
-3. Single-instance guard (`SingleInstanceLock`): one daemon **per user** (the mutex name carries the user name and the
-   pid file lives under the user's `UserPath`). A second daemon of the same user exits quietly. Only the daemon and
-   the UI take this lock; a CLI would take none.
+3. Single-instance guard (`SingleInstanceLock`): one daemon **per pipe**, which is one per user by default. The lock
+   is a file held open with `FileShare.None` (never deleted), at `{LocalApplicationData}/SlideFiller/{pipe name}.lock`
+   (`NameAndPaths.AppLocker.LockPath`). Its scope equals the pipe's, so it does not depend on `UserPath`, the portable
+   build, `SLIDEFILLER_USER_PATH` or the login session, and the operating system frees it when the process dies. The
+   pipe name comes from the `pipe` setting (`--pipe <name>` on the command line, default `PipeName.Current`) and may
+   hold only letters, digits, `_` and `-` (anything else exits with code 2); tests use it to run a real daemon beside
+   the developer's own. A second daemon on the same pipe exits quietly with code 0 and prints the PID that
+   `Instance.pid` holds. Only the daemon and the UI take this lock; a CLI would take none.
 4. `BootstrapSystemLogger` — Serilog file + **stderr** console sink, sets static `Log.Logger`. Not passed through DI.
 5. Migrate the shared `Data.db`: `Registration.MigrateDatabase` of `Infrastructure.Generation` **then**
    `Infrastructure.Workflows` (EF Core migrations, one history table per module; creates `Data/` first).
@@ -658,7 +663,7 @@ directory) in a portable build (`NameAndPaths.Portable`, a constant set by `-p:P
 
 ```
 UserPath/
-├── Instance.pid           — SingleInstanceLock (the daemon; one per user)
+├── Instance.pid           — SingleInstanceLock (PID of the running daemon, for the "already running" message; the lock itself is a file outside UserPath)
 ├── Logs/System/           — LogsFolder.SystemPath (system logs, one file per run)
 ├── Logs/Workflows/        — LogsFolder.WorkflowPath (per-workflow .log files; name predates the WorkflowCore removal)
 ├── Imported/Workbooks/    — ImportedFolder.WorkbooksPath

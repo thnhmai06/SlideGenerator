@@ -15,105 +15,64 @@
 namespace SlideFiller;
 
 /// <summary>
-///     Cross-platform single-instance guard. A named <see cref="Mutex" /> is the authoritative lock;
-///     a PID file (kept write-locked) carries the owning process ID so a competing instance can display it.
-///     Registered in DI as a singleton after <see cref="TryAcquire" /> succeeds in <c>Program.cs</c>.
+///     Cross-platform single-instance guard. A file opened with <see cref="FileShare.None" /> is the lock: the
+///     operating system releases it when the stream is disposed or the process dies, on whichever thread and
+///     session that happens. A separate PID file carries the owner's process ID so a competing instance can show it.
 /// </summary>
-/// <param name="mutexName">
-///     OS mutex name — plain string, no <c>Global\</c> prefix (that prefix breaks on Unix).
-/// </param>
-/// <param name="pidFilePath">Path where the owning process ID is written.</param>
-internal sealed class SingleInstanceLock(string mutexName, string pidFilePath) : IDisposable
+/// <param name="lockPath">The lock file. It is never deleted, because deleting it races with a new owner on Unix.</param>
+/// <param name="pidPath">Where the owning process ID is written.</param>
+internal sealed class SingleInstanceLock(string lockPath, string pidPath) : IDisposable
 {
-	private readonly string _pidFilePath = Path.GetFullPath(pidFilePath);
-	private Mutex? _mutex;
-	private FileStream? _pidStream;
+	private readonly string _lockPath = Path.GetFullPath(lockPath);
+	private readonly string _pidPath = Path.GetFullPath(pidPath);
+	private FileStream? _lock;
 
 	/// <inheritdoc />
 	public void Dispose()
 	{
-		// PID
-		_pidStream?.Dispose();
-		_pidStream = null;
+		if (_lock is null) return;
+
 		try
 		{
-			if (File.Exists(_pidFilePath))
-				File.Delete(_pidFilePath);
+			File.Delete(_pidPath);
 		}
 		catch (IOException)
 		{
 		}
 
-		// Mutex
-		if (_mutex is null) return;
-		try
-		{
-			_mutex.ReleaseMutex();
-		}
-		catch (ApplicationException)
-		{
-		}
-
-		_mutex.Dispose();
-		_mutex = null;
+		_lock.Dispose();
+		_lock = null;
 	}
 
-	/// <summary>
-	///     Tries to acquire the named mutex. On success, writes the current process ID to
-	///     the PID file and holds the file open so only this process can write while readers can use compatible sharing.
-	/// </summary>
+	/// <summary>Tries to take the lock and, on success, writes the current process ID to the PID file.</summary>
 	/// <returns><see langword="true" /> if the lock was acquired; <see langword="false" /> if another instance holds it.</returns>
 	public bool TryAcquire()
 	{
-		ArgumentException.ThrowIfNullOrWhiteSpace(mutexName);
-		ArgumentException.ThrowIfNullOrWhiteSpace(pidFilePath);
-
-		_mutex = new Mutex(false, mutexName);
+		Directory.CreateDirectory(Path.GetDirectoryName(_lockPath)!);
 		try
 		{
-			if (!_mutex.WaitOne(0))
-			{
-				_mutex.Dispose();
-				_mutex = null;
-				return false;
-			}
+			// .NET on Unix turns only FileShare.None into an exclusive flock.
+			_lock = new FileStream(_lockPath, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None);
 		}
-		catch (AbandonedMutexException)
+		catch (IOException)
 		{
-			// Previous owner crashed without releasing — we now own it.
+			return false;
 		}
 
-		var directory = Path.GetDirectoryName(_pidFilePath);
-		if (!string.IsNullOrWhiteSpace(directory)) Directory.CreateDirectory(directory);
-
-		_pidStream = new FileStream(_pidFilePath, FileMode.Create, FileAccess.ReadWrite, FileShare.Read);
-		using var writer = new StreamWriter(_pidStream, leaveOpen: true);
-		writer.Write(Environment.ProcessId);
-		writer.Flush();
-
+		Directory.CreateDirectory(Path.GetDirectoryName(_pidPath)!);
+		File.WriteAllText(_pidPath, Environment.ProcessId.ToString());
 		return true;
 	}
 
-	/// <summary>
-	///     Reads the PID from the PID file while the owner holds a write-exclusive lock.
-	///     Uses <see cref="FileShare.ReadWrite" /> so it is compatible with the owner's <see cref="FileAccess.ReadWrite" />.
-	///     Returns <see langword="null" /> if the file cannot be read.
-	/// </summary>
+	/// <summary>Reads the PID of the instance that holds the lock.</summary>
+	/// <returns>The PID, or <see langword="null" /> if the PID file is missing or unreadable.</returns>
 	public int? ReadPid()
 	{
 		try
 		{
-			var stream = _pidStream ??
-			             new FileStream(_pidFilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-			stream.Flush();
-			stream.Seek(0, SeekOrigin.Begin);
-			using var reader = new StreamReader(stream, leaveOpen: _pidStream is not null);
-			var pid = int.Parse(reader.ReadToEnd());
-
-			if (_pidStream is null) stream.Dispose();
-			return pid;
+			return int.Parse(File.ReadAllText(_pidPath));
 		}
-		catch
+		catch (Exception exception) when (exception is IOException or FormatException or UnauthorizedAccessException)
 		{
 			return null;
 		}

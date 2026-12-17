@@ -17,14 +17,17 @@ using System.Reflection;
 using System.Runtime;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Text.RegularExpressions;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Serilog;
 using Serilog.Events;
 using Serilog.Exceptions;
+using SlideFiller.Host.Daemon;
 using SlideFiller.Infrastructure.Logging.Adapters;
 using SlideFiller.Infrastructure.Storage.Services;
+using SlideFiller.Protocol;
 using Velopack;
 using Registration = SlideFiller.Infrastructure.Workflows.Registration;
 
@@ -34,15 +37,15 @@ namespace SlideFiller;
 ///     Application entry point: the headless daemon. Bootstraps the single-instance guard, system logging and DB
 ///     migration, then serves clients on the pipe until it is told to stop or has been idle for a while.
 /// </summary>
-internal static class Program
+internal static partial class Program
 {
 	/// <summary>How long the daemon waits with no client and no running workflow before it stops.</summary>
 	public static readonly TimeSpan IdleTimeout = TimeSpan.FromMinutes(5);
 
 	private static string? _logFilePath;
 
-	private static readonly Lazy<SingleInstanceLock> InstanceLock = new(() =>
-		new SingleInstanceLock(NameAndPaths.AppLocker.MutexName, NameAndPaths.AppLocker.PidPath));
+	[GeneratedRegex("^[A-Za-z0-9_-]+$")]
+	private static partial Regex PipeNameFormat();
 
 	/// <summary>Application entry point.</summary>
 	/// <param name="args">Command-line arguments; <c>serve</c> (the default) runs the daemon.</param>
@@ -55,7 +58,7 @@ internal static class Program
 
 		ConfigureEncoding();
 
-		var command = args.FirstOrDefault(arg => !arg.StartsWith('-')) ?? "serve";
+		var command = args.Length > 0 && !args[0].StartsWith('-') ? args[0] : "serve";
 		if (command != "serve")
 		{
 			Console.Error.WriteLine($"Unknown command '{command}'. Usage: {NameAndPaths.Application.Name} [serve]");
@@ -69,11 +72,22 @@ internal static class Program
 			.AddCommandLine(args)
 			.Build();
 
-		// The lock guards only the daemon, and is scoped to the current user (mutex name and PID file).
-		if (!InstanceLock.Value.TryAcquire())
+		// The pipe name becomes the lock's file name, so it must be a plain name. `--pipe` lets tests run a real
+		// daemon beside the developer's own. Only the command line counts: a PIPE environment variable must not.
+		var pipe = new ConfigurationBuilder().AddCommandLine(args).Build()["pipe"] ?? PipeName.Current;
+		if (!PipeNameFormat().IsMatch(pipe))
+		{
+			Console.Error.WriteLine($"Invalid pipe name '{pipe}': use only letters, digits, '_' and '-'.");
+			return 2;
+		}
+
+		// The lock guards only the daemon, and its scope is the pipe's.
+		using var instanceLock = new SingleInstanceLock(NameAndPaths.AppLocker.LockPath(pipe),
+			NameAndPaths.AppLocker.PidPath);
+		if (!instanceLock.TryAcquire())
 		{
 			Console.Error.WriteLine(
-				$"{NameAndPaths.Application.Name} daemon is already running for this user (PID: {InstanceLock.Value.ReadPid()}). Exiting.");
+				$"{NameAndPaths.Application.Name} daemon is already running for this user (PID: {instanceLock.ReadPid()}). Exiting.");
 			return 0;
 		}
 
@@ -92,7 +106,7 @@ internal static class Program
 		{
 			Log.Information("Daemon starting... (PID: {ProcessId})", Environment.ProcessId);
 			var services = new ServiceCollection();
-			Composition.Compose(services, bootstrapConfiguration);
+			Composition.Compose(services, bootstrapConfiguration, new DaemonOptions { PipeName = pipe });
 			await using var provider = services.BuildServiceProvider();
 
 			using var stop = new CancellationTokenSource();
@@ -117,7 +131,6 @@ internal static class Program
 		}
 		finally
 		{
-			if (InstanceLock.IsValueCreated) InstanceLock.Value.Dispose();
 			Log.Information("Goodbye!");
 			await Log.CloseAndFlushAsync().ConfigureAwait(false);
 		}
