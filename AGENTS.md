@@ -107,6 +107,7 @@ named `SlideFiller.{Layer}.{Module}`.
 
 ```
 ├── daemon/                             — the whole .NET solution; every path below is relative to it
+│   ├── PROTOCOL.md                 — the wire contract, for client authors
 │   ├── SlideFiller.slnx, Directory.Build.props, global.json, nuget.config, Taskfile.yml, .editorconfig, qodana.yaml, .env(.example)
 │   ├── src/
 │   │   ├── SlideFiller/                — the exe (composition root): Program, Daemon, Composition, SingleInstanceLock, appsettings.json, and Server/ (named-pipe server, client sessions, Mediator host)
@@ -146,8 +147,9 @@ in their module (or `SlideFiller.Shared` when general).
 Modules are named for what they do: `Generation` (formerly `Recipes`) owns recipes and turns them into presentations; its
 `Recipe*` types, the `Recipes` table and `__EFMigrationsHistory_Recipes` keep their names.
 
-There is **no UI in this repository** at the moment: `Host.Desktop` was removed and the UI will be rewritten as a
-separate client of the daemon, outside `daemon/` and possibly in another language. Nothing in `daemon/` may depend on it.
+The UI is a separate client of the daemon: `clients/desktop`, a scaffold for now. Nothing in `daemon/` may depend on it.
+`daemon/PROTOCOL.md` describes the wire contract for client authors in any language; a change to a message, a field, an
+error code or the pipe updates it in the same commit.
 
 Modules removed in the past and not to be reintroduced by accident: WorkflowCore (and Elsa), `Cryptography`,
 `Coordinator`, `Acquisition`, `Collector`, the Recipe `Node`/`Edge` graph model, DbUp and Dapper (EF Core replaced
@@ -263,6 +265,15 @@ arrives, so a client treats a closed pipe as success (`DaemonClient.ShutdownAsyn
 
 `DaemonClient.ConnectOrStartAsync` connects to the pipe and, if nothing listens, calls a caller-supplied action that
 starts the daemon, then retries for up to 10 seconds.
+
+After a shutdown request the old process may still hold the lock while it flushes, and a daemon started meanwhile exits 0.
+A client that restarts the daemon waits for the old process to exit, or starts it again while it retries.
+
+## Releases
+
+Nothing is released yet. Every release will be published through GitHub Releases from CI, and Velopack will package the
+Tauri client together with the daemon (that is why `VelopackApp` stays in `Program.Main`). No release workflow exists yet.
+Before merging into `main`, rewrite README and CONTRIBUTING: they still describe the old application.
 
 ## Workflows: objects, not state records
 
