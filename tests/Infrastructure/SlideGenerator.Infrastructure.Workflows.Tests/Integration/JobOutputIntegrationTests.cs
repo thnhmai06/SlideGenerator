@@ -16,6 +16,7 @@ using FluentAssertions;
 using SlideGenerator.Application.Generation.Messages;
 using SlideGenerator.Application.Generation.Services;
 using SlideGenerator.Application.Workflows.Services;
+using SlideGenerator.Application.Workflows.Messages;
 using SlideGenerator.Domain.Generation.Jobs;
 using SlideGenerator.Domain.Generation.Recipes;
 using SlideGenerator.Domain.Generation.Rows;
@@ -172,11 +173,16 @@ public sealed class JobOutputIntegrationTests
 		await using var harness = new WorkflowTestHarness();
 		var outputPath = Path.Combine(harness.TempRoot, "result.pptx");
 		var uninterrupted = harness.BuildSpec();
+		// The job waits in its fourth row, so a slow machine cannot let it reach the save at ten rows first.
+		using var hold = new ManualResetEventSlim();
+		harness.Events.Holding = e => e is JobProgressed { Job: 0, Current: 4 } ? hold : null;
 		var workflow = await harness.StartAsync([harness.BuildSpec(outputPath: outputPath), uninterrupted]);
 		await WorkflowTestHarness.WaitUntilAsync(() => harness.Events.All.OfType<RowProgressed>()
 			.Count(row => row is { Job: 0, Status: RowStatus.Done }) >= 3, TestTimeout, "three rows are done", Ct);
 
-		(await workflow.PauseJobAsync(0)).Should().Be(ControlOutcome.Done);
+		var pause = workflow.PauseJobAsync(0);
+		hold.Set();
+		(await pause).Should().Be(ControlOutcome.Done);
 
 		await harness.Store.FlushAsync();
 		var persisted = harness.Codec.Read<SlideJobState>(

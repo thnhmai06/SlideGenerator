@@ -405,6 +405,9 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 
 		private readonly ConcurrentQueue<Event> _events = [];
 
+		/// <summary>Picks the events whose publisher waits, and what it waits for; none by default.</summary>
+		public Func<Event, ManualResetEventSlim?>? Holding { get; set; }
+
 		/// <summary>Every event, in publish order (the timestamp is not an ordering: writers race).</summary>
 		public IReadOnlyCollection<Event> All => _events;
 
@@ -413,6 +416,7 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 		{
 			_events.Enqueue(@event);
 			if (@event is JobProgressed { Phase: nameof(GenerationPhase.Generating) }) Thread.Sleep(RowPace);
+			Holding?.Invoke(@event)?.Wait(TimeSpan.FromSeconds(30));
 		}
 	}
 

@@ -6,14 +6,12 @@
 		<IsPackable>false</IsPackable>
 		<AssemblyName>SlideGenerator.Infrastructure.Documents</AssemblyName>
 		<RootNamespace>SlideGenerator.Infrastructure.Documents</RootNamespace>
+		<ObfuscarVersion>3.0.2</ObfuscarVersion>
 	</PropertyGroup>
 
 	<ItemGroup>
-		<PackageReference Include="Obfuscar" Version="3.0.2">
-			<PrivateAssets>all</PrivateAssets>
-			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-			<GeneratePathProperty>true</GeneratePathProperty>
-		</PackageReference>
+		<!-- The dotnet tool runs on every OS; the Obfuscar package holds a Windows program. A tool cannot be a PackageReference. -->
+		<PackageDownload Include="Obfuscar.GlobalTool" Version="[$(ObfuscarVersion)]"/>
 		<PackageReference Include="Microsoft.Extensions.Logging" Version="11.0.1"/>
 		<PackageReference Include="Syncfusion.XlsIO.NET" Version="35.2.17"/>
 		<PackageReference Include="Syncfusion.Presentation.NET" Version="35.2.17"/>
@@ -126,6 +124,7 @@ internal static class SyncfusionLicense
 			<InPath ParameterType="System.String" Required="true"/>
 			<OutPath ParameterType="System.String" Required="true"/>
 			<AssemblyFileName ParameterType="System.String" Required="true"/>
+			<SearchPaths ParameterType="System.String[]" Required="true"/>
 			<OutputFile ParameterType="System.String" Required="true"/>
 		</ParameterGroup>
 		<Task>
@@ -133,6 +132,9 @@ internal static class SyncfusionLicense
 			<Using Namespace="System.Text"/>
 			<Code Type="Fragment" Language="cs"><![CDATA[
                 string assemblyPath = Path.Combine(InPath, AssemblyFileName);
+                var searchPaths = new StringBuilder();
+                foreach (var path in SearchPaths)
+                    searchPaths.Append("    <AssemblySearchPath path=\"").Append(path).Append("\" />\n");
                 string xml = string.Format(
                     "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n" +
                     "<Obfuscator>\n" +
@@ -142,9 +144,10 @@ internal static class SyncfusionLicense
                     "    <Var name=\"KeepPublicApi\" value=\"true\" />\n" +
                     "    <Var name=\"HidePrivateApi\" value=\"true\" />\n" +
                     "    <Var name=\"UseUnicodeNames\" value=\"true\" />\n" +
+                    "{3}" +
                     "    <Module file=\"{2}\" />\n" +
                     "</Obfuscator>",
-                    InPath, OutPath, assemblyPath);
+                    InPath, OutPath, assemblyPath, searchPaths);
                 File.WriteAllText(OutputFile, xml, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
                 return true;
             ]]></Code>
@@ -172,18 +175,23 @@ internal static class SyncfusionLicense
 
 	<Target Name="ObfuscateAssembly" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
 		<PropertyGroup>
-			<_ObfuscarExe>$(PkgObfuscar)\tools\Obfuscar.Console.exe</_ObfuscarExe>
+			<_ObfuscarTool>$(NuGetPackageRoot)obfuscar.globaltool\$(ObfuscarVersion)\tools\$(TargetFramework)\any\GlobalTools.dll</_ObfuscarTool>
 			<_ObfuscarIn>$(MSBuildProjectDirectory)\bin\$(Configuration)\$(TargetFramework)\</_ObfuscarIn>
 			<_ObfuscarOut>$(MSBuildProjectDirectory)\bin\$(Configuration)\$(TargetFramework)\obfuscated\</_ObfuscarOut>
-			<_ObfuscarConfig>$(IntermediateOutputPath)obfuscar.xml</_ObfuscarConfig>
+			<_ObfuscarConfig>$(MSBuildProjectDirectory)\$(IntermediateOutputPath)obfuscar.xml</_ObfuscarConfig>
 		</PropertyGroup>
+		<!-- A library's output folder holds no packages, so Obfuscar is told where the references are. -->
+		<RemoveDuplicates Inputs="@(ReferencePath->'%(RootDir)%(Directory)')">
+			<Output TaskParameter="Filtered" ItemName="_ObfuscarSearchPath"/>
+		</RemoveDuplicates>
 		<WriteObfuscarConfig
 			InPath="$(_ObfuscarIn)"
 			OutPath="$(_ObfuscarOut)"
 			AssemblyFileName="$(AssemblyName).dll"
+			SearchPaths="@(_ObfuscarSearchPath)"
 			OutputFile="$(_ObfuscarConfig)"/>
 		<MakeDir Directories="$(_ObfuscarOut)"/>
-		<Exec Command="&quot;$(_ObfuscarExe)&quot; &quot;$(_ObfuscarConfig)&quot;"/>
+		<Exec Command="dotnet &quot;$(_ObfuscarTool)&quot; &quot;$(_ObfuscarConfig)&quot;"/>
 		<Copy SourceFiles="$(_ObfuscarOut)$(AssemblyName).dll"
 			  DestinationFiles="$(_ObfuscarIn)$(AssemblyName).dll"/>
 		<Message Importance="high" Text="Obfuscation complete: $(AssemblyName).dll replaced."/>
