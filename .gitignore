@@ -518,7 +518,7 @@ FodyWeavers.xsd
 **/*.lscache
 
 # Test fixture images — downloaded locally, not committed
-tests/fixtures/faces/
+daemon/tests/fixtures/faces/
 
 .idea
 # P-1 UX validation scratch (throwaway, delete after decisions recorded)

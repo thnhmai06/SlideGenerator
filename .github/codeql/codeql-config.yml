@@ -1,4 +1,4 @@
 name: "SlideGenerator CodeQL Config"
 paths-ignore:
-  - "tests/**"
+  - "daemon/tests/**"
   - "scripts/**"

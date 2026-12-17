@@ -4,26 +4,26 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - "src/**"
-      - "tests/**"
-      - "Directory.Build.props"
-      - "Directory.Packages.props"
-      - "global.json"
-      - "nuget.config"
-      - "*.slnx"
-      - "Taskfile.yml"
+      - "daemon/src/**"
+      - "daemon/tests/**"
+      - "daemon/Directory.Build.props"
+      - "daemon/Directory.Packages.props"
+      - "daemon/global.json"
+      - "daemon/nuget.config"
+      - "daemon/*.slnx"
+      - "daemon/Taskfile.yml"
       - ".github/workflows/ci.yml"
   pull_request:
     types: [ ready_for_review ]
     paths:
-      - "src/**"
-      - "tests/**"
-      - "Directory.Build.props"
-      - "Directory.Packages.props"
-      - "global.json"
-      - "nuget.config"
-      - "*.slnx"
-      - "Taskfile.yml"
+      - "daemon/src/**"
+      - "daemon/tests/**"
+      - "daemon/Directory.Build.props"
+      - "daemon/Directory.Packages.props"
+      - "daemon/global.json"
+      - "daemon/nuget.config"
+      - "daemon/*.slnx"
+      - "daemon/Taskfile.yml"
       - ".github/workflows/ci.yml"
   release:
     types: [ published ]
@@ -63,6 +63,7 @@ jobs:
     defaults:
       run:
         shell: pwsh
+        working-directory: daemon
 
     steps:
       - name: Checkout
@@ -71,13 +72,13 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          global-json-file: global.json
+          global-json-file: daemon/global.json
 
       - name: Cache NuGet packages
         uses: actions/cache@v6
         with:
           path: ${{ github.workspace }}/.nuget/packages
-          key: nuget-${{ matrix.name }}-${{ hashFiles('**/*.csproj', 'global.json', 'nuget.config') }}
+          key: nuget-${{ matrix.name }}-${{ hashFiles('**/*.csproj', 'daemon/global.json', 'daemon/nuget.config') }}
           restore-keys: nuget-${{ matrix.name }}-
 
       - name: Restore
@@ -136,7 +137,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: test-results-${{ matrix.name }}
-          path: TestResults
+          path: daemon/TestResults
           if-no-files-found: warn
           overwrite: true
           retention-days: 14
