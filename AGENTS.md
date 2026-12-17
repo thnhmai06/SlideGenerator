@@ -241,12 +241,19 @@ missing registration.
    hold only letters, digits, `_` and `-` (anything else exits with code 2); tests use it to run a real daemon beside
    the developer's own. A second daemon on the same pipe exits quietly with code 0 and prints the PID that
    `Instance.pid` holds. Only the daemon and the UI take this lock; a CLI would take none.
-4. `BootstrapSystemLogger` — Serilog file + **stderr** console sink, sets static `Log.Logger`. Not passed through DI.
+4. `BootstrapSystemLogger` — Serilog numbered file sink (`NumberedFileSink`, the sink of the workflow logs) + **stderr**
+   console sink, sets static `Log.Logger`. Not passed through DI. The minimum level is `Logging:System:MinimumLevel`
+   (`Information` by default, for the file and the clients alike; set `Debug` in `appsettings.json` to investigate).
+   Then `SystemLogs.Prune` keeps the newest 20 files of `Logs/System`, the one of this run among them; a file that
+   cannot be deleted is left. The sink's callback is `DaemonLog.Write`, which does nothing until `Daemon.RunAsync`
+   attaches the event publisher: lines written before that are only available through `daemon.getLogs`.
 5. Migrate the shared `Data.db`: `Registration.MigrateDatabase` of `Infrastructure.Generation` **then**
    `Infrastructure.Workflows` (EF Core migrations, one history table per module; creates `Data/` first).
-6. `Daemon.RunAsync`: compose the container → load settings → `Runtime.RecoverAsync()` → listen on the pipe.
+6. `Daemon.RunAsync`: compose the container → attach `DaemonLog` to the event publisher → load settings →
+   `Runtime.RecoverAsync()` (logs `Recovered N workflows`) → listen on the pipe (logs `Ready on pipe X`).
 
 The daemon stops on SIGINT/SIGTERM, on a `ShutdownDaemon` request from a client, or after 5 minutes with no connected client and no running workflow.
+The reason is logged as `Stopping: ...`, told apart by what fired: a stop signal, a client request (`ShutdownSignal.Token`) or the idle time.
 Stopping calls `Runtime.ShutdownAsync()`, which **pauses** every running workflow (no work is discarded) and flushes the
 store, then exits 0. A normal stop therefore behaves like a crash: the next start recovers those workflows as
 `Paused`, and nothing resumes by itself. `ShutdownDaemon` (in `SlideFiller.Protocol`, since no Application module owns
@@ -345,17 +352,17 @@ values (the handler looks the live object up itself). Objects publish events thr
 | Workflows | `PauseWorkflow`, `ResumeWorkflow`, `StopWorkflow`, and `PauseJob`, `ResumeJob`, `StopJob` (workflow id + job index) → `ControlOutcome` (`Done`, `NotAllowed`, `NotFound`); `PauseAll`, `StopAll` → `int`; `DeleteWorkflow` → `bool`; `DeleteFinished` → `int`; `ListWorkflows(WorkflowFilter)` → `WorkflowView` list; `GetWorkflow(id)` → `WorkflowView?`; `GetWorkflowLogs(id, after)` → `LogEntry` list (`null` for an unknown id, empty when nothing is newer) |
 | Generation | `PreviewGeneration(Request)` → `PlannedJob` list; `StartGeneration(Request)` → `StartResult` (`Started(WorkflowId)` or `Blocked(PlannedJob list)`); `ListRecipes`, `GetRecipe`, `AddRecipe`, `UpdateRecipe`, `DeleteRecipe`, `ExportRecipe`, `ImportRecipe`                                                                                                              |
 | Settings  | `GetSettings`, `UpdateSettings`, `ResetSettings`                                                                                                                                                                                                                                                                                                                         |
-| Daemon (`Protocol`) | `ShutdownDaemon` → `Unit` (the daemon pauses its workflows, flushes and exits 0) |
+| Daemon (`Protocol`) | `ShutdownDaemon` → `Unit` (the daemon pauses its workflows, flushes and exits 0); `GetDaemonLogs(after)` → `LogEntry` list of the daemon's own log of this run (`job` and `row` always `null`; handler in `src/SlideFiller/Server`) |
 | Documents | `SummarizeWorkbook`, `SummarizePresentation`, `RenderSlidePreviews(Presentation, Slides)` → `SlidePreview` list (PNG path or error per slide)                                                                                                                                                                                                                                                                                            |
 
 Events: `WorkflowAdded`, `WorkflowStatusChanged`, `WorkflowDeleted`, `JobStatusChanged`, `JobProgressed`,
-`WorkflowLogWritten(id, entry)`, `RowProgressed`, `RecipeChanged`, `RecipeDeleted`, `SettingsChanged`.
+`WorkflowLogWritten(id, entry)`, `DaemonLogWritten(entry)` (in `Protocol`), `RowProgressed`, `RecipeChanged`, `RecipeDeleted`, `SettingsChanged`.
 
 On the wire each message has an explicit name, `module.action` in camelCase, written in `MessageCatalog`; the C# record
 names do not change and no name is derived from a type name. Requests: `workflow.{list,get,getLogs,pause,resume,stop,delete,
 pauseAll,stopAll,deleteFinished}`, `job.{pause,resume,stop}`, `generation.{preview,start}`,
 `recipe.{list,get,add,update,delete,export,import}`, `document.{summarizeWorkbook,summarizePresentation,getPreviews}`
-(`getPreviews` is `RenderSlidePreviews`), `settings.{get,update,reset}`, `daemon.shutdown`. Events: `workflow.{added,statusChanged,logWritten,
+(`getPreviews` is `RenderSlidePreviews`), `settings.{get,update,reset}`, `daemon.{shutdown,getLogs}`. Events: `daemon.logWritten`, `workflow.{added,statusChanged,logWritten,
 deleted}`, `job.{statusChanged,progressed}`, `generation.rowProgressed`, `recipe.{changed,deleted}`,
 `settings.changed`. A failed job carries its reason in
 `JobStatusChanged.Error` and in `JobView.Error` (inside `WorkflowView`); both are live only, so after a daemon restart
@@ -495,7 +502,7 @@ entry above); it is not printed, `LogEntryParser` derives it, and the sink and `
 they always agree. A file opened again counts the entries it holds; a last line left without its line break by a crash
 is ended first; line breaks in a message are replaced by a space, so no message can forge an entry. The callback
 publishes `WorkflowLogWritten` through `IEventPublisher` (queue only, it never blocks the job) and a callback that
-throws loses nothing: the line is already in the file. A client listens to `workflow.logWritten`, calls
+throws loses nothing: the line is already in the file, followed by a file-only note. A client listens to `workflow.logWritten`, calls
 `workflow.getLogs {id, after}` and drops the entries whose `number` it has. Logs are deliberately not cached in RAM.
 
 The workflow log has the minimum level `Information` and says: the workflow started, paused, resumed, stopped or ended
@@ -505,6 +512,17 @@ job failed (inside that job's scope, so the entry carries its `job`); per row `R
 for the whole run and closes it at the end, after the last line, so a pause or a stop is told before the file is released
 and a deleted workflow's file is not created again. `ImageCache` writes through the workflow's logger (`Workflow.Log`),
 outside any job or row scope, because its work is shared.
+
+The daemon's own log (`Logs/System/{start time}.log`, one file per run, the newest 20 kept) is written by the same sink
+and format, so `ILogFileReader` and `LogEntry` serve it too (`job` and `row` `null`): `daemon.logWritten` announces each
+entry once the daemon is running and `daemon.getLogs {after}` reads the file of the run (`GetDaemonLogsHandler`, through
+`DaemonLog.Path`; `Server/` reaches the file only through the Application port). Sending a log can itself log, so three
+rules stop a loop: the sink writes a line a callback produces at once but announces it only after the callback in
+progress returns (the announcements keep the file order and never nest); `ClientSession.Enqueue` cancels the session
+**before** it logs that the client fell behind, so the event about it finds that session gone; and an event that cannot
+be published for a log line is not logged as an event: `BroadcastPublisher` lets the exception go to the sink, which
+writes a line `Could not announce entry N` to the file only (never announced). A daemon-level warning produced by one
+full session therefore reaches the healthy sessions once and the full one not at all.
 
 A **single** SQLite database `Data/Data.db` is shared by every module (tables `Recipes`, `Workflows`, `Jobs`), accessed
 with EF Core. Each module owns its context and migrations: `RecipesDbContext` (`__EFMigrationsHistory_Recipes`) in

@@ -57,6 +57,9 @@ internal sealed class BroadcastPublisher(ClientSessions sessions, ILogger<Broadc
 		}
 		catch (Exception exception) when (exception is JsonException or NotSupportedException)
 		{
+			// A log line that cannot be sent must not log again: the log file's sink notes the failure in the file.
+			if (@event is DaemonLogWritten or WorkflowLogWritten) throw;
+
 			logger.LogError(exception, "The event {Event} could not be serialized.", type.Name);
 		}
 	}

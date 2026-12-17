@@ -40,7 +40,9 @@ internal static class Composition
 	/// <param name="services">The services to add to.</param>
 	/// <param name="configuration">The bootstrap configuration the log levels come from.</param>
 	/// <param name="options">The daemon's listening options; the current user's pipe by default.</param>
-	public static void Compose(IServiceCollection services, IConfiguration configuration, DaemonOptions? options = null)
+	/// <param name="log">The daemon's own log of this run.</param>
+	public static void Compose(IServiceCollection services, IConfiguration configuration, DaemonOptions? options = null,
+		DaemonLog? log = null)
 	{
 		services.AddSingleton(configuration);
 		Log.Information("Registering Foundation services...");
@@ -69,6 +71,6 @@ internal static class Composition
 		Log.Information("Registering Application services...");
 		services.AddWorkflowServices();
 		services.AddWorkflowRuntime();
-		services.AddDaemon(options);
+		services.AddDaemon(options, log);
 	}
 }

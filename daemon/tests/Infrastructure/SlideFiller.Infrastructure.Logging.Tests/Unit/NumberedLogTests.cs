@@ -141,17 +141,50 @@ public sealed class NumberedLogTests : IDisposable
 		read.Select(e => e.Number).Should().Equal(1, 2);
 	}
 
-	/// <summary>A callback that throws loses neither the line nor the later ones.</summary>
+	/// <summary>
+	///     A callback that throws loses neither the line nor the later ones; a line that tells so goes to the file
+	///     only, so a client sees a gap in the numbers and nothing is announced about it.
+	/// </summary>
 	[Fact]
-	public void CreateFile_ThrowingCallback_KeepsWriting()
+	public void CreateFile_ThrowingCallback_KeepsWritingAndNotesItInTheFileOnly()
 	{
-		using (var factory = _factory.CreateFile(_path, Scopes, _ => throw new InvalidOperationException("boom")))
+		var seen = new List<LogEntry>();
+		using (var factory = _factory.CreateFile(_path, Scopes, entry =>
+		       {
+			       seen.Add(entry);
+			       throw new InvalidOperationException("boom");
+		       }))
 		{
 			factory.CreateLogger("t").LogInformation("a");
 			factory.CreateLogger("t").LogInformation("b");
 		}
 
-		_reader.ReadAll(_path).Select(e => e.Message).Should().Equal("a", "b");
+		var read = _reader.ReadAll(_path);
+		read.Select(e => e.Message).Should().Equal("a", "Could not announce entry 1", "b", "Could not announce entry 3");
+		read[1].Level.Should().Be(LogLevel.Error);
+		read[1].Error.Should().Contain("boom");
+		seen.Select(e => e.Number).Should().Equal(1, 3);
+	}
+
+	/// <summary>A callback that logs does not nest: its line is written at once and announced after the callback.</summary>
+	[Fact]
+	public void CreateFile_CallbackThatLogs_IsNeverReenteredAndKeepsTheOrder()
+	{
+		var calls = new List<string>();
+		Microsoft.Extensions.Logging.ILogger? logger = null;
+		using (var factory = _factory.CreateFile(_path, Scopes, entry =>
+		       {
+			       calls.Add($"enter {entry.Number}");
+			       if (entry.Number == 1) logger!.LogWarning("from the callback");
+			       calls.Add($"exit {entry.Number}");
+		       }))
+		{
+			logger = factory.CreateLogger("t");
+			logger.LogInformation("first");
+		}
+
+		calls.Should().Equal("enter 1", "exit 1", "enter 2", "exit 2");
+		_reader.ReadAll(_path).Select(e => e.Message).Should().Equal("first", "from the callback");
 	}
 
 	/// <summary>

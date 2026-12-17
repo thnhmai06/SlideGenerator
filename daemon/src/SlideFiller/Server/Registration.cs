@@ -30,7 +30,9 @@ internal static class Registration
 	/// </summary>
 	/// <param name="services">The services.</param>
 	/// <param name="options">The listening options; the current user's pipe by default.</param>
-	public static IServiceCollection AddDaemon(this IServiceCollection services, DaemonOptions? options = null)
+	/// <param name="log">The daemon's own log of this run; none by default.</param>
+	public static IServiceCollection AddDaemon(this IServiceCollection services, DaemonOptions? options = null,
+		DaemonLog? log = null)
 	{
 		services.AddLogging();
 		services.TryAddSingleton(TimeProvider.System);
@@ -43,6 +45,7 @@ internal static class Registration
 		services.AddSingleton(provider => new Lazy<IPublisher>(provider.GetRequiredService<IPublisher>));
 		services.AddSingleton<IEventPublisher, EventPublisher>();
 		services.AddSingleton(options ?? new DaemonOptions());
+		services.AddSingleton(log ?? new DaemonLog(""));
 		services.AddSingleton<ClientSessions>();
 		services.AddSingleton<ShutdownSignal>();
 		services.AddSingleton(provider => new DaemonServer(provider.GetRequiredService<DaemonOptions>(),

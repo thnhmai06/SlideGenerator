@@ -13,7 +13,9 @@
  */
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using SlideFiller.Application.Settings.Ports;
+using SlideFiller.Application.Workflows.Ports;
 using SlideFiller.Application.Workflows.Services;
 using SlideFiller.Domain.Workflows.Workflows;
 using SlideFiller.Server;
@@ -32,9 +34,12 @@ internal static class Daemon
 	/// <param name="stopRequested">Asks the daemon to stop; so does a <c>ShutdownDaemon</c> request.</param>
 	public static async Task RunAsync(IServiceProvider services, TimeSpan idleTimeout, CancellationToken stopRequested)
 	{
-		using var stopped = CancellationTokenSource.CreateLinkedTokenSource(stopRequested,
-			services.GetRequiredService<ShutdownSignal>().Token);
+		var shutdown = services.GetRequiredService<ShutdownSignal>().Token;
+		using var stopped = CancellationTokenSource.CreateLinkedTokenSource(stopRequested, shutdown);
 		var stop = stopped.Token;
+		var log = services.GetRequiredService<DaemonLog>();
+		var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger(nameof(Daemon));
+		log.Attach(services.GetRequiredService<IEventPublisher>());
 		var runtime = services.GetRequiredService<Runtime>();
 		var server = services.GetRequiredService<DaemonServer>();
 		var time = services.GetRequiredService<TimeProvider>();
@@ -44,6 +49,7 @@ internal static class Daemon
 
 		using var stopServer = CancellationTokenSource.CreateLinkedTokenSource(stop);
 		var serving = server.RunAsync(stopServer.Token);
+		var reason = "the server ended";
 		try
 		{
 			var poll = TimeSpan.FromMilliseconds(Math.Clamp(idleTimeout.TotalMilliseconds / 5, 50, 5_000));
@@ -58,14 +64,19 @@ internal static class Daemon
 				if (busy)
 					idleSince = time.GetTimestamp();
 				else if (time.GetElapsedTime(idleSince) >= idleTimeout)
+				{
+					reason = $"no client and no running workflow for {idleTimeout}";
 					break;
+				}
 			}
 		}
 		catch (OperationCanceledException) when (stop.IsCancellationRequested)
 		{
+			reason = shutdown.IsCancellationRequested ? "a client asked for it" : "a stop signal";
 		}
 		finally
 		{
+			logger.LogInformation("Stopping: {Reason}.", reason);
 			await stopServer.CancelAsync().ConfigureAwait(false);
 			try
 			{
@@ -74,6 +85,7 @@ internal static class Daemon
 			finally
 			{
 				await runtime.ShutdownAsync().ConfigureAwait(false);
+				log.Detach();
 			}
 		}
 	}

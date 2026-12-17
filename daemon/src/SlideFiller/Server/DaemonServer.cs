@@ -41,6 +41,7 @@ internal sealed class DaemonServer
 	/// <param name="ct">Stops the server.</param>
 	public async Task RunAsync(CancellationToken ct)
 	{
+		var ready = false;
 		try
 		{
 			while (!ct.IsCancellationRequested)
@@ -48,6 +49,11 @@ internal sealed class DaemonServer
 				var pipe = new NamedPipeServerStream(_options.PipeName, PipeDirection.InOut,
 					NamedPipeServerStream.MaxAllowedServerInstances, PipeTransmissionMode.Byte,
 					PipeOptions.CurrentUserOnly | PipeOptions.Asynchronous);
+				if (!ready)
+				{
+					_logger.LogInformation("Ready on pipe {Pipe}.", _options.PipeName);
+					ready = true;
+				}
 				try
 				{
 					await pipe.WaitForConnectionAsync(ct).ConfigureAwait(false);

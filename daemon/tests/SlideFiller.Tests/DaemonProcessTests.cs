@@ -14,7 +14,11 @@
 
 using System.Diagnostics;
 using FluentAssertions;
+using Microsoft.Extensions.Logging;
+using SlideFiller.Application.Logging.Models;
 using SlideFiller.Client;
+using SlideFiller.Infrastructure.Logging.Services;
+using SlideFiller.Protocol;
 using Xunit;
 
 namespace SlideFiller.Tests;
@@ -142,5 +146,37 @@ public sealed class DaemonProcessTests : IAsyncLifetime
 		await daemon.WaitForExitAsync(cts.Token);
 
 		daemon.ExitCode.Should().Be(0);
+	}
+
+	/// <summary>
+	///     The real process writes its log in the user folder, keeps only the newest twenty files, says why it stopped,
+	///     writes nothing below Information, and a client can read the log of the run it is connected to.
+	/// </summary>
+	[Fact]
+	public async Task Log_ProcessRun_IsNumberedPrunedAndServedToClients()
+	{
+		var folder = Path.Combine(_user, "Logs", "System");
+		Directory.CreateDirectory(folder);
+		foreach (var i in Enumerable.Range(1, 25)) File.WriteAllText(Path.Combine(folder, $"2001-01-{i:00}_00-00-00.log"), "");
+		var daemon = await StartListeningDaemonAsync();
+
+		IReadOnlyList<LogEntry> served;
+		await using (var client = await DaemonClient.ConnectAsync(_pipe, Timeout))
+		{
+			served = await client.SendAsync(new GetDaemonLogs(0)).WaitAsync(Timeout);
+			await client.ShutdownAsync().WaitAsync(Timeout);
+		}
+
+		using var cts = new CancellationTokenSource(Timeout);
+		await daemon.WaitForExitAsync(cts.Token);
+
+		var files = Directory.GetFiles(folder, "*.log");
+		files.Should().HaveCount(SystemLogs.Kept);
+		var file = new LogFileReader().ReadAll(files.OrderDescending().First());
+		file.Select(e => e.Number).Should().Equal(Enumerable.Range(1, file.Count));
+		file.Should().NotContain(e => e.Level < LogLevel.Information);
+		file.Select(e => e.Message).Should().Contain(m => m.StartsWith("Ready on pipe", StringComparison.Ordinal))
+			.And.Contain(m => m.StartsWith("Stopping: ", StringComparison.Ordinal) && m.Contains("a client asked for it", StringComparison.Ordinal));
+		served.Should().Equal(file.Take(served.Count)).And.Contain(e => e.Message.StartsWith("Ready on pipe", StringComparison.Ordinal));
 	}
 }

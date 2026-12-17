@@ -22,6 +22,8 @@
 		<PackageReference Include="Microsoft.Extensions.Configuration" Version="11.0.1"/>
 		<PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1"/>
 		<PackageReference Include="NSubstitute" Version="6.2.0"/>
+		<PackageReference Include="Serilog" Version="4.4.2"/>
+		<PackageReference Include="Serilog.Extensions.Logging" Version="11.0.1"/>
 		<PackageReference Include="StreamJsonRpc" Version="2.26.154"/>
 	</ItemGroup>
 
@@ -41,6 +43,7 @@
 		<ProjectReference Include="..\..\src\Domain\SlideFiller.Domain.Settings\SlideFiller.Domain.Settings.csproj"/>
 		<ProjectReference Include="..\..\src\Domain\SlideFiller.Domain.Workflows\SlideFiller.Domain.Workflows.csproj"/>
 		<ProjectReference Include="..\..\src\Infrastructure\SlideFiller.Infrastructure.Generation\SlideFiller.Infrastructure.Generation.csproj"/>
+		<ProjectReference Include="..\..\src\Infrastructure\SlideFiller.Infrastructure.Logging\SlideFiller.Infrastructure.Logging.csproj"/>
 		<ProjectReference Include="..\..\src\Infrastructure\SlideFiller.Infrastructure.Storage\SlideFiller.Infrastructure.Storage.csproj"/>
 		<ProjectReference Include="..\..\src\Infrastructure\SlideFiller.Infrastructure.Workflows\SlideFiller.Infrastructure.Workflows.csproj"/>
 	</ItemGroup>

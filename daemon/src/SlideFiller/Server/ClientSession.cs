@@ -36,6 +36,7 @@ internal sealed class ClientSession : IAsyncDisposable
 	private readonly CancellationTokenSource _stop = new();
 	private readonly Stream _stream;
 	private int _disposed;
+	private int _dropped;
 
 	/// <summary>Prepares to serve <paramref name="stream" />; nothing is read until <see cref="Start" />.</summary>
 	/// <param name="stream">The connected pipe.</param>
@@ -93,8 +94,13 @@ internal sealed class ClientSession : IAsyncDisposable
 		if (_events.Writer.TryWrite(wire) || _stop.IsCancellationRequested)
 			return;
 
-		_logger.LogWarning("A client fell {Capacity} events behind and was disconnected.", _capacity);
+		// Once, even when several threads find the queue full: the warning below is itself an event for every
+		// session, this one included, and must find it already gone instead of falling behind again.
+		if (Interlocked.Exchange(ref _dropped, 1) == 1)
+			return;
+
 		_stop.Cancel();
+		_logger.LogWarning("A client fell {Capacity} events behind and was disconnected.", _capacity);
 	}
 
 	private async Task PumpAsync()

@@ -154,7 +154,7 @@ public sealed class ProtocolTests
 	{
 		string[] expected =
 		[
-			"daemon.shutdown", "document.getPreviews", "document.summarizePresentation", "document.summarizeWorkbook",
+			"daemon.getLogs", "daemon.logWritten", "daemon.shutdown", "document.getPreviews", "document.summarizePresentation", "document.summarizeWorkbook",
 			"generation.preview", "generation.rowProgressed", "generation.start",
 			"job.pause", "job.progressed", "job.resume", "job.statusChanged", "job.stop",
 			"recipe.add", "recipe.changed", "recipe.delete", "recipe.deleted", "recipe.export", "recipe.get",

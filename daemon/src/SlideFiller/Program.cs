@@ -42,8 +42,6 @@ internal static partial class Program
 	/// <summary>How long the daemon waits with no client and no running workflow before it stops.</summary>
 	public static readonly TimeSpan IdleTimeout = TimeSpan.FromMinutes(5);
 
-	private static string? _logFilePath;
-
 	[GeneratedRegex("^[A-Za-z0-9_-]+$")]
 	private static partial Regex PipeNameFormat();
 
@@ -91,7 +89,8 @@ internal static partial class Program
 			return 0;
 		}
 
-		BootstrapSystemLogger(bootstrapConfiguration);
+		var systemLog = BootstrapSystemLogger(bootstrapConfiguration);
+		SystemLogs.Prune(Path.GetDirectoryName(systemLog.Path)!, systemLog.Path, SystemLogs.Kept);
 		NameAndPaths.InitializeDirectories();
 
 		Directory.CreateDirectory(NameAndPaths.DataFolder.FolderPath);
@@ -106,7 +105,7 @@ internal static partial class Program
 		{
 			Log.Information("Daemon starting... (PID: {ProcessId})", Environment.ProcessId);
 			var services = new ServiceCollection();
-			Composition.Compose(services, bootstrapConfiguration, new DaemonOptions { PipeName = pipe });
+			Composition.Compose(services, bootstrapConfiguration, new DaemonOptions { PipeName = pipe }, systemLog);
 			await using var provider = services.BuildServiceProvider();
 
 			using var stop = new CancellationTokenSource();
@@ -146,26 +145,28 @@ internal static partial class Program
 	}
 
 	/// <summary>
-	///     Configures the global Serilog logger (file + stderr sinks) for pre-DI logging.
+	///     Configures the global Serilog logger (numbered file + stderr sinks) for pre-DI logging. Entries reach the
+	///     clients through the returned log once the daemon attaches its publisher.
 	/// </summary>
-	private static void BootstrapSystemLogger(IConfiguration configuration)
+	private static DaemonLog BootstrapSystemLogger(IConfiguration configuration)
 	{
 		var systemLogDirectory = NameAndPaths.LogsFolder.SystemPath;
 		Directory.CreateDirectory(systemLogDirectory);
-		_logFilePath = Path.Combine(systemLogDirectory, $"{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.log");
+		var log = new DaemonLog(Path.Combine(systemLogDirectory, $"{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.log"));
 
-		var level = configuration.GetValue("Logging:System:MinimumLevel", LogEventLevel.Debug);
+		var level = configuration.GetValue("Logging:System:MinimumLevel", LogEventLevel.Information);
 		var serilogLogger = new LoggerConfiguration()
 			.MinimumLevel.Is(level)
 			.Enrich.FromLogContext()
 			.Enrich.WithExceptionDetails()
 			.Enrich.WithProperty("LoggerName", "System")
 			.Enrich.WithProperty("Scope", "Global")
-			.WriteTo.File(new FileLogFormatter([]), _logFilePath)
+			.WriteTo.Sink(new NumberedFileSink(log.Path, new FileLogFormatter([]), log.Write))
 			.WriteTo.Console(new ConsoleLogFormatter(), standardErrorFromLevel: LogEventLevel.Verbose)
 			.CreateLogger();
 
 		Log.Logger = serilogLogger;
+		return log;
 	}
 
 	/// <summary>Prints the ASCII art banner and build metadata to the system log.</summary>

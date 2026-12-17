@@ -62,6 +62,7 @@ public static class MessageCatalog
 		.Request<UpdateSettings, Unit>("settings.update")
 		.Request<ResetSettings, Setting>("settings.reset")
 		.Request<ShutdownDaemon, Unit>("daemon.shutdown")
+		.Request<GetDaemonLogs, IReadOnlyList<LogEntry>>("daemon.getLogs")
 		.Request<SummarizeWorkbook, WorkbookSummary>("document.summarizeWorkbook")
 		.Request<SummarizePresentation, PresentationSummary>("document.summarizePresentation")
 		.Request<RenderSlidePreviews, IReadOnlyList<SlidePreview>>("document.getPreviews")
@@ -74,7 +75,8 @@ public static class MessageCatalog
 		.Event<RowProgressed>("generation.rowProgressed")
 		.Event<RecipeChanged>("recipe.changed")
 		.Event<RecipeDeleted>("recipe.deleted")
-		.Event<SettingsChanged>("settings.changed");
+		.Event<SettingsChanged>("settings.changed")
+		.Event<DaemonLogWritten>("daemon.logWritten");
 
 	/// <summary>Every listed request and event type.</summary>
 	public static IReadOnlyCollection<Type> Types => Table.Names.Keys;

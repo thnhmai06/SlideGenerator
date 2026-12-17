@@ -11,7 +11,6 @@
 		<PackageReference Include="Serilog.Exceptions" Version="8.4.0"/>
 		<PackageReference Include="Serilog.Extensions.Logging" Version="11.0.1"/>
 		<PackageReference Include="Serilog.Sinks.Console" Version="6.1.2"/>
-		<PackageReference Include="Serilog.Sinks.File" Version="8.0.0"/>
 	</ItemGroup>
 	<ItemGroup>
 		<ProjectReference Include="..\..\Application\SlideFiller.Application.Logging\SlideFiller.Application.Logging.csproj"/>
@@ -19,6 +18,7 @@
 	</ItemGroup>
 	<ItemGroup>
 		<InternalsVisibleTo Include="SlideFiller.Infrastructure.Logging.Tests"/>
+		<InternalsVisibleTo Include="SlideFiller.Tests"/>
 		<InternalsVisibleTo Include="SlideFiller.Infrastructure.Workflows.Tests"/>
 		<InternalsVisibleTo Include="SlideFiller.Shared.Tests"/>
 	</ItemGroup>

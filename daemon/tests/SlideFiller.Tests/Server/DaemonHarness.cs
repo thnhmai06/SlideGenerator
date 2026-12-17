@@ -16,6 +16,8 @@ using Mediator;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
+using Serilog;
+using SlideFiller.Application.Logging.Models;
 using SlideFiller.Application.Documents.Messages;
 using SlideFiller.Application.Generation.Messages;
 using SlideFiller.Application.Logging.Ports;
@@ -28,6 +30,8 @@ using SlideFiller.Application.Workflows.Ports;
 using SlideFiller.Application.Workflows.Services;
 using SlideFiller.Client;
 using SlideFiller.Domain.Workflows.Workflows;
+using SlideFiller.Infrastructure.Logging.Adapters;
+using SlideFiller.Infrastructure.Logging.Services;
 using SlideFiller.Server;
 
 namespace SlideFiller.Tests.Server;
@@ -38,7 +42,10 @@ internal sealed class DaemonHarness : IAsyncDisposable
 	private readonly ServiceProvider _services;
 	private readonly CancellationTokenSource _stop = new();
 
-	private DaemonHarness(int capacity, bool daemon)
+	private readonly string _logFile = Path.Combine(Path.GetTempPath(), $"sg-daemon-log-{Guid.NewGuid():N}.log");
+	private readonly Serilog.Core.Logger? _system;
+
+	private DaemonHarness(int capacity, bool daemon, bool log, TimeSpan idle)
 	{
 		PipeName = $"SlideFiller-test-{Guid.NewGuid().ToString("N")[..8]}";
 		var services = new ServiceCollection();
@@ -54,10 +61,24 @@ internal sealed class DaemonHarness : IAsyncDisposable
 		services.AddSingleton(new JobGate(() => 5));
 		services.AddWorkflowRuntime();
 		FakeHandlerPorts(services);
-		services.AddDaemon(new DaemonOptions { PipeName = PipeName, ChannelCapacity = capacity });
+		DaemonLog? daemonLog = null;
+		if (log)
+		{
+			// A logger of its own, never the process-global Log.Logger, so tests cannot leak sinks into each other.
+			daemonLog = new DaemonLog(_logFile);
+			_system = new LoggerConfiguration().MinimumLevel.Information()
+				.WriteTo.Sink(new NumberedFileSink(_logFile, new FileLogFormatter([]), daemonLog.Write))
+				.CreateLogger();
+			services.AddLogging(builder => builder.AddSerilog(_system, false));
+			services.AddSingleton<ILogFileReader>(new LogFileReader());
+		}
+
+		services.AddDaemon(new DaemonOptions { PipeName = PipeName, ChannelCapacity = capacity }, daemonLog);
 		_services = services.BuildServiceProvider();
+		// Daemon.RunAsync attaches the publisher itself; the server alone does not.
+		if (!daemon) daemonLog?.Attach(_services.GetRequiredService<IEventPublisher>());
 		Server = _services.GetRequiredService<DaemonServer>();
-		Run = daemon ? Daemon.RunAsync(_services, TimeSpan.FromMinutes(5), _stop.Token) : Server.RunAsync(_stop.Token);
+		Run = daemon ? Daemon.RunAsync(_services, idle, _stop.Token) : Server.RunAsync(_stop.Token);
 	}
 
 	/// <summary>The pipe the daemon listens on.</summary>
@@ -75,6 +96,18 @@ internal sealed class DaemonHarness : IAsyncDisposable
 	/// <summary>How long a test waits for anything.</summary>
 	public static TimeSpan Timeout => TimeSpan.FromSeconds(15);
 
+	/// <summary>The daemon's own log of this run, written to a temporary file; only with <c>log: true</c>.</summary>
+	public Serilog.ILogger SystemLog => _system ?? throw new InvalidOperationException("Started without a log.");
+
+	/// <summary>The entries of the daemon's log file, read back.</summary>
+	public IReadOnlyList<LogEntry> LogFile => new LogFileReader().ReadAll(_logFile);
+
+	/// <summary>Asks the daemon to stop, as a signal does.</summary>
+	public Task StopAsync()
+	{
+		return _stop.CancelAsync();
+	}
+
 	/// <inheritdoc />
 	public async ValueTask DisposeAsync()
 	{
@@ -82,6 +115,8 @@ internal sealed class DaemonHarness : IAsyncDisposable
 		await Run.WaitAsync(Timeout);
 		await Runtime.ShutdownAsync();
 		await _services.DisposeAsync();
+		_system?.Dispose();
+		File.Delete(_logFile);
 	}
 
 	// Mediator creates every handler up front, so each port a handler asks for needs some registration.
@@ -109,9 +144,12 @@ internal sealed class DaemonHarness : IAsyncDisposable
 	/// <summary>Starts a daemon whose clients may fall <paramref name="capacity" /> events behind.</summary>
 	/// <param name="capacity">The event queue size of a client.</param>
 	/// <param name="daemon">Runs <see cref="SlideFiller.Daemon.RunAsync" /> (recovery, idle stop, shutdown) instead of the server alone.</param>
-	public static DaemonHarness Start(int capacity = 10_000, bool daemon = false)
+	/// <param name="log">Gives the daemon a log of its own, with the sink that numbers and announces its entries.</param>
+	/// <param name="idle">How long the daemon waits with nothing to do before it stops; five minutes by default.</param>
+	public static DaemonHarness Start(int capacity = 10_000, bool daemon = false, bool log = false,
+		TimeSpan? idle = null)
 	{
-		return new DaemonHarness(capacity, daemon);
+		return new DaemonHarness(capacity, daemon, log, idle ?? TimeSpan.FromMinutes(5));
 	}
 
 	/// <summary>Connects a client and makes sure the daemon has registered it.</summary>
@@ -149,6 +187,18 @@ public sealed class TestClient : IAsyncDisposable, IObserver<Event>
 
 	/// <summary>The client.</summary>
 	public DaemonClient Client { get; }
+
+	/// <summary>The events received so far, in order.</summary>
+	public IReadOnlyList<Event> Seen
+	{
+		get
+		{
+			lock (_seen)
+			{
+				return [.. _seen];
+			}
+		}
+	}
 
 	/// <summary>Completes when the client lost its connection.</summary>
 	public TaskCompletionSource DisconnectedSignal { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
