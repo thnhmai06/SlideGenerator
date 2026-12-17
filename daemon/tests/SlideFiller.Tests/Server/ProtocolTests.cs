@@ -161,7 +161,7 @@ public sealed class ProtocolTests
 			"recipe.import", "recipe.list", "recipe.update",
 			"settings.changed", "settings.get", "settings.reset", "settings.update",
 			"workflow.added", "workflow.delete", "workflow.deleteFinished", "workflow.deleted", "workflow.get",
-			"workflow.list", "workflow.pause", "workflow.pauseAll", "workflow.resume", "workflow.statusChanged",
+			"workflow.getLogs", "workflow.list", "workflow.logWritten", "workflow.pause", "workflow.pauseAll", "workflow.resume", "workflow.statusChanged",
 			"workflow.stop", "workflow.stopAll"
 		];
 

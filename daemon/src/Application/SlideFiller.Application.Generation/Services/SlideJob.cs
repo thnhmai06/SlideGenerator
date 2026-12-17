@@ -119,6 +119,7 @@ public sealed class SlideJob : LoggedJob<SlideJobState>
 			throw new InvalidOperationException(
 				$"The source has {dataRows.Count} rows but the job started with {expected}; stop this job and start the recipe again.");
 
+		logger.LogInformation("Read {Count} rows of '{Sheet}'", dataRows.Count, Output.Source.Worksheet.Name);
 		if (dataRows.Count == 0)
 		{
 			logger.LogWarning("No row of '{Sheet}' is selected, so no file is written", Output.Source.Worksheet.Name);
@@ -312,6 +313,7 @@ public sealed class SlideJob : LoggedJob<SlideJobState>
 				}
 
 				done = i + 1;
+				run.Logger.LogInformation("Row {Row} done", row);
 				Rows.Report(row, RowStatus.Done, note: problems.Count == 0 ? null : string.Join("; ", problems));
 			}
 		}

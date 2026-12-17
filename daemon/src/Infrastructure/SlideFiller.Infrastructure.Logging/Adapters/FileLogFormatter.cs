@@ -15,6 +15,7 @@
 using System.Globalization;
 using Serilog.Events;
 using Serilog.Formatting;
+using Serilog.Formatting.Display;
 
 namespace SlideFiller.Infrastructure.Logging.Adapters;
 
@@ -29,10 +30,16 @@ namespace SlideFiller.Infrastructure.Logging.Adapters;
 /// </remarks>
 public sealed class FileLogFormatter(IReadOnlyList<string> scopePropertyNames) : ITextFormatter
 {
+	/// <summary>The format of the timestamp that starts every entry.</summary>
+	internal const string TimestampFormat = "yyyy-MM-dd HH:mm:ss.fff zzz";
+
+	// "lj" writes a string value as it is; RenderMessage would put it in quotes.
+	private static readonly MessageTemplateTextFormatter Message = new("{Message:lj}", CultureInfo.InvariantCulture);
+
 	/// <inheritdoc />
 	public void Format(LogEvent logEvent, TextWriter output)
 	{
-		var timestamp = logEvent.Timestamp.ToString("yyyy-MM-dd HH:mm:ss.fff zzz", CultureInfo.InvariantCulture);
+		var timestamp = logEvent.Timestamp.ToString(TimestampFormat, CultureInfo.InvariantCulture);
 		var levelAbbr = logEvent.Level switch
 		{
 			LogEventLevel.Verbose => "VRB",
@@ -48,7 +55,7 @@ public sealed class FileLogFormatter(IReadOnlyList<string> scopePropertyNames) :
 		                 ?? logEvent.GetScalarValue("SourceContext")
 		                 ?? "?";
 		var path = logEvent.BuildScopePath(scopePropertyNames);
-		var message = logEvent.RenderMessage(CultureInfo.InvariantCulture);
+		var message = OneLine(Render(logEvent));
 
 		output.WriteLine($"[{timestamp}] [{loggerName}/{path}] {levelAbbr}: {message}");
 
@@ -56,7 +63,7 @@ public sealed class FileLogFormatter(IReadOnlyList<string> scopePropertyNames) :
 
 		if (logEvent.Level < LogEventLevel.Error)
 		{
-			output.WriteLine($"  ! {logEvent.Exception.GetType().Name}: {logEvent.Exception.Message}");
+			output.WriteLine($"  ! {logEvent.Exception.GetType().Name}: {OneLine(logEvent.Exception.Message)}");
 			return;
 		}
 
@@ -71,7 +78,7 @@ public sealed class FileLogFormatter(IReadOnlyList<string> scopePropertyNames) :
 		while (true)
 		{
 			var indent = new string(' ', depth * 2);
-			output.WriteLine($"{indent}  ! {ex.GetType().FullName}: {ex.Message}");
+			output.WriteLine($"{indent}  ! {ex.GetType().FullName}: {OneLine(ex.Message)}");
 
 			if (!string.IsNullOrEmpty(ex.StackTrace))
 				output.WriteLine($"{indent}\t{ex.StackTrace.Replace(
@@ -82,5 +89,18 @@ public sealed class FileLogFormatter(IReadOnlyList<string> scopePropertyNames) :
 			ex = ex.InnerException;
 			depth++;
 		}
+	}
+
+	private static string Render(LogEvent logEvent)
+	{
+		using var text = new StringWriter(CultureInfo.InvariantCulture);
+		Message.Format(logEvent, text);
+		return text.ToString();
+	}
+
+	/// <summary>Keeps a text on one line, so it can never start a line of its own in the file.</summary>
+	private static string OneLine(string text)
+	{
+		return text.ReplaceLineEndings(" ");
 	}
 }

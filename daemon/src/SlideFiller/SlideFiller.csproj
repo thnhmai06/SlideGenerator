@@ -48,6 +48,7 @@
 		<ProjectReference Include="..\Application\SlideFiller.Application.Workflows\SlideFiller.Application.Workflows.csproj"/>
 		<ProjectReference Include="..\Application\SlideFiller.Application.Generation\SlideFiller.Application.Generation.csproj"/>
 		<ProjectReference Include="..\Application\SlideFiller.Application.Images\SlideFiller.Application.Images.csproj"/>
+		<ProjectReference Include="..\Application\SlideFiller.Application.Logging\SlideFiller.Application.Logging.csproj"/>
 		<ProjectReference Include="..\Infrastructure\SlideFiller.Infrastructure.Cloud\SlideFiller.Infrastructure.Cloud.csproj"/>
 		<ProjectReference Include="..\Infrastructure\SlideFiller.Infrastructure.Documents\SlideFiller.Infrastructure.Documents.csproj"/>
 		<ProjectReference Include="..\Infrastructure\SlideFiller.Infrastructure.Workflows\SlideFiller.Infrastructure.Workflows.csproj"/>

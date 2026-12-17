@@ -13,6 +13,7 @@
  */
 
 using Mediator;
+using SlideFiller.Application.Logging.Models;
 using SlideFiller.Application.Workflows.Models;
 using SlideFiller.Domain.Workflows.Jobs;
 using SlideFiller.Domain.Workflows.Workflows;
@@ -53,3 +54,8 @@ public sealed record JobStatusChanged(WorkflowId Id, int Job, JobStatus Status, 
 /// <param name="Current">How many units are done.</param>
 /// <param name="Total">The total number of units, once known.</param>
 public sealed record JobProgressed(WorkflowId Id, int Job, string Phase, int Current, int? Total) : Event;
+
+/// <summary>A line was written to a workflow's log.</summary>
+/// <param name="Id">The workflow.</param>
+/// <param name="Entry">The entry, as <see cref="GetWorkflowLogs" /> returns it.</param>
+public sealed record WorkflowLogWritten(WorkflowId Id, LogEntry Entry) : Event;

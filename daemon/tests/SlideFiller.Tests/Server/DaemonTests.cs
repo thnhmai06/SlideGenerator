@@ -16,6 +16,7 @@ using System.IO.Pipes;
 using System.Text.Json;
 using FluentAssertions;
 using Mediator;
+using Microsoft.Extensions.Logging;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using SlideFiller.Application.Documents.Messages;
@@ -23,6 +24,8 @@ using SlideFiller.Application.Documents.Ports;
 using SlideFiller.Application.Generation.Messages;
 using SlideFiller.Application.Generation.Models;
 using SlideFiller.Application.Generation.Services;
+using SlideFiller.Application.Logging.Models;
+using SlideFiller.Application.Logging.Ports;
 using SlideFiller.Application.Workflows.Messages;
 using SlideFiller.Application.Workflows.Models;
 using SlideFiller.Application.Workflows.Ports;
@@ -63,6 +66,56 @@ public sealed class DaemonTests
 
 		var listed = await a.Client.SendAsync(new ListWorkflows(WorkflowFilter.Active));
 		listed.Should().ContainSingle(view => view.Id == workflow.Id && view.Status == WorkflowStatus.Paused);
+	}
+
+	/// <summary>
+	///     A line the workflow log announces reaches every client as <c>workflow.logWritten</c>, and
+	///     <c>workflow.getLogs</c> answers with the entries after a number, <see langword="null" /> for an unknown workflow.
+	/// </summary>
+	[Fact]
+	public async Task LogEntries_AnnouncedByTheLog_ReachClientsAndTheRequest()
+	{
+		await using var daemon = DaemonHarness.Start();
+		Action<LogEntry>? announce = null;
+		daemon.Port<IFileLoggerFactory>()
+			.When(logs => logs.CreateFile(Arg.Any<string>(), Arg.Any<IReadOnlyList<string>?>(),
+				Arg.Any<Action<LogEntry>?>()))
+			.Do(call => announce = call.ArgAt<Action<LogEntry>?>(2));
+		await using var a = await daemon.ConnectAsync();
+		await using var b = await daemon.ConnectAsync();
+		var first = new LogEntry(1, DateTimeOffset.UtcNow, LogLevel.Information, null, null, "started", null);
+		var second = new LogEntry(2, DateTimeOffset.UtcNow, LogLevel.Error, 0, 12, "failed", "System.IOException: x");
+		daemon.Port<ILogFileReader>().ReadAll(Arg.Any<string>()).Returns([first, second]);
+
+		var workflow = await daemon.StartWorkflowAsync();
+		await workflow.Job.Started.Task.WaitAsync(DaemonHarness.Timeout);
+		announce!(second);
+
+		var seen = (WorkflowLogWritten)await b.WaitForAsync(e => e is WorkflowLogWritten written && written.Id == workflow.Id);
+		seen.Entry.Should().Be(second);
+		(await a.Client.SendAsync(new GetWorkflowLogs(workflow.Id, 1))).Should().Equal(second);
+		(await a.Client.SendAsync(new GetWorkflowLogs(WorkflowId.New(), 0))).Should().BeNull();
+	}
+
+	/// <summary>The entry crosses the wire as flat camelCase properties with the level as a name.</summary>
+	[Fact]
+	public async Task Send_GetWorkflowLogs_AnswersFlatCamelCaseEntries()
+	{
+		await using var daemon = DaemonHarness.Start();
+		using var raw = await RawAsync(daemon);
+		var entry = new LogEntry(2, DateTimeOffset.UtcNow, LogLevel.Warning, 0, 12, "no image", null);
+		daemon.Port<ILogFileReader>().ReadAll(Arg.Any<string>()).Returns([entry]);
+		var workflow = await daemon.StartWorkflowAsync();
+
+		var answer = await raw.InvokeAsync<JsonElement>(RpcContract.SendMethod, "workflow.getLogs",
+			JsonSerializer.SerializeToElement(new { id = new { value = workflow.Id.Value }, after = 0 }));
+
+		var line = answer[0];
+		line.EnumerateObject().Select(p => p.Name).Should()
+			.BeEquivalentTo("number", "timestamp", "level", "job", "row", "message", "error");
+		(line.GetProperty("level").GetString(), line.GetProperty("job").GetInt32(), line.GetProperty("row").GetInt32())
+			.Should().Be(("Warning", 0, 12));
+		line.GetProperty("error").ValueKind.Should().Be(JsonValueKind.Null);
 	}
 
 	/// <summary>A value the message record rejects (whitespace save folder) is an invalid body, not a handler failure.</summary>

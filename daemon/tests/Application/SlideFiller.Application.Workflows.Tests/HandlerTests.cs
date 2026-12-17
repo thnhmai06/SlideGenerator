@@ -14,6 +14,7 @@
 
 using FluentAssertions;
 using Mediator;
+using Microsoft.Extensions.Logging;
 using NSubstitute;
 using SlideFiller.Application.Logging.Models;
 using SlideFiller.Application.Logging.Ports;
@@ -171,22 +172,26 @@ public sealed class HandlerTests
 		if (name is not null) views.Single().Name.Should().Be(name);
 	}
 
-	/// <summary>An unknown workflow has no detail.</summary>
+	/// <summary>An unknown workflow has no snapshot, and a known one answers its own.</summary>
 	[Fact]
-	public async Task Handle_GetUnknownWorkflow_ReturnsNull()
+	public async Task Handle_GetWorkflow_ReturnsTheSnapshotOrNull()
 	{
 		var rig = new Rig();
-		var handler =
-			new GetWorkflowHandler(rig.Runtime, Substitute.For<IWorkspace>(), Substitute.For<ILogFileReader>());
+		var workflow = new TestWorkflow("quick");
+		workflow.Put(new TestJob("job"));
+		await rig.RunAsync(workflow);
+		var handler = new GetWorkflowHandler(rig.Runtime);
 
-		(await handler.Handle(new GetWorkflow(WorkflowId.New(), true), Ct)).Should().BeNull();
+		(await handler.Handle(new GetWorkflow(WorkflowId.New()), Ct)).Should().BeNull();
+		(await handler.Handle(new GetWorkflow(workflow.Id), Ct))!.Id.Should().Be(workflow.Id);
 	}
 
-	/// <summary>The log file is read only when logs are asked for, from the workflow's own file.</summary>
+	/// <summary>The log of a workflow comes from its own file, only the entries after the given number.</summary>
 	[Theory]
-	[InlineData(true)]
-	[InlineData(false)]
-	public async Task Handle_GetWorkflow_ReadsLogsOnlyWhenAsked(bool includeLogs)
+	[InlineData(0, 3)]
+	[InlineData(2, 1)]
+	[InlineData(3, 0)]
+	public async Task Handle_GetWorkflowLogs_ReturnsTheEntriesAfterTheNumber(int after, int count)
 	{
 		var rig = new Rig();
 		var workflow = new TestWorkflow("quick");
@@ -194,15 +199,25 @@ public sealed class HandlerTests
 		await rig.RunAsync(workflow);
 		var workspace = Substitute.For<IWorkspace>();
 		workspace.WorkflowLogFolder.Returns("logs");
-		var entry = new LogEntry { Timestamp = DateTimeOffset.UtcNow, Path = "p", Level = "INF", Info = "hi" };
 		var reader = Substitute.For<ILogFileReader>();
-		reader.ReadAll(WorkflowLog.PathOf("logs", workflow.Id)).Returns([entry]);
+		reader.ReadAll(WorkflowLog.PathOf("logs", workflow.Id)).Returns(Enumerable.Range(1, 3)
+			.Select(n => new LogEntry(n, DateTimeOffset.UtcNow, LogLevel.Information, null, null, $"line {n}", null))
+			.ToList());
 
-		var detail = await new GetWorkflowHandler(rig.Runtime, workspace, reader)
-			.Handle(new GetWorkflow(workflow.Id, includeLogs), Ct);
+		var entries = await new GetWorkflowLogsHandler(rig.Runtime, workspace, reader)
+			.Handle(new GetWorkflowLogs(workflow.Id, after), Ct);
 
-		detail!.Workflow.Id.Should().Be(workflow.Id);
-		detail.Logs.Should().Equal(includeLogs ? [entry] : []);
+		entries!.Select(e => e.Number).Should().Equal(Enumerable.Range(after + 1, count));
+	}
+
+	/// <summary>An unknown workflow has no log, which is not the same as an empty one.</summary>
+	[Fact]
+	public async Task Handle_GetWorkflowLogs_UnknownWorkflow_ReturnsNull()
+	{
+		var handler = new GetWorkflowLogsHandler(new Rig().Runtime, Substitute.For<IWorkspace>(),
+			Substitute.For<ILogFileReader>());
+
+		(await handler.Handle(new GetWorkflowLogs(WorkflowId.New(), 0), Ct)).Should().BeNull();
 	}
 
 	/// <summary>The publisher stamps the event with its clock and forwards it to Mediator.</summary>

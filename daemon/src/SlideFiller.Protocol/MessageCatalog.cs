@@ -17,6 +17,7 @@ using SlideFiller.Application.Documents.Messages;
 using SlideFiller.Application.Documents.Ports;
 using SlideFiller.Application.Generation.Messages;
 using SlideFiller.Application.Generation.Models;
+using SlideFiller.Application.Logging.Models;
 using SlideFiller.Application.Settings.Messages;
 using SlideFiller.Application.Workflows.Messages;
 using SlideFiller.Application.Workflows.Models;
@@ -46,7 +47,8 @@ public static class MessageCatalog
 		.Request<DeleteWorkflow, bool>("workflow.delete")
 		.Request<DeleteFinished, int>("workflow.deleteFinished")
 		.Request<ListWorkflows, IReadOnlyList<WorkflowView>>("workflow.list")
-		.Request<GetWorkflow, WorkflowDetail?>("workflow.get")
+		.Request<GetWorkflow, WorkflowView?>("workflow.get")
+		.Request<GetWorkflowLogs, IReadOnlyList<LogEntry>?>("workflow.getLogs")
 		.Request<PreviewGeneration, IReadOnlyList<PlannedJob>>("generation.preview")
 		.Request<StartGeneration, StartResult>("generation.start")
 		.Request<ListRecipes, IReadOnlyList<RecipeInfo>>("recipe.list")
@@ -66,6 +68,7 @@ public static class MessageCatalog
 		.Event<WorkflowAdded>("workflow.added")
 		.Event<WorkflowStatusChanged>("workflow.statusChanged")
 		.Event<WorkflowDeleted>("workflow.deleted")
+		.Event<WorkflowLogWritten>("workflow.logWritten")
 		.Event<JobStatusChanged>("job.statusChanged")
 		.Event<JobProgressed>("job.progressed")
 		.Event<RowProgressed>("generation.rowProgressed")

@@ -120,7 +120,7 @@ named `SlideFiller.{Layer}.{Module}`.
 │   │   ├── Application/                — the runtime: live objects, services, ports, messages and handlers
 │   │   │   ├── Cloud, Documents, Images, Logging, Storage, Settings   ports (IFileStore, IWorkspace, ISettingManager …) and their messages
 │   │   │   ├── Generation     GenerationWorkflow, SlideJob, GenerationPlanner, ImageCache, IRowReporter/RowReporter, RowProgressed, recipe ports, messages/handlers
-│   │   │   └── Workflows      Runtime, WorkflowRunner, live Workflow and Job/Job<TState>, LoggedJob<TState>, SubWorkflowJob, JobGate, store/codec ports, Models (JobRun, LoggedRun, WorkflowView/JobView, WorkflowContext, WorkflowDetail, WorkflowFilter, WorkflowLog), messages/handlers/events
+│   │   │   └── Workflows      Runtime, WorkflowRunner, live Workflow and Job/Job<TState>, LoggedJob<TState>, SubWorkflowJob, JobGate, store/codec ports, Models (JobRun, LoggedRun, WorkflowView/JobView, WorkflowContext, WorkflowFilter, WorkflowLog), messages/handlers/events
 │   │   ├── Infrastructure/             — implementations of Application ports that depend on a third-party library
 │   │   │   ├── Cloud, Documents (Open XML SDK + ExcelDataReader + Stubble, Syncfusion for previews), Images (NetVips + OpenCV), Settings, Logging (Serilog), Storage
 │   │   │   ├── Generation     RecipesDbContext (+ migrations), repository, *.recipe packages, JSON format and converters
@@ -342,20 +342,20 @@ values (the handler looks the live object up itself). Objects publish events thr
 
 | Module    | Requests                                                                                                                                                                                                                                                                                                                                                                 |
 |-----------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Workflows | `PauseWorkflow`, `ResumeWorkflow`, `StopWorkflow`, and `PauseJob`, `ResumeJob`, `StopJob` (workflow id + job index) → `ControlOutcome` (`Done`, `NotAllowed`, `NotFound`); `PauseAll`, `StopAll` → `int`; `DeleteWorkflow` → `bool`; `DeleteFinished` → `int`; `ListWorkflows(WorkflowFilter)` → `WorkflowView` list; `GetWorkflow(id, includeLogs)` → `WorkflowDetail?` |
+| Workflows | `PauseWorkflow`, `ResumeWorkflow`, `StopWorkflow`, and `PauseJob`, `ResumeJob`, `StopJob` (workflow id + job index) → `ControlOutcome` (`Done`, `NotAllowed`, `NotFound`); `PauseAll`, `StopAll` → `int`; `DeleteWorkflow` → `bool`; `DeleteFinished` → `int`; `ListWorkflows(WorkflowFilter)` → `WorkflowView` list; `GetWorkflow(id)` → `WorkflowView?`; `GetWorkflowLogs(id, after)` → `LogEntry` list (`null` for an unknown id, empty when nothing is newer) |
 | Generation | `PreviewGeneration(Request)` → `PlannedJob` list; `StartGeneration(Request)` → `StartResult` (`Started(WorkflowId)` or `Blocked(PlannedJob list)`); `ListRecipes`, `GetRecipe`, `AddRecipe`, `UpdateRecipe`, `DeleteRecipe`, `ExportRecipe`, `ImportRecipe`                                                                                                              |
 | Settings  | `GetSettings`, `UpdateSettings`, `ResetSettings`                                                                                                                                                                                                                                                                                                                         |
 | Daemon (`Protocol`) | `ShutdownDaemon` → `Unit` (the daemon pauses its workflows, flushes and exits 0) |
 | Documents | `SummarizeWorkbook`, `SummarizePresentation`, `RenderSlidePreviews(Presentation, Slides)` → `SlidePreview` list (PNG path or error per slide)                                                                                                                                                                                                                                                                                            |
 
 Events: `WorkflowAdded`, `WorkflowStatusChanged`, `WorkflowDeleted`, `JobStatusChanged`, `JobProgressed`,
-`RowProgressed`, `RecipeChanged`, `RecipeDeleted`, `SettingsChanged`.
+`WorkflowLogWritten(id, entry)`, `RowProgressed`, `RecipeChanged`, `RecipeDeleted`, `SettingsChanged`.
 
 On the wire each message has an explicit name, `module.action` in camelCase, written in `MessageCatalog`; the C# record
-names do not change and no name is derived from a type name. Requests: `workflow.{list,get,pause,resume,stop,delete,
+names do not change and no name is derived from a type name. Requests: `workflow.{list,get,getLogs,pause,resume,stop,delete,
 pauseAll,stopAll,deleteFinished}`, `job.{pause,resume,stop}`, `generation.{preview,start}`,
 `recipe.{list,get,add,update,delete,export,import}`, `document.{summarizeWorkbook,summarizePresentation,getPreviews}`
-(`getPreviews` is `RenderSlidePreviews`), `settings.{get,update,reset}`, `daemon.shutdown`. Events: `workflow.{added,statusChanged,
+(`getPreviews` is `RenderSlidePreviews`), `settings.{get,update,reset}`, `daemon.shutdown`. Events: `workflow.{added,statusChanged,logWritten,
 deleted}`, `job.{statusChanged,progressed}`, `generation.rowProgressed`, `recipe.{changed,deleted}`,
 `settings.changed`. A failed job carries its reason in
 `JobStatusChanged.Error` and in `JobView.Error` (inside `WorkflowView`); both are live only, so after a daemon restart
@@ -484,9 +484,27 @@ CSV and TSV values are taken as written.
 ## Logs and persistence
 
 Log lines go to one `.log` file per workflow (`{WorkflowLogFolder}/{id}.log`, under `Logs/Workflows/`), opened through
-`IFileLoggerFactory` with scope names `WorkflowId → JobIndex → RowIndex`; `FileLogFormatter` writes the scope path into
-each line and `GetWorkflow(includeLogs: true)` reads it back through `ILogFileReader` (regex parse). Logs are
-deliberately not cached in RAM.
+`IFileLoggerFactory` with scope names `WorkflowId → JobIndex → RowIndex`. Every entry is a `LogEntry`
+(`number, timestamp, level, job, row, message, error`, the one record of the file, the request and the event):
+`job` and `row` are the second and third scope levels as numbers (`null` above them; `Application.Logging` only hands
+the levels on and does not know what they mean), `level` is a `LogLevel` name, and `error` is the exception detail
+written under the entry. One sink, `NumberedFileSink`, takes one lock, numbers the entry, writes it, flushes it and
+only then calls the `onLogEvent` callback, so the events follow the file and an entry that an event announced can
+already be read. `number` is the 1-based position of the *entry* in the file (the `  ! ...` detail lines belong to the
+entry above); it is not printed, `LogEntryParser` derives it, and the sink and `ILogFileReader` both use that parser, so
+they always agree. A file opened again counts the entries it holds; a last line left without its line break by a crash
+is ended first; line breaks in a message are replaced by a space, so no message can forge an entry. The callback
+publishes `WorkflowLogWritten` through `IEventPublisher` (queue only, it never blocks the job) and a callback that
+throws loses nothing: the line is already in the file. A client listens to `workflow.logWritten`, calls
+`workflow.getLogs {id, after}` and drops the entries whose `number` it has. Logs are deliberately not cached in RAM.
+
+The workflow log has the minimum level `Information` and says: the workflow started, paused, resumed, stopped or ended
+with its status; per job, the working file, the template slide, `Read N rows`, `Job complete` with the path and why a
+job failed (inside that job's scope, so the entry carries its `job`); per row `Row N done` (the worksheet row, as in
+`RowProgressed`) and the images that could not be had. No data cell value is logged. `WorkflowRunner` keeps the log open
+for the whole run and closes it at the end, after the last line, so a pause or a stop is told before the file is released
+and a deleted workflow's file is not created again. `ImageCache` writes through the workflow's logger (`Workflow.Log`),
+outside any job or row scope, because its work is shared.
 
 A **single** SQLite database `Data/Data.db` is shared by every module (tables `Recipes`, `Workflows`, `Jobs`), accessed
 with EF Core. Each module owns its context and migrations: `RecipesDbContext` (`__EFMigrationsHistory_Recipes`) in
@@ -739,7 +757,6 @@ for this; replicate the pattern in any new service that logs file paths from ext
 - A job's `Error` is live only: after a daemon restart the reason a job failed is only in the workflow's `.log`.
 - A sub-workflow's jobs are not persisted; an unfinished child restarts from its first job after a restart.
 - StreamJsonRpc sets no message-size limit; the pipe is protected only by `CurrentUserOnly`.
-- `LogWritten` (live log events) does not exist yet: logs are read from the `.log` file on demand.
 - `ImageInstruction.FallbackImagePath`'s init accessor normalizes against the current directory, so exporting a recipe
   whose fallback path was already bare would embed the exporter's working directory in `recipe.json` (harmless: import
   uses only the file name).

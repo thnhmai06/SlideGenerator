@@ -264,14 +264,14 @@ public sealed class SerilogFileLoggerFactoryTests : IDisposable
 
 	/// <summary>
 	///     The <c>onLogEvent</c> callback is invoked once per log line written through the factory, carrying
-	///     the rendered message and scope path — the mechanism <c>LoggingWorkload</c> uses to forward log
+	///     the rendered message and its number — the mechanism <c>LoggingWorkload</c> uses to forward log
 	///     lines to clients in real time.
 	/// </summary>
 	[Fact]
 	public void CreateFile_WithOnLogEventCallback_InvokedForEachLogLine()
 	{
 		var filePath = NewTempFilePath();
-		var notifications = new List<LogNotification>();
+		var notifications = new List<LogEntry>();
 
 		using (var loggerFactory = _factory.CreateFile(filePath, ["RequestId"], notifications.Add))
 		using (LogContext.PushProperty("RequestId", "req-1"))
@@ -279,7 +279,7 @@ public sealed class SerilogFileLoggerFactoryTests : IDisposable
 			loggerFactory.CreateLogger("SlideGenerationWorkload").LogInformation("row filled");
 		}
 
-		notifications.Should().ContainSingle(n => n.Message == "row filled" && n.Location == "req-1");
+		notifications.Should().ContainSingle(n => n.Message == "row filled" && n.Number == 1);
 	}
 
 	/// <summary>

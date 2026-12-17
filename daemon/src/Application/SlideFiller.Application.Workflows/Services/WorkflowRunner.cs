@@ -70,7 +70,7 @@ public sealed class WorkflowRunner
 	/// <summary>The workflow this runner runs.</summary>
 	public Workflow Workflow { get; }
 
-	private ILogger Logger => _parent?.Logger ?? (_logger ??= (_factory = _context.Logs(Workflow.Id)).CreateLogger(Workflow.Kind));
+	internal ILogger Logger => _parent?.Logger ?? (_logger ??= (_factory = _context.Logs(Workflow.Id)).CreateLogger(Workflow.Kind));
 
 	/// <summary>The store and publisher of a child: they accept everything and keep nothing.</summary>
 	private sealed class Detached : IWorkflowStore, IEventPublisher
@@ -429,23 +429,35 @@ public sealed class WorkflowRunner
 	private async Task RunAsync()
 	{
 		WorkflowStatus status;
-		do
+		// One scope and one open log for the whole run, so what is said while it ends still reaches the file.
+		using var scope = Logger.BeginScope(new Dictionary<string, object>
+			{ [WorkflowLog.WorkflowId] = Workflow.Id.ToString() });
+		try
 		{
-			using var scope = Logger.BeginScope(new Dictionary<string, object>
-				{ [WorkflowLog.WorkflowId] = Workflow.Id.ToString() });
-			if (!_stopping) await CycleAsync().ConfigureAwait(false);
-			if (_stopping)
+			do
 			{
-				// Stored first, so a crash from here on finishes the stop instead of leaving half of it.
-				await StoreStatusAsync(WorkflowStatus.Cancelled, _context.Clock.GetUtcNow()).ConfigureAwait(false);
-				await CancelJobsAsync().ConfigureAwait(false);
-			}
+				if (!_stopping) await CycleAsync().ConfigureAwait(false);
+				if (_stopping)
+				{
+					// Stored first, so a crash from here on finishes the stop instead of leaving half of it.
+					await StoreStatusAsync(WorkflowStatus.Cancelled, _context.Clock.GetUtcNow()).ConfigureAwait(false);
+					await CancelJobsAsync().ConfigureAwait(false);
+				}
+			} while (!TrySettle(out status));
 
+			Logger.LogInformation("Workflow {Name} {Ended}", Workflow.Name, status switch
+			{
+				WorkflowStatus.Paused => "paused",
+				WorkflowStatus.Cancelled => "stopped",
+				_ => $"ended with status {status}"
+			});
+			await WriteStatusAsync(status).ConfigureAwait(false);
+			if (Workflow.IsFinished) await FinishAsync().ConfigureAwait(false);
+		}
+		finally
+		{
 			CloseLogs();
-		} while (!TrySettle(out status));
-
-		await WriteStatusAsync(status).ConfigureAwait(false);
-		if (Workflow.IsFinished) await FinishAsync().ConfigureAwait(false);
+		}
 	}
 
 	private async Task FinishAsync()
@@ -493,6 +505,8 @@ public sealed class WorkflowRunner
 		{
 			if (runs)
 			{
+				Logger.LogInformation("Workflow {Name} {Began}", Workflow.Name,
+					Workflow.Jobs.All(job => job.Status == JobStatus.Pending) ? "started" : "resumed");
 				await WriteStatusAsync(WorkflowStatus.Running).ConfigureAwait(false);
 				await Workflow.OnRunStartingAsync(starting.Token).ConfigureAwait(false);
 			}
@@ -608,6 +622,7 @@ public sealed class WorkflowRunner
 		var ct = execution.Cancellation.Token;
 		var recovery = job.Status != JobStatus.Pending;
 		IDisposable? lease = null;
+		using var scope = Logger.BeginScope(new Dictionary<string, object> { [WorkflowLog.JobIndex] = job.Index });
 		try
 		{
 			if (job.UsesGate)
@@ -617,13 +632,10 @@ public sealed class WorkflowRunner
 			await Task.Yield();
 
 			await SetJobStatusAsync(job, JobStatus.Running).ConfigureAwait(false);
-			using (Logger.BeginScope(new Dictionary<string, object> { [WorkflowLog.JobIndex] = job.Index }))
-			{
-				if (job is SubWorkflowJob sub)
-					await RunChildAsync(sub, execution).ConfigureAwait(false);
-				else
-					await job.RunAsync(RunOf(recovery), ct).ConfigureAwait(false);
-			}
+			if (job is SubWorkflowJob sub)
+				await RunChildAsync(sub, execution).ConfigureAwait(false);
+			else
+				await job.RunAsync(RunOf(recovery), ct).ConfigureAwait(false);
 
 			await SetJobStatusAsync(job, JobStatus.Complete).ConfigureAwait(false);
 		}

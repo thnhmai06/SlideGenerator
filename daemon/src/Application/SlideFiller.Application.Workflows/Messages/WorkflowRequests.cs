@@ -13,6 +13,7 @@
  */
 
 using Mediator;
+using SlideFiller.Application.Logging.Models;
 using SlideFiller.Application.Workflows.Models;
 using SlideFiller.Domain.Workflows.Control;
 using SlideFiller.Domain.Workflows.Workflows;
@@ -65,5 +66,13 @@ public sealed record ListWorkflows(WorkflowFilter Filter) : IRequest<IReadOnlyLi
 
 /// <summary>Gets one workflow; the result is <see langword="null" /> when it is unknown.</summary>
 /// <param name="Id">The workflow.</param>
-/// <param name="IncludeLogs">Whether to read its log file, which is the expensive part.</param>
-public sealed record GetWorkflow(WorkflowId Id, bool IncludeLogs) : IRequest<WorkflowDetail?>;
+public sealed record GetWorkflow(WorkflowId Id) : IRequest<WorkflowView?>;
+
+/// <summary>
+///     Gets the entries of a workflow's log that come after the one a client already has, in file order. The result is
+///     <see langword="null" /> when the workflow is unknown and empty when there is nothing newer. A client listens
+///     to <see cref="WorkflowLogWritten" />, asks for the log, then drops the entries whose number it already has.
+/// </summary>
+/// <param name="Id">The workflow.</param>
+/// <param name="After">The number of the last entry the client has; 0 asks for the whole log.</param>
+public sealed record GetWorkflowLogs(WorkflowId Id, int After) : IRequest<IReadOnlyList<LogEntry>?>;
