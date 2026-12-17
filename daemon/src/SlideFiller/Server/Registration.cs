@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideFiller
- * Project: SlideFiller.Host.Daemon
+ * Project: SlideFiller
  * File: Registration.cs
  *
  * This file is part of this solution.
@@ -19,10 +19,10 @@ using Microsoft.Extensions.Logging;
 using SlideFiller.Application.Workflows.Ports;
 using SlideFiller.Application.Workflows.Services;
 
-namespace SlideFiller.Host.Daemon;
+namespace SlideFiller.Server;
 
 /// <summary>Registers the daemon.</summary>
-public static class Registration
+internal static class Registration
 {
 	/// <summary>
 	///     Adds Mediator with every handler of the referenced Application modules, the event publisher that broadcasts to

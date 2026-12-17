@@ -16,7 +16,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SlideFiller.Application.Settings.Ports;
 using SlideFiller.Application.Workflows.Services;
 using SlideFiller.Domain.Workflows.Workflows;
-using SlideFiller.Host.Daemon;
+using SlideFiller.Server;
 
 namespace SlideFiller;
 

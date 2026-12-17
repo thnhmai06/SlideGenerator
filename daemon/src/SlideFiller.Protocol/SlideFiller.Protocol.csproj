@@ -20,6 +20,6 @@
 		<ProjectReference Include="..\Infrastructure\SlideFiller.Infrastructure.Generation\SlideFiller.Infrastructure.Generation.csproj"/>
 	</ItemGroup>
 	<ItemGroup>
-		<InternalsVisibleTo Include="SlideFiller.Host.Daemon.Tests"/>
+		<InternalsVisibleTo Include="SlideFiller.Tests"/>
 	</ItemGroup>
 </Project>

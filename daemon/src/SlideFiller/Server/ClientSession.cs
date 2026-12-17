@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideFiller
- * Project: SlideFiller.Host.Daemon
+ * Project: SlideFiller
  * File: ClientSession.cs
  *
  * This file is part of this solution.
@@ -19,7 +19,7 @@ using Microsoft.Extensions.Logging;
 using SlideFiller.Protocol;
 using StreamJsonRpc;
 
-namespace SlideFiller.Host.Daemon;
+namespace SlideFiller.Server;
 
 /// <summary>An event already turned into its wire form.</summary>
 /// <param name="Name">The catalog name.</param>

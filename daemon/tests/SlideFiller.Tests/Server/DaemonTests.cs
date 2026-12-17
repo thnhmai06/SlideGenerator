@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideFiller
- * Project: SlideFiller.Host.Daemon.Tests
+ * Project: SlideFiller.Tests
  * File: DaemonTests.cs
  *
  * This file is part of this solution.
@@ -35,8 +35,9 @@ using SlideFiller.Domain.Workflows.Workflows;
 using SlideFiller.Protocol;
 using StreamJsonRpc;
 using Xunit;
+using SlideFiller.Server;
 
-namespace SlideFiller.Host.Daemon.Tests;
+namespace SlideFiller.Tests.Server;
 
 /// <summary>Tests of the daemon and its clients over a real pipe.</summary>
 public sealed class DaemonTests

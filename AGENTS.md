@@ -109,7 +109,7 @@ named `SlideFiller.{Layer}.{Module}`.
 ├── daemon/                             — the whole .NET solution; every path below is relative to it
 │   ├── SlideFiller.slnx, Directory.Build.props, global.json, nuget.config, Taskfile.yml, .editorconfig, qodana.yaml, .env(.example)
 │   ├── src/
-│   │   ├── SlideFiller/                — the exe (composition root): Program, Daemon, Composition, SingleInstanceLock, appsettings.json
+│   │   ├── SlideFiller/                — the exe (composition root): Program, Daemon, Composition, SingleInstanceLock, appsettings.json, and Server/ (named-pipe server, client sessions, Mediator host)
 │   │   ├── SlideFiller.Shared/         — shared kernel: Sha256, Naming, TextNormalization, Math (no business rules)
 │   │   ├── SlideFiller.Protocol/       — wire contract: pipe name, MessageCatalog, ProtocolJson, JSON-RPC method names
 │   │   ├── SlideFiller.Client/         — DaemonClient: connect to (or start) the daemon, send requests, receive events
@@ -126,7 +126,6 @@ named `SlideFiller.{Layer}.{Module}`.
 │   │   │   ├── Generation     RecipesDbContext (+ migrations), repository, *.recipe packages, JSON format and converters
 │   │   │   ├── Workflows      WorkflowsDbContext (+ migrations), WorkflowStore, StateCodec
 │   │   │   └── Persistence    DatabaseMigrator (shared by the module contexts)
-│   │   └── Host/SlideFiller.Host.Daemon — named-pipe server, client sessions, Mediator host
 │   ├── tests/                          — one test project per source project with logic, mirroring src
 │   │   ├── SlideFiller.Architecture.Tests   layer rules checked on the csproj files
 │   │   ├── SlideFiller.Tests                tests of the exe project (composition, in-process daemon)
@@ -177,9 +176,9 @@ is broadcast to every connected client.
 
 ### Dependency rules (enforced by `SlideFiller.Architecture.Tests`)
 
-- Source dependencies point inward: Host/exe → Infrastructure → Application → Domain. Domain references only Domain and
+- Source dependencies point inward: exe → Infrastructure → Application → Domain. Domain references only Domain and
   `SlideFiller.Shared`; Application references only Domain, Application and Shared (plus `Mediator.Abstractions`);
-  Infrastructure never references the Host.
+  Neither Application nor Infrastructure references the exe project `SlideFiller`; the code in `src/SlideFiller/Server` uses no `SlideFiller.Infrastructure` namespace (only `Composition` wires Infrastructure).
 - `SlideFiller.Client` references `Protocol` and the Application message projects only. `Protocol` reaches
   `Infrastructure.Generation` only for its JSON converters (`InternalsVisibleTo`); nothing else does.
 - Domain and Application carry no framework or I/O package: no Serilog, Syncfusion, Open XML SDK, ExcelDataReader, NetVips,
@@ -219,7 +218,7 @@ Infrastructure module; an Infrastructure module registers only the contracts it 
 | Application.Generation   | `AddGenerationApplication()` — planner, `GenerationWorkflowFactory`, image cache, `JobGate`, `TextComposer` |
 | Application.Images       | `AddImageApplication()` — `ICropper` and its anchor cropper                                |
 | Application.Cloud        | `AddCloudApplication()` — `ICloudClient`                                                   |
-| Host.Daemon              | `AddDaemon()` — Mediator (handlers), `IEventPublisher`, `BroadcastPublisher`, `DaemonServer` |
+| SlideFiller (`Server/`)  | `AddDaemon()` — Mediator (handlers), `IEventPublisher`, `BroadcastPublisher`, `DaemonServer` |
 
 Mediator (martinothamar, source generated) lives in the daemon assembly with singleton lifetime and resolves every
 handler eagerly, so a handler whose ports are not registered breaks start-up: `SlideFiller.Tests` composes the real
@@ -622,8 +621,8 @@ unit test directly:
   keeps its dependents waiting and is retried on resume, pause, resume and stop of one job, pause and restart from
   state, stop and discard, recovery to `Paused` (or `Failed`), shutdown pauses; and `JobGate` (slot sharing, swap-not-resize).
 - `GenerationPlanner` and the message handlers against mocked ports.
-- The daemon: `Host.Daemon.Tests` runs an in-process daemon on a unique pipe with a test workflow and two clients;
-  `SlideFiller.Tests` composes the real container and checks that every handler resolves.
+- The daemon: `SlideFiller.Tests/Server` runs an in-process daemon on a unique pipe with a test workflow and two clients;
+  `SlideFiller.Tests` also composes the real container and checks that every handler resolves.
 
 ## Development Patterns
 
@@ -746,7 +745,7 @@ for this; replicate the pattern in any new service that logs file paths from ext
 ## Invariants Checklist
 
 - [ ] Each module has a root `Registration.cs` with its DI setup
-- [ ] Dependencies point inward only (Host/exe → Infrastructure → Application → Domain; `Client` → `Protocol` +
+- [ ] Dependencies point inward only (exe → Infrastructure → Application → Domain; `Client` → `Protocol` +
   Application messages);
   `SlideFiller.Architecture.Tests` stays green
 - [ ] Domain holds only what exists when the system is not running: no `Task`/`ValueTask` member, no `Lock`, no hook,

@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideFiller
- * Project: SlideFiller.Host.Daemon.Tests
+ * Project: SlideFiller.Tests
  * File: ProtocolTests.cs
  *
  * This file is part of this solution.
@@ -31,8 +31,9 @@ using SlideFiller.Domain.Workflows.Jobs;
 using SlideFiller.Domain.Workflows.Workflows;
 using SlideFiller.Protocol;
 using Xunit;
+using SlideFiller.Server;
 
-namespace SlideFiller.Host.Daemon.Tests;
+namespace SlideFiller.Tests.Server;
 
 /// <summary>Tests of the message catalog, the pipe name and the JSON options.</summary>
 public sealed class ProtocolTests

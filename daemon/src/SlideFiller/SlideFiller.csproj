@@ -7,9 +7,9 @@
 		<ImplicitUsings>enable</ImplicitUsings>
 		<Nullable>enable</Nullable>
 		<IsPackable>false</IsPackable>
-		<AssemblyName>SlideFiller.Desktop</AssemblyName>
+		<AssemblyName>SlideFiller</AssemblyName>
 		<RootNamespace>SlideFiller</RootNamespace>
-		<PackageId>SlideFiller.Desktop</PackageId>
+		<PackageId>SlideFiller</PackageId>
 		<ApplicationIcon>appicon.ico</ApplicationIcon>
 	</PropertyGroup>
 
@@ -25,6 +25,9 @@
 
 	<ItemGroup>
 		<PackageReference Include="Velopack" Version="1.2.161"/>
+		<PackageReference Include="Mediator.Abstractions" Version="3.0.2"/>
+		<PackageReference Include="Mediator.SourceGenerator" Version="3.0.2" PrivateAssets="all"/>
+		<PackageReference Include="StreamJsonRpc" Version="2.26.154"/>
 		<PackageReference Include="Microsoft.Extensions.Hosting" Version="11.0.1"/>
 		<PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1"/>
 		<PackageReference Include="Serilog" Version="4.4.2"/>
@@ -36,7 +39,9 @@
 	<ItemGroup>
 		<ProjectReference Include="..\Application\SlideFiller.Application.Settings\SlideFiller.Application.Settings.csproj"/>
 		<ProjectReference Include="..\Domain\SlideFiller.Domain.Workflows\SlideFiller.Domain.Workflows.csproj"/>
-		<ProjectReference Include="..\Host\SlideFiller.Host.Daemon\SlideFiller.Host.Daemon.csproj"/>
+		<ProjectReference Include="..\Domain\SlideFiller.Domain.Documents\SlideFiller.Domain.Documents.csproj"/>
+		<ProjectReference Include="..\Domain\SlideFiller.Domain.Generation\SlideFiller.Domain.Generation.csproj"/>
+		<ProjectReference Include="..\Domain\SlideFiller.Domain.Settings\SlideFiller.Domain.Settings.csproj"/>
 		<ProjectReference Include="..\SlideFiller.Protocol\SlideFiller.Protocol.csproj"/>
 		<ProjectReference Include="..\Application\SlideFiller.Application.Documents\SlideFiller.Application.Documents.csproj"/>
 		<ProjectReference Include="..\Application\SlideFiller.Application.Cloud\SlideFiller.Application.Cloud.csproj"/>

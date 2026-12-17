@@ -20,7 +20,7 @@ namespace SlideFiller.Architecture.Tests;
 
 /// <summary>
 ///     Clean Architecture dependency rules, checked on the project files: Domain depends on nothing but Domain and
-///     Shared; Application on Domain, Application and Shared; Infrastructure never on Host.
+///     Shared; Application on Domain, Application and Shared; Infrastructure never on the exe.
 /// </summary>
 public sealed class LayerRuleTests
 {
@@ -56,7 +56,7 @@ public sealed class LayerRuleTests
 			.Should().BeEmpty();
 	}
 
-	/// <summary>Application projects never reference Infrastructure or Host projects.</summary>
+	/// <summary>Application projects never reference Infrastructure or the exe project.</summary>
 	[Fact]
 	public void Application_ReferencesOnlyInnerLayers()
 	{
@@ -66,11 +66,11 @@ public sealed class LayerRuleTests
 			.Should().BeEmpty();
 	}
 
-	/// <summary>Infrastructure projects never reference the Host.</summary>
+	/// <summary>Infrastructure projects never reference the exe project.</summary>
 	[Fact]
-	public void Infrastructure_DoesNotReferenceHost()
+	public void Infrastructure_DoesNotReferenceExe()
 	{
-		Violations("Infrastructure", r => r.StartsWith("SlideFiller.Host.")).Should().BeEmpty();
+		Violations("Infrastructure", r => r == "SlideFiller").Should().BeEmpty();
 	}
 
 	/// <summary>Application modules reference only the modules the module map allows.</summary>
@@ -129,12 +129,13 @@ public sealed class LayerRuleTests
 			"SlideFiller.Shared", "SlideFiller.Infrastructure.Generation").Should().BeEmpty();
 	}
 
-	/// <summary>The daemon host sits on Application and the protocol; the exe brings the infrastructure.</summary>
+	/// <summary>The daemon server in the exe sits on Application and the protocol; only the composition root brings Infrastructure.</summary>
 	[Fact]
-	public void DaemonHost_ReferencesOnlyApplicationAndProtocol()
+	public void Server_DoesNotUseInfrastructure()
 	{
-		OnlyReferences("SlideFiller.Host.Daemon", "SlideFiller.Protocol", "SlideFiller.Application.",
-			"SlideFiller.Domain.", "SlideFiller.Shared").Should().BeEmpty();
+		var files = Directory.EnumerateFiles(Path.Combine(SolutionRoot(), "src", "SlideFiller", "Server"), "*.cs", SearchOption.AllDirectories).ToList();
+		files.Should().NotBeEmpty();
+		files.Where(f => File.ReadAllText(f).Contains("SlideFiller.Infrastructure")).Should().BeEmpty();
 	}
 
 	private static IEnumerable<string> OnlyReferences(string project, params string[] allowed)
@@ -153,14 +154,17 @@ public sealed class LayerRuleTests
 			.SelectMany(p => p.References.Where(forbidden).Select(r => $"{p.Name} -> {r}"));
 	}
 
-	private static Project[] LoadProjects()
+	private static string SolutionRoot()
 	{
 		var dir = new DirectoryInfo(AppContext.BaseDirectory);
 		while (dir is not null && !dir.GetFiles("SlideFiller.slnx").Any())
 			dir = dir.Parent;
-		var root = dir?.FullName ?? throw new InvalidOperationException("SlideFiller.slnx not found");
+		return dir?.FullName ?? throw new InvalidOperationException("SlideFiller.slnx not found");
+	}
 
-		return Directory.EnumerateFiles(Path.Combine(root, "src"), "*.csproj", SearchOption.AllDirectories)
+	private static Project[] LoadProjects()
+	{
+		return Directory.EnumerateFiles(Path.Combine(SolutionRoot(), "src"), "*.csproj", SearchOption.AllDirectories)
 			.Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"))
 			.Select(f =>
 			{

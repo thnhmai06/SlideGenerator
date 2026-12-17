@@ -24,7 +24,7 @@ using SlideFiller.Application.Settings.Messages;
 using SlideFiller.Application.Workflows.Messages;
 using SlideFiller.Application.Workflows.Models;
 using SlideFiller.Client;
-using SlideFiller.Host.Daemon;
+using SlideFiller.Server;
 using SlideFiller.Infrastructure.Storage.Services;
 using System.Net.Sockets;
 using System.Net;

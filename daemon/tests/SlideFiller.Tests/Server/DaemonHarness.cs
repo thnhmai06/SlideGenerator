@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideFiller
- * Project: SlideFiller.Host.Daemon.Tests
+ * Project: SlideFiller.Tests
  * File: DaemonHarness.cs
  *
  * This file is part of this solution.
@@ -28,11 +28,12 @@ using SlideFiller.Application.Workflows.Ports;
 using SlideFiller.Application.Workflows.Services;
 using SlideFiller.Client;
 using SlideFiller.Domain.Workflows.Workflows;
+using SlideFiller.Server;
 
-namespace SlideFiller.Host.Daemon.Tests;
+namespace SlideFiller.Tests.Server;
 
 /// <summary>An in-process daemon on a pipe of its own, with the test workflow kind and a fake store.</summary>
-public sealed class DaemonHarness : IAsyncDisposable
+internal sealed class DaemonHarness : IAsyncDisposable
 {
 	private readonly Task _run;
 	private readonly ServiceProvider _services;
