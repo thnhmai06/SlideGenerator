@@ -44,6 +44,7 @@ internal static class Registration
 		services.AddSingleton<IEventPublisher, EventPublisher>();
 		services.AddSingleton(options ?? new DaemonOptions());
 		services.AddSingleton<ClientSessions>();
+		services.AddSingleton<ShutdownSignal>();
 		services.AddSingleton(provider => new DaemonServer(provider.GetRequiredService<DaemonOptions>(),
 			provider.GetRequiredService<ISender>(), provider.GetRequiredService<ClientSessions>(),
 			provider.GetRequiredService<ILogger<DaemonServer>>()));

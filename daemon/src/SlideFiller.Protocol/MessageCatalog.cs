@@ -59,6 +59,7 @@ public static class MessageCatalog
 		.Request<GetSettings, Setting>("settings.get")
 		.Request<UpdateSettings, Unit>("settings.update")
 		.Request<ResetSettings, Setting>("settings.reset")
+		.Request<ShutdownDaemon, Unit>("daemon.shutdown")
 		.Request<SummarizeWorkbook, WorkbookSummary>("document.summarizeWorkbook")
 		.Request<SummarizePresentation, PresentationSummary>("document.summarizePresentation")
 		.Request<RenderSlidePreviews, IReadOnlyList<SlidePreview>>("document.getPreviews")

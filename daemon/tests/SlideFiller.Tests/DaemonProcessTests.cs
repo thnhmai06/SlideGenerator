@@ -110,6 +110,24 @@ public sealed class DaemonProcessTests : IAsyncLifetime
 	}
 
 	/// <summary>
+	///     A shutdown request stops the daemon with exit code 0 on every OS, and a new daemon can take the pipe right after.
+	/// </summary>
+	[Fact]
+	public async Task Shutdown_ClientRequest_ExitsWithZeroAndFreesThePipe()
+	{
+		var daemon = await StartListeningDaemonAsync();
+
+		await using (var client = await DaemonClient.ConnectAsync(_pipe, Timeout))
+			await client.ShutdownAsync().WaitAsync(Timeout);
+		using var cts = new CancellationTokenSource(Timeout);
+		await daemon.WaitForExitAsync(cts.Token);
+
+		daemon.ExitCode.Should().Be(0);
+		var next = await StartListeningDaemonAsync();
+		next.HasExited.Should().BeFalse();
+	}
+
+	/// <summary>
 	///     SIGTERM must stop the daemon cleanly: exit code 0, not an abort.
 	/// </summary>
 	[Fact]

@@ -246,10 +246,13 @@ missing registration.
    `Infrastructure.Workflows` (EF Core migrations, one history table per module; creates `Data/` first).
 6. `Daemon.RunAsync`: compose the container → load settings → `Runtime.RecoverAsync()` → listen on the pipe.
 
-The daemon stops on SIGINT/SIGTERM, or after 5 minutes with no connected client and no running workflow.
+The daemon stops on SIGINT/SIGTERM, on a `ShutdownDaemon` request from a client, or after 5 minutes with no connected client and no running workflow.
 Stopping calls `Runtime.ShutdownAsync()`, which **pauses** every running workflow (no work is discarded) and flushes the
 store, then exits 0. A normal stop therefore behaves like a crash: the next start recovers those workflows as
-`Paused`, and nothing resumes by itself.
+`Paused`, and nothing resumes by itself. `ShutdownDaemon` (in `SlideFiller.Protocol`, since no Application module owns
+it; handled in `src/SlideFiller/Server`) only cancels the `ShutdownSignal` singleton that `Daemon.RunAsync` links with its
+`stop` token, so it takes this same path and the handler never waits for it. The pipe may close before the reply
+arrives, so a client treats a closed pipe as success (`DaemonClient.ShutdownAsync` does); asking twice is harmless.
 
 `DaemonClient.ConnectOrStartAsync` connects to the pipe and, if nothing listens, calls a caller-supplied action that
 starts the daemon, then retries for up to 10 seconds.
@@ -342,6 +345,7 @@ values (the handler looks the live object up itself). Objects publish events thr
 | Workflows | `PauseWorkflow`, `ResumeWorkflow`, `StopWorkflow`, and `PauseJob`, `ResumeJob`, `StopJob` (workflow id + job index) → `ControlOutcome` (`Done`, `NotAllowed`, `NotFound`); `PauseAll`, `StopAll` → `int`; `DeleteWorkflow` → `bool`; `DeleteFinished` → `int`; `ListWorkflows(WorkflowFilter)` → `WorkflowView` list; `GetWorkflow(id, includeLogs)` → `WorkflowDetail?` |
 | Generation | `PreviewGeneration(Request)` → `PlannedJob` list; `StartGeneration(Request)` → `StartResult` (`Started(WorkflowId)` or `Blocked(PlannedJob list)`); `ListRecipes`, `GetRecipe`, `AddRecipe`, `UpdateRecipe`, `DeleteRecipe`, `ExportRecipe`, `ImportRecipe`                                                                                                              |
 | Settings  | `GetSettings`, `UpdateSettings`, `ResetSettings`                                                                                                                                                                                                                                                                                                                         |
+| Daemon (`Protocol`) | `ShutdownDaemon` → `Unit` (the daemon pauses its workflows, flushes and exits 0) |
 | Documents | `SummarizeWorkbook`, `SummarizePresentation`, `RenderSlidePreviews(Presentation, Slides)` → `SlidePreview` list (PNG path or error per slide)                                                                                                                                                                                                                                                                                            |
 
 Events: `WorkflowAdded`, `WorkflowStatusChanged`, `WorkflowDeleted`, `JobStatusChanged`, `JobProgressed`,
@@ -351,7 +355,7 @@ On the wire each message has an explicit name, `module.action` in camelCase, wri
 names do not change and no name is derived from a type name. Requests: `workflow.{list,get,pause,resume,stop,delete,
 pauseAll,stopAll,deleteFinished}`, `job.{pause,resume,stop}`, `generation.{preview,start}`,
 `recipe.{list,get,add,update,delete,export,import}`, `document.{summarizeWorkbook,summarizePresentation,getPreviews}`
-(`getPreviews` is `RenderSlidePreviews`), `settings.{get,update,reset}`. Events: `workflow.{added,statusChanged,
+(`getPreviews` is `RenderSlidePreviews`), `settings.{get,update,reset}`, `daemon.shutdown`. Events: `workflow.{added,statusChanged,
 deleted}`, `job.{statusChanged,progressed}`, `generation.rowProgressed`, `recipe.{changed,deleted}`,
 `settings.changed`. A failed job carries its reason in
 `JobStatusChanged.Error` and in `JobView.Error` (inside `WorkflowView`); both are live only, so after a daemon restart

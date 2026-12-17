@@ -24,14 +24,17 @@ namespace SlideFiller;
 internal static class Daemon
 {
 	/// <summary>
-	///     Loads the settings, recovers the stored workflows, serves clients, and on <paramref name="stop" /> or after
+	///     Loads the settings, recovers the stored workflows, serves clients, and on <paramref name="stopRequested" />, a shutdown request or after
 	///     <paramref name="idleTimeout" /> with no client and no running workflow, pauses the workflows and flushes the store.
 	/// </summary>
 	/// <param name="services">The composed container; the database is already migrated.</param>
 	/// <param name="idleTimeout">How long to wait with nothing to do before stopping.</param>
-	/// <param name="stop">Asks the daemon to stop.</param>
-	public static async Task RunAsync(IServiceProvider services, TimeSpan idleTimeout, CancellationToken stop)
+	/// <param name="stopRequested">Asks the daemon to stop; so does a <c>ShutdownDaemon</c> request.</param>
+	public static async Task RunAsync(IServiceProvider services, TimeSpan idleTimeout, CancellationToken stopRequested)
 	{
+		using var stopped = CancellationTokenSource.CreateLinkedTokenSource(stopRequested,
+			services.GetRequiredService<ShutdownSignal>().Token);
+		var stop = stopped.Token;
 		var runtime = services.GetRequiredService<Runtime>();
 		var server = services.GetRequiredService<DaemonServer>();
 		var time = services.GetRequiredService<TimeProvider>();

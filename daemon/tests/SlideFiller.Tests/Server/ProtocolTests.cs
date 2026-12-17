@@ -41,7 +41,7 @@ public sealed class ProtocolTests
 	private static readonly Assembly[] MessageAssemblies =
 	[
 		typeof(PauseWorkflow).Assembly, typeof(StartGeneration).Assembly, typeof(GetSettings).Assembly,
-		typeof(SummarizeWorkbook).Assembly
+		typeof(SummarizeWorkbook).Assembly, typeof(MessageCatalog).Assembly
 	];
 
 	/// <summary>Every request and event type of the Application modules is in the catalog.</summary>
@@ -154,7 +154,7 @@ public sealed class ProtocolTests
 	{
 		string[] expected =
 		[
-			"document.getPreviews", "document.summarizePresentation", "document.summarizeWorkbook",
+			"daemon.shutdown", "document.getPreviews", "document.summarizePresentation", "document.summarizeWorkbook",
 			"generation.preview", "generation.rowProgressed", "generation.start",
 			"job.pause", "job.progressed", "job.resume", "job.statusChanged", "job.stop",
 			"recipe.add", "recipe.changed", "recipe.delete", "recipe.deleted", "recipe.export", "recipe.get",

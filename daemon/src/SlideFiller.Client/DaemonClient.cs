@@ -128,6 +128,23 @@ public sealed class DaemonClient : IAsyncDisposable
 		}
 	}
 
+	/// <summary>
+	///     Asks the daemon to stop. The daemon may close the pipe before its reply arrives, so a closed pipe counts as success.
+	///     The process may still be pausing its workflows when this returns.
+	/// </summary>
+	/// <param name="ct">Cancels the wait.</param>
+	/// <exception cref="DaemonException">The daemon rejected or failed the request.</exception>
+	public async Task ShutdownAsync(CancellationToken ct = default)
+	{
+		try
+		{
+			await SendAsync(new ShutdownDaemon(), ct).ConfigureAwait(false);
+		}
+		catch (Exception exception) when (exception is ConnectionLostException or ObjectDisposedException or IOException)
+		{
+		}
+	}
+
 	private async Task Receive(string type, JsonElement body)
 	{
 		if (!MessageCatalog.TryGetEvent(type, out var eventType))

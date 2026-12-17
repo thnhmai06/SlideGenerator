@@ -35,11 +35,10 @@ namespace SlideFiller.Tests.Server;
 /// <summary>An in-process daemon on a pipe of its own, with the test workflow kind and a fake store.</summary>
 internal sealed class DaemonHarness : IAsyncDisposable
 {
-	private readonly Task _run;
 	private readonly ServiceProvider _services;
 	private readonly CancellationTokenSource _stop = new();
 
-	private DaemonHarness(int capacity)
+	private DaemonHarness(int capacity, bool daemon)
 	{
 		PipeName = $"SlideFiller-test-{Guid.NewGuid().ToString("N")[..8]}";
 		var services = new ServiceCollection();
@@ -58,11 +57,14 @@ internal sealed class DaemonHarness : IAsyncDisposable
 		services.AddDaemon(new DaemonOptions { PipeName = PipeName, ChannelCapacity = capacity });
 		_services = services.BuildServiceProvider();
 		Server = _services.GetRequiredService<DaemonServer>();
-		_run = Server.RunAsync(_stop.Token);
+		Run = daemon ? Daemon.RunAsync(_services, TimeSpan.FromMinutes(5), _stop.Token) : Server.RunAsync(_stop.Token);
 	}
 
 	/// <summary>The pipe the daemon listens on.</summary>
 	public string PipeName { get; }
+
+	/// <summary>The run of the server, or of the whole daemon when it was started with <c>daemon: true</c>.</summary>
+	public Task Run { get; }
 
 	/// <summary>The server.</summary>
 	public DaemonServer Server { get; }
@@ -77,7 +79,7 @@ internal sealed class DaemonHarness : IAsyncDisposable
 	public async ValueTask DisposeAsync()
 	{
 		await _stop.CancelAsync();
-		await _run.WaitAsync(Timeout);
+		await Run.WaitAsync(Timeout);
 		await Runtime.ShutdownAsync();
 		await _services.DisposeAsync();
 	}
@@ -106,9 +108,10 @@ internal sealed class DaemonHarness : IAsyncDisposable
 
 	/// <summary>Starts a daemon whose clients may fall <paramref name="capacity" /> events behind.</summary>
 	/// <param name="capacity">The event queue size of a client.</param>
-	public static DaemonHarness Start(int capacity = 10_000)
+	/// <param name="daemon">Runs <see cref="SlideFiller.Daemon.RunAsync" /> (recovery, idle stop, shutdown) instead of the server alone.</param>
+	public static DaemonHarness Start(int capacity = 10_000, bool daemon = false)
 	{
-		return new DaemonHarness(capacity);
+		return new DaemonHarness(capacity, daemon);
 	}
 
 	/// <summary>Connects a client and makes sure the daemon has registered it.</summary>

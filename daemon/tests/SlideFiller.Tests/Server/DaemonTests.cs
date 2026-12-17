@@ -190,6 +190,37 @@ public sealed class DaemonTests
 		(await client.Client.SendAsync(new PauseAll())).Should().Be(0);
 	}
 
+	/// <summary>A client's shutdown request ends the daemon's run, and the running workflow is left paused and flushed.</summary>
+	[Fact]
+	public async Task Shutdown_ClientRequest_EndsTheRunAndPausesTheWorkflow()
+	{
+		await using var daemon = DaemonHarness.Start(daemon: true);
+		await using var client = await daemon.ConnectAsync();
+		var workflow = await daemon.StartWorkflowAsync();
+		await workflow.Job.Started.Task.WaitAsync(DaemonHarness.Timeout);
+
+		await client.Client.ShutdownAsync().WaitAsync(DaemonHarness.Timeout);
+		await daemon.Run.WaitAsync(DaemonHarness.Timeout);
+
+		workflow.Status.Should().Be(WorkflowStatus.Paused);
+		var store = daemon.Port<IWorkflowStore>();
+		await store.Received().SetStatusAsync(workflow.Id, WorkflowStatus.Paused, Arg.Any<DateTimeOffset?>());
+		await store.Received().FlushAsync();
+	}
+
+	/// <summary>Asking twice is harmless: the second request neither fails nor starts anything.</summary>
+	[Fact]
+	public async Task Shutdown_RequestedTwice_IsHarmless()
+	{
+		await using var daemon = DaemonHarness.Start(daemon: true);
+		var sender = daemon.Port<ISender>();
+
+		await sender.Send(new ShutdownDaemon(), TestContext.Current.CancellationToken);
+		await sender.Send(new ShutdownDaemon(), TestContext.Current.CancellationToken);
+
+		await daemon.Run.WaitAsync(DaemonHarness.Timeout);
+	}
+
 	/// <summary>A client that disconnects does not stop a running workflow.</summary>
 	[Fact]
 	public async Task Disconnect_ClientGone_WorkflowKeepsRunning()
