@@ -36,7 +36,7 @@ namespace SlideGenerator.Tests;
 
 /// <summary>
 ///     Composes the real container against a temporary user folder: every handler resolves, and a daemon run in
-///     process answers a client. Needs no Syncfusion license.
+///     process answers a client.
 /// </summary>
 public sealed class DaemonCompositionTests : IDisposable
 {

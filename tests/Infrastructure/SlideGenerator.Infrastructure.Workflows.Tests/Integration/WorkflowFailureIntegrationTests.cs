@@ -34,9 +34,6 @@ public sealed class WorkflowFailureIntegrationTests
 	[Fact(DisplayName = "INTEGRATION: (c) one failing job, siblings complete, workflow fails")]
 	public async Task OneFailingJob_SiblingsComplete_WorkflowFails()
 	{
-		if (!WorkflowTestHarness.HasLicense())
-			Assert.Skip("SYNCFUSION_LICENSE_KEY not set: add the secret to run this integration test");
-
 		await using var harness = new WorkflowTestHarness();
 		harness.Settings.MaxConcurrentJobs = 3;
 

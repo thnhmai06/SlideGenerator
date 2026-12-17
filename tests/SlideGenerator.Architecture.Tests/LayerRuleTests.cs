@@ -26,7 +26,7 @@ public sealed class LayerRuleTests
 {
 	private static readonly string[] OuterPackages =
 	[
-		"Serilog", "Syncfusion", "NetVips", "OpenCvSharp", "Microsoft.Data.Sqlite", "Dapper", "dbup",
+		"Serilog", "Syncfusion", "DocumentFormat.OpenXml", "ExcelDataReader", "NetVips", "OpenCvSharp", "Microsoft.Data.Sqlite", "Dapper", "dbup",
 		"Avalonia", "Microsoft.EntityFrameworkCore", "System.Text.Json"
 	];
 

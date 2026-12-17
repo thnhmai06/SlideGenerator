@@ -111,8 +111,6 @@ public sealed class SlideJobImageIntegrationTests
 	{
 		if (!File.Exists(PhotoPath))
 			Assert.Skip("faces fixtures not downloaded: run the SlideGenerator.Image.Tests integration tests first");
-		if (!WorkflowTestHarness.HasLicense())
-			Assert.Skip("SYNCFUSION_LICENSE_KEY not set: add the secret to run this integration test");
 	}
 
 	private static async Task<(GenerationWorkflow Workflow, List<(byte[] Image, SizeF Frame)> Pictures)> RunAsync(

@@ -18,7 +18,6 @@ namespace SlideGenerator.Application.Documents.Ports;
 
 /// <summary>
 ///     Defines the contract for opening and summarizing PowerPoint presentations.
-///     Hides the Syncfusion <c>Presentation</c> lifecycle from callers.
 /// </summary>
 public interface IPresentationService
 {

@@ -38,9 +38,6 @@ public sealed class WorkflowResumeIntegrationTests
 	[Fact(DisplayName = "INTEGRATION: (d) crash then recover then resume continues from the saved row")]
 	public async Task CrashThenRecover_IsPaused_ThenResumeContinuesFromSavedRow()
 	{
-		if (!WorkflowTestHarness.HasLicense())
-			Assert.Skip("SYNCFUSION_LICENSE_KEY not set: add the secret to run this integration test");
-
 		await using var first = new WorkflowTestHarness();
 		var workflow = await first.StartAsync([first.BuildSpec()], "crash");
 		var outputPath = workflow.Slides[0].Output.OutputPath;

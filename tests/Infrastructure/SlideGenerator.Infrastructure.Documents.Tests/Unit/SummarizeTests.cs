@@ -21,8 +21,7 @@ using Xunit;
 namespace SlideGenerator.Infrastructure.Documents.Tests.Unit;
 
 /// <summary>
-///     Unit tests for the <c>Summarize</c> methods of the document models, against hand-coded stubs so they
-///     need no Syncfusion license.
+///     Unit tests for the <c>Summarize</c> methods of the document models, against hand-coded stubs.
 /// </summary>
 public sealed class SummarizeTests
 {
