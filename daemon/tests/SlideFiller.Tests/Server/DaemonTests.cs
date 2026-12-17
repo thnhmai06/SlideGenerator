@@ -310,6 +310,48 @@ public sealed class DaemonTests
 		(await fresh.Client.SendAsync(new ListWorkflows(WorkflowFilter.All))).Should().NotBeNull();
 	}
 
+	/// <summary>
+	///     Stopping the daemon while clients are connected closes their sessions without leaving a task exception behind.
+	/// </summary>
+	[Fact]
+	public async Task Stop_ClientsConnected_LeavesNoUnobservedException()
+	{
+		var unobserved = new List<Exception>();
+		void Record(object? sender, UnobservedTaskExceptionEventArgs e)
+		{
+			if (e.Exception.ToString().Contains(nameof(ClientSession), StringComparison.Ordinal))
+				lock (unobserved)
+					unobserved.Add(e.Exception);
+		}
+
+		TaskScheduler.UnobservedTaskException += Record;
+		try
+		{
+			for (var i = 0; i < 20; i++)
+			{
+				var daemon = DaemonHarness.Start();
+				var clients = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => daemon.ConnectAsync()));
+				await daemon.DisposeAsync();
+				foreach (var client in clients)
+					await client.DisposeAsync();
+			}
+
+			for (var i = 0; i < 3; i++)
+			{
+				GC.Collect();
+				GC.WaitForPendingFinalizers();
+				await Task.Delay(50);
+			}
+		}
+		finally
+		{
+			TaskScheduler.UnobservedTaskException -= Record;
+		}
+
+		lock (unobserved)
+			unobserved.Should().BeEmpty();
+	}
+
 	private static async Task<JsonRpc> RawAsync(DaemonHarness daemon)
 	{
 		var pipe = new NamedPipeClientStream(".", daemon.PipeName,

@@ -69,7 +69,7 @@ internal sealed class ClientSession : IAsyncDisposable
 		await Completion.ConfigureAwait(false);
 		_rpc.Dispose();
 		await _stream.DisposeAsync().ConfigureAwait(false);
-		_stop.Dispose();
+		// _stop is not disposed: the connection's completion and a late event may still cancel it.
 	}
 
 	/// <summary>Starts answering requests and pushing events. Register the session before calling this.</summary>
