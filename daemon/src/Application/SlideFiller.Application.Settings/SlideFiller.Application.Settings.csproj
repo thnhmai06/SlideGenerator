@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<TargetFramework>net11.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<IsPackable>false</IsPackable>
+	</PropertyGroup>
+	<ItemGroup>
+		<PackageReference Include="Mediator.Abstractions" Version="3.0.2"/>
+	</ItemGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\SlideFiller.Application.Workflows\SlideFiller.Application.Workflows.csproj"/>
+		<ProjectReference Include="..\..\Domain\SlideFiller.Domain.Settings\SlideFiller.Domain.Settings.csproj"/>
+		<ProjectReference Include="..\..\SlideFiller.Shared\SlideFiller.Shared.csproj"/>
+	</ItemGroup>
+	<ItemGroup>
+		<InternalsVisibleTo Include="SlideFiller.Application.Settings.Tests"/>
+		<InternalsVisibleTo Include="SlideFiller.Domain.Settings"/>
+		<InternalsVisibleTo Include="SlideFiller.Domain.Settings.Tests"/>
+		<InternalsVisibleTo Include="SlideFiller.Infrastructure.Persistence"/>
+		<InternalsVisibleTo Include="SlideFiller.Infrastructure.Settings"/>
+		<InternalsVisibleTo Include="SlideFiller.Infrastructure.Settings.Tests"/>
+	</ItemGroup>
+</Project>

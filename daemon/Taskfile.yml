@@ -1,0 +1,47 @@
+version: "3"
+
+vars:
+  DAEMON_SOLUTION: SlideFiller.slnx
+  DAEMON_RESULTS_DIR: '{{.DAEMON_RESULTS_DIR | default "TestResults"}}'
+  DAEMON_RUN_PROJECT: src/SlideFiller/SlideFiller.csproj
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  SYNCFUSION_LICENSE_KEY: '{{.SYNCFUSION_LICENSE_KEY | default "empty"}}'
+
+tasks:
+  restore:
+    desc: Restore daemon NuGet packages.
+    dir: "{{.TASKFILE_DIR}}"
+    cmds:
+      - dotnet restore {{.DAEMON_SOLUTION}}
+
+  build:
+    desc: Build daemon solution (Debug).
+    dir: "{{.TASKFILE_DIR}}"
+    deps:
+      - restore
+    cmds:
+      - dotnet build {{.DAEMON_SOLUTION}} --no-restore
+
+  run:
+    desc: Run the daemon (Debug).
+    dir: "{{.TASKFILE_DIR}}"
+    deps:
+      - restore
+    cmds:
+      - dotnet run --project {{.DAEMON_RUN_PROJECT}}
+  test:
+    desc: Run daemon tests (Debug) and write TRX results.
+    dir: "{{.TASKFILE_DIR}}"
+    deps:
+      - restore
+    cmds:
+      - dotnet test {{.DAEMON_SOLUTION}} --no-restore --report-trx --results-directory {{.DAEMON_RESULTS_DIR}}
+
+  apply-copyright:
+    desc: Apply daemon copyright headers.
+    dir: "{{.TASKFILE_DIR}}"
+    cmds:
+      - dotnet run --project tools/ApplyCopyright/ApplyCopyright.csproj

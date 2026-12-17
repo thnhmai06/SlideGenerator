@@ -1,0 +1,102 @@
+﻿/*
+ * Copyright (C) 2026 Thành Mai (thnhmai06)
+ *
+ * Solution: SlideFiller
+ * Project: SlideFiller.Infrastructure.Workflows.Tests
+ * File: GenerationStateCodecTests.cs
+ *
+ * This file is part of this solution.
+ * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
+ *
+ * Licensed under the Apache License 2.0.
+ * See the LICENSE file in the project root for full license information.
+ */
+
+using System.Numerics;
+using FluentAssertions;
+using Microsoft.Extensions.DependencyInjection;
+using SlideFiller.Application.Generation.Models;
+using SlideFiller.Application.Workflows.Ports;
+using SlideFiller.Domain.Documents.Presentations;
+using SlideFiller.Domain.Documents.Workbooks;
+using SlideFiller.Domain.Generation.Jobs;
+using SlideFiller.Domain.Generation.Recipes;
+using SlideFiller.Domain.Images.Cropping;
+using SlideFiller.Infrastructure.Generation;
+using SlideFiller.Infrastructure.Workflows.Services;
+using Xunit;
+
+namespace SlideFiller.Infrastructure.Workflows.Tests.Unit;
+
+/// <summary>
+///     The workflow state codec, wired with the converters <c>Infrastructure.Generation</c> registers, stores a whole
+///     <see cref="GenerationInput" /> and a <see cref="SlideJobState" /> and reads them back.
+/// </summary>
+public sealed class GenerationStateCodecTests
+{
+	private static readonly string FallbackPath = Path.GetFullPath("fallback.png");
+
+	private static IStateCodec CreateCodec()
+	{
+		var services = new ServiceCollection();
+		services.AddGenerationServices();
+		services.AddSingleton<IStateCodec, StateCodec>();
+		return services.BuildServiceProvider().GetRequiredService<IStateCodec>();
+	}
+
+	/// <summary>A generation input with every kind of converted value survives a round trip unchanged.</summary>
+	[Fact]
+	public void Read_AfterWriteOfGenerationInput_ReturnsTheSameInput()
+	{
+		var codec = CreateCodec();
+		var plan = new OutputPlan(
+			new WorksheetSource(new WorkbookIdentifier(Path.GetFullPath("data.xlsx")),
+				new WorksheetIdentifier("Sheet1"),
+				new HashSet<ColumnIdentifier> { new("Name") }, new PartitionBlockFilter(1, 3)),
+			new PresentationSource(new PresentationIdentifier(Path.GetFullPath("template.pptx")),
+				new SlideIdentifier(2)),
+			[new TextInstruction(new HashSet<string> { "{{Name}}" }, [new ColumnIdentifier("Name")])],
+			[
+				new ImageInstruction(
+					new HashSet<ShapeIdentifier> { new("Photo") },
+					[new ColumnIdentifier("Image")],
+					new ImageEditInstruction(
+					[
+						new AnchorOption { Type = AnchorType.Eyes, Ratio = new Vector2(0.25f, 0.5f) },
+						new InterestOption { Type = InterestType.High }
+					]),
+					FallbackPath)
+			],
+			Path.GetFullPath("out.pptx"),
+			true);
+		var input = new GenerationInput(new Request(7, "run", PresentationType.Pptx, Path.GetFullPath("out")), [plan]);
+
+		var json = codec.Write(input);
+		var back = codec.Read<GenerationInput>(json);
+
+		codec.Write(back).Should().Be(json);
+		back.Request.Should().Be(input.Request);
+		var output = back.Outputs.Should().ContainSingle().Subject;
+		output.OutputPath.Should().Be(plan.OutputPath);
+		output.AllowLocalPaths.Should().BeTrue();
+		output.Source.RowFilter.Should().Be(new PartitionBlockFilter(1, 3));
+		output.Source.UsedColumns.Should().BeEquivalentTo(plan.Source.UsedColumns);
+		output.Template.Slide.Index.Should().Be(2);
+		output.ImageInstructions.Single().Edit.RoiOptions.Should().HaveCount(2);
+		output.ImageInstructions.Single().Edit.RoiOptions[0].Should().BeOfType<AnchorOption>();
+		output.ImageInstructions.Single().FallbackImagePath.Should().Be(FallbackPath);
+	}
+
+	/// <summary>A slide job state keeps its phase as text and its optional total.</summary>
+	[Fact]
+	public void Read_AfterWriteOfSlideJobState_ReturnsTheSameState()
+	{
+		var codec = CreateCodec();
+		var state = new SlideJobState(GenerationPhase.Generating, 10, 18);
+
+		var json = codec.Write(state);
+
+		json.Should().Contain("\"Generating\"");
+		codec.Read<SlideJobState>(json).Should().Be(state);
+	}
+}

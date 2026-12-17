@@ -1,0 +1,74 @@
+/*
+ * Copyright (C) 2026 Thành Mai (thnhmai06)
+ *
+ * Solution: SlideFiller
+ * Project: SlideFiller
+ * File: Composition.cs
+ *
+ * This file is part of this solution.
+ * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
+ *
+ * Licensed under the Apache License 2.0.
+ * See the LICENSE file in the project root for full license information.
+ */
+
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Serilog;
+using Serilog.Events;
+using Serilog.Exceptions;
+using SlideFiller.Application.Cloud;
+using SlideFiller.Application.Generation;
+using SlideFiller.Application.Images;
+using SlideFiller.Application.Workflows;
+using SlideFiller.Host.Daemon;
+using SlideFiller.Infrastructure.Cloud;
+using SlideFiller.Infrastructure.Documents;
+using SlideFiller.Infrastructure.Generation;
+using SlideFiller.Infrastructure.Images;
+using SlideFiller.Infrastructure.Logging;
+using SlideFiller.Infrastructure.Settings;
+using SlideFiller.Infrastructure.Storage;
+using SlideFiller.Infrastructure.Workflows;
+
+namespace SlideFiller;
+
+/// <summary>Wires every module's Application and Infrastructure services into the container.</summary>
+internal static class Composition
+{
+	/// <summary>Registers every module, the workflow runtime and the daemon.</summary>
+	/// <param name="services">The services to add to.</param>
+	/// <param name="configuration">The bootstrap configuration the log levels come from.</param>
+	/// <param name="options">The daemon's listening options; the current user's pipe by default.</param>
+	public static void Compose(IServiceCollection services, IConfiguration configuration, DaemonOptions? options = null)
+	{
+		services.AddSingleton(configuration);
+		Log.Information("Registering Foundation services...");
+		services.AddTransient(sp =>
+		{
+			var cfg = sp.GetRequiredService<IConfiguration>();
+			var level = cfg.GetValue("Logging:Workflow:MinimumLevel", LogEventLevel.Information);
+			return new LoggerConfiguration()
+				.MinimumLevel.Is(level)
+				.Enrich.FromLogContext()
+				.Enrich.WithExceptionDetails();
+		});
+		services.AddLoggingServices();
+		services.AddStorageServices();
+		services.AddSettingsServices();
+		services.AddCloudServices();
+		services.AddCloudApplication();
+
+		Log.Information("Registering Domain services...");
+		services.AddDocumentServices();
+		services.AddGenerationApplication();
+		services.AddImageServices();
+		services.AddImageApplication();
+		services.AddGenerationServices();
+
+		Log.Information("Registering Application services...");
+		services.AddWorkflowServices();
+		services.AddWorkflowRuntime();
+		services.AddDaemon(options);
+	}
+}

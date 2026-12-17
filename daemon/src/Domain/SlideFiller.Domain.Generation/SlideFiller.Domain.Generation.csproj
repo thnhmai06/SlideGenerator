@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<TargetFramework>net11.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<IsPackable>false</IsPackable>
+	</PropertyGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\SlideFiller.Domain.Documents\SlideFiller.Domain.Documents.csproj"/>
+		<ProjectReference Include="..\SlideFiller.Domain.Images\SlideFiller.Domain.Images.csproj"/>
+		<ProjectReference Include="..\..\SlideFiller.Shared\SlideFiller.Shared.csproj"/>
+	</ItemGroup>
+	<ItemGroup>
+		<InternalsVisibleTo Include="SlideFiller.Application.Generation"/>
+		<InternalsVisibleTo Include="SlideFiller.Application.Generation.Tests"/>
+		<InternalsVisibleTo Include="SlideFiller.Domain.Generation.Tests"/>
+		<InternalsVisibleTo Include="SlideFiller.Infrastructure.Persistence"/>
+		<InternalsVisibleTo Include="SlideFiller.Infrastructure.Generation"/>
+		<InternalsVisibleTo Include="SlideFiller.Infrastructure.Generation.Tests"/>
+	</ItemGroup>
+</Project>

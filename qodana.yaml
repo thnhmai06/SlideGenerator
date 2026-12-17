@@ -1,8 +1,0 @@
-version: "1.0"
-linter: jetbrains/qodana-cdnet:2026.3
-
-dotnet:
-  solution: SlideGenerator.slnx
-
-profile:
-  name: qodana.recommended

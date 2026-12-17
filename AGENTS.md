@@ -67,33 +67,35 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 
 ## Build & Test Commands
 
+The .NET solution lives in `daemon/`; run every command from there (`cd daemon`).
+
 ```bash
 # Build
-dotnet build SlideGenerator.slnx
+dotnet build SlideFiller.slnx
 
 # Build release
-dotnet build SlideGenerator.slnx -c Release
+dotnet build SlideFiller.slnx -c Release
 
 # Run the daemon (headless; stops on Ctrl+C)
-dotnet run --project src/SlideGenerator/SlideGenerator.csproj -- serve
+dotnet run --project src/SlideFiller/SlideFiller.csproj -- serve
 
 # Run all tests
-dotnet test SlideGenerator.slnx
+dotnet test SlideFiller.slnx
 
 # Run tests for one project
-dotnet test tests/Application/SlideGenerator.Application.Generation.Tests/SlideGenerator.Application.Generation.Tests.csproj
+dotnet test tests/Application/SlideFiller.Application.Generation.Tests/SlideFiller.Application.Generation.Tests.csproj
 ```
 
-- SDK: .NET 11.0 (`global.json` pins `11.0.100`, `rollForward: latestMajor`, prerelease allowed) and the
-  `Microsoft.Testing.Platform` test runner. The solution uses the XML-based `SlideGenerator.slnx` (no `.sln`).
+- SDK: .NET 11.0 (`daemon/global.json` pins `11.0.100`, `rollForward: latestMajor`, prerelease allowed) and the
+  `Microsoft.Testing.Platform` test runner. The solution uses the XML-based `SlideFiller.slnx` (no `.sln`).
 - CI (`.github/workflows/ci.yml`) restores and builds the solution, then runs `dotnet test` **per test project**
   (`--report-trx`) on 6 OS/arch runners.
 - **Syncfusion license**: only the slide previews use Syncfusion. The `GenerateLicenseKey` target in
-  `SlideGenerator.Infrastructure.Documents.csproj` reads `SYNCFUSION_LICENSE_KEY` from the repo-root `.env` (copy
-  `.env.example`; takes precedence) or from the environment and bakes it (XOR-obfuscated) into a generated
+  `SlideFiller.Infrastructure.Documents.csproj` reads `SYNCFUSION_LICENSE_KEY` from `daemon/.env` (copy
+  `daemon/.env.example`; takes precedence) or from the environment and bakes it (XOR-obfuscated) into a generated
   `SyncfusionLicense` class that `AddDocumentServices()` registers. A missing key becomes `empty`: previews then carry
   a trial watermark, and everything else, tests included, works without it.
-- **GitHub Packages**: `SlideGenerator.Infrastructure.Images` depends on per-platform
+- **GitHub Packages**: `SlideFiller.Infrastructure.Images` depends on per-platform
   `SlideGenerator.OpenCvSharp4.runtime.*`
   packages hosted at `nuget.pkg.github.com/thnhmai06`. `nuget.config` reads credentials from `%GITHUB_USERNAME%` and
   `%GITHUB_TOKEN%` — set both before restoring.
@@ -101,33 +103,36 @@ dotnet test tests/Application/SlideGenerator.Application.Generation.Tests/SlideG
 ## Solution Layout
 
 Clean Architecture in four rings; inside each ring the code is a modular monolith — **one project per layer × module**,
-named `SlideGenerator.{Layer}.{Module}`.
+named `SlideFiller.{Layer}.{Module}`.
 
 ```
-├── src/
-│   ├── SlideGenerator/                  — the exe (composition root): Program, Daemon, Composition, SingleInstanceLock, appsettings.json
-│   ├── SlideGenerator.Shared/           — shared kernel: Sha256, Naming, TextNormalization, Math (no business rules)
-│   ├── SlideGenerator.Protocol/         — wire contract: pipe name, MessageCatalog, ProtocolJson, JSON-RPC method names
-│   ├── SlideGenerator.Client/           — DaemonClient: connect to (or start) the daemon, send requests, receive events
-│   ├── Domain/                          — business rules, no I/O: models with state and the pure rules derived from it (no lock, async, hook or runtime flag)
-│   │   ├── Cloud, Documents, Images, Settings
-│   │   ├── Generation     Recipes/ (Recipe, Mapping, Instructions, RowFilter, RecipeEntry/RecipeInput), Jobs/ (OutputPlan, GenerationPhase, SlideJobState), Rows/ (RowStatus, RowStage)
-│   │   └── Workflows      Workflows/ (WorkflowId, WorkflowStatus, WorkflowProgress, WorkflowRecord, Workflow), Jobs/ (JobStatus, JobProgress, JobRecord, Job/Job<TState>), Control/ (ControlOutcome)
-│   ├── Application/                     — the runtime: live objects, services, ports, messages and handlers
-│   │   ├── Cloud, Documents, Images, Logging, Storage, Settings   ports (IFileStore, IWorkspace, ISettingManager …) and their messages
-│   │   ├── Generation     GenerationWorkflow, SlideJob, GenerationPlanner, ImageCache, IRowReporter/RowReporter, RowProgressed, recipe ports, messages/handlers
-│   │   └── Workflows      Runtime, WorkflowRunner, live Workflow and Job/Job<TState>, LoggedJob<TState>, SubWorkflowJob, JobGate, store/codec ports, Models (JobRun, LoggedRun, WorkflowView/JobView, WorkflowContext, WorkflowDetail, WorkflowFilter, WorkflowLog), messages/handlers/events
-│   ├── Infrastructure/                  — implementations of Application ports that depend on a third-party library
-│   │   ├── Cloud, Documents (Open XML SDK + ExcelDataReader + Stubble, Syncfusion for previews), Images (NetVips + OpenCV), Settings, Logging (Serilog), Storage
-│   │   ├── Generation     RecipesDbContext (+ migrations), repository, *.recipe packages, JSON format and converters
-│   │   ├── Workflows      WorkflowsDbContext (+ migrations), WorkflowStore, StateCodec
-│   │   └── Persistence    DatabaseMigrator (shared by the module contexts)
-│   └── Host/SlideGenerator.Host.Daemon  — named-pipe server, client sessions, Mediator host
-├── tests/                              — one test project per source project with logic, mirroring src
-│   ├── SlideGenerator.Architecture.Tests   layer rules checked on the csproj files
-│   ├── SlideGenerator.Tests                tests of the exe project (composition, in-process daemon)
-│   └── fixtures/                           shared data; golden/ pins the persisted JSON shapes
-├── scripts/ApplyCopyright/             — build-time tool (in the slnx, not a module)
+├── daemon/                             — the whole .NET solution; every path below is relative to it
+│   ├── SlideFiller.slnx, Directory.Build.props, global.json, nuget.config, Taskfile.yml, .editorconfig, qodana.yaml, .env(.example)
+│   ├── src/
+│   │   ├── SlideFiller/                — the exe (composition root): Program, Daemon, Composition, SingleInstanceLock, appsettings.json
+│   │   ├── SlideFiller.Shared/         — shared kernel: Sha256, Naming, TextNormalization, Math (no business rules)
+│   │   ├── SlideFiller.Protocol/       — wire contract: pipe name, MessageCatalog, ProtocolJson, JSON-RPC method names
+│   │   ├── SlideFiller.Client/         — DaemonClient: connect to (or start) the daemon, send requests, receive events
+│   │   ├── Domain/                     — business rules, no I/O: models with state and the pure rules derived from it (no lock, async, hook or runtime flag)
+│   │   │   ├── Cloud, Documents, Images, Settings
+│   │   │   ├── Generation     Recipes/ (Recipe, Mapping, Instructions, RowFilter, RecipeEntry/RecipeInput), Jobs/ (OutputPlan, GenerationPhase, SlideJobState), Rows/ (RowStatus, RowStage)
+│   │   │   └── Workflows      Workflows/ (WorkflowId, WorkflowStatus, WorkflowProgress, WorkflowRecord, Workflow), Jobs/ (JobStatus, JobProgress, JobRecord, Job/Job<TState>), Control/ (ControlOutcome)
+│   │   ├── Application/                — the runtime: live objects, services, ports, messages and handlers
+│   │   │   ├── Cloud, Documents, Images, Logging, Storage, Settings   ports (IFileStore, IWorkspace, ISettingManager …) and their messages
+│   │   │   ├── Generation     GenerationWorkflow, SlideJob, GenerationPlanner, ImageCache, IRowReporter/RowReporter, RowProgressed, recipe ports, messages/handlers
+│   │   │   └── Workflows      Runtime, WorkflowRunner, live Workflow and Job/Job<TState>, LoggedJob<TState>, SubWorkflowJob, JobGate, store/codec ports, Models (JobRun, LoggedRun, WorkflowView/JobView, WorkflowContext, WorkflowDetail, WorkflowFilter, WorkflowLog), messages/handlers/events
+│   │   ├── Infrastructure/             — implementations of Application ports that depend on a third-party library
+│   │   │   ├── Cloud, Documents (Open XML SDK + ExcelDataReader + Stubble, Syncfusion for previews), Images (NetVips + OpenCV), Settings, Logging (Serilog), Storage
+│   │   │   ├── Generation     RecipesDbContext (+ migrations), repository, *.recipe packages, JSON format and converters
+│   │   │   ├── Workflows      WorkflowsDbContext (+ migrations), WorkflowStore, StateCodec
+│   │   │   └── Persistence    DatabaseMigrator (shared by the module contexts)
+│   │   └── Host/SlideFiller.Host.Daemon — named-pipe server, client sessions, Mediator host
+│   ├── tests/                          — one test project per source project with logic, mirroring src
+│   │   ├── SlideFiller.Architecture.Tests   layer rules checked on the csproj files
+│   │   ├── SlideFiller.Tests                tests of the exe project (composition, in-process daemon)
+│   │   └── fixtures/                        shared data; golden/ pins the persisted JSON shapes
+│   └── tools/ApplyCopyright/           — build-time tool (in the slnx, not a module)
+├── assets/                             — logos and other artwork shared by every client
 ├── plans/                              — workflows-daemon.md (the design spec of the daemon rewrite); not source of truth for code
 └── .github/                            — workflows (ci, codeql, qodana, sponsors), codeql config, CODEOWNERS
 ```
@@ -136,12 +141,12 @@ named `SlideGenerator.{Layer}.{Module}`.
 `Infrastructure.Workflows`, which also collects every `JsonConverter` that other Infrastructure modules register in DI).
 Network retry uses Polly (`ImageCache.RetryAsync`); `Image.ToPixels()` gives the cropper raw pixels without a PNG round
 trip; `Architecture.Tests` enforce the module edges. No `Utilities` files: helpers are named for what they do and live
-in their module (or `SlideGenerator.Shared` when general).
+in their module (or `SlideFiller.Shared` when general).
 Modules are named for what they do: `Generation` (formerly `Recipes`) owns recipes and turns them into presentations; its
 `Recipe*` types, the `Recipes` table and `__EFMigrationsHistory_Recipes` keep their names.
 
 There is **no UI in this repository** at the moment: `Host.Desktop` was removed and the UI will be rewritten as a
-separate client of the daemon.
+separate client of the daemon, outside `daemon/` and possibly in another language. Nothing in `daemon/` may depend on it.
 
 Modules removed in the past and not to be reintroduced by accident: WorkflowCore (and Elsa), `Cryptography`,
 `Coordinator`, `Acquisition`, `Collector`, the Recipe `Node`/`Edge` graph model, DbUp and Dapper (EF Core replaced
@@ -149,8 +154,8 @@ them), the generic `WorkflowEngine`, the `IService` facade and `Host.Desktop`.
 
 ## Architecture: a headless daemon, Clean Architecture inside
 
-SlideGenerator automates PowerPoint generation from Excel data and templates. One process — the **daemon**
-(`SlideGenerator serve`, the default command of the exe) — owns the engine, the database and the Mediator. Clients (a
+SlideFiller automates PowerPoint generation from Excel data and templates. One process — the **daemon**
+(`SlideFiller serve`, the default command of the exe) — owns the engine, the database and the Mediator. Clients (a
 future UI or CLI) never call the core directly: they send Mediator requests through `DaemonClient` and receive
 Mediator events, over StreamJsonRpc on a per-user named pipe. Two clients see each other's work because every event
 is broadcast to every connected client.
@@ -168,12 +173,12 @@ is broadcast to every connected client.
 - **Infrastructure only implements Application ports that depend on a third-party library** (EF Core, Open XML SDK,
   NetVips, Serilog, System.Text.Json). A service that needs no such library stays in Application.
 
-### Dependency rules (enforced by `SlideGenerator.Architecture.Tests`)
+### Dependency rules (enforced by `SlideFiller.Architecture.Tests`)
 
 - Source dependencies point inward: Host/exe → Infrastructure → Application → Domain. Domain references only Domain and
-  `SlideGenerator.Shared`; Application references only Domain, Application and Shared (plus `Mediator.Abstractions`);
+  `SlideFiller.Shared`; Application references only Domain, Application and Shared (plus `Mediator.Abstractions`);
   Infrastructure never references the Host.
-- `SlideGenerator.Client` references `Protocol` and the Application message projects only. `Protocol` reaches
+- `SlideFiller.Client` references `Protocol` and the Application message projects only. `Protocol` reaches
   `Infrastructure.Generation` only for its JSON converters (`InternalsVisibleTo`); nothing else does.
 - Domain and Application carry no framework or I/O package: no Serilog, Syncfusion, Open XML SDK, ExcelDataReader, NetVips,
   OpenCV, SQLite, EF, Dapper, DbUp, Avalonia or `System.Text.Json`. File access goes through `IFileStore`; the paths of the user's folders through
@@ -196,7 +201,7 @@ is broadcast to every connected client.
 
 A service implemented in Application is registered by that module's `Registration.cs` in Application, never by an
 Infrastructure module; an Infrastructure module registers only the contracts it implements. The exe wires them in
-`src/SlideGenerator/Composition.cs`:
+`src/SlideFiller/Composition.cs`:
 
 | Module                   | Extension method                                                                           |
 |--------------------------|--------------------------------------------------------------------------------------------|
@@ -215,14 +220,14 @@ Infrastructure module; an Infrastructure module registers only the contracts it 
 | Host.Daemon              | `AddDaemon()` — Mediator (handlers), `IEventPublisher`, `BroadcastPublisher`, `DaemonServer` |
 
 Mediator (martinothamar, source generated) lives in the daemon assembly with singleton lifetime and resolves every
-handler eagerly, so a handler whose ports are not registered breaks start-up: `SlideGenerator.Tests` composes the real
+handler eagerly, so a handler whose ports are not registered breaks start-up: `SlideFiller.Tests` composes the real
 container with `ValidateOnBuild` to catch this. A container built by hand (the integration `WorkflowTestHarness`, the
 daemon test harness) must register every dependency a new constructor parameter needs — compile does not catch a
 missing registration.
 
 ### Startup / shutdown sequence
 
-`Program.Main` (`src/SlideGenerator/Program.cs`):
+`Program.Main` (`src/SlideFiller/Program.cs`):
 
 1. `VelopackApp.Build().Run()` (install/update hooks, may exit the process).
 2. Build bootstrap configuration (`appsettings.json`, env vars, command line). `serve` (or no command) runs the
@@ -245,8 +250,8 @@ starts the daemon, then retries for up to 10 seconds.
 
 ## Workflows: objects, not state records
 
-The business model lives in `SlideGenerator.Domain.Workflows`; the live objects and the executor live in
-`SlideGenerator.Application.Workflows`. Domain is what exists even when the system is not running: models with state
+The business model lives in `SlideFiller.Domain.Workflows`; the live objects and the executor live in
+`SlideFiller.Application.Workflows`. Domain is what exists even when the system is not running: models with state
 and pure rules derived from it, with no lock, async, hook, observer or runtime flag. Application is what exists only
 while the system runs. Following the osuBasil `Room` pattern, the Application `Workflow` and `Job`/`Job<TState>` have
 the **same names** as their Domain models (another namespace) and wrap them as `Model`. Domain has no package, so it
@@ -339,7 +344,7 @@ Events: `WorkflowAdded`, `WorkflowStatusChanged`, `WorkflowDeleted`, `JobStatusC
 the reason is only in the workflow's `.log`. Messages carry values and references (ids, paths)
 only — never image bytes. Paths from outside go through `Path.GetFullPath` at handler entry.
 
-**Transport.** `SlideGenerator.Protocol` defines the pipe name `SlideGenerator-{user}`, opened with
+**Transport.** `SlideFiller.Protocol` defines the pipe name `SlideFiller-{user}`, opened with
 `PipeOptions.CurrentUserOnly | Asynchronous`, the JSON-RPC method `send(message, body)` and the server notification
 `event(type, body)` (StreamJsonRpc, `SystemTextJsonFormatter`). **`MessageCatalog` is an explicit allow-list** of every
 request and event name; wire input is never resolved with `Type.GetType`. A catalog test fails when a message type is
@@ -462,7 +467,7 @@ with EF Core. Each module owns its context and migrations: `RecipesDbContext` (`
 `ExecuteUpdateAsync`, `ExecuteDeleteAsync`); the one exception is `DatabaseMigrator`'s `PRAGMA journal_mode=WAL`,
 which has no EF Core API. Databases of the unreleased DbUp builds are not migrated (delete them). A schema change is
 a **new EF migration in the module that owns the table**:
-`dotnet ef migrations add <Name> --project src/Infrastructure/SlideGenerator.Infrastructure.<Module> --context <Module>DbContext --output-dir Persistence/Migrations`
+`dotnet ef migrations add <Name> --project src/Infrastructure/SlideFiller.Infrastructure.<Module> --context <Module>DbContext --output-dir Persistence/Migrations`
 (install `dotnet-ef` 11.0.x as a local/scratch tool). Stored values stay as plain text/number columns (string `Status`,
 UTC text timestamps, JSON text
 columns): never switch a property to an EF value converter or a `DateTimeOffset` column without a migration of the data.
@@ -483,7 +488,7 @@ columns): never switch a property to an EF value converter or a `DateTimeOffset`
 
 ## Recipes
 
-`SlideGenerator.Domain.Generation.Recipes`' `Recipe` is a **flat list of `Mapping`s** — no graph, `Node`, `Edge` or id lookup:
+`SlideFiller.Domain.Generation.Recipes`' `Recipe` is a **flat list of `Mapping`s** — no graph, `Node`, `Edge` or id lookup:
 
 ```csharp
 public sealed record Recipe(IReadOnlyList<Mapping> Mappings);
@@ -535,7 +540,7 @@ of the cache key and never changes the presentation. `Previews` is cleared at ev
 
 ## Image Processing
 
-`SlideGenerator.Infrastructure.Images` uses **NetVips** (the Domain's abstract `Image`, implemented by `VipsImage`), loaded via
+`SlideFiller.Infrastructure.Images` uses **NetVips** (the Domain's abstract `Image`, implemented by `VipsImage`), loaded via
 `IImageLoader.Open(path)`. The crop pipeline is fully in-memory and the result goes straight into
 `Shape.SetImage(Stream)` — never to a disk file.
 
@@ -564,7 +569,7 @@ versions already used in the sibling test projects. `Directory.Build.props` adds
 - All test classes and methods carry English XML `<summary>` documentation.
 - Tests are split into `Unit/` and `Integration/` folders in the larger projects.
 - **InternalsVisibleTo**: when a test needs `internal` types, add
-  `<InternalsVisibleTo Include="SlideGenerator.XYZ.Tests" />`
+  `<InternalsVisibleTo Include="SlideFiller.XYZ.Tests" />`
   to the **source** project's `.csproj`.
 - **NuGet transitivity pitfall**: `Directory.Build.props` sets `PrivateAssets="all"` on every `ProjectReference`, so
   NuGet
@@ -592,7 +597,7 @@ unit test directly:
   state, stop and discard, recovery to `Paused` (or `Failed`), shutdown pauses; and `JobGate` (slot sharing, swap-not-resize).
 - `GenerationPlanner` and the message handlers against mocked ports.
 - The daemon: `Host.Daemon.Tests` runs an in-process daemon on a unique pipe with a test workflow and two clients;
-  `SlideGenerator.Tests` composes the real container and checks that every handler resolves.
+  `SlideFiller.Tests` composes the real container and checks that every handler resolves.
 
 ## Development Patterns
 
@@ -614,7 +619,7 @@ needs.
 - A file may mix an interface and its implementation (`AnchorCropper.cs`); it goes where its main role is (`Services/`).
 - Folder names are plural when the singular would collide with a type inside it (CS0118). **Namespace mirrors the
   physical folder path 1:1** below the project root (e.g. `Application.Workflows/Services/Runtime.cs`
-  → `SlideGenerator.Application.Workflows.Services`). Rider's *Adjust Namespaces* does the rewrite after a
+  → `SlideFiller.Application.Workflows.Services`). Rider's *Adjust Namespaces* does the rewrite after a
   `git mv`.
 
 ### Coding style
@@ -627,7 +632,7 @@ needs.
 - Class names: max three words.
 - `#region` / `#endregion` to delimit logical sections within a file — never plain `//` comments as separators.
 - All public APIs have XML documentation comments.
-- New source files carry the repo's copyright header (`scripts/ApplyCopyright` applies it).
+- New source files carry the repo's copyright header (`tools/ApplyCopyright` applies it).
 
 ## Security Patterns (CodeQL)
 
@@ -641,12 +646,12 @@ CodeQL config lives at `.github/codeql/codeql-config.yml` and excludes `tests/**
 filePath = Path.GetFullPath(filePath); // method entry — breaks the taint chain
 ```
 
-`NameAndPaths.UserPath` resolves to `%LOCALAPPDATA%\SlideGenerator` normally, or to `BasePath` (the executable
+`NameAndPaths.UserPath` resolves to `%LOCALAPPDATA%\SlideFiller` normally, or to `BasePath` (the executable
 directory) in a portable build (`NameAndPaths.Portable`, a constant set by `-p:Portable=true`). The
-`SLIDEGENERATOR_USER_PATH` environment variable overrides both (the tests use it). Every branch is wrapped in
+`SLIDEFILLER_USER_PATH` environment variable overrides both (the tests use it). Every branch is wrapped in
 `Path.GetFullPath`, so all derived paths inherit the sanitization. **Do not remove those wrappers.**
 
-`NameAndPaths` lives in `SlideGenerator.Infrastructure.Storage/Services/NameAndPaths.cs`; Application code sees only
+`NameAndPaths` lives in `SlideFiller.Infrastructure.Storage/Services/NameAndPaths.cs`; Application code sees only
 `IWorkspace` (temp root, workflow log folder, imported folders). Layout under `UserPath`:
 
 ```
@@ -717,7 +722,7 @@ for this; replicate the pattern in any new service that logs file paths from ext
 - [ ] Each module has a root `Registration.cs` with its DI setup
 - [ ] Dependencies point inward only (Host/exe → Infrastructure → Application → Domain; `Client` → `Protocol` +
   Application messages);
-  `SlideGenerator.Architecture.Tests` stays green
+  `SlideFiller.Architecture.Tests` stays green
 - [ ] Domain holds only what exists when the system is not running: no `Task`/`ValueTask` member, no `Lock`, no hook,
   no runtime flag; runtime behaviour lives on the Application live object that wraps the model
 - [ ] Infrastructure implements only ports that need a third-party library
