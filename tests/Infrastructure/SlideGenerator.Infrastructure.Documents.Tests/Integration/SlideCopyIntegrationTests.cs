@@ -218,6 +218,27 @@ public sealed class SlideCopyIntegrationTests : IDisposable
 		Entries(output, "").Where(name => name.EndsWith(".mp4")).Should().ContainSingle();
 	}
 
+	/// <summary>A part the SDK does not know, as newer versions of PowerPoint add, is copied as it is.</summary>
+	[Fact]
+	public async Task AddSlide_UnknownPart_IsCopied()
+	{
+		var template = Template("Layouts.pptx", file => Slides(file)[0]
+			.AddExtendedPart("http://example.com/relationships/future", "application/x-future", ".future", "rFuture")
+			.FeedData(new MemoryStream([1, 2, 3])));
+		var output = await Generate(template, presentation =>
+		{
+			presentation.AddSlide(First(template));
+			presentation.AddSlide(First(template));
+		});
+
+		using var file = PresentationDocument.Open(output, false);
+		foreach (var slide in Slides(file))
+		{
+			using var content = new BinaryReader(slide.GetPartById("rFuture").GetStream());
+			content.ReadBytes(10).Should().Equal(1, 2, 3);
+		}
+	}
+
 	/// <summary>Removed slides leave nothing in the file: no slide, notes or picture, and no entry in a section or show.</summary>
 	[Fact]
 	public async Task RemoveSlideAt_EverySlide_LeavesNothingBehind()
@@ -271,6 +292,14 @@ public sealed class SlideCopyIntegrationTests : IDisposable
 		Slides(file).Should().HaveCount(2);
 		Entries(output, "").Should().NotContain(name => name.Contains("vba"));
 		Errors(file).Should().BeEmpty();
+		using var saved = await _service.OpenPresentationReadOnlyAsync(new PresentationIdentifier(output), Ct);
+		var original = First(template);
+		foreach (var slide in saved.Slides)
+		{
+			Bytes(Picture(slide)).Should().Equal(Bytes(Picture(original)));
+			slide.Shapes.Select(shape => shape.DisplayText).Should().Equal(original.Shapes.Select(shape => shape.DisplayText));
+			slide.Notes!.DisplayText.Should().Be(original.Notes!.DisplayText);
+		}
 	}
 
 	/// <summary>A file protected with a password says so.</summary>

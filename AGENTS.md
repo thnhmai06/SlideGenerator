@@ -666,7 +666,7 @@ UserPath/Cache/ (TempFolder.RootPath) — per-user, so other users of the machin
 Cache/Workflows/{workflowId}/{hash(url)}   (TempFolder.WorkflowsPath = IWorkspace.TempRoot; ImageCache). Shared by
                                      the workflow's jobs, deleted when the workflow finishes (`OnFinishedAsync`); a
                                      paused workflow keeps it.
-Cache/Previews/{hash(path)}/{ticks}/{n}.png (TempFolder.PreviewsPath; slide previews, see ISlideRenderer).
+Cache/Previews/{hash(path)}/{ticks}-{hash(font)}/{n}.png (TempFolder.PreviewsPath; slide previews, see ISlideRenderer).
 ```
 
 ### Resource injection (`cs/resource-injection`)
