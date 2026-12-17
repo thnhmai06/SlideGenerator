@@ -17,6 +17,9 @@ The daemon listens on a named pipe called `SlideFiller-{user}`. Every character 
 | Windows | `\\.\pipe\SlideFiller-{user}` |
 | Linux, macOS | Unix socket `CoreFxPipe_SlideFiller-{user}` in the temp folder: `$TMPDIR` when set, else `/tmp` |
 
+On Windows the pipe can be missing or busy for a moment while the daemon accepts another client, so a failed attempt is
+worth repeating for a few seconds before you conclude that nothing listens.
+
 Only the same user may connect. `SlideFiller serve --pipe <name>` makes the daemon listen on another name, which is useful
 for tests. Set `SLIDEFILLER_USER_PATH` to another folder as well, or both daemons share one database.
 

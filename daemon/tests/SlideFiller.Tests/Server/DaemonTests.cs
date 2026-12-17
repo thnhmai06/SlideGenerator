@@ -405,6 +405,24 @@ public sealed class DaemonTests
 			unobserved.Should().BeEmpty();
 	}
 
+	/// <summary>
+	///     Clients that connect and leave at once must not end the accept loop. Windows reports such a client as an
+	///     <see cref="IOException" /> of the accept, so this test can only fail there.
+	/// </summary>
+	[Fact]
+	public async Task Connect_ClientsLeavingAtOnce_KeepsServing()
+	{
+		await using var daemon = DaemonHarness.Start();
+
+		for (var i = 0; i < 100; i++)
+			await using (await DaemonClient.ConnectAsync(daemon.PipeName, DaemonHarness.Timeout))
+			{
+			}
+
+		await using var client = await daemon.ConnectAsync();
+		(await client.Client.SendAsync(new ListWorkflows(WorkflowFilter.All))).Should().BeEmpty();
+	}
+
 	private static async Task<JsonRpc> RawAsync(DaemonHarness daemon)
 	{
 		var pipe = new NamedPipeClientStream(".", daemon.PipeName,

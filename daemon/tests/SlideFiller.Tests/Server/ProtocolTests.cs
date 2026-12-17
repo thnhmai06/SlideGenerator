@@ -128,7 +128,7 @@ public sealed class ProtocolTests
 	[Fact]
 	public void ProtocolJson_BlockedResult_RoundTripsAsBlocked()
 	{
-		var job = new PlannedJob("/out/a.pptx", new WorkbookIdentifier("/in/a.xlsx"), new WorksheetIdentifier("Sheet1"),
+		var job = new PlannedJob("/out/a.pptx", new WorkbookIdentifier(Path.GetFullPath("/in/a.xlsx")), new WorksheetIdentifier("Sheet1"),
 			ConflictKind.ConflictsWithActiveRequest, JobProblem.WorkbookNotFound);
 		StartResult blocked = new StartResult.Blocked([job]);
 
@@ -177,9 +177,9 @@ public sealed class ProtocolTests
 			[new ColumnIdentifier("Link")],
 			new ImageEditInstruction([new AnchorOption { Type = AnchorType.Image }, new InterestOption()]),
 			Path.GetFullPath("fallback.png"));
-		var source = new WorksheetSource(new WorkbookIdentifier("/in/a.xlsx"), new WorksheetIdentifier("Sheet1"),
+		var source = new WorksheetSource(new WorkbookIdentifier(Path.GetFullPath("/in/a.xlsx")), new WorksheetIdentifier("Sheet1"),
 			RowFilter: new IndexRangeFilter(2, 5));
-		var mapping = new Mapping([source], new PresentationSource(new PresentationIdentifier("/in/t.pptx"),
+		var mapping = new Mapping([source], new PresentationSource(new PresentationIdentifier(Path.GetFullPath("/in/t.pptx")),
 			new SlideIdentifier(1)), [new TextInstruction(new HashSet<string> { "Name" }, [new ColumnIdentifier("Name")])],
 			[image]);
 		var input = new RecipeInput("Deck", new Recipe([mapping]));

@@ -58,6 +58,13 @@ internal sealed class DaemonServer
 				{
 					await pipe.WaitForConnectionAsync(ct).ConfigureAwait(false);
 				}
+				catch (IOException exception)
+				{
+					// Windows reports a client that left before it was accepted this way; the others must still be served.
+					await pipe.DisposeAsync().ConfigureAwait(false);
+					_logger.LogDebug(exception, "A client left before it was accepted.");
+					continue;
+				}
 				catch
 				{
 					await pipe.DisposeAsync().ConfigureAwait(false);
