@@ -287,6 +287,21 @@ public sealed class GenerationPlannerTests : IDisposable
 		planned.Should().ContainSingle().Which.Problem.Should().Be(JobProblem.InvalidRowFilter);
 	}
 
+	/// <summary>An output that could hold macros is blocked, as the generated presentations never do.</summary>
+	[Theory]
+	[InlineData(PresentationType.Pptm)]
+	[InlineData(PresentationType.Potm)]
+	public async Task StartAsync_MacroEnabledOutput_IsBlocked(PresentationType type)
+	{
+		SetupRecipe(MappingOf(TempPath("data.xlsx"), "Sheet1", TempPath("template.pptx")));
+
+		var result = await _planner.StartAsync(RequestFor() with { OutputType = type },
+			TestContext.Current.CancellationToken);
+
+		result.Should().BeOfType<StartResult.Blocked>().Which.Jobs.Should().ContainSingle()
+			.Which.Problem.Should().Be(JobProblem.UnsupportedOutputType);
+	}
+
 	/// <summary>An existing output file is a warning that does not block, and the request still starts.</summary>
 	[Fact]
 	public async Task StartAsync_OutputFileAlreadyExists_WarnsButStarts()

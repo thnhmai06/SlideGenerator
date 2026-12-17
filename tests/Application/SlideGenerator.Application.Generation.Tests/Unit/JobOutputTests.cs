@@ -37,7 +37,6 @@ public sealed class JobOutputTests
 	[InlineData(@"C:\o\a.pptx", @"C:\o\a.partial.pptx")]
 	[InlineData(@"C:\o\a.b.pptx", @"C:\o\a.b.partial.pptx")]
 	[InlineData(@"C:\o\a.potx", @"C:\o\a.partial.potx")]
-	[InlineData(@"C:\o\a.ppsx", @"C:\o\a.partial.ppsx")]
 	[InlineData("a.pptx", "a.partial.pptx")]
 	[InlineData("name", "name.partial")]
 	public void GetPartialPath_GivenOutputPath_ReturnsWorkingPathBesideIt(string outputPath, string expected)

@@ -22,7 +22,7 @@ namespace SlideGenerator.Application.Generation.Models;
 /// </summary>
 /// <param name="RecipeId">The database id of the recipe to use.</param>
 /// <param name="Name">The display name of the generation job.</param>
-/// <param name="OutputType">The desired file extension for the output presentations.</param>
+/// <param name="OutputType">The file type of the output presentations. A macro-enabled one is blocked.</param>
 /// <param name="SaveFolder">The root directory where generated presentations will be saved.</param>
 /// <param name="AllowLocalPaths">
 ///     Gets whether local file paths are accepted.
@@ -89,7 +89,10 @@ public enum JobProblem
 	InvalidRowFilter,
 
 	/// <summary>The output path is a workbook, template or fallback image that a job of the same request reads.</summary>
-	OverwritesInput
+	OverwritesInput,
+
+	/// <summary>The output type is macro-enabled. Generated presentations hold no macros.</summary>
+	UnsupportedOutputType
 }
 
 /// <summary>

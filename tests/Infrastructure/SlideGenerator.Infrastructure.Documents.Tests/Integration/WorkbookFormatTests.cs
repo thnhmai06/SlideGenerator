@@ -29,6 +29,9 @@ public sealed class WorkbookFormatTests
 	[Theory]
 	[InlineData("People.xls", null)]
 	[InlineData("People.xlsx", null)]
+	[InlineData("People.xlsm", null)]
+	[InlineData("People.xltx", null)]
+	[InlineData("People.xltm", null)]
 	[InlineData("People-protected.xlsx", "secret")]
 	public async Task OpenWorkbookAsync_RealFile_ReadsThePeople(string file, string? password)
 	{
@@ -39,6 +42,15 @@ public sealed class WorkbookFormatTests
 		var sheet = workbook.Worksheets.Single();
 		sheet.Name.Should().Be("People");
 		Rows(sheet).Should().BeEquivalentTo(People, options => options.WithStrictOrdering());
+	}
+
+	/// <summary>A binary workbook opens. The fixture comes from the tests of ExcelDataReader (MIT license).</summary>
+	[Fact]
+	public async Task OpenWorkbookAsync_BinaryWorkbook_ReadsTheCells()
+	{
+		using var workbook = await Open(new WorkbookIdentifier(Path.Combine("fixtures", "data", "formats", "10x10.xlsb")));
+
+		workbook.Worksheets.First().GetCellValue(1, 1).Should().Be("col1");
 	}
 
 	/// <summary>A protected file cannot be read without its password.</summary>

@@ -74,8 +74,14 @@ public enum WorkbookType : byte
 	/// <summary>Excel Template (.xltx)</summary>
 	Xltx,
 
-	/// <summary>OpenDocument Spreadsheet (.ods)</summary>
-	Ods,
+	/// <summary>Excel Macro-Enabled Workbook (.xlsm)</summary>
+	Xlsm,
+
+	/// <summary>Excel Macro-Enabled Template (.xltm)</summary>
+	Xltm,
+
+	/// <summary>Excel Binary Workbook (.xlsb)</summary>
+	Xlsb,
 
 	/// <summary>Comma-Separated Values (.csv)</summary>
 	Csv,
@@ -102,7 +108,9 @@ public static class BookTypeExtensions
 			WorkbookType.Xls => ".xls",
 			WorkbookType.Xlsx => ".xlsx",
 			WorkbookType.Xltx => ".xltx",
-			WorkbookType.Ods => ".ods",
+			WorkbookType.Xlsm => ".xlsm",
+			WorkbookType.Xltm => ".xltm",
+			WorkbookType.Xlsb => ".xlsb",
 			WorkbookType.Csv => ".csv",
 			WorkbookType.Tsv => ".tsv",
 			_ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
@@ -122,7 +130,9 @@ public static class BookTypeExtensions
 			".xls" => WorkbookType.Xls,
 			".xlsx" => WorkbookType.Xlsx,
 			".xltx" => WorkbookType.Xltx,
-			".ods" => WorkbookType.Ods,
+			".xlsm" => WorkbookType.Xlsm,
+			".xltm" => WorkbookType.Xltm,
+			".xlsb" => WorkbookType.Xlsb,
 			".csv" => WorkbookType.Csv,
 			".tsv" => WorkbookType.Tsv,
 			_ => throw new ArgumentException($"Unsupported file extension: {extension}", nameof(extension))
