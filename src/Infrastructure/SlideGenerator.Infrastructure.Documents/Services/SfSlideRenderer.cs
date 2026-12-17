@@ -102,7 +102,7 @@ internal sealed class SfSlideRenderer(ISettingProvider settings, ILogger<SfSlide
 	private static IPresentation Open(PresentationIdentifier identifier, string font)
 	{
 		using var file = new FileStream(identifier.Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-		var presentation = PresentationFile.Open(file, identifier.Password);
+		var presentation = PresentationFile.Open(file);
 		presentation.PresentationRenderer = new PresentationRenderer();
 		// Without these, a font this machine lacks, or a script that the font cannot draw, makes the layout throw a
 		// NullReferenceException that says nothing about fonts.

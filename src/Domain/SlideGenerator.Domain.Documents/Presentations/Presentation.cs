@@ -60,9 +60,6 @@ public abstract class Presentation : ReadOnlyPresentation
 	/// <summary>Appends a copy of <paramref name="slide" />.</summary>
 	public abstract void AddSlide(ReadOnlySlide slide);
 
-	/// <summary>Removes the encryption of the document.</summary>
-	public abstract void RemoveEncryption();
-
 	/// <summary>Removes the write protection of the document.</summary>
 	public abstract void RemoveWriteProtection();
 
@@ -80,8 +77,7 @@ public abstract class Presentation : ReadOnlyPresentation
 ///     Uniquely identifies a PowerPoint presentation file.
 /// </summary>
 /// <param name="Path">The absolute or relative path to the presentation.</param>
-/// <param name="Password">Optional password if the presentation is encrypted.</param>
-public readonly record struct PresentationIdentifier(string Path, string? Password = null)
+public readonly record struct PresentationIdentifier(string Path)
 {
 	/// <summary>
 	///     Gets the normalized absolute path to the presentation.

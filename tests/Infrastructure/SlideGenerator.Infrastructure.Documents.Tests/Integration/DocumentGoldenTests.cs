@@ -19,7 +19,6 @@ using SlideGenerator.Application.Documents.Ports;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Infrastructure.Documents.Services;
-using Syncfusion.Licensing;
 using Xunit;
 using MustacheEngine = SlideGenerator.Infrastructure.Documents.Services.MustacheEngine;
 
@@ -37,19 +36,13 @@ public sealed class DocumentGoldenTests
 	private static readonly JsonSerializerOptions Json = new()
 		{ WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
-	/// <summary>Registers the Syncfusion license before each test.</summary>
-	public DocumentGoldenTests()
-	{
-		SyncfusionLicenseProvider.RegisterLicense(SyncfusionLicense.Key);
-	}
-
 	/// <summary>The shapes of every slide are the pinned ones; a frame may differ by less than half a pixel.</summary>
 	[Theory]
 	[InlineData("Template")]
 	[InlineData("Layouts")]
 	public async Task Shapes_RealPresentation_AreThePinnedOnes(string name)
 	{
-		IPresentationService service = new SfPresentationService(new MustacheEngine());
+		IPresentationService service = new OpenXmlPresentationService(new MustacheEngine());
 		using var presentation = await service.OpenPresentationReadOnlyAsync(
 			new PresentationIdentifier(Path.Combine("fixtures", "data", $"{name}.pptx")),
 			TestContext.Current.CancellationToken);

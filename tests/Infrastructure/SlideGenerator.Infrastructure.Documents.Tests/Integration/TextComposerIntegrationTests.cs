@@ -12,20 +12,14 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using System.Collections;
 using System.Text.Json;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
-using SlideGenerator.Infrastructure.Documents.Adapters.Presentations;
+using SlideGenerator.Domain.Documents.Presentations;
+using SlideGenerator.Infrastructure.Documents.Services;
 using SlideGenerator.Infrastructure.Documents.Tests.Integration.Models;
-using Syncfusion.Licensing;
-using Syncfusion.Presentation;
 using Xunit;
 using MustacheEngine = SlideGenerator.Infrastructure.Documents.Services.MustacheEngine;
-using SfIPresentation = Syncfusion.Presentation.IPresentation;
-using SfIShape = Syncfusion.Presentation.IShape;
-using SfPresentation = Syncfusion.Presentation.Presentation;
-using Slide = Syncfusion.Presentation.ISlide;
 using TextComposer = SlideGenerator.Application.Generation.Logic.TextComposer;
 
 namespace SlideGenerator.Infrastructure.Documents.Tests.Integration;
@@ -36,7 +30,6 @@ namespace SlideGenerator.Infrastructure.Documents.Tests.Integration;
 ///     assert the composed content, and save one <c>.pptx</c> output file per row for visual inspection.
 /// </summary>
 /// <remarks>
-///     Requires <c>SYNCFUSION_LICENSE_KEY</c> or a populated <c>.env</c> file.
 ///     Filter out with: <code>dotnet test --filter "Category!=Integration"</code>
 /// </remarks>
 [Trait("Category", "Integration")]
@@ -47,13 +40,13 @@ public sealed class TextComposerIntegrationTests : IDisposable
 	private static readonly string OutputSubDir = Path.Combine("fixtures", "output");
 
 	private readonly TextComposer _composer = new(new MustacheEngine(NullLogger<MustacheEngine>.Instance));
-	private readonly SfIPresentation _presentation;
+	private readonly Presentation _presentation;
 
-	/// <summary>Registers Syncfusion license and opens a fresh <c>Template.pptx</c> per test case.</summary>
+	/// <summary>Opens a fresh <c>Template.pptx</c> per test case.</summary>
 	public TextComposerIntegrationTests()
 	{
-		SyncfusionLicenseProvider.RegisterLicense(SyncfusionLicense.Key);
-		_presentation = SfPresentation.Open(TemplatePath);
+		_presentation = new OpenXmlPresentationService(new MustacheEngine()).OpenPresentationAsync(
+			new PresentationIdentifier(TemplatePath), TestContext.Current.CancellationToken).GetAwaiter().GetResult();
 	}
 
 	/// <inheritdoc />
@@ -85,22 +78,22 @@ public sealed class TextComposerIntegrationTests : IDisposable
 	/// </summary>
 	private static void AssertSlideComposition(Slide slide, DataRow row)
 	{
-		var allShapes = AllShapes(slide.Shapes).ToList();
+		var allShapes = slide.Shapes.ToList();
 
 		// No unreplaced Mustache tokens
 		foreach (var shape in allShapes)
-			shape.TextBody?.Text.Should().NotContain("{{",
+			shape.DisplayText.Should().NotContain("{{",
 				"all Mustache tokens must be resolved");
 
 		// Locate the two composed shapes by their resulting text content
-		var infoShape = allShapes.FirstOrDefault(s => s.TextBody?.Text.Contains("Provider: ") == true);
-		var textShape = allShapes.FirstOrDefault(s => s.TextBody?.Text.Contains("Source: ") == true);
+		var infoShape = allShapes.FirstOrDefault(s => s.DisplayText.Contains("Provider: "));
+		var textShape = allShapes.FirstOrDefault(s => s.DisplayText.Contains("Source: "));
 
 		infoShape.Should().NotBeNull("Test Info data shape must be present on the slide");
 		textShape.Should().NotBeNull("Text data shape must be present on the slide");
 
 		// Test Info paragraphs
-		var info = ParagraphTexts(infoShape);
+		var info = ParagraphTexts(infoShape!);
 		info.Should().HaveCountGreaterThanOrEqualTo(4);
 		info[0].Should().Be($"Provider: {row.Provider}");
 		info[1].Should().Be($"Type: {row.Type}");
@@ -108,7 +101,7 @@ public sealed class TextComposerIntegrationTests : IDisposable
 		info[3].Should().Be($"URL: {row.Url}");
 
 		// Text shape paragraphs
-		var text = ParagraphTexts(textShape);
+		var text = ParagraphTexts(textShape!);
 		text.Should().HaveCountGreaterThanOrEqualTo(4);
 		text[0].Should().Be($"Source: {row.Provider} – {row.Type}");
 		text[1].Should().Be(row.Provider);
@@ -138,11 +131,8 @@ public sealed class TextComposerIntegrationTests : IDisposable
 		var values = row.ToResolvedValues();
 
 		foreach (var slide in _presentation.Slides)
-		foreach (var sfShape in AllShapes(slide.Shapes))
-		{
-			if (sfShape.TextBody?.Text?.Contains("{{") != true) continue;
-			_composer.Compose(new SfShape(sfShape), values);
-		}
+		foreach (var shape in slide.Shapes)
+			_composer.Compose(shape, values);
 
 		foreach (var slide in _presentation.Slides)
 			AssertSlideComposition(slide, row);
@@ -154,23 +144,12 @@ public sealed class TextComposerIntegrationTests : IDisposable
 
 	#region Helpers
 
-	private static IEnumerable<SfIShape> AllShapes(IEnumerable shapes)
-	{
-		foreach (SfIShape shape in shapes)
-		{
-			yield return shape;
-			if (shape is not IGroupShape group) continue;
-			foreach (var child in AllShapes(group.Shapes))
-				yield return child;
-		}
-	}
-
-	private static List<string> ParagraphTexts(SfIShape shape)
+	private static List<string> ParagraphTexts(Shape shape)
 	{
 		return
 		[
-			.. shape.TextBody.Paragraphs
-				.Select(p => p.Text)
+			.. shape.Paragraphs
+				.Select(p => string.Concat(p.TextParts.Select(part => part.Text)))
 				.Where(t => !string.IsNullOrEmpty(t))
 		];
 	}

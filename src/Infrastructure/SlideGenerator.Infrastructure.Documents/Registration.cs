@@ -27,9 +27,7 @@ namespace SlideGenerator.Infrastructure.Documents;
 public static class Registration
 {
 	/// <summary>
-	///     Registers document services and activates the Syncfusion license.
-	///     License validation warnings are emitted by <see cref="SfPresentationService" /> on first use
-	///     via its injected logger.
+	///     Registers document services and activates the Syncfusion license, which only the slide previews need.
 	/// </summary>
 	/// <param name="services">The service collection to add services to.</param>
 	/// <returns>The updated service collection.</returns>
@@ -40,7 +38,7 @@ public static class Registration
 			SyncfusionLicenseProvider.RegisterLicense(licenseKey);
 
 		services.AddSingleton<IWorkbookService, ExcelWorkbookService>();
-		services.AddSingleton<IPresentationService, SfPresentationService>();
+		services.AddSingleton<IPresentationService, OpenXmlPresentationService>();
 		services.AddSingleton<ISlideRenderer, SfSlideRenderer>();
 		services.AddSingleton<ITemplateEngine>(sp => new MustacheEngine(
 			sp.GetService<ILogger<MustacheEngine>>()));

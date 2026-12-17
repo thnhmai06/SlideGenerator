@@ -47,9 +47,6 @@ public abstract class ReadOnlySlide : IEquatable<ReadOnlySlide>
 		return new SlideSummary(Identifier, Placeholders, imageShapes, Size);
 	}
 
-	/// <summary>Returns an editable copy of the slide.</summary>
-	public abstract Slide Clone();
-
 	/// <inheritdoc />
 	public override bool Equals(object? obj)
 	{
