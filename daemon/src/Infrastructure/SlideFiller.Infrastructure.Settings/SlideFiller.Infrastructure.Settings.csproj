@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<TargetFramework>net11.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<IsPackable>false</IsPackable>
+	</PropertyGroup>
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.Logging" Version="11.0.1"/>
+	</ItemGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\..\Application\SlideFiller.Application.Settings\SlideFiller.Application.Settings.csproj"/>
+		<ProjectReference Include="..\..\Domain\SlideFiller.Domain.Settings\SlideFiller.Domain.Settings.csproj"/>
+		<ProjectReference Include="..\SlideFiller.Infrastructure.Storage\SlideFiller.Infrastructure.Storage.csproj"/>
+		<ProjectReference Include="..\..\SlideFiller.Shared\SlideFiller.Shared.csproj"/>
+	</ItemGroup>
+	<ItemGroup>
+		<InternalsVisibleTo Include="SlideFiller.Application.Settings"/>
+		<InternalsVisibleTo Include="SlideFiller.Application.Settings.Tests"/>
+		<InternalsVisibleTo Include="SlideFiller.Domain.Settings"/>
+		<InternalsVisibleTo Include="SlideFiller.Domain.Settings.Tests"/>
+		<InternalsVisibleTo Include="SlideFiller.Infrastructure.Persistence"/>
+		<InternalsVisibleTo Include="SlideFiller.Infrastructure.Settings.Tests"/>
+	</ItemGroup>
+</Project>

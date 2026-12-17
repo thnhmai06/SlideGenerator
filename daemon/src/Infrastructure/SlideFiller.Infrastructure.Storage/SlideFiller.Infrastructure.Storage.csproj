@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<TargetFramework>net11.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<IsPackable>false</IsPackable>
+	</PropertyGroup>
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1"/>
+	</ItemGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\..\Application\SlideFiller.Application.Storage\SlideFiller.Application.Storage.csproj"/>
+		<ProjectReference Include="..\..\SlideFiller.Shared\SlideFiller.Shared.csproj"/>
+	</ItemGroup>
+	<ItemGroup>
+		<InternalsVisibleTo Include="SlideFiller.Application.Generation.Tests"/>
+		<InternalsVisibleTo Include="SlideFiller.Infrastructure.Workflows.Tests"/>
+	</ItemGroup>
+</Project>

@@ -1,0 +1,85 @@
+/*
+ * Copyright (C) 2026 Thành Mai (thnhmai06)
+ *
+ * Solution: SlideFiller
+ * Project: SlideFiller.Application.Generation
+ * File: JobOutput.cs
+ *
+ * This file is part of this solution.
+ * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
+ *
+ * Licensed under the Apache License 2.0.
+ * See the LICENSE file in the project root for full license information.
+ */
+
+using Microsoft.Extensions.Logging;
+using SlideFiller.Application.Storage.Ports;
+using SlideFiller.Domain.Documents.Presentations;
+
+namespace SlideFiller.Application.Generation.Logic;
+
+/// <summary>
+///     The working (<c>.partial</c>) file a job writes to before committing: the presentation is only moved
+///     onto the job's final output path once every phase has succeeded, so an existing result survives a failed
+///     or cancelled run and a half-written file is never mistaken for one.
+/// </summary>
+internal static class JobOutput
+{
+	/// <summary>
+	///     Returns the working file for <paramref name="outputPath" />: the same file name with
+	///     <c>.partial</c> appended to the stem, in the same directory (e.g. <c>C:\o\a.pptx</c> becomes
+	///     <c>C:\o\a.partial.pptx</c>). The presentation extension is kept because the presentation opener
+	///     derives the file type from it.
+	/// </summary>
+	/// <param name="outputPath">The job's final output path (absolute or relative).</param>
+	/// <returns>The absolute working path next to the final output.</returns>
+	public static string GetPartialPath(string outputPath)
+	{
+		outputPath = Path.GetFullPath(outputPath);
+		var dir = Path.GetDirectoryName(outputPath);
+		var name = Path.GetFileNameWithoutExtension(outputPath);
+		var extension = Path.GetExtension(outputPath);
+		var partialName = $"{name}.partial{extension}";
+		return string.IsNullOrEmpty(dir) ? partialName : Path.Combine(dir, partialName);
+	}
+
+	/// <summary>
+	///     Saves <paramref name="presentation" /> as the working file of <paramref name="outputPath" />. It is written
+	///     beside that file and then replaces it, so a crash while saving never damages the rows saved before.
+	/// </summary>
+	public static void SavePartial(IFileStore files, Presentation presentation, string outputPath)
+	{
+		var savingPath = GetSavingPath(outputPath);
+		presentation.Save(savingPath);
+		files.MoveFile(savingPath, GetPartialPath(outputPath), true);
+	}
+
+	/// <summary>
+	///     Deletes the working files of <paramref name="outputPath" /> if they exist, leaving the final output
+	///     itself untouched. Used when a job ends without completing; an I/O failure is logged, never thrown.
+	/// </summary>
+	/// <param name="outputPath">The job's final output path.</param>
+	/// <param name="logger">Logger for the cleanup outcome.</param>
+	/// <param name="files">The file system the working file lives on.</param>
+	public static void DiscardPartial(IFileStore files, string outputPath, ILogger logger)
+	{
+		foreach (var path in (string[])[GetPartialPath(outputPath), GetSavingPath(outputPath)])
+			try
+			{
+				if (!files.FileExists(path)) continue;
+
+				files.DeleteFile(path);
+				logger.LogInformation("Removed working file '{Path}'", path);
+			}
+			catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+			{
+				logger.LogWarning(ex, "Failed to clean up working file at '{Path}'", path);
+			}
+	}
+
+	/// <summary>Returns the file a save is written to before it becomes the working file.</summary>
+	private static string GetSavingPath(string outputPath)
+	{
+		return Path.ChangeExtension(GetPartialPath(outputPath), ".saving" + Path.GetExtension(outputPath));
+	}
+}

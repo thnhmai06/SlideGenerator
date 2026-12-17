@@ -1,7 +1,7 @@
 /*
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
- * Solution: SlideGenerator
+ * Solution: SlideFiller
  * Project: ApplyCopyright
  * File: Program.cs
  *
@@ -18,7 +18,7 @@ using ApplyCopyright;
 
 const string year = "2026";
 const string author = "Thành Mai (thnhmai06)";
-const string solutionName = "SlideGenerator";
+const string solutionName = "SlideFiller";
 const string repoUrl = "https://github.com/thnhmai06/SlideGenerator";
 
 var options = Options.Parse(args);

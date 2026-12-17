@@ -36,7 +36,7 @@ over a named pipe. The UI is rewritten in a later effort. PR 2 renames `Recipes`
   automatically.
 - **Mediator for everything:** workflows, recipes, settings, previews, summaries. Clients use StreamJsonRpc over a named
   pipe with `CurrentUserOnly`. Messages carry values and references (ids, paths), never bytes.
-- **Client side.** A `SlideGenerator.Client` library serves the future UI.
+- **Client side.** A `SlideFiller.Client` library serves the future UI.
 
 **Success.**
 
@@ -81,14 +81,14 @@ over a named pipe. The UI is rewritten in a later effort. PR 2 renames `Recipes`
 | `Domain.Recipes`                        | `GenerationPhase` enum (moved from Application), `OutputPlan` unchanged                                                                                 | small                                                                 |
 | `Application.Recipes`                   | `GenerationWorkflow`, `SlideJob`, `GenerationPlanner` (Preview / conflict logic from `Service`), recipe, generation and settings messages plus handlers | `Service`/`IService`/`RecipeJobRunner` deleted; `JobExecutor` adapted |
 | `Application.Documents`                 | summary / preview messages and handlers                                                                                                                 | added                                                                 |
-| `SlideGenerator.Protocol` (new, `src/`) | pipe name, wire envelope, `MessageCatalog`, JSON options                                                                                                | new                                                                   |
-| `Host/SlideGenerator.Host.Daemon` (new) | pipe listener, per-client sessions, broadcast publisher, daemon lifetime                                                                                | new                                                                   |
-| `SlideGenerator.Client` (new, `src/`)   | `DaemonClient`: connect or start the daemon, send requests, republish events                                                                            | new                                                                   |
-| `src/SlideGenerator` (exe)              | daemon entry point: `serve` (default)                                                                                                                   | Avalonia start removed                                                |
+| `SlideFiller.Protocol` (new, `src/`) | pipe name, wire envelope, `MessageCatalog`, JSON options                                                                                                | new                                                                   |
+| `Host/SlideFiller.Host.Daemon` (new) | pipe listener, per-client sessions, broadcast publisher, daemon lifetime                                                                                | new                                                                   |
+| `SlideFiller.Client` (new, `src/`)   | `DaemonClient`: connect or start the daemon, send requests, republish events                                                                            | new                                                                   |
+| `src/SlideFiller` (exe)              | daemon entry point: `serve` (default)                                                                                                                   | Avalonia start removed                                                |
 | `Host.Desktop`, `Host.Desktop.Tests`    | —                                                                                                                                                       | deleted (recoverable from git; UI is rewritten later)                 |
 
-The test project folder `tests/Domain/SlideGenerator.Domain.Generation.Tests/` holds a duplicate
-`SlideGenerator.Domain.Workflows.Tests.csproj`. Delete it together with the old snapshot tests.
+The test project folder `tests/Domain/SlideFiller.Domain.Generation.Tests/` holds a duplicate
+`SlideFiller.Domain.Workflows.Tests.csproj`. Delete it together with the old snapshot tests.
 
 ## 2. Domain.Workflows
 
@@ -314,8 +314,8 @@ Objects publish through an `IEventPublisher` they get from their context record.
 
 ## 6. Transport
 
-- **`SlideGenerator.Protocol`:**
-    - **Pipe name:** `SlideGenerator-{sanitized user name}`. On Unix every user shares the socket directory, so the name
+- **`SlideFiller.Protocol`:**
+    - **Pipe name:** `SlideFiller-{sanitized user name}`. On Unix every user shares the socket directory, so the name
       must differ per user.
     - **Options:** `PipeOptions.CurrentUserOnly | Asynchronous`.
     - **`MessageCatalog`:**
@@ -333,15 +333,15 @@ Objects publish through an `IEventPublisher` they get from their context record.
     - `ClientSession` holds one bounded `Channel<Event>` per client (capacity 10 000). A client that overflows is
       disconnected; it reconnects and re-queries.
     - `BroadcastPublisher : INotificationPublisher` runs the local handlers, then copies the event to every session.
-- **`SlideGenerator.Client`:**
-    - `DaemonClient.ConnectAsync()` tries the pipe. If nothing listens, it starts `SlideGenerator serve` detached and
+- **`SlideFiller.Client`:**
+    - `DaemonClient.ConnectAsync()` tries the pipe. If nothing listens, it starts `SlideFiller serve` detached and
       retries with backoff for up to 10 s.
     - `SendAsync<T>(IRequest<T>)` sends a request.
     - `Events` is an `IObservable<Event>`, and the client also republishes into the caller's `IPublisher` when one is
       registered.
     - Requests always go through `DaemonClient`, because a client has no local handlers. This is the one deviation from
       the intent's wording "only the local Mediator".
-- **Daemon lifetime (`src/SlideGenerator` exe, `serve`):**
+- **Daemon lifetime (`src/SlideFiller` exe, `serve`):**
     - `SingleInstanceLock` guards only the daemon and the UI, each scoped to the current user (one daemon and one UI per
       user, never machine-wide). Any other mode (a future CLI) takes no lock.
     - Start sequence: migrate the DB → load settings → `Runtime.RecoverAsync` → listen.
@@ -406,10 +406,10 @@ Objects publish through an `IEventPublisher` they get from their context record.
 
 ## 10. Verification
 
-1. `dotnet build SlideGenerator.slnx` passes.
-2. `dotnet test SlideGenerator.slnx` passes with `.env` populated, including the integration and daemon tests.
+1. `dotnet build SlideFiller.slnx` passes.
+2. `dotnet test SlideFiller.slnx` passes with `.env` populated, including the integration and daemon tests.
 3. Manual check:
-    - run `dotnet run --project src/SlideGenerator -- serve`;
+    - run `dotnet run --project src/SlideFiller -- serve`;
     - drive it with two `DaemonClient`s from a test harness: start a generation, pause from the other client, kill the
       daemon (`kill -9`), start it again;
     - the workflow shows `Paused`; resume; the output `.pptx` is complete.
