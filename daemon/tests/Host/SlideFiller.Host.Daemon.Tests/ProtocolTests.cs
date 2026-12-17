@@ -21,7 +21,10 @@ using SlideFiller.Application.Generation.Messages;
 using SlideFiller.Application.Generation.Models;
 using SlideFiller.Application.Settings.Messages;
 using SlideFiller.Application.Workflows.Messages;
+using SlideFiller.Domain.Documents.Presentations;
 using SlideFiller.Domain.Documents.Workbooks;
+using SlideFiller.Domain.Generation.Recipes;
+using SlideFiller.Domain.Images.Cropping;
 using SlideFiller.Domain.Settings;
 using SlideFiller.Domain.Workflows.Control;
 using SlideFiller.Domain.Workflows.Jobs;
@@ -61,19 +64,20 @@ public sealed class ProtocolTests
 	[Fact]
 	public void Catalog_ListedName_ResolvesToItsType()
 	{
-		MessageCatalog.TryGetRequest("PauseWorkflow", out var request).Should().BeTrue();
+		MessageCatalog.TryGetRequest("workflow.pause", out var request).Should().BeTrue();
 		request.Message.Should().Be<PauseWorkflow>();
 		request.Result.Should().Be<ControlOutcome>();
-		MessageCatalog.TryGetEvent("WorkflowAdded", out var type).Should().BeTrue();
+		MessageCatalog.TryGetEvent("workflow.added", out var type).Should().BeTrue();
 		type.Should().Be<WorkflowAdded>();
-		MessageCatalog.NameOf(typeof(JobProgressed)).Should().Be("JobProgressed");
+		MessageCatalog.NameOf(typeof(JobProgressed)).Should().Be("job.progressed");
 	}
 
-	/// <summary>A type name is not a way in: only listed short names resolve.</summary>
+	/// <summary>A type name is not a way in: only the listed wire names resolve, spelled exactly.</summary>
 	[Theory]
 	[InlineData("System.IO.File")]
 	[InlineData("SlideFiller.Application.Workflows.Messages.PauseWorkflow, SlideFiller.Application.Workflows")]
-	[InlineData("pauseworkflow")]
+	[InlineData("PauseWorkflow")]
+	[InlineData("WORKFLOW.PAUSE")]
 	[InlineData("")]
 	public void Catalog_UnlistedName_IsNotFound(string name)
 	{
@@ -141,5 +145,50 @@ public sealed class ProtocolTests
 		var act = () => JsonSerializer.Deserialize<StartResult>("{\"type\":\"Other\"}", ProtocolJson.Options);
 
 		act.Should().Throw<JsonException>();
+	}
+
+	/// <summary>The complete list of wire names; a rename or an addition must change this list on purpose.</summary>
+	[Fact]
+	public void Catalog_WireNames_AreExactlyThePublishedList()
+	{
+		string[] expected =
+		[
+			"document.getPreviews", "document.summarizePresentation", "document.summarizeWorkbook",
+			"generation.preview", "generation.rowProgressed", "generation.start",
+			"job.pause", "job.progressed", "job.resume", "job.statusChanged", "job.stop",
+			"recipe.add", "recipe.changed", "recipe.delete", "recipe.deleted", "recipe.export", "recipe.get",
+			"recipe.import", "recipe.list", "recipe.update",
+			"settings.changed", "settings.get", "settings.reset", "settings.update",
+			"workflow.added", "workflow.delete", "workflow.deleteFinished", "workflow.deleted", "workflow.get",
+			"workflow.list", "workflow.pause", "workflow.pauseAll", "workflow.resume", "workflow.statusChanged",
+			"workflow.stop", "workflow.stopAll"
+		];
+
+		MessageCatalog.Types.Select(t => MessageCatalog.NameOf(t)!).Order(StringComparer.Ordinal)
+			.Should().Equal(expected);
+	}
+
+	/// <summary>Property names go out in camelCase, enum values stay PascalCase, and a recipe survives the trip.</summary>
+	[Fact]
+	public void ProtocolJson_RecipeWithFilterAndRoi_UsesCamelCaseAndRoundTrips()
+	{
+		var image = new ImageInstruction(new HashSet<ShapeIdentifier> { new("Photo") },
+			[new ColumnIdentifier("Link")],
+			new ImageEditInstruction([new AnchorOption { Type = AnchorType.Image }, new InterestOption()]),
+			Path.GetFullPath("fallback.png"));
+		var source = new WorksheetSource(new WorkbookIdentifier("/in/a.xlsx"), new WorksheetIdentifier("Sheet1"),
+			RowFilter: new IndexRangeFilter(2, 5));
+		var mapping = new Mapping([source], new PresentationSource(new PresentationIdentifier("/in/t.pptx"),
+			new SlideIdentifier(1)), [new TextInstruction(new HashSet<string> { "Name" }, [new ColumnIdentifier("Name")])],
+			[image]);
+		var input = new RecipeInput("Deck", new Recipe([mapping]));
+
+		var json = JsonSerializer.Serialize(input, ProtocolJson.Options);
+
+		json.Should().Contain("\"mappings\"").And.Contain("\"rowFilter\"").And.Contain("\"roiOptions\"")
+			.And.Contain("\"fallbackImagePath\"").And.Contain("\"anchorType\":\"Image\"")
+			.And.Contain("\"mode\":\"IndexRange\"").And.Contain("\"usedColumns\"");
+		json.Should().NotContain("\"Mappings\"").And.NotContain("\"RoiOptions\"").And.NotContain("\"Path\"");
+		JsonSerializer.Deserialize<RecipeInput>(json, ProtocolJson.Options).Should().BeEquivalentTo(input);
 	}
 }

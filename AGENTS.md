@@ -238,7 +238,7 @@ missing registration.
    is a file held open with `FileShare.None` (never deleted), at `{LocalApplicationData}/SlideFiller/{pipe name}.lock`
    (`NameAndPaths.AppLocker.LockPath`). Its scope equals the pipe's, so it does not depend on `UserPath`, the portable
    build, `SLIDEFILLER_USER_PATH` or the login session, and the operating system frees it when the process dies. The
-   pipe name comes from the `pipe` setting (`--pipe <name>` on the command line, default `PipeName.Current`) and may
+   pipe name comes from `--pipe <name>` on the command line (no other source; default `PipeName.Current`) and may
    hold only letters, digits, `_` and `-` (anything else exits with code 2); tests use it to run a real daemon beside
    the developer's own. A second daemon on the same pipe exits quietly with code 0 and prints the PID that
    `Instance.pid` holds. Only the daemon and the UI take this lock; a CLI would take none.
@@ -346,7 +346,15 @@ values (the handler looks the live object up itself). Objects publish events thr
 | Documents | `SummarizeWorkbook`, `SummarizePresentation`, `RenderSlidePreviews(Presentation, Slides)` → `SlidePreview` list (PNG path or error per slide)                                                                                                                                                                                                                                                                                            |
 
 Events: `WorkflowAdded`, `WorkflowStatusChanged`, `WorkflowDeleted`, `JobStatusChanged`, `JobProgressed`,
-`RowProgressed`, `RecipeChanged`, `RecipeDeleted`, `SettingsChanged`. A failed job carries its reason in
+`RowProgressed`, `RecipeChanged`, `RecipeDeleted`, `SettingsChanged`.
+
+On the wire each message has an explicit name, `module.action` in camelCase, written in `MessageCatalog`; the C# record
+names do not change and no name is derived from a type name. Requests: `workflow.{list,get,pause,resume,stop,delete,
+pauseAll,stopAll,deleteFinished}`, `job.{pause,resume,stop}`, `generation.{preview,start}`,
+`recipe.{list,get,add,update,delete,export,import}`, `document.{summarizeWorkbook,summarizePresentation,getPreviews}`
+(`getPreviews` is `RenderSlidePreviews`), `settings.{get,update,reset}`. Events: `workflow.{added,statusChanged,
+deleted}`, `job.{statusChanged,progressed}`, `generation.rowProgressed`, `recipe.{changed,deleted}`,
+`settings.changed`. A failed job carries its reason in
 `JobStatusChanged.Error` and in `JobView.Error` (inside `WorkflowView`); both are live only, so after a daemon restart
 the reason is only in the workflow's `.log`. Messages carry values and references (ids, paths)
 only — never image bytes. Paths from outside go through `Path.GetFullPath` at handler entry.
@@ -354,12 +362,15 @@ only — never image bytes. Paths from outside go through `Path.GetFullPath` at 
 **Transport.** `SlideFiller.Protocol` defines the pipe name `SlideFiller-{user}`, opened with
 `PipeOptions.CurrentUserOnly | Asynchronous`, the JSON-RPC method `send(message, body)` and the server notification
 `event(type, body)` (StreamJsonRpc, `SystemTextJsonFormatter`). **`MessageCatalog` is an explicit allow-list** of every
-request and event name; wire input is never resolved with `Type.GetType`. A catalog test fails when a message type is
-missing. Unknown names and invalid bodies become JSON-RPC errors; a handler failure returns only a truncated message.
+request and event name, each given by hand (`.Request<PauseJob, ControlOutcome>("job.pause")`); wire input is never
+resolved with `Type.GetType`. A catalog test fails when a message type is missing, and another pins the full list of
+names. Message bodies use camelCase property names (`ProtocolJson`: `PropertyNamingPolicy = CamelCase`); enum values
+stay PascalCase strings (`"Paused"`), and the case of a `StartResult` is the `"type"` property (`Started` or
+`Blocked`). The persisted formats (state codec, recipe packages) have their own options and are not affected. Unknown names and invalid bodies become JSON-RPC errors; a handler failure returns only a truncated message.
 Each client session has a bounded queue (10 000 events); a client that falls behind is disconnected and re-queries.
 A broken frame or a connection dropped mid-message ends that session and is logged at Warning (`ClientSession` observes `JsonRpc.Completion`); a normal disconnect logs nothing.
 A client disconnecting never affects running workflows. Adding a message means: the record, its handler, one catalog
-line.
+line with its wire name.
 
 ## Slide generation (`Application.Generation`)
 

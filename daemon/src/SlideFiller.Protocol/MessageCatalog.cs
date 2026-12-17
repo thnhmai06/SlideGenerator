@@ -29,48 +29,48 @@ using SlideFiller.Domain.Workflows.Control;
 namespace SlideFiller.Protocol;
 
 /// <summary>
-///     The allow-list of messages that may cross the pipe: a short, stable name for every request and event. A name
+///     The allow-list of messages that may cross the pipe: an explicit, stable name for every request and event (<c>module.action</c>, camelCase). A name
 ///     that is not listed is rejected; wire text is never turned into a type any other way.
 /// </summary>
 public static class MessageCatalog
 {
 	private static readonly Table Table = new Table()
-		.Request<PauseWorkflow, ControlOutcome>()
-		.Request<ResumeWorkflow, ControlOutcome>()
-		.Request<StopWorkflow, ControlOutcome>()
-		.Request<PauseJob, ControlOutcome>()
-		.Request<ResumeJob, ControlOutcome>()
-		.Request<StopJob, ControlOutcome>()
-		.Request<PauseAll, int>()
-		.Request<StopAll, int>()
-		.Request<DeleteWorkflow, bool>()
-		.Request<DeleteFinished, int>()
-		.Request<ListWorkflows, IReadOnlyList<WorkflowView>>()
-		.Request<GetWorkflow, WorkflowDetail?>()
-		.Request<PreviewGeneration, IReadOnlyList<PlannedJob>>()
-		.Request<StartGeneration, StartResult>()
-		.Request<ListRecipes, IReadOnlyList<RecipeInfo>>()
-		.Request<GetRecipe, RecipeEntry?>()
-		.Request<AddRecipe, RecipeInfo>()
-		.Request<UpdateRecipe, RecipeInfo>()
-		.Request<DeleteRecipe, bool>()
-		.Request<ExportRecipe, Unit>()
-		.Request<ImportRecipe, RecipeInfo>()
-		.Request<GetSettings, Setting>()
-		.Request<UpdateSettings, Unit>()
-		.Request<ResetSettings, Setting>()
-		.Request<SummarizeWorkbook, WorkbookSummary>()
-		.Request<SummarizePresentation, PresentationSummary>()
-		.Request<RenderSlidePreviews, IReadOnlyList<SlidePreview>>()
-		.Event<WorkflowAdded>()
-		.Event<WorkflowStatusChanged>()
-		.Event<WorkflowDeleted>()
-		.Event<JobStatusChanged>()
-		.Event<JobProgressed>()
-		.Event<RowProgressed>()
-		.Event<RecipeChanged>()
-		.Event<RecipeDeleted>()
-		.Event<SettingsChanged>();
+		.Request<PauseWorkflow, ControlOutcome>("workflow.pause")
+		.Request<ResumeWorkflow, ControlOutcome>("workflow.resume")
+		.Request<StopWorkflow, ControlOutcome>("workflow.stop")
+		.Request<PauseJob, ControlOutcome>("job.pause")
+		.Request<ResumeJob, ControlOutcome>("job.resume")
+		.Request<StopJob, ControlOutcome>("job.stop")
+		.Request<PauseAll, int>("workflow.pauseAll")
+		.Request<StopAll, int>("workflow.stopAll")
+		.Request<DeleteWorkflow, bool>("workflow.delete")
+		.Request<DeleteFinished, int>("workflow.deleteFinished")
+		.Request<ListWorkflows, IReadOnlyList<WorkflowView>>("workflow.list")
+		.Request<GetWorkflow, WorkflowDetail?>("workflow.get")
+		.Request<PreviewGeneration, IReadOnlyList<PlannedJob>>("generation.preview")
+		.Request<StartGeneration, StartResult>("generation.start")
+		.Request<ListRecipes, IReadOnlyList<RecipeInfo>>("recipe.list")
+		.Request<GetRecipe, RecipeEntry?>("recipe.get")
+		.Request<AddRecipe, RecipeInfo>("recipe.add")
+		.Request<UpdateRecipe, RecipeInfo>("recipe.update")
+		.Request<DeleteRecipe, bool>("recipe.delete")
+		.Request<ExportRecipe, Unit>("recipe.export")
+		.Request<ImportRecipe, RecipeInfo>("recipe.import")
+		.Request<GetSettings, Setting>("settings.get")
+		.Request<UpdateSettings, Unit>("settings.update")
+		.Request<ResetSettings, Setting>("settings.reset")
+		.Request<SummarizeWorkbook, WorkbookSummary>("document.summarizeWorkbook")
+		.Request<SummarizePresentation, PresentationSummary>("document.summarizePresentation")
+		.Request<RenderSlidePreviews, IReadOnlyList<SlidePreview>>("document.getPreviews")
+		.Event<WorkflowAdded>("workflow.added")
+		.Event<WorkflowStatusChanged>("workflow.statusChanged")
+		.Event<WorkflowDeleted>("workflow.deleted")
+		.Event<JobStatusChanged>("job.statusChanged")
+		.Event<JobProgressed>("job.progressed")
+		.Event<RowProgressed>("generation.rowProgressed")
+		.Event<RecipeChanged>("recipe.changed")
+		.Event<RecipeDeleted>("recipe.deleted")
+		.Event<SettingsChanged>("settings.changed");
 
 	/// <summary>Every listed request and event type.</summary>
 	public static IReadOnlyCollection<Type> Types => Table.Names.Keys;
@@ -112,17 +112,17 @@ internal sealed class Table
 
 	public Dictionary<Type, string> Names { get; } = [];
 
-	public Table Request<TRequest, TResult>() where TRequest : IRequest<TResult>
+	public Table Request<TRequest, TResult>(string name) where TRequest : IRequest<TResult>
 	{
-		Requests.Add(typeof(TRequest).Name, new MessageCatalog.RequestType(typeof(TRequest), typeof(TResult)));
-		Names.Add(typeof(TRequest), typeof(TRequest).Name);
+		Requests.Add(name, new MessageCatalog.RequestType(typeof(TRequest), typeof(TResult)));
+		Names.Add(typeof(TRequest), name);
 		return this;
 	}
 
-	public Table Event<TEvent>() where TEvent : Event
+	public Table Event<TEvent>(string name) where TEvent : Event
 	{
-		Events.Add(typeof(TEvent).Name, typeof(TEvent));
-		Names.Add(typeof(TEvent), typeof(TEvent).Name);
+		Events.Add(name, typeof(TEvent));
+		Names.Add(typeof(TEvent), name);
 		return this;
 	}
 }

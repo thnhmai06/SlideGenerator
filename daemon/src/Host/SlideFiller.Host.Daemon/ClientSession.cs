@@ -130,12 +130,12 @@ internal sealed class ClientSession : IAsyncDisposable
 			}
 			catch (Exception exception) when (exception is JsonException or NotSupportedException or ArgumentException)
 			{
-				throw new LocalRpcException($"Invalid body for '{request.Message.Name}': {Clean(exception.Message)}")
+				throw new LocalRpcException($"Invalid body for '{message}': {Clean(exception.Message)}")
 					{ ErrorCode = RpcContract.InvalidBody };
 			}
 
 			if (value is null)
-				throw new LocalRpcException($"Invalid body for '{request.Message.Name}': it is empty.")
+				throw new LocalRpcException($"Invalid body for '{message}': it is empty.")
 					{ ErrorCode = RpcContract.InvalidBody };
 
 			try
@@ -145,7 +145,7 @@ internal sealed class ClientSession : IAsyncDisposable
 			}
 			catch (Exception exception)
 			{
-				logger.LogError(exception, "The handler of {Message} failed.", request.Message.Name);
+				logger.LogError(exception, "The handler of {Message} failed.", message);
 				throw new LocalRpcException(Clean(exception.Message)) { ErrorCode = RpcContract.HandlerFailed };
 			}
 		}

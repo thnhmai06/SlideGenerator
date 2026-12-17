@@ -23,12 +23,12 @@ namespace SlideFiller.Protocol;
 /// <summary>The JSON options of message bodies: the same shapes the workflow state codec stores.</summary>
 public static class ProtocolJson
 {
-	/// <summary>Enums as strings plus the recipe converters; shared by both ends of the pipe.</summary>
+	/// <summary>Property names in camelCase, enum values as PascalCase strings, plus the recipe converters; shared by both ends of the pipe.</summary>
 	public static JsonSerializerOptions Options { get; } = Create();
 
 	private static JsonSerializerOptions Create()
 	{
-		var options = new JsonSerializerOptions();
+		var options = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 		options.Converters.Add(new JsonStringEnumConverter());
 		options.Converters.Add(new ReadOnlySetJsonConverterFactory());
 		options.Converters.Add(new RoiOptionJsonConverter());

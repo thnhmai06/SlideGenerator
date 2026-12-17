@@ -73,10 +73,10 @@ public sealed class DaemonTests
 
 		var body = JsonSerializer.SerializeToElement(new
 		{
-			Request = new { RecipeId = 1, Name = "x", OutputType = "Pptx", SaveFolder = "  " }
+			request = new { recipeId = 1, name = "x", outputType = "Pptx", saveFolder = "  " }
 		});
 		var error = await Assert.ThrowsAsync<RemoteInvocationException>(() =>
-			raw.InvokeAsync<JsonElement>(RpcContract.SendMethod, "StartGeneration", body));
+			raw.InvokeAsync<JsonElement>(RpcContract.SendMethod, "generation.start", body));
 
 		error.ErrorCode.Should().Be(RpcContract.InvalidBody);
 	}
@@ -98,6 +98,29 @@ public sealed class DaemonTests
 		(await client.Client.SendAsync(new StartGeneration(request))).Should().BeOfType<StartResult.Blocked>();
 	}
 
+	/// <summary>A body written by hand in camelCase reaches the handler, nested values included.</summary>
+	[Fact]
+	public async Task Send_HandWrittenCamelCaseBody_ReachesTheHandler()
+	{
+		await using var daemon = DaemonHarness.Start();
+		using var raw = await RawAsync(daemon);
+		var folder = Path.GetFullPath(Path.GetTempPath());
+		var id = WorkflowId.New();
+		var planner = daemon.Port<IGenerationPlanner>();
+		planner.StartAsync(Arg.Is<Request>(r => r.RecipeId == 7 && r.OutputType == PresentationType.Pptx &&
+		                                        r.SaveFolder == folder && r.AllowLocalPaths),
+			Arg.Any<CancellationToken>()).Returns(new StartResult.Started(id));
+		var body = JsonSerializer.SerializeToElement(new
+		{
+			request = new { recipeId = 7, name = "x", outputType = "Pptx", saveFolder = folder, allowLocalPaths = true }
+		});
+
+		var answer = await raw.InvokeAsync<JsonElement>(RpcContract.SendMethod, "generation.start", body);
+
+		answer.GetProperty("type").GetString().Should().Be("Started");
+		answer.GetProperty("workflowId").ToString().Should().Contain(id.ToString());
+	}
+
 	/// <summary>A name outside the catalog is an error, and the connection keeps working.</summary>
 	[Fact]
 	public async Task Send_UnknownMessage_FailsAndConnectionSurvives()
@@ -112,7 +135,7 @@ public sealed class DaemonTests
 		error.ErrorCode.Should().Be(RpcContract.UnknownMessage);
 
 		(await client.Client.SendAsync(new PauseAll())).Should().Be(0);
-		(await raw.InvokeAsync<JsonElement>(RpcContract.SendMethod, "PauseAll",
+		(await raw.InvokeAsync<JsonElement>(RpcContract.SendMethod, "workflow.pauseAll",
 			JsonSerializer.SerializeToElement(new PauseAll(), ProtocolJson.Options))).GetInt32().Should().Be(0);
 	}
 
@@ -124,15 +147,15 @@ public sealed class DaemonTests
 		using var raw = await RawAsync(daemon);
 
 		var error = await Assert.ThrowsAsync<RemoteInvocationException>(() =>
-			raw.InvokeAsync<JsonElement>(RpcContract.SendMethod, "PauseWorkflow",
-				JsonSerializer.SerializeToElement(new { Id = "not an id" })));
+			raw.InvokeAsync<JsonElement>(RpcContract.SendMethod, "workflow.pause",
+				JsonSerializer.SerializeToElement(new { id = "not an id" })));
 		error.ErrorCode.Should().Be(RpcContract.InvalidBody);
 
 		(await Assert.ThrowsAsync<RemoteInvocationException>(() =>
-			raw.InvokeAsync<JsonElement>(RpcContract.SendMethod, "PauseWorkflow",
+			raw.InvokeAsync<JsonElement>(RpcContract.SendMethod, "workflow.pause",
 				JsonSerializer.SerializeToElement<object?>(null)))).ErrorCode.Should().Be(RpcContract.InvalidBody);
 
-		(await raw.InvokeAsync<JsonElement>(RpcContract.SendMethod, "StopAll",
+		(await raw.InvokeAsync<JsonElement>(RpcContract.SendMethod, "workflow.stopAll",
 			JsonSerializer.SerializeToElement(new StopAll(), ProtocolJson.Options))).GetInt32().Should().Be(0);
 	}
 
