@@ -30,13 +30,8 @@ namespace SlideGenerator.Infrastructure.Workflows.Tests.Integration;
 
 /// <summary>
 ///     Runs the real <see cref="SlideJob" /> pipeline end to end against the <c>Data.xlsx</c> / <c>Template.pptx</c>
-///     fixtures: real Syncfusion workbook and presentation I/O, no mocked domain logic. Per AGENTS.md's "What NOT
-///     to unit test", the per-row pipeline needs a Syncfusion license and real files.
+///     fixtures: real workbook and presentation I/O, no mocked domain logic.
 /// </summary>
-/// <remarks>
-///     Requires <c>SYNCFUSION_LICENSE_KEY</c> or a populated <c>.env</c> file: an unlicensed Syncfusion registration
-///     stamps a watermark shape onto slide 1 on every save, which crashes the job with a duplicate key.
-/// </remarks>
 [Trait("Category", "Integration")]
 public sealed class SlideJobIntegrationTests
 {
@@ -59,9 +54,6 @@ public sealed class SlideJobIntegrationTests
 	{
 		if (!File.Exists(FallbackImagePath))
 			Assert.Skip("faces fixtures not downloaded: run the SlideGenerator.Image.Tests integration tests first");
-
-		if (!WorkflowTestHarness.HasLicense())
-			Assert.Skip("SYNCFUSION_LICENSE_KEY not set: add the secret to run this integration test");
 
 		await using var harness = new WorkflowTestHarness();
 		var outputPath = Path.Combine(harness.TempRoot, "output.pptx");
@@ -119,9 +111,6 @@ public sealed class SlideJobIntegrationTests
 	{
 		if (!File.Exists(FallbackImagePath))
 			Assert.Skip("faces fixtures not downloaded: run the SlideGenerator.Image.Tests integration tests first");
-
-		if (!WorkflowTestHarness.HasLicense())
-			Assert.Skip("SYNCFUSION_LICENSE_KEY not set: add the secret to run this integration test");
 
 		await using var harness = new WorkflowTestHarness();
 		var spec = new OutputPlan(

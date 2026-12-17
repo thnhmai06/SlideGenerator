@@ -65,8 +65,6 @@ namespace SlideGenerator.Infrastructure.Workflows.Tests.Integration;
 /// </remarks>
 internal sealed class WorkflowTestHarness : IAsyncDisposable
 {
-	private const string LicenseVariable = "SYNCFUSION_LICENSE_KEY";
-
 	/// <summary>The two test fixtures are read-only and shared across every test.</summary>
 	private static readonly string WorkbookPath =
 		Path.GetFullPath(Path.Combine("fixtures", "data", "Data.xlsx"));
@@ -221,36 +219,6 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 	public static WorkflowTestHarness OpenRecoveredOn(WorkflowTestHarness previous)
 	{
 		return new WorkflowTestHarness(previous.DbPath);
-	}
-
-	/// <summary>
-	///     Whether a usable Syncfusion license key is present, either in the environment or in the repo-root
-	///     <c>.env</c> file (the same sources the build reads). Integration tests that need the real
-	///     <see cref="SlideJob" /> phases skip themselves when this returns <see langword="false" />.
-	/// </summary>
-	public static bool HasLicense()
-	{
-		var key = Environment.GetEnvironmentVariable(LicenseVariable) ?? ReadDotEnvKey();
-		return !string.IsNullOrWhiteSpace(key) && key != "empty";
-	}
-
-	/// <summary>Reads <see cref="LicenseVariable" /> from the nearest <c>.env</c> above the test binaries, if any.</summary>
-	private static string? ReadDotEnvKey()
-	{
-		for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-		{
-			var file = Path.Combine(dir.FullName, ".env");
-			if (!File.Exists(file)) continue;
-
-			var prefix = LicenseVariable + "=";
-			return File.ReadLines(file)
-				.Select(line => line.Trim())
-				.Where(line => line.StartsWith(prefix, StringComparison.Ordinal))
-				.Select(line => line[prefix.Length..].Trim('"', '\''))
-				.FirstOrDefault();
-		}
-
-		return null;
 	}
 
 	/// <summary>Builds the standard Data.xlsx + Template.pptx <see cref="OutputPlan" /> with the given row range.</summary>

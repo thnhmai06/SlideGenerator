@@ -39,9 +39,6 @@ public sealed class WorkflowControlIntegrationTests
 	[Fact(DisplayName = "INTEGRATION: (b) pause stops progress, resume completes")]
 	public async Task Pause_HaltsProgress_ThenResumeCompletes()
 	{
-		if (!WorkflowTestHarness.HasLicense())
-			Assert.Skip("SYNCFUSION_LICENSE_KEY not set: add the secret to run this integration test");
-
 		await using var harness = new WorkflowTestHarness();
 		harness.Settings.MaxConcurrentJobs = 1;
 		var workflow = await harness.StartAsync([harness.BuildSpec(), harness.BuildSpec()], "pause");
@@ -77,9 +74,6 @@ public sealed class WorkflowControlIntegrationTests
 	[Fact(DisplayName = "INTEGRATION: (b) stop while paused cancels every job")]
 	public async Task StopWhilePaused_CancelsEveryJobAndRemovesTheWorkingFile()
 	{
-		if (!WorkflowTestHarness.HasLicense())
-			Assert.Skip("SYNCFUSION_LICENSE_KEY not set: add the secret to run this integration test");
-
 		await using var harness = new WorkflowTestHarness();
 		harness.Settings.MaxConcurrentJobs = 1;
 		var workflow = await harness.StartAsync([harness.BuildSpec(), harness.BuildSpec()], "stop");
@@ -102,9 +96,6 @@ public sealed class WorkflowControlIntegrationTests
 	[Fact(DisplayName = "INTEGRATION: (b) delete stops, waits and removes the rows")]
 	public async Task Delete_RunningWorkflow_StopsItAndRemovesItsRows()
 	{
-		if (!WorkflowTestHarness.HasLicense())
-			Assert.Skip("SYNCFUSION_LICENSE_KEY not set: add the secret to run this integration test");
-
 		await using var harness = new WorkflowTestHarness();
 		var workflow = await harness.StartAsync([harness.BuildSpec()], "delete");
 		await WorkflowTestHarness.WaitUntilAsync(() => workflow.Slides[0].Status == JobStatus.Running, TestTimeout,

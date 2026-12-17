@@ -20,27 +20,28 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="Syncfusion.XlsIO.NET" Version="35.2.17"/>
-		<PackageReference Include="Syncfusion.Presentation.NET" Version="35.2.17"/>
+		<PackageReference Include="DocumentFormat.OpenXml" Version="3.5.1"/>
 		<PackageReference Include="Syncfusion.PresentationRenderer.NET" Version="35.2.17"/>
 		<!-- libSkiaSharp.so for Linux: SkiaSharp only brings Win32/macOS. Keep in step with the SkiaSharp version Syncfusion resolves. -->
 		<PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="4.157.0"/>
 	</ItemGroup>
 
 	<ItemGroup>
-		<None Include="..\..\fixtures\data\Template.pptx">
-			<Link>fixtures\data\Template.pptx</Link>
+		<None Include="..\..\fixtures\data\**">
+			<Link>fixtures\data\%(RecursiveDir)%(Filename)%(Extension)</Link>
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</None>
-		<None Include="..\..\fixtures\data\Data.json">
-			<Link>fixtures\data\Data.json</Link>
+		<None Include="..\..\fixtures\golden\*-shapes.json;..\..\fixtures\golden\*-rows.json">
+			<Link>fixtures\golden\%(Filename)%(Extension)</Link>
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</None>
 	</ItemGroup>
 	<ItemGroup>
 		<ProjectReference Include="..\..\..\src\Application\SlideGenerator.Application.Documents\SlideGenerator.Application.Documents.csproj"/>
 		<ProjectReference Include="..\..\..\src\Application\SlideGenerator.Application.Generation\SlideGenerator.Application.Generation.csproj"/>
+		<ProjectReference Include="..\..\..\src\Application\SlideGenerator.Application.Settings\SlideGenerator.Application.Settings.csproj"/>
 		<ProjectReference Include="..\..\..\src\Domain\SlideGenerator.Domain.Documents\SlideGenerator.Domain.Documents.csproj"/>
+		<ProjectReference Include="..\..\..\src\Domain\SlideGenerator.Domain.Settings\SlideGenerator.Domain.Settings.csproj"/>
 		<ProjectReference Include="..\..\..\src\Infrastructure\SlideGenerator.Infrastructure.Documents\SlideGenerator.Infrastructure.Documents.csproj"/>
 		<ProjectReference Include="..\..\..\src\SlideGenerator.Shared\SlideGenerator.Shared.csproj"/>
 	</ItemGroup>

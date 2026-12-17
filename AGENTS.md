@@ -77,7 +77,7 @@ dotnet build SlideGenerator.slnx -c Release
 # Run the daemon (headless; stops on Ctrl+C)
 dotnet run --project src/SlideGenerator/SlideGenerator.csproj -- serve
 
-# Run all tests (license-gated tests skip without the key, see below)
+# Run all tests
 dotnet test SlideGenerator.slnx
 
 # Run tests for one project
@@ -88,14 +88,11 @@ dotnet test tests/Application/SlideGenerator.Application.Generation.Tests/SlideG
   `Microsoft.Testing.Platform` test runner. The solution uses the XML-based `SlideGenerator.slnx` (no `.sln`).
 - CI (`.github/workflows/ci.yml`) restores and builds the solution, then runs `dotnet test` **per test project**
   (`--report-trx`) on 6 OS/arch runners.
-- **Syncfusion license** has two moments. At **build time** the `GenerateLicenseKey` target in
+- **Syncfusion license**: only the slide previews use Syncfusion. The `GenerateLicenseKey` target in
   `SlideGenerator.Infrastructure.Documents.csproj` reads `SYNCFUSION_LICENSE_KEY` from the repo-root `.env` (copy
   `.env.example`; takes precedence) or from the environment and bakes it (XOR-obfuscated) into a generated
-  `SyncfusionLicense` class that `AddDocumentServices()` registers. At **test run time** the license-gated tests
-  (`WorkflowTestHarness.HasLicense()`) check the same variable in the
-  environment and fall back to the repo-root `.env`, so a populated `.env` is enough: `dotnet test SlideGenerator.slnx`.
-  A missing key becomes `empty` → evaluation behavior and those tests skip. `HasLicense()` only checks that the variable
-  is non-empty, so an invalid key still runs them (and some Documents tests then fail).
+  `SyncfusionLicense` class that `AddDocumentServices()` registers. A missing key becomes `empty`: previews then carry
+  a trial watermark, and everything else, tests included, works without it.
 - **GitHub Packages**: `SlideGenerator.Infrastructure.Images` depends on per-platform
   `SlideGenerator.OpenCvSharp4.runtime.*`
   packages hosted at `nuget.pkg.github.com/thnhmai06`. `nuget.config` reads credentials from `%GITHUB_USERNAME%` and
@@ -121,7 +118,7 @@ named `SlideGenerator.{Layer}.{Module}`.
 │   │   ├── Generation     GenerationWorkflow, SlideJob, GenerationPlanner, ImageCache, IRowReporter/RowReporter, RowProgressed, recipe ports, messages/handlers
 │   │   └── Workflows      Runtime, WorkflowRunner, live Workflow and Job/Job<TState>, LoggedJob<TState>, SubWorkflowJob, JobGate, store/codec ports, Models (JobRun, LoggedRun, WorkflowView/JobView, WorkflowContext, WorkflowDetail, WorkflowFilter, WorkflowLog), messages/handlers/events
 │   ├── Infrastructure/                  — implementations of Application ports that depend on a third-party library
-│   │   ├── Cloud, Documents (Syncfusion + Stubble), Images (NetVips + OpenCV), Settings, Logging (Serilog), Storage
+│   │   ├── Cloud, Documents (Open XML SDK + ExcelDataReader + Stubble, Syncfusion for previews), Images (NetVips + OpenCV), Settings, Logging (Serilog), Storage
 │   │   ├── Generation     RecipesDbContext (+ migrations), repository, *.recipe packages, JSON format and converters
 │   │   ├── Workflows      WorkflowsDbContext (+ migrations), WorkflowStore, StateCodec
 │   │   └── Persistence    DatabaseMigrator (shared by the module contexts)
@@ -168,7 +165,7 @@ is broadcast to every connected client.
 - **Application is the runtime: what exists only while the system runs.** Live objects that wrap a Domain model (same
   name, another namespace, exposed as `Model`) and add locks, run state and hooks; services (`Runtime`,
   `WorkflowRunner`, `JobGate`); ports; messages, handlers and views.
-- **Infrastructure only implements Application ports that depend on a third-party library** (EF Core, Syncfusion,
+- **Infrastructure only implements Application ports that depend on a third-party library** (EF Core, Open XML SDK,
   NetVips, Serilog, System.Text.Json). A service that needs no such library stays in Application.
 
 ### Dependency rules (enforced by `SlideGenerator.Architecture.Tests`)
@@ -178,8 +175,8 @@ is broadcast to every connected client.
   Infrastructure never references the Host.
 - `SlideGenerator.Client` references `Protocol` and the Application message projects only. `Protocol` reaches
   `Infrastructure.Generation` only for its JSON converters (`InternalsVisibleTo`); nothing else does.
-- Domain and Application carry no framework or I/O package: no Serilog, Syncfusion, NetVips, OpenCV, SQLite, EF, Dapper,
-  DbUp, Avalonia or `System.Text.Json`. File access goes through `IFileStore`; the paths of the user's folders through
+- Domain and Application carry no framework or I/O package: no Serilog, Syncfusion, Open XML SDK, ExcelDataReader, NetVips,
+  OpenCV, SQLite, EF, Dapper, DbUp, Avalonia or `System.Text.Json`. File access goes through `IFileStore`; the paths of the user's folders through
   `IWorkspace`; logging through `Microsoft.Extensions.Logging` and `IFileLoggerFactory`.
 - Domain knows nothing of serialization or transport (no JSON attributes, no HTTP wording): converters, discriminators
   and the repair of a deserialized model (`RecipeNormalization`, `RowFilterJsonConverter`) live in Infrastructure.
@@ -334,7 +331,7 @@ values (the handler looks the live object up itself). Objects publish events thr
 | Workflows | `PauseWorkflow`, `ResumeWorkflow`, `StopWorkflow`, and `PauseJob`, `ResumeJob`, `StopJob` (workflow id + job index) → `ControlOutcome` (`Done`, `NotAllowed`, `NotFound`); `PauseAll`, `StopAll` → `int`; `DeleteWorkflow` → `bool`; `DeleteFinished` → `int`; `ListWorkflows(WorkflowFilter)` → `WorkflowView` list; `GetWorkflow(id, includeLogs)` → `WorkflowDetail?` |
 | Generation | `PreviewGeneration(Request)` → `PlannedJob` list; `StartGeneration(Request)` → `StartResult` (`Started(WorkflowId)` or `Blocked(PlannedJob list)`); `ListRecipes`, `GetRecipe`, `AddRecipe`, `UpdateRecipe`, `DeleteRecipe`, `ExportRecipe`, `ImportRecipe`                                                                                                              |
 | Settings  | `GetSettings`, `UpdateSettings`, `ResetSettings`                                                                                                                                                                                                                                                                                                                         |
-| Documents | `SummarizeWorkbook`, `SummarizePresentation`, `RenderSlidePreview` → PNG path                                                                                                                                                                                                                                                                                            |
+| Documents | `SummarizeWorkbook`, `SummarizePresentation`, `RenderSlidePreviews(Presentation, Slides)` → `SlidePreview` list (PNG path or error per slide)                                                                                                                                                                                                                                                                                            |
 
 Events: `WorkflowAdded`, `WorkflowStatusChanged`, `WorkflowDeleted`, `JobStatusChanged`, `JobProgressed`,
 `RowProgressed`, `RecipeChanged`, `RecipeDeleted`, `SettingsChanged`. A failed job carries its reason in
@@ -355,8 +352,8 @@ line.
 
 `GenerationPlanner` turns a `Request` into a plan. `PreviewGeneration` computes the job list and, per job, a
 `ConflictKind` (`ConflictsWithActiveRequest`, or the non-blocking `OverwritesExistingFile`) and a `JobProblem`
-(`WorkbookNotFound`, `TemplateNotFound`, `OverwritesInput`, `InvalidTemplateSlide`, `InvalidRowFilter`;
-`PlannedJob.IsBlocked`). Cheap
+(`WorkbookNotFound`, `TemplateNotFound`, `OverwritesInput`, `InvalidTemplateSlide`, `InvalidRowFilter`,
+`UnsupportedOutputType` for a macro-enabled output; `PlannedJob.IsBlocked`). Cheap
 checks only — it never opens a workbook/presentation and never throws on conflicts. `StartGeneration` flattens the
 recipe (one `OutputPlan` per mapping × worksheet source, output path
 `{SaveFolder}/{workbook name}/{sanitized sheet name}{ext}`), rejects any problem or conflict with
@@ -399,8 +396,8 @@ CreatingOutput → Generating → Committing (→ Done)
   between, the move fails and resuming the job redoes only the move. No code waits for a locked file
   (`FileAccessHelper` was removed).
 - **Generating** — one pipeline **per row**, in order: append the row's cloned template slide (reused if a resume finds
-  it already saved), fill its text (`TextComposer`; for each `TextInstruction` the first non-empty cell across its
-  columns wins), then its images. Before each row `ct.ThrowIfCancellationRequested()` — a pause is cancellation, so
+  it already saved), fill its text (`TextComposer`, on the shapes and on the speaker notes; for each
+  `TextInstruction` the first non-empty cell across its columns wins), then its images. Before each row `ct.ThrowIfCancellationRequested()` — a pause is cancellation, so
   there is no checkpoint call. On a pause (or stop) the job first drops the slide of the interrupted row, saves the
   finished rows and calls `SaveAsync`, so a resume continues where the pause hit. Only after a crash, or when that save
   fails (logged as a warning), are the rows since the last save (up to 10) redone.
@@ -424,13 +421,31 @@ for a link that answers HTTP 300–499 other than 408 and 429: it is dead or red
 row's note); downloads are bounded (4 parallel), capped by `MaxDownloadBytes`, written to `{hash}.tmp`, **validated as a real image**
 and only then moved to their final name. `Prefetch` warms the next 3 rows. `Dispose` does not delete the folder.
 
-The template presentation is read into memory (`SfPresentationService` copies the file to a `MemoryStream` and closes
-it), so the file is not held open, but the handle must stay open for the whole run (Syncfusion's `ISlide.Clone()` still
-resolves layout/master through its source).
+### Files
 
-Syncfusion breaks the picture fills of slides it already saved when the same object is saved again, so `SfPresentation`
-reopens what it saved the next time it is used. A `Slide` taken before a save is stale after it: read it again from
-`Slides`.
+A presentation (`OpenXmlPresentationService`) is read whole into memory and its file closed. The template stays open for
+the whole run, because every row copies the slide out of it. `SlideCopier` does the copy, and it relies on the output
+having started as a copy of the template:
+
+- Relationship ids are kept, so the XML of the slide is copied as it is.
+- The copy uses the output's own layout and notes master, found by URI.
+- Template pictures and media are stored once and shared by all copies. `Shape.SetImage` therefore adds a new part and
+  never writes into the shared one.
+- Charts, diagrams, embedded objects and notes are copied for each slide.
+- Comments and links to other slides are left out. `ReadOnlySlide.Uncopyable` names them, and the job logs one warning
+  when it creates the output.
+
+`ShapeFrame` computes `Bounds`, which decides how an image is cropped. It applies the transform of every parent group
+and takes a missing frame from the layout, then the master. `tests/fixtures/golden/*-shapes.json` pins the result.
+
+Presentations are read from `.pptx`, `.pptm`, `.potx` and `.potm`. Output is `.pptx` or `.potx`: `Save(path)` sets the
+document type from the extension and removes the macros. A presentation protected with a password is refused with an
+error that says so.
+
+Workbooks are read-only (`ExcelWorkbookService`, ExcelDataReader): `.xls`, `.xlsx`, `.xlsm`, `.xltx`, `.xltm`, `.xlsb`,
+`.csv` and `.tsv`. The sheets are read into memory on open and the file is closed. `CellText` gives a cell the text Excel
+shows by applying the number format stored in the cell, in the culture of the machine; add no formatting of our own.
+CSV and TSV values are taken as written.
 
 ## Logs and persistence
 
@@ -513,10 +528,10 @@ let the model describe itself (`ReadOnlyWorkbook.Summarize`, `ReadOnlyPresentati
 `WorkbookSummary` / `PresentationSummary` they return are small detached snapshots for a client's recipe editor; they
 are unrelated
 to `GenerationPlanner`. A slide's preview is not
-part of its summary: `ReadOnlySlide.GetPreview()` renders it on demand into
-`{UserPath}\Cache\Previews\{hash(path)}\{last-write ticks}\{slide}.png` and returns that path (`null` when the
-slide cannot be rendered). Opening a presentation drops the previews of its older versions, and `Previews\` is cleared
-at every start.
+part of its summary: `ISlideRenderer` (`SfSlideRenderer`, the only code that uses Syncfusion) renders the requested
+slides into `Cache/Previews`, opening the file once and only when a PNG is missing. Each slide gets its own result, a
+path or the reason it failed. `Setting.Preview.FallbackFont` (default Arial) replaces fonts the machine lacks; it is part
+of the cache key and never changes the presentation. `Previews` is cleared at every start.
 
 ## Image Processing
 
@@ -528,8 +543,7 @@ at every start.
   order (`AnchorOption` via `IAnchorCropper`, `InterestOption` via `IInterestCropper`) and returns the first that
   succeeds; `null` if none do or `targetSize` is invalid.
 - `Image.ToPng(Stream)` writes the PNG into a stream; image data travels as `Stream` (`ReadOnlyShape.OpenImage()`,
-  `Shape.SetImage(Stream)`). The only `byte[]` is inside `SfShape`, because Syncfusion's `IPicture.ImageData` and
-  `IPictureFill.ImageBytes` accept nothing else.
+  `Shape.SetImage(Stream)`). 
 - Face detection: `IFaceDetector.DetectAsync` (OpenCV YuNet; returns `DetectedFace` = `Face` + score), pooled via
   `YuNetPool` (generic `Pool<T>`, bounded by
   `Environment.ProcessorCount` — CPU-bound native work; unrelated to `MaxConcurrentJobs`).
@@ -560,11 +574,9 @@ versions already used in the sibling test projects. `Directory.Build.props` adds
 
 ### What NOT to unit test
 
-`SlideJob`'s per-row pipeline needs a Syncfusion license plus real `.xlsx`/`.pptx` files and real NetVips/OpenCV work —
-it belongs in integration tests (`Infrastructure.Workflows.Tests/Integration`, which run the real `Runtime` and
+`SlideJob`'s per-row pipeline needs real `.xlsx`/`.pptx` files and real NetVips/OpenCV work, so it belongs in integration tests (`Infrastructure.Workflows.Tests/Integration`, which run the real `Runtime` and
 `GenerationWorkflow`: pause, stop, resume, concurrency cap, failure isolation, crash-recovery, the
-DB-never-ahead-of-file invariant), and they skip when the license or fixtures are missing (the key is read from the
-`SYNCFUSION_LICENSE_KEY` environment variable at test run time; see Build & Test Commands). The harness paces the row
+DB-never-ahead-of-file invariant). The image tests skip when the faces fixtures are not downloaded. The harness paces the row
 loop (the row reporter sleeps 150 ms per Generating publish) because the fixture has only 18 rows and a fast runner
 would otherwise finish a job before a test can pause it. Do not write unit stubs that bypass that behavior. Safe to
 unit test directly:
@@ -594,7 +606,7 @@ needs.
 - Application: `Ports/` (interfaces a third party implements: `IFileStore`, `IImageLoader`, `IWorkflowStore`),
   `Persistence/` (repository contracts), `Services/` (runnable classes: `Runtime`, `JobGate`, `GenerationPlanner`),
   `Logic/` (pure helpers and policies: `ImageSourcePolicy`, `TextComposer`), `Models/` (request/summary/progress data).
-- Infrastructure: `Adapters/` (wrappers of a library: `Sf*`, `Vips*`, `YuNet*`), `Services/` (implementations of
+- Infrastructure: `Adapters/` (wrappers of a library: `OpenXml*`, `Excel*`, `Vips*`, `YuNet*`), `Services/` (implementations of
   Application contracts), `Persistence/` (DbContext, repositories, `Migrations/`), `Serialization/` (JSON converters and
   repair of deserialized models).
 - `Registration.cs` stays at the project root. There is no `Options/`, `Extensions/` or `Contracts/` folder; an
@@ -654,7 +666,7 @@ UserPath/Cache/ (TempFolder.RootPath) — per-user, so other users of the machin
 Cache/Workflows/{workflowId}/{hash(url)}   (TempFolder.WorkflowsPath = IWorkspace.TempRoot; ImageCache). Shared by
                                      the workflow's jobs, deleted when the workflow finishes (`OnFinishedAsync`); a
                                      paused workflow keeps it.
-Cache/Previews/{hash(path)}/{ticks}/{n}.png (TempFolder.PreviewsPath; slide previews, see ReadOnlySlide.GetPreview).
+Cache/Previews/{hash(path)}/{ticks}-{hash(font)}/{n}.png (TempFolder.PreviewsPath; slide previews, see ISlideRenderer).
 ```
 
 ### Resource injection (`cs/resource-injection`)
@@ -681,8 +693,8 @@ for this; replicate the pattern in any new service that logs file paths from ext
   the count resumes over the new values.
 - A pause saves the finished rows before it stops, so a resume loses nothing; only a crash, or a save on pause that
   fails, redoes the up to 10 rows done since the last save.
-- Workbook and presentation passwords (`WorkbookIdentifier.Password`, `PresentationIdentifier.Password`) are part of the
-  recipe, so they are stored in the database and written in plain text into exported `*.recipe` packages.
+- A formula saved without its result (some tools write such files) reads as an empty cell; nothing is calculated.
+- Workbook passwords (`WorkbookIdentifier.Password`) are part of the recipe, so they are stored in the database and written in plain text into exported `*.recipe` packages.
 - An image URL that points to a private network or the local machine is allowed: `ImageSourcePolicy` checks only the
   scheme and the host shape.
 - Recipe import has no size limit: `RecipePackageService.Import` copies every allowed entry in full.

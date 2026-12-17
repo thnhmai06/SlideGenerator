@@ -39,9 +39,6 @@ public sealed class SlideJobResumeIntegrationTests
 	[Fact(DisplayName = "INTEGRATION: Resume_GeneratingWithoutPartial_FailsAndKeepsOldOutput")]
 	public async Task Resume_GeneratingWithoutPartial_FailsAndKeepsOldOutput()
 	{
-		if (!WorkflowTestHarness.HasLicense())
-			Assert.Skip("SYNCFUSION_LICENSE_KEY not set: add the secret to run this integration test");
-
 		await using var first = new WorkflowTestHarness();
 		var (id, output, partial, _) = await PauseAfterFirstRowAsync(first);
 		File.Delete(partial);
@@ -60,9 +57,6 @@ public sealed class SlideJobResumeIntegrationTests
 	[Fact(DisplayName = "INTEGRATION: Resume_CommittingWithPartial_ReplacesOutputAndCompletes")]
 	public async Task Resume_CommittingWithPartial_ReplacesOutputAndCompletes()
 	{
-		if (!WorkflowTestHarness.HasLicense())
-			Assert.Skip("SYNCFUSION_LICENSE_KEY not set: add the secret to run this integration test");
-
 		await using var first = new WorkflowTestHarness();
 		var (id, output, partial, state) = await PauseAfterFirstRowAsync(first);
 		var savedRows = await first.TextsOfAsync(partial, Ct);
@@ -88,9 +82,6 @@ public sealed class SlideJobResumeIntegrationTests
 	[Fact(DisplayName = "INTEGRATION: Resume_SourceRowCountChanged_FailsWithMessage")]
 	public async Task Resume_SourceRowCountChanged_FailsWithMessage()
 	{
-		if (!WorkflowTestHarness.HasLicense())
-			Assert.Skip("SYNCFUSION_LICENSE_KEY not set: add the secret to run this integration test");
-
 		await using var first = new WorkflowTestHarness();
 		var (id, _, _, state) = await PauseAfterFirstRowAsync(first);
 		await SetStateAsync(first, state with { TotalRows = 999 });

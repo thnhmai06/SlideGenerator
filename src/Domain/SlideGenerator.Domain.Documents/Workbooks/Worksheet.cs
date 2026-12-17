@@ -15,7 +15,7 @@
 namespace SlideGenerator.Domain.Documents.Workbooks;
 
 /// <summary>A worksheet, as a reader sees it.</summary>
-public abstract class ReadOnlyWorksheet
+public abstract class Worksheet
 {
 	/// <summary>The most data rows a worksheet preview holds.</summary>
 	public const int MaxPreviewRows = 20;
@@ -58,13 +58,6 @@ public abstract class ReadOnlyWorksheet
 
 		return new WorksheetSummary(new WorksheetIdentifier(Name), count, preview);
 	}
-}
-
-/// <summary>A worksheet whose cells can be changed.</summary>
-public abstract class Worksheet : ReadOnlyWorksheet
-{
-	/// <summary>Sets the text of the cell at <paramref name="row" />, <paramref name="col" />.</summary>
-	public abstract void SetCellValue(int row, int col, string value);
 }
 
 /// <summary>

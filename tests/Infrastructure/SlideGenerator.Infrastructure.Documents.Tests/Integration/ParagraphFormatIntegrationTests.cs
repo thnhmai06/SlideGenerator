@@ -3,7 +3,7 @@
  *
  * Solution: SlideGenerator
  * Project: SlideGenerator.Infrastructure.Documents.Tests
- * File: TextComposerIntegrationTests.cs
+ * File: ParagraphFormatIntegrationTests.cs
  *
  * This file is part of this solution.
  * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
@@ -12,126 +12,100 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using System.IO.Compression;
-using System.Text.RegularExpressions;
 using FluentAssertions;
 using SlideGenerator.Application.Generation.Logic;
 using SlideGenerator.Infrastructure.Documents.Adapters.Presentations;
 using SlideGenerator.Infrastructure.Documents.Services;
-using Syncfusion.Presentation;
 using Xunit;
+using P = DocumentFormat.OpenXml.Presentation;
 
 namespace SlideGenerator.Infrastructure.Documents.Tests.Integration;
 
-/// <summary>Filling a real text box keeps how the template formats its paragraphs.</summary>
+/// <summary>Filling a text box keeps how the template formats its paragraphs and runs.</summary>
 [Trait("Category", "Integration")]
 public sealed class ParagraphFormatIntegrationTests
 {
-	/// <summary>Alignment, level, spacing and list format of a paragraph are the template's after a save.</summary>
+	private const string Format =
+		"<a:pPr marL=\"508000\" lvl=\"2\" indent=\"-254000\" algn=\"ctr\"><a:spcBef><a:spcPts val=\"600\"/></a:spcBef>" +
+		"<a:spcAft><a:spcPts val=\"800\"/></a:spcAft><a:buChar char=\"*\"/></a:pPr>";
+
+	/// <summary>Alignment, level, spacing and list format of a paragraph are the template's.</summary>
 	[Fact]
 	public void Compose_FormattedParagraph_KeepsItsFormat()
 	{
-		var paragraph = FillAndReopen(body =>
-		{
-			var source = body.AddParagraph("Name: {{name}}");
-			source.ListFormat.Type = ListType.Bulleted;
-			source.ListFormat.BulletCharacter = '*';
-			source.HorizontalAlignment = HorizontalAlignmentType.Center;
-			source.IndentLevelNumber = 2;
-			source.LeftIndent = 40;
-			source.FirstLineIndent = -20;
-			source.SpaceBefore = 6;
-			source.SpaceAfter = 8;
-		}).Single();
+		Fill($"<a:p>{Format}<a:r><a:t>Name: {{{{name}}}}</a:t></a:r><a:endParaRPr sz=\"900\"/></a:p>")
+			.Should().Be(
+				$"<a:p>{Format}<a:r><a:t>Name: </a:t></a:r><a:r><a:t>Alice</a:t></a:r><a:endParaRPr sz=\"900\"/></a:p>");
+	}
 
-		paragraph.Text.Should().Be("Name: Alice");
-		paragraph.HorizontalAlignment.Should().Be(HorizontalAlignmentType.Center);
-		paragraph.IndentLevelNumber.Should().Be(2);
-		paragraph.LeftIndent.Should().Be(40);
-		paragraph.FirstLineIndent.Should().Be(-20);
-		paragraph.SpaceBefore.Should().Be(6);
-		paragraph.SpaceAfter.Should().Be(8);
-		paragraph.ListFormat.Type.Should().Be(ListType.Bulleted);
-		paragraph.ListFormat.BulletCharacter.Should().Be('*');
+	/// <summary>The text that replaces a placeholder keeps every format of its run, including the ones we do not know.</summary>
+	[Fact]
+	public void Compose_FormattedRun_KeepsItsFormat()
+	{
+		const string run = "<a:rPr lang=\"vi-VN\" b=\"1\" spc=\"300\" baseline=\"30000\"><a:solidFill><a:srgbClr val=\"FF0000\"/>" +
+		                   "</a:solidFill><a:latin typeface=\"Arial\"/></a:rPr>";
+
+		Fill($"<a:p><a:r>{run}<a:t>{{{{name}}}}</a:t></a:r></a:p>")
+			.Should().Be($"<a:p><a:r>{run}<a:t>Alice</a:t></a:r></a:p>");
 	}
 
 	/// <summary>Every paragraph a section repeats is formatted like the one it repeats.</summary>
 	[Fact]
 	public void Compose_RepeatedParagraph_EachCopyKeepsItsFormat()
 	{
-		var paragraphs = FillAndReopen(body =>
-		{
-			body.AddParagraph("{{#items}}");
-			body.AddParagraph("{{.}}").HorizontalAlignment = HorizontalAlignmentType.Right;
-			body.AddParagraph("{{/items}}");
-		});
-
-		paragraphs.Select(p => p.Text).Should().Equal("a", "b");
-		paragraphs.Should().OnlyContain(p => p.HorizontalAlignment == HorizontalAlignmentType.Right);
+		Fill("<a:p><a:r><a:t>{{#items}}</a:t></a:r></a:p>" +
+		     "<a:p><a:pPr algn=\"r\"/><a:r><a:t>{{.}}</a:t></a:r></a:p>" +
+		     "<a:p><a:r><a:t>{{/items}}</a:t></a:r></a:p>")
+			.Should().Be("<a:p><a:pPr algn=\"r\"/><a:r><a:t>a</a:t></a:r></a:p>" +
+			             "<a:p><a:pPr algn=\"r\"/><a:r><a:t>b</a:t></a:r></a:p>");
 	}
 
 	/// <summary>A line break inside a paragraph stays where the template has it.</summary>
 	[Fact]
 	public void Compose_LineBreakInParagraph_IsKept()
 	{
-		using var file = new MemoryStream();
-		using (var presentation = Presentation.Create())
-		{
-			var paragraph = presentation.Slides.Add(SlideLayoutType.Blank).AddTextBox(0, 0, 400, 200)
-				.TextBody.AddParagraph("Name:");
-			paragraph.AddTextPart("BREAK");
-			paragraph.AddTextPart("{{name}}");
-			presentation.Save(file);
-		}
-
-		ReplaceInSlide(file, @"<a:r>(?:(?!</a:r>).)*BREAK</a:t></a:r>", "<a:br/>");
-
-		using (var presentation = Presentation.Open(file))
-		{
-			new TextComposer(new MustacheEngine()).Compose(new SfShape((IShape)presentation.Slides[0].Shapes[0]),
-				new Dictionary<string, string> { ["name"] = "Alice" });
-			file.SetLength(0);
-			presentation.Save(file);
-		}
-
-		ReadSlide(file).Should().MatchRegex("Name:</a:t>.*<a:br.*Alice</a:t>");
+		Fill("<a:p><a:r><a:t>Name:</a:t></a:r><a:br/><a:r><a:t>{{name}}</a:t></a:r></a:p>")
+			.Should().Be("<a:p><a:r><a:t>Name:</a:t></a:r><a:br/><a:r><a:t>Alice</a:t></a:r></a:p>");
 	}
 
-	private static string ReadSlide(Stream file)
+	/// <summary>A slide number next to a placeholder stays a field, so it keeps counting.</summary>
+	[Fact]
+	public void Compose_FieldInParagraph_StaysAField()
 	{
-		using var archive = new ZipArchive(file, ZipArchiveMode.Read, true);
-		using var reader = new StreamReader(archive.GetEntry("ppt/slides/slide1.xml")!.Open());
-		return reader.ReadToEnd();
+		const string field = "<a:fld id=\"{B6F15528-21DE-4FAA-801E-634DDDAF4B2B}\" type=\"slidenum\"><a:t>1</a:t></a:fld>";
+
+		Fill($"<a:p><a:r><a:t>{{{{name}}}}</a:t></a:r>{field}</a:p>")
+			.Should().Be($"<a:p><a:r><a:t>Alice</a:t></a:r>{field}</a:p>");
 	}
 
-	private static void ReplaceInSlide(Stream file, string pattern, string replacement)
+	/// <summary>A value of several lines becomes line breaks, and control characters that XML cannot hold are dropped.</summary>
+	[Fact]
+	public void Compose_ValueOfSeveralLines_BreaksTheLine()
 	{
-		var xml = Regex.Replace(ReadSlide(file), pattern, replacement, RegexOptions.Singleline);
-		xml.Should().Contain(replacement);
-		using (var archive = new ZipArchive(file, ZipArchiveMode.Update, true))
-		{
-			archive.GetEntry("ppt/slides/slide1.xml")!.Delete();
-			using var writer = new StreamWriter(archive.CreateEntry("ppt/slides/slide1.xml").Open());
-			writer.Write(xml);
-		}
-
-		file.Position = 0;
+		Fill("<a:p><a:r><a:rPr b=\"1\"/><a:t>{{lines}}</a:t></a:r></a:p>")
+			.Should().Be("<a:p><a:r><a:rPr b=\"1\"/><a:t>one</a:t></a:r><a:br><a:rPr b=\"1\"/></a:br>" +
+			             "<a:r><a:rPr b=\"1\"/><a:t>two 😀</a:t></a:r></a:p>");
 	}
 
-	private static List<IParagraph> FillAndReopen(Action<ITextBody> arrange)
+	/// <summary>A text box whose every paragraph disappears keeps an empty one: PowerPoint refuses a box without any.</summary>
+	[Fact]
+	public void Compose_NothingLeft_KeepsAnEmptyParagraph()
 	{
-		using var file = new MemoryStream();
-		using (var presentation = Presentation.Create())
-		{
-			var box = presentation.Slides.Add(SlideLayoutType.Blank).AddTextBox(0, 0, 400, 200);
-			arrange(box.TextBody);
+		Fill("<a:p><a:r><a:t>{{blank}}</a:t></a:r></a:p>").Should().Be("<a:p/>");
+	}
 
-			new TextComposer(new MustacheEngine()).Compose(new SfShape(box),
-				new Dictionary<string, string> { ["name"] = "Alice", ["items"] = "a,b" });
-			presentation.Save(file);
-		}
+	private static string Fill(string paragraphs)
+	{
+		const string namespaces = "xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"";
+		var shape = new P.Shape(
+			$"<p:sp xmlns:p=\"http://schemas.openxmlformats.org/presentationml/2006/main\" {namespaces}>" +
+			$"<p:txBody><a:bodyPr/>{paragraphs}</p:txBody></p:sp>");
 
-		file.Position = 0;
-		return [.. ((IShape)Presentation.Open(file).Slides[0].Shapes[0]).TextBody.Paragraphs];
+		new TextComposer(new MustacheEngine()).Compose(new OpenXmlShape(shape, null!),
+			new Dictionary<string, string>
+				{ ["name"] = "Alice", ["items"] = "a,b", ["lines"] = "one\r\ntwo\u0001 😀", ["blank"] = "" });
+
+		return string.Concat(shape.TextBody!.Elements<DocumentFormat.OpenXml.Drawing.Paragraph>().Select(p => p.OuterXml))
+			.Replace($" {namespaces}", "").Replace(" />", "/>");
 	}
 }

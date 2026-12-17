@@ -15,16 +15,13 @@
 namespace SlideGenerator.Domain.Documents.Workbooks;
 
 /// <summary>A workbook, as a reader sees it. Disposing releases the underlying document.</summary>
-public abstract class ReadOnlyWorkbook : IDisposable
+public abstract class Workbook : IDisposable
 {
 	/// <summary>Gets the identifier the workbook was opened with.</summary>
 	public abstract WorkbookIdentifier Identifier { get; }
 
 	/// <summary>Gets the worksheets in order.</summary>
-	public IEnumerable<ReadOnlyWorksheet> Worksheets => ReadOnlyWorksheets;
-
-	/// <summary>Gets the worksheets to expose through <see cref="Worksheets" />.</summary>
-	protected abstract IEnumerable<ReadOnlyWorksheet> ReadOnlyWorksheets { get; }
+	public abstract IEnumerable<Worksheet> Worksheets { get; }
 
 	/// <inheritdoc />
 	public abstract void Dispose();
@@ -37,35 +34,7 @@ public abstract class ReadOnlyWorkbook : IDisposable
 	}
 
 	/// <summary>Returns the worksheet <paramref name="worksheet" />, or <see langword="null" /> when there is none.</summary>
-	public ReadOnlyWorksheet? GetWorksheet(WorksheetIdentifier worksheet)
-	{
-		return GetReadOnlyWorksheet(worksheet);
-	}
-
-	/// <summary>Finds the worksheet to expose through <see cref="GetWorksheet" />.</summary>
-	protected abstract ReadOnlyWorksheet? GetReadOnlyWorksheet(WorksheetIdentifier worksheet);
-}
-
-/// <summary>A workbook whose worksheets can be changed.</summary>
-public abstract class Workbook : ReadOnlyWorkbook
-{
-	/// <summary>Gets the worksheets in order.</summary>
-	public new abstract IEnumerable<Worksheet> Worksheets { get; }
-
-	/// <inheritdoc />
-	protected sealed override IEnumerable<ReadOnlyWorksheet> ReadOnlyWorksheets => Worksheets;
-
-	/// <summary>Returns the worksheet <paramref name="worksheet" />, or <see langword="null" /> when there is none.</summary>
-	public new abstract Worksheet? GetWorksheet(WorksheetIdentifier worksheet);
-
-	/// <summary>Saves the workbook back to the file it was opened from.</summary>
-	public abstract void Save();
-
-	/// <inheritdoc />
-	protected sealed override ReadOnlyWorksheet? GetReadOnlyWorksheet(WorksheetIdentifier worksheet)
-	{
-		return GetWorksheet(worksheet);
-	}
+	public abstract Worksheet? GetWorksheet(WorksheetIdentifier worksheet);
 }
 
 /// <summary>
@@ -105,8 +74,14 @@ public enum WorkbookType : byte
 	/// <summary>Excel Template (.xltx)</summary>
 	Xltx,
 
-	/// <summary>OpenDocument Spreadsheet (.ods)</summary>
-	Ods,
+	/// <summary>Excel Macro-Enabled Workbook (.xlsm)</summary>
+	Xlsm,
+
+	/// <summary>Excel Macro-Enabled Template (.xltm)</summary>
+	Xltm,
+
+	/// <summary>Excel Binary Workbook (.xlsb)</summary>
+	Xlsb,
 
 	/// <summary>Comma-Separated Values (.csv)</summary>
 	Csv,
@@ -133,7 +108,9 @@ public static class BookTypeExtensions
 			WorkbookType.Xls => ".xls",
 			WorkbookType.Xlsx => ".xlsx",
 			WorkbookType.Xltx => ".xltx",
-			WorkbookType.Ods => ".ods",
+			WorkbookType.Xlsm => ".xlsm",
+			WorkbookType.Xltm => ".xltm",
+			WorkbookType.Xlsb => ".xlsb",
 			WorkbookType.Csv => ".csv",
 			WorkbookType.Tsv => ".tsv",
 			_ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
@@ -153,7 +130,9 @@ public static class BookTypeExtensions
 			".xls" => WorkbookType.Xls,
 			".xlsx" => WorkbookType.Xlsx,
 			".xltx" => WorkbookType.Xltx,
-			".ods" => WorkbookType.Ods,
+			".xlsm" => WorkbookType.Xlsm,
+			".xltm" => WorkbookType.Xltm,
+			".xlsb" => WorkbookType.Xlsb,
 			".csv" => WorkbookType.Csv,
 			".tsv" => WorkbookType.Tsv,
 			_ => throw new ArgumentException($"Unsupported file extension: {extension}", nameof(extension))

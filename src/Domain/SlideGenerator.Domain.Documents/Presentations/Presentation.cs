@@ -60,9 +60,6 @@ public abstract class Presentation : ReadOnlyPresentation
 	/// <summary>Appends a copy of <paramref name="slide" />.</summary>
 	public abstract void AddSlide(ReadOnlySlide slide);
 
-	/// <summary>Removes the encryption of the document.</summary>
-	public abstract void RemoveEncryption();
-
 	/// <summary>Removes the write protection of the document.</summary>
 	public abstract void RemoveWriteProtection();
 
@@ -80,8 +77,7 @@ public abstract class Presentation : ReadOnlyPresentation
 ///     Uniquely identifies a PowerPoint presentation file.
 /// </summary>
 /// <param name="Path">The absolute or relative path to the presentation.</param>
-/// <param name="Password">Optional password if the presentation is encrypted.</param>
-public readonly record struct PresentationIdentifier(string Path, string? Password = null)
+public readonly record struct PresentationIdentifier(string Path)
 {
 	/// <summary>
 	///     Gets the normalized absolute path to the presentation.
@@ -109,8 +105,11 @@ public enum PresentationType : byte
 	/// <summary>Standard PowerPoint Presentation (.pptx)</summary>
 	Pptx,
 
-	/// <summary>PowerPoint Slideshow (.ppsx)</summary>
-	Ppsx
+	/// <summary>PowerPoint Macro-Enabled Presentation (.pptm)</summary>
+	Pptm,
+
+	/// <summary>PowerPoint Macro-Enabled Template (.potm)</summary>
+	Potm
 }
 
 /// <summary>
@@ -130,7 +129,8 @@ public static class PresentationTypeExtensions
 		{
 			".potx" => PresentationType.Potx,
 			".pptx" => PresentationType.Pptx,
-			".ppsx" => PresentationType.Ppsx,
+			".pptm" => PresentationType.Pptm,
+			".potm" => PresentationType.Potm,
 			_ => throw new ArgumentException($"Unsupported file extension: {fileExtension}", nameof(fileExtension))
 		};
 	}
@@ -147,7 +147,8 @@ public static class PresentationTypeExtensions
 		{
 			PresentationType.Potx => ".potx",
 			PresentationType.Pptx => ".pptx",
-			PresentationType.Ppsx => ".ppsx",
+			PresentationType.Pptm => ".pptm",
+			PresentationType.Potm => ".potm",
 			_ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
 		};
 	}

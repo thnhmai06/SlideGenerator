@@ -93,7 +93,7 @@ public sealed class WorksheetRowsTests
 	[Fact]
 	public void ReadRows_SelectedRows_ReadsEachWorksheetRowOnceAndMapsValues()
 	{
-		var worksheet = Substitute.For<ReadOnlyWorksheet>();
+		var worksheet = Substitute.For<Worksheet>();
 		worksheet.GetRowValues(2).Returns(new[] { "Alice", "Hanoi" });
 		worksheet.GetRowValues(4).Returns(new[] { "Bob", "Saigon" });
 		worksheet.GetRowValues(6).Returns(new[] { "Cara", "Danang" });
@@ -124,7 +124,7 @@ public sealed class WorksheetRowsTests
 	[Fact]
 	public void ReadRows_ShortRow_FillsMissingCellsWithEmptyString()
 	{
-		var worksheet = Substitute.For<ReadOnlyWorksheet>();
+		var worksheet = Substitute.For<Worksheet>();
 		worksheet.GetRowValues(2).Returns(new[] { "Alice" });
 		var headerToIndex = new Dictionary<ColumnIdentifier, int>
 		{
@@ -143,7 +143,7 @@ public sealed class WorksheetRowsTests
 	[Fact]
 	public void ReadRows_NoDataRows_ReturnsEmptyListWithoutReadingTheWorksheet()
 	{
-		var worksheet = Substitute.For<ReadOnlyWorksheet>();
+		var worksheet = Substitute.For<Worksheet>();
 		var headerToIndex = new Dictionary<ColumnIdentifier, int> { [new ColumnIdentifier("Name")] = 0 };
 
 		var result = WorksheetRows.ReadRows(worksheet, headerToIndex, []);
@@ -156,7 +156,7 @@ public sealed class WorksheetRowsTests
 	[Fact]
 	public void ReadRows_HeaderWithOuterSpaces_IsFoundByTrimmedName()
 	{
-		var worksheet = Substitute.For<ReadOnlyWorksheet>();
+		var worksheet = Substitute.For<Worksheet>();
 		worksheet.GetRowValues(1).Returns(new[] { " Name ", "City" });
 		worksheet.GetRowValues(2).Returns(new[] { "Alice", "Hue" });
 		IReadOnlySet<ColumnIdentifier> used = new HashSet<ColumnIdentifier> { new("Name"), new("City ") };

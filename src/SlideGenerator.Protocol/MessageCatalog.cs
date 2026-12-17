@@ -14,6 +14,7 @@
 
 using Mediator;
 using SlideGenerator.Application.Documents.Messages;
+using SlideGenerator.Application.Documents.Ports;
 using SlideGenerator.Application.Generation.Messages;
 using SlideGenerator.Application.Generation.Models;
 using SlideGenerator.Application.Settings.Messages;
@@ -60,7 +61,7 @@ public static class MessageCatalog
 		.Request<ResetSettings, Setting>()
 		.Request<SummarizeWorkbook, WorkbookSummary>()
 		.Request<SummarizePresentation, PresentationSummary>()
-		.Request<RenderSlidePreview, string?>()
+		.Request<RenderSlidePreviews, IReadOnlyList<SlidePreview>>()
 		.Event<WorkflowAdded>()
 		.Event<WorkflowStatusChanged>()
 		.Event<WorkflowDeleted>()

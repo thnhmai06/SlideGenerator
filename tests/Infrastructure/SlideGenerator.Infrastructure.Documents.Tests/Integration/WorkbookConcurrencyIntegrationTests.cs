@@ -17,14 +17,13 @@ using FluentAssertions;
 using SlideGenerator.Application.Documents.Ports;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Infrastructure.Documents.Services;
-using Syncfusion.Licensing;
 using Xunit;
 
 namespace SlideGenerator.Infrastructure.Documents.Tests.Integration;
 
 /// <summary>
 ///     Integration tests for concurrent use of <see cref="IWorkbookService" />, which mirrors how jobs
-///     open workbooks concurrently (bounded by <c>MaxConcurrentJobs</c>). Requires a valid Syncfusion license.
+///     open workbooks concurrently (bounded by <c>MaxConcurrentJobs</c>).
 /// </summary>
 [Trait("Category", "Integration")]
 public sealed class WorkbookConcurrencyIntegrationTests
@@ -40,14 +39,9 @@ public sealed class WorkbookConcurrencyIntegrationTests
 	///     <c>WorkbookImpl.Close</c>).
 	/// </summary>
 	[Fact]
-	public async Task OpenWorkbookReadOnlyAsync_ManyConcurrentOpensAndDisposals_NeverThrows()
+	public async Task OpenWorkbookAsync_ManyConcurrentOpensAndDisposals_NeverThrows()
 	{
-		if (string.IsNullOrEmpty(SyncfusionLicense.Key))
-			Assert.Skip("SYNCFUSION_LICENSE_KEY not set — add the secret to run this integration test");
-
-		SyncfusionLicenseProvider.RegisterLicense(SyncfusionLicense.Key);
-
-		var opener = new SfWorkbookService();
+		var opener = new ExcelWorkbookService();
 		var identifier = new WorkbookIdentifier(WorkbookPath);
 		var exceptions = new ConcurrentBag<Exception>();
 		var ct = TestContext.Current.CancellationToken;
@@ -57,7 +51,7 @@ public sealed class WorkbookConcurrencyIntegrationTests
 			for (var i = 0; i < Iterations; i++)
 				try
 				{
-					using var workbook = await opener.OpenWorkbookReadOnlyAsync(identifier, ct)
+					using var workbook = await opener.OpenWorkbookAsync(identifier, ct)
 						.ConfigureAwait(false);
 					_ = workbook.Worksheets.Count();
 				}

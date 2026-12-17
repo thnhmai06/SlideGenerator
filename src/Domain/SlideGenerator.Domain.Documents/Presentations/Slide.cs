@@ -28,20 +28,23 @@ public abstract class ReadOnlySlide : IEquatable<ReadOnlySlide>
 	/// <summary>Gets the size of the slide.</summary>
 	public abstract SizeF Size { get; }
 
-	/// <summary>Gets the text placeholders found on the slide, each listed once.</summary>
+	/// <summary>Gets the text placeholders found on the slide and in its notes, each listed once.</summary>
 	public abstract IReadOnlyList<string> Placeholders { get; }
+
+	/// <summary>Gets the text box of the speaker notes, or <see langword="null" /> when the slide has none.</summary>
+	public ReadOnlyShape? Notes => ReadOnlyNotes;
+
+	/// <summary>Gets the names of the things on the slide that a copy in another presentation does not have.</summary>
+	public abstract IReadOnlyList<string> Uncopyable { get; }
 
 	/// <summary>Gets the shapes to expose through <see cref="Shapes" />.</summary>
 	protected abstract IEnumerable<ReadOnlyShape> ReadOnlyShapes { get; }
 
+	/// <summary>Gets the shape to expose through <see cref="Notes" />.</summary>
+	protected abstract ReadOnlyShape? ReadOnlyNotes { get; }
+
 	/// <inheritdoc />
 	public abstract bool Equals(ReadOnlySlide? other);
-
-	/// <summary>
-	///     Gets the path of a PNG preview of the slide, rendering it first when none is stored yet.
-	/// </summary>
-	/// <returns>The path of the preview, or <see langword="null" /> when it cannot be produced.</returns>
-	public abstract string? GetPreview();
 
 	/// <summary>Describes the slide.</summary>
 	public SlideSummary Summarize()
@@ -52,9 +55,6 @@ public abstract class ReadOnlySlide : IEquatable<ReadOnlySlide>
 			.ToList();
 		return new SlideSummary(Identifier, Placeholders, imageShapes, Size);
 	}
-
-	/// <summary>Returns an editable copy of the slide.</summary>
-	public abstract Slide Clone();
 
 	/// <inheritdoc />
 	public override bool Equals(object? obj)
@@ -77,6 +77,12 @@ public abstract class Slide : ReadOnlySlide
 
 	/// <inheritdoc />
 	protected sealed override IEnumerable<ReadOnlyShape> ReadOnlyShapes => Shapes;
+
+	/// <inheritdoc cref="ReadOnlySlide.Notes" />
+	public new abstract Shape? Notes { get; }
+
+	/// <inheritdoc />
+	protected sealed override ReadOnlyShape? ReadOnlyNotes => Notes;
 }
 
 /// <summary>
@@ -94,7 +100,7 @@ public readonly record struct SlideIdentifier(int Index)
 
 /// <summary>Describes a slide of a presentation.</summary>
 /// <param name="Slide">Identifies the summarized slide.</param>
-/// <param name="Placeholders">The text placeholders found on the slide.</param>
+/// <param name="Placeholders">The text placeholders found on the slide and in its notes.</param>
 /// <param name="ImageShapes">The shapes of the slide that hold a picture.</param>
 /// <param name="Size">The size of the slide.</param>
 public sealed record SlideSummary(

@@ -21,12 +21,11 @@ using Xunit;
 namespace SlideGenerator.Infrastructure.Documents.Tests.Unit;
 
 /// <summary>
-///     Unit tests for the <c>Summarize</c> methods of the document models, against hand-coded stubs so they
-///     need no Syncfusion license.
+///     Unit tests for the <c>Summarize</c> methods of the document models, against hand-coded stubs.
 /// </summary>
 public sealed class SummarizeTests
 {
-	/// <summary>A worksheet preview holds the header and at most <see cref="ReadOnlyWorksheet.MaxPreviewRows" /> rows.</summary>
+	/// <summary>A worksheet preview holds the header and at most <see cref="Worksheet.MaxPreviewRows" /> rows.</summary>
 	[Fact]
 	public void Summarize_WorksheetWithManyRows_CapsThePreviewRows()
 	{
@@ -37,7 +36,7 @@ public sealed class SummarizeTests
 		summary.Worksheet.Name.Should().Be("Sheet1");
 		summary.Count.Should().Be(99, "the first row is the header");
 		summary.Preview!.Value.Headers.Should().Equal("r1");
-		summary.Preview.Value.Rows.Should().HaveCount(ReadOnlyWorksheet.MaxPreviewRows);
+		summary.Preview.Value.Rows.Should().HaveCount(Worksheet.MaxPreviewRows);
 		summary.Preview.Value.Rows[0].Should().Equal("r2");
 	}
 
@@ -69,7 +68,7 @@ public sealed class SummarizeTests
 		summary.Size.Should().Be(new SizeF(100, 50));
 	}
 
-	private sealed class FakeWorksheet(string name, int rowCount) : ReadOnlyWorksheet
+	private sealed class FakeWorksheet(string name, int rowCount) : Worksheet
 	{
 		public List<int> RowsRead { get; } = [];
 		public override WorksheetIdentifier Identifier => new(name);
@@ -96,15 +95,9 @@ public sealed class SummarizeTests
 		public override SizeF Size => new(100, 50);
 		public override IReadOnlyList<string> Placeholders => ["name"];
 
-		public override string? GetPreview()
-		{
-			return null;
-		}
+		public override Shape? Notes => null;
 
-		public override Slide Clone()
-		{
-			return new FakeSlide(shapes);
-		}
+		public override IReadOnlyList<string> Uncopyable => [];
 
 		public override bool Equals(ReadOnlySlide? other)
 		{

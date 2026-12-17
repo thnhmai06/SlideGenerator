@@ -16,7 +16,6 @@ using FluentAssertions;
 using SlideGenerator.Application.Documents.Ports;
 using SlideGenerator.Domain.Documents.Presentations;
 using SlideGenerator.Infrastructure.Documents.Services;
-using Syncfusion.Licensing;
 using Xunit;
 using MustacheEngine = SlideGenerator.Infrastructure.Documents.Services.MustacheEngine;
 
@@ -25,37 +24,12 @@ namespace SlideGenerator.Infrastructure.Documents.Tests.Integration;
 /// <summary>
 ///     Integration tests for <see cref="ReadOnlySlide" /> equality
 ///     and <see cref="ReadOnlyPresentation.IsWriteProtected" />.
-///     Requires a valid Syncfusion license.
 /// </summary>
 [Trait("Category", "Integration")]
 public sealed class SlideIntegrationTests
 {
 	private static readonly string TemplatePath = Path.Combine("fixtures", "data", "Template.pptx");
-	private readonly SfPresentationService _opener = new(new MustacheEngine());
-
-	/// <summary>Registers the Syncfusion license before each test.</summary>
-	public SlideIntegrationTests()
-	{
-		SyncfusionLicenseProvider.RegisterLicense(SyncfusionLicense.Key);
-	}
-
-	/// <summary>
-	///     Verifies that <see cref="ReadOnlySlide.GetPreview" /> stores a PNG file for a real presentation without
-	///     throwing — regression test for a <see cref="NullReferenceException" /> that <c>FontSettings.GetFont</c>
-	///     threw during layout when the presentation's font-fallback/substitution and <c>PresentationRenderer</c>
-	///     were left unconfigured (see <c>SfPresentationService.ConfigureFontFallback</c>).
-	/// </summary>
-	[Fact]
-	public async Task GetPreview_RealPresentation_StoresPngFileWithoutThrowing()
-	{
-		using var pres = await _opener.OpenPresentationReadOnlyAsync(
-			new PresentationIdentifier(TemplatePath), TestContext.Current.CancellationToken);
-		var slide = pres.Slides.First();
-		var path = slide.GetPreview();
-		path.Should().NotBeNull();
-		File.ReadAllBytes(path!).Take(4).Should().Equal(0x89, 0x50, 0x4E, 0x47);
-		slide.GetPreview().Should().Be(path, "a stored preview is reused, not rendered again");
-	}
+	private readonly OpenXmlPresentationService _opener = new(new MustacheEngine());
 
 	/// <summary>
 	///     Verifies that <see cref="IPresentationService.SummarizePresentationAsync" /> describes every slide of a
@@ -115,8 +89,7 @@ public sealed class SlideIntegrationTests
 	}
 
 	/// <summary>
-	///     Every slide keeps its own pictures, however often the presentation is saved while slides are added. Syncfusion
-	///     loses the picture fills of slides it already saved when the same object is saved again.
+	///     Every slide keeps its own pictures, however often the presentation is saved while slides are added.
 	/// </summary>
 	[Fact]
 	public async Task Save_RepeatedWhileAddingSlides_KeepsThePicturesOfEverySlide()
@@ -132,7 +105,7 @@ public sealed class SlideIntegrationTests
 				while (output.SlideCount > 0) output.RemoveSlideAt(0);
 				for (var i = 0; i < 4; i++)
 				{
-					output.AddSlide(template.Slides.First().Clone());
+					output.AddSlide(template.Slides.First());
 					if (i % 2 == 1) output.Save(path);
 				}
 			}

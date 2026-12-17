@@ -101,7 +101,7 @@ public sealed class SlideJob : LoggedJob<SlideJobState>
 		// pipeline needs is already in memory, so the source file is not held open for the whole job.
 		List<int> dataRows;
 		IReadOnlyList<IReadOnlyDictionary<ColumnIdentifier, string>> rows;
-		using (var workbook = await _services.Workbooks.OpenWorkbookReadOnlyAsync(
+		using (var workbook = await _services.Workbooks.OpenWorkbookAsync(
 			       Output.Source.Workbook, ct).ConfigureAwait(false))
 		{
 			var worksheet = workbook.GetWorksheet(Output.Source.Worksheet)
@@ -145,9 +145,7 @@ public sealed class SlideJob : LoggedJob<SlideJobState>
 			var (templatePresentation, templateSlide) = await LoadTemplateSlideAsync(
 					templateId, Output.Template.Slide.Index, logger, ct)
 				.ConfigureAwait(false);
-			// Kept alive for the rest of this method: Syncfusion's Slide.Clone() doesn't fully detach from
-			// its source presentation (still resolves layout/master through it), so AddSlide()-ing a clone
-			// of templateSlide throws NullReferenceException once the source that produced it has been disposed.
+			// Kept open for the rest of this method: every row copies the slide out of it.
 			using var templatePresentationHandle = templatePresentation;
 			if (templateSlide is null)
 				throw new InvalidOperationException(
@@ -157,8 +155,13 @@ public sealed class SlideJob : LoggedJob<SlideJobState>
 			// where the per-row pipeline continues.
 			var startIndex = 0;
 			if (state.Phase == GenerationPhase.CreatingOutput)
+			{
+				if (templateSlide.Uncopyable is { Count: > 0 } uncopyable)
+					logger.LogWarning("The template slide has {Parts}, which the generated slides will not have",
+						string.Join(", ", uncopyable));
 				await SaveAsync(new SlideJobState(GenerationPhase.Generating, 0, dataRows.Count), true)
 					.ConfigureAwait(false);
+			}
 			else if (state.Phase == GenerationPhase.Generating) startIndex = state.CurrentRow;
 
 			startIndex = Math.Clamp(startIndex, 0, dataRows.Count);
@@ -224,14 +227,14 @@ public sealed class SlideJob : LoggedJob<SlideJobState>
 		return presentation;
 	}
 
-	private async Task<(ReadOnlyPresentation Template, Slide? Slide)> LoadTemplateSlideAsync(
+	private async Task<(ReadOnlyPresentation Template, ReadOnlySlide? Slide)> LoadTemplateSlideAsync(
 		PresentationIdentifier templateId, int slideIndex, ILogger logger, CancellationToken ct)
 	{
 		logger.LogInformation("Loading template slide: {Ppt} #{Index}", templateId.Path, slideIndex);
 		var template = await _services.Presentations.OpenPresentationReadOnlyAsync(templateId, ct)
 			.ConfigureAwait(false);
 		var index = slideIndex - 1;
-		var slide = index < 0 || index >= template.SlideCount ? null : template.Slides.ElementAt(index).Clone();
+		var slide = index < 0 || index >= template.SlideCount ? null : template.Slides.ElementAt(index);
 		return (template, slide);
 	}
 
@@ -240,7 +243,7 @@ public sealed class SlideJob : LoggedJob<SlideJobState>
 	#region Generating — one pipeline per row
 
 	private async Task GenerateAsync(
-		LoggedRun run, IReadOnlyList<IReadOnlyDictionary<ColumnIdentifier, string>> rows, Slide templateSlide,
+		LoggedRun run, IReadOnlyList<IReadOnlyDictionary<ColumnIdentifier, string>> rows, ReadOnlySlide templateSlide,
 		Presentation presentation, int startIndex, IReadOnlyList<int> dataRows, CancellationToken ct)
 	{
 		var images = ((GenerationWorkflow)Workflow).Images;
@@ -266,13 +269,14 @@ public sealed class SlideJob : LoggedJob<SlideJobState>
 				if (presentation.SlideCount < i)
 					throw new InvalidOperationException(
 						$"Working file has {presentation.SlideCount} slides but row {i} needs slide {i}.");
-				if (presentation.SlideCount == i) presentation.AddSlide(templateSlide.Clone());
+				if (presentation.SlideCount == i) presentation.AddSlide(templateSlide);
 				var slide = presentation.Slides.ElementAt(i);
 
 				// 2. Text.
 				var rowValues = rows[i];
 				var textValues = BuildRowTextValues(rowValues, Output.TextInstructions);
 				foreach (var shape in slide.Shapes) _services.Text.Compose(shape, textValues);
+				if (slide.Notes is { } notes) _services.Text.Compose(notes, textValues);
 
 				// 3. Images. Several shapes may carry the same name: each gets the image, cropped to its own frame.
 				var problems = new HashSet<string>();

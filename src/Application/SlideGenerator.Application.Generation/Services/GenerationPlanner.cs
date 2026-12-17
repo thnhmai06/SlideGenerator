@@ -181,6 +181,8 @@ internal sealed class GenerationPlanner(
 
 	private JobProblem FindProblem(OutputPlan job, HashSet<string> inputs)
 	{
+		if (new PresentationIdentifier(job.OutputPath).Type is PresentationType.Pptm or PresentationType.Potm)
+			return JobProblem.UnsupportedOutputType;
 		if (!files.FileExists(job.Source.Workbook.Path)) return JobProblem.WorkbookNotFound;
 		if (!files.FileExists(job.Template.Presentation.Path)) return JobProblem.TemplateNotFound;
 		if (inputs.Contains(job.OutputPath)) return JobProblem.OverwritesInput;

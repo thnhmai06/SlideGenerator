@@ -39,9 +39,6 @@ public sealed class WorkflowConcurrencyIntegrationTests
 	[Fact(DisplayName = "INTEGRATION: (a) cross-workflow MaxConcurrentJobs cap")]
 	public async Task TwoWorkflowsThreeJobs_MaxConcurrentJobsTwo_NeverExceedsTwoRunningJobsAndAllComplete()
 	{
-		if (!WorkflowTestHarness.HasLicense())
-			Assert.Skip("SYNCFUSION_LICENSE_KEY not set: add the secret to run this integration test");
-
 		await using var harness = new WorkflowTestHarness();
 		harness.Settings.MaxConcurrentJobs = 2;
 

@@ -49,9 +49,6 @@ public sealed class JobOutputIntegrationTests
 	[Fact]
 	public async Task Job_Completes_ReplacesAnExistingResultAndLeavesNoWorkingFile()
 	{
-		if (!WorkflowTestHarness.HasLicense())
-			Assert.Skip("SYNCFUSION_LICENSE_KEY not set: add the secret to run this integration test");
-
 		await using var harness = new WorkflowTestHarness();
 		var outputPath = Path.Combine(harness.TempRoot, "result.pptx");
 		await File.WriteAllBytesAsync(outputPath, PreviousResult, Ct);
@@ -75,9 +72,6 @@ public sealed class JobOutputIntegrationTests
 	[Fact]
 	public async Task Job_IsStoppedMidway_KeepsThePreviousResultAndRemovesTheWorkingFile()
 	{
-		if (!WorkflowTestHarness.HasLicense())
-			Assert.Skip("SYNCFUSION_LICENSE_KEY not set: add the secret to run this integration test");
-
 		await using var harness = new WorkflowTestHarness();
 		var outputPath = Path.Combine(harness.TempRoot, "result.pptx");
 		await File.WriteAllBytesAsync(outputPath, PreviousResult, Ct);
@@ -102,9 +96,6 @@ public sealed class JobOutputIntegrationTests
 	[Fact]
 	public async Task Job_PersistedRowNeverExceedsTheSlidesSavedInTheWorkingFile()
 	{
-		if (!WorkflowTestHarness.HasLicense())
-			Assert.Skip("SYNCFUSION_LICENSE_KEY not set: add the secret to run this integration test");
-
 		await using var harness = new WorkflowTestHarness();
 		var outputPath = Path.Combine(harness.TempRoot, "result.pptx");
 		var workflow = await harness.StartAsync([harness.BuildSpec(outputPath: outputPath)]);
@@ -129,9 +120,6 @@ public sealed class JobOutputIntegrationTests
 	[Fact]
 	public async Task Job_PreviousResultIsOpen_FailsAloneAndCanBeResumed()
 	{
-		if (!WorkflowTestHarness.HasLicense())
-			Assert.Skip("SYNCFUSION_LICENSE_KEY not set: add the secret to run this integration test");
-
 		await using var harness = new WorkflowTestHarness();
 		var outputPath = Path.Combine(harness.TempRoot, "result.pptx");
 		await File.WriteAllBytesAsync(outputPath, PreviousResult, Ct);
@@ -167,9 +155,6 @@ public sealed class JobOutputIntegrationTests
 	[Fact]
 	public async Task Job_PausedBetweenSaves_LosesNoRowAndEndsWithTheSameSlides()
 	{
-		if (!WorkflowTestHarness.HasLicense())
-			Assert.Skip("SYNCFUSION_LICENSE_KEY not set: add the secret to run this integration test");
-
 		await using var harness = new WorkflowTestHarness();
 		var outputPath = Path.Combine(harness.TempRoot, "result.pptx");
 		var uninterrupted = harness.BuildSpec();
@@ -206,9 +191,6 @@ public sealed class JobOutputIntegrationTests
 	[Fact]
 	public async Task Job_NoRowSelected_CompletesAndKeepsThePreviousResult()
 	{
-		if (!WorkflowTestHarness.HasLicense())
-			Assert.Skip("SYNCFUSION_LICENSE_KEY not set: add the secret to run this integration test");
-
 		await using var harness = new WorkflowTestHarness();
 		var outputPath = Path.Combine(harness.TempRoot, "result.pptx");
 		await File.WriteAllBytesAsync(outputPath, PreviousResult, Ct);
