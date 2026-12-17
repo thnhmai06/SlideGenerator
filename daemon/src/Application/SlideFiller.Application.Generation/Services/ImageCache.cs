@@ -292,7 +292,8 @@ internal sealed class ImageCache(
 						try
 						{
 							await cloudClient
-								.DownloadToFileAsync(information.Uri, tmp, maxBytes, httpClient, _cts.Token)
+								.DownloadToFileAsync(information.Uri, tmp, maxBytes, httpClient, _cts.Token,
+									() => settingProvider.Current.Network.MaxBytesPerSecond)
 								.ConfigureAwait(false);
 							return tmp;
 						}

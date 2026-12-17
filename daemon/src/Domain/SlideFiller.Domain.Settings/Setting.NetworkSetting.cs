@@ -27,6 +27,9 @@ public sealed partial record Setting
 
 		/// <summary>Gets the maximum number of bytes allowed per downloaded file. 0 means unlimited.</summary>
 		public uint MaxDownloadBytes { get; init; } = 50 * 1024 * 1024; // 50MB
+
+		/// <summary>Gets the speed limit, in bytes per second, shared by all downloads. 0 means unlimited.</summary>
+		public uint MaxBytesPerSecond { get; init; } = 0;
 	}
 
 	/// <summary>

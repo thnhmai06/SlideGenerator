@@ -17,6 +17,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using FluentAssertions;
+using Microsoft.Extensions.Time.Testing;
 using SlideFiller.Application.Cloud.Services;
 using SlideFiller.Infrastructure.Cloud.Services;
 using SlideFiller.Infrastructure.Cloud.Tests.Helpers;
@@ -32,7 +33,8 @@ namespace SlideFiller.Infrastructure.Cloud.Tests.Unit;
 public sealed class CloudClientTests : IDisposable
 {
 	private static readonly Uri TestUri = new("https://example.com/resource");
-	private readonly CloudClient _sut = new([new GoogleDriveResolver()], new DiskFileStore());
+	private readonly CloudClient _sut = new([new GoogleDriveResolver()], new DiskFileStore(),
+		new BandwidthLimiter(TimeProvider.System));
 
 	private readonly string _tempDirectory = Directory.CreateDirectory(
 		Path.Combine(Path.GetTempPath(), "SlideFiller.Cloud.Tests", Guid.NewGuid().ToString("N"))).FullName;
@@ -572,6 +574,37 @@ public sealed class CloudClientTests : IDisposable
 
 		await act.Should().ThrowAsync<TimeoutException>().WithMessage("*no data*");
 		File.Exists(savePath).Should().BeFalse();
+	}
+
+	/// <summary>
+	///     A limit smaller than the read buffer still moves the body: each part is no larger than the limit, so the
+	///     download ends, and it does not end before the time the limit asks for.
+	/// </summary>
+	[Fact]
+	public async Task DownloadToFileAsync_LimitBelowBuffer_FinishesOnlyAsTimePasses()
+	{
+		var ct = TestContext.Current.CancellationToken;
+		var time = new FakeTimeProvider();
+		var sut = new CloudClient([], new DiskFileStore(), new BandwidthLimiter(time));
+		var savePath = Path.Combine(_tempDirectory, "slow.bin");
+		var handler = new FakeHttpHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+		{
+			Content = new ByteArrayContent(new byte[8])
+		});
+		using var client = new HttpClient(handler);
+
+		var download = sut.DownloadToFileAsync(TestUri, savePath, 0, client, ct, () => 4);
+		await Task.Delay(200, ct);
+		download.IsCompleted.Should().BeFalse("8 bytes at 4 bytes per second take two seconds");
+
+		while (!download.IsCompleted)
+		{
+			time.Advance(TimeSpan.FromSeconds(1));
+			await Task.Delay(10, ct);
+		}
+
+		await download.WaitAsync(TimeSpan.FromSeconds(30), ct);
+		new FileInfo(savePath).Length.Should().Be(8);
 	}
 
 	#endregion

@@ -434,6 +434,13 @@ for a link that answers HTTP 300–499 other than 408 and 429: it is dead or red
 row's note); downloads are bounded (4 parallel), capped by `MaxDownloadBytes`, written to `{hash}.tmp`, **validated as a real image**
 and only then moved to their final name. `Prefetch` warms the next 3 rows. `Dispose` does not delete the folder.
 
+Downloads share one speed limit, `Network.MaxBytesPerSecond` (0 = unlimited). `ImageCache` passes the setting to
+`ICloudClient.DownloadToFileAsync` as a delegate, and `CloudClient` asks it for every part of the body, so a change
+applies at once, also to downloads already running. The singleton `BandwidthLimiter` (`TimeProvider`, no lock held while
+waiting) reserves the time each part takes, so all workflows together stay under the limit. A part is never larger than
+the limit, so a small limit still moves. The wait is outside the per-read timeout, so pacing is never taken for a
+silent server.
+
 ### Files
 
 A presentation (`OpenXmlPresentationService`) is read whole into memory and its file closed. The template stays open for
