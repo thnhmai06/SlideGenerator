@@ -182,7 +182,8 @@ public sealed class DaemonTests
 		await Eventually(() => daemon.Server.ClientCount == 0);
 		workflow.Status.Should().Be(WorkflowStatus.Running);
 		await using var fresh = await daemon.ConnectAsync();
-		(await fresh.Client.SendAsync(new PauseAll())).Should().Be(1);
+		// A request that causes no event: with a queue of one, a few events would disconnect this client as well.
+		(await fresh.Client.SendAsync(new ListWorkflows(WorkflowFilter.All))).Should().ContainSingle();
 	}
 
 	private static async Task<JsonRpc> RawAsync(DaemonHarness daemon)
