@@ -96,6 +96,43 @@ public sealed class SlideCopyIntegrationTests : IDisposable
 		slides.SelectMany(slide => slide.GetPartsOfType<SlidePart>()).Should().BeEmpty();
 	}
 
+	/// <summary>The notes are a text box of the slide: their placeholders count and each copy has its own text.</summary>
+	[Fact]
+	public async Task Notes_ChangedOnOneCopy_LeavesTheOther()
+	{
+		var template = Template("Layouts.pptx");
+		First(template).Placeholders.Should().Contain("speech");
+		var output = await Generate(template, presentation =>
+		{
+			AddAll(presentation, template);
+			presentation.AddSlide(First(template));
+			presentation.Slides.First().Notes!.Paragraphs.Single().TextParts.Single().Text = "Changed";
+		});
+
+		using var saved = await _service.OpenPresentationReadOnlyAsync(new PresentationIdentifier(output), Ct);
+		saved.Slides.Select(slide => slide.Notes?.DisplayText)
+			.Should().Equal("Changed", null, "Say {{speech}} to {{name}}");
+	}
+
+	/// <summary>Comments and links to slides are named, and the copy has neither.</summary>
+	[Fact]
+	public async Task Uncopyable_CommentsAndSlideLinks_AreNamedAndLeftOut()
+	{
+		var template = Template("Layouts.pptx", file =>
+		{
+			Slides(file)[0].AddNewPart<SlideCommentsPart>().CommentList = new P.CommentList();
+			Slides(file)[1].AddNewPart<PowerPointCommentPart>().CommentList =
+				new DocumentFormat.OpenXml.Office2021.PowerPoint.Comment.CommentList();
+		});
+		var output = await Generate(template, presentation => AddAll(presentation, template));
+
+		using var original = await _service.OpenPresentationReadOnlyAsync(new PresentationIdentifier(template), Ct);
+		original.Slides.Select(slide => string.Join(", ", slide.Uncopyable))
+			.Should().Equal("comments", "comments, links to slides");
+		using var copy = await _service.OpenPresentationReadOnlyAsync(new PresentationIdentifier(output), Ct);
+		copy.Slides.Should().OnlyContain(slide => slide.Uncopyable.Count == 0);
+	}
+
 	/// <summary>A new picture changes only its slide, and a picture no slide uses any more leaves the file.</summary>
 	[Fact]
 	public async Task SetImage_SharedPicture_ChangesOnlyThatSlide()

@@ -39,6 +39,10 @@
 			<Link>fixtures\data\Template.pptx</Link>
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</None>
+		<None Include="..\..\fixtures\data\Layouts.pptx">
+			<Link>fixtures\data\Layouts.pptx</Link>
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
 		<None Include="..\..\fixtures\data\Data.xlsx">
 			<Link>fixtures\data\Data.xlsx</Link>
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

@@ -155,8 +155,13 @@ public sealed class SlideJob : LoggedJob<SlideJobState>
 			// where the per-row pipeline continues.
 			var startIndex = 0;
 			if (state.Phase == GenerationPhase.CreatingOutput)
+			{
+				if (templateSlide.Uncopyable is { Count: > 0 } uncopyable)
+					logger.LogWarning("The template slide has {Parts}, which the generated slides will not have",
+						string.Join(", ", uncopyable));
 				await SaveAsync(new SlideJobState(GenerationPhase.Generating, 0, dataRows.Count), true)
 					.ConfigureAwait(false);
+			}
 			else if (state.Phase == GenerationPhase.Generating) startIndex = state.CurrentRow;
 
 			startIndex = Math.Clamp(startIndex, 0, dataRows.Count);
@@ -271,6 +276,7 @@ public sealed class SlideJob : LoggedJob<SlideJobState>
 				var rowValues = rows[i];
 				var textValues = BuildRowTextValues(rowValues, Output.TextInstructions);
 				foreach (var shape in slide.Shapes) _services.Text.Compose(shape, textValues);
+				if (slide.Notes is { } notes) _services.Text.Compose(notes, textValues);
 
 				// 3. Images. Several shapes may carry the same name: each gets the image, cropped to its own frame.
 				var problems = new HashSet<string>();

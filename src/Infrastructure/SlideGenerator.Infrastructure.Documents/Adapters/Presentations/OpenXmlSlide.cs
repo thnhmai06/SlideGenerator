@@ -37,7 +37,21 @@ internal sealed class OpenXmlSlide(SlidePart core, int index, SizeF size, ITempl
 	public override IEnumerable<Shape> Shapes => Flatten(Core.Slide?.CommonSlideData?.ShapeTree)
 		.Select(element => new OpenXmlShape(element, Core));
 
-	public override IReadOnlyList<string> Placeholders => Shapes
+	public override Shape? Notes
+	{
+		get
+		{
+			// A notes page also shows the slide, a header and a number; what the speaker wrote is its body.
+			var body = Core.NotesSlidePart?.NotesSlide?.Descendants<P.PlaceholderShape>()
+				.FirstOrDefault(placeholder => placeholder.Type?.Value == P.PlaceholderValues.Body)
+				?.Ancestors<P.Shape>().FirstOrDefault();
+			return body is null ? null : new OpenXmlShape(body, Core.NotesSlidePart!);
+		}
+	}
+
+	public override IReadOnlyList<string> Uncopyable => SlideCopier.FindUncopyable(Core);
+
+	public override IReadOnlyList<string> Placeholders => (Notes is { } notes ? Shapes.Append(notes) : Shapes)
 		.SelectMany(shape => templateEngine.ScanPlaceholders(shape.DisplayText))
 		.Distinct(StringComparer.Ordinal)
 		.ToList();

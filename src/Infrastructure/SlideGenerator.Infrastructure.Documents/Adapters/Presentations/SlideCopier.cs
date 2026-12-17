@@ -42,10 +42,25 @@ internal sealed class SlideCopier(PresentationDocument target)
 		return copy;
 	}
 
+	/// <summary>Names what <see cref="Copy" /> leaves out of a slide.</summary>
+	/// <param name="slide">The slide to copy.</param>
+	public static IReadOnlyList<string> FindUncopyable(SlidePart slide)
+	{
+		var names = new List<string>();
+		if (slide.Parts.Any(part => IsComments(part.OpenXmlPart))) names.Add("comments");
+		if (FindSlideLinks(slide, slide.Slide!).Count > 0) names.Add("links to slides");
+		return names;
+	}
+
+	private static bool IsComments(OpenXmlPart part)
+	{
+		return part is SlideCommentsPart or PowerPointCommentPart;
+	}
+
 	/// <summary>Finds the links to other slides, which do not exist in the presentation a slide is copied into.</summary>
 	/// <param name="slide">The slide whose relationships are read.</param>
 	/// <param name="root">The XML to search: that of the slide, or a copy of it.</param>
-	public static List<A.HyperlinkType> FindSlideLinks(SlidePart slide, P.Slide root)
+	private static List<A.HyperlinkType> FindSlideLinks(SlidePart slide, P.Slide root)
 	{
 		var ids = slide.Parts.Where(part => part.OpenXmlPart is SlidePart).Select(part => part.RelationshipId).ToHashSet();
 		return root.Descendants<A.HyperlinkType>().Where(link => Relationships.Of(link).Any(ids.Contains)).ToList();
@@ -72,7 +87,7 @@ internal sealed class SlideCopier(PresentationDocument target)
 					// The notes point back to their slide; a slide that points to another one only links to it.
 					if (source is NotesSlidePart) copy.AddPart(slide, id);
 					break;
-				case SlideCommentsPart or PowerPointCommentPart:
+				case var _ when IsComments(part):
 					break;
 				case ImagePart image:
 					CopyImage(image, copy, id);
