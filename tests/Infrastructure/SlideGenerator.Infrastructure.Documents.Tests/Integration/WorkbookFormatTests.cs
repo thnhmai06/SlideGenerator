@@ -1,0 +1,97 @@
+/*
+ * Copyright (C) 2026 Thành Mai (thnhmai06)
+ *
+ * Solution: SlideGenerator
+ * Project: SlideGenerator.Infrastructure.Documents.Tests
+ * File: WorkbookFormatTests.cs
+ *
+ * This file is part of this solution.
+ * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
+ *
+ * Licensed under the Apache License 2.0.
+ * See the LICENSE file in the project root for full license information.
+ */
+
+using FluentAssertions;
+using SlideGenerator.Domain.Documents.Workbooks;
+using SlideGenerator.Infrastructure.Documents.Services;
+using Xunit;
+
+namespace SlideGenerator.Infrastructure.Documents.Tests.Integration;
+
+/// <summary>Every supported file format reads as the same two-column table.</summary>
+[Trait("Category", "Integration")]
+public sealed class WorkbookFormatTests
+{
+	private static readonly string[][] People = [["Name", "Age"], ["An", "20"], ["Bình", "31"]];
+
+	/// <summary>The real fixtures read as the people table.</summary>
+	[Theory]
+	[InlineData("People.xls", null)]
+	[InlineData("People.xlsx", null)]
+	[InlineData("People-protected.xlsx", "secret")]
+	public async Task OpenWorkbookAsync_RealFile_ReadsThePeople(string file, string? password)
+	{
+		var identifier = new WorkbookIdentifier(Path.Combine("fixtures", "data", "formats", file), password);
+
+		using var workbook = await Open(identifier);
+
+		var sheet = workbook.Worksheets.Single();
+		sheet.Name.Should().Be("People");
+		Rows(sheet).Should().BeEquivalentTo(People, options => options.WithStrictOrdering());
+	}
+
+	/// <summary>A protected file cannot be read without its password.</summary>
+	[Fact]
+	public async Task OpenWorkbookAsync_ProtectedWithoutPassword_Throws()
+	{
+		var identifier = new WorkbookIdentifier(Path.Combine("fixtures", "data", "formats", "People-protected.xlsx"));
+
+		var open = () => Open(identifier);
+
+		await open.Should().ThrowAsync<Exception>();
+	}
+
+	/// <summary>CSV and TSV read as one sheet named after the file.</summary>
+	[Theory]
+	[InlineData("people.csv", ",", null)]
+	[InlineData("people.csv", ";", ";")]
+	[InlineData("people.tsv", "\t", null)]
+	public async Task OpenWorkbookAsync_TextFile_ReadsThePeople(string file, string separator, string? declared)
+	{
+		var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + file);
+		await File.WriteAllLinesAsync(path, People.Select(row => string.Join(separator, row)),
+			new System.Text.UTF8Encoding(false), TestContext.Current.CancellationToken);
+		try
+		{
+			using var workbook = await Open(new WorkbookIdentifier(path, Separator: declared));
+
+			var sheet = workbook.Worksheets.Single();
+			sheet.Name.Should().Be(Path.GetFileNameWithoutExtension(path));
+			Rows(sheet).Should().BeEquivalentTo(People, options => options.WithStrictOrdering());
+		}
+		finally
+		{
+			File.Delete(path);
+		}
+	}
+
+	/// <summary>A file that does not exist is reported as such.</summary>
+	[Fact]
+	public async Task OpenWorkbookAsync_MissingFile_ThrowsFileNotFound()
+	{
+		var open = () => Open(new WorkbookIdentifier(Path.Combine("fixtures", "data", "formats", "Nothing.xlsx")));
+
+		await open.Should().ThrowAsync<FileNotFoundException>();
+	}
+
+	private static Task<Workbook> Open(WorkbookIdentifier identifier)
+	{
+		return new ExcelWorkbookService().OpenWorkbookAsync(identifier, TestContext.Current.CancellationToken);
+	}
+
+	private static List<IReadOnlyList<string>> Rows(Worksheet sheet)
+	{
+		return Enumerable.Range(1, sheet.RowCount).Select(sheet.GetRowValues).ToList();
+	}
+}

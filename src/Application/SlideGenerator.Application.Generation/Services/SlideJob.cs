@@ -101,7 +101,7 @@ public sealed class SlideJob : LoggedJob<SlideJobState>
 		// pipeline needs is already in memory, so the source file is not held open for the whole job.
 		List<int> dataRows;
 		IReadOnlyList<IReadOnlyDictionary<ColumnIdentifier, string>> rows;
-		using (var workbook = await _services.Workbooks.OpenWorkbookReadOnlyAsync(
+		using (var workbook = await _services.Workbooks.OpenWorkbookAsync(
 			       Output.Source.Workbook, ct).ConfigureAwait(false))
 		{
 			var worksheet = workbook.GetWorksheet(Output.Source.Worksheet)

@@ -61,7 +61,7 @@ public sealed class GenerationPlannerTests : IDisposable
 
 		var files = new LocalFileStore();
 		var workbooks = Substitute.For<IWorkbookService>();
-		workbooks.OpenWorkbookReadOnlyAsync(Arg.Any<WorkbookIdentifier>(), Arg.Any<CancellationToken>())
+		workbooks.OpenWorkbookAsync(Arg.Any<WorkbookIdentifier>(), Arg.Any<CancellationToken>())
 			.Returns(async call =>
 			{
 				if (_sourceInUse) throw new IOException("in use");

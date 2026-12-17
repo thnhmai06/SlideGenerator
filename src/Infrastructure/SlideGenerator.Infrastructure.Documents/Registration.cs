@@ -28,8 +28,8 @@ public static class Registration
 {
 	/// <summary>
 	///     Registers document services and activates the Syncfusion license.
-	///     License validation warnings are emitted by <see cref="SfWorkbookService" /> and
-	///     <see cref="SfPresentationService" /> on first use via their injected loggers.
+	///     License validation warnings are emitted by <see cref="SfPresentationService" /> on first use
+	///     via its injected logger.
 	/// </summary>
 	/// <param name="services">The service collection to add services to.</param>
 	/// <returns>The updated service collection.</returns>
@@ -39,7 +39,7 @@ public static class Registration
 		if (!string.IsNullOrWhiteSpace(licenseKey) && licenseKey != "empty")
 			SyncfusionLicenseProvider.RegisterLicense(licenseKey);
 
-		services.AddSingleton<IWorkbookService, SfWorkbookService>();
+		services.AddSingleton<IWorkbookService, ExcelWorkbookService>();
 		services.AddSingleton<IPresentationService, SfPresentationService>();
 		services.AddSingleton<ISlideRenderer, SfSlideRenderer>();
 		services.AddSingleton<ITemplateEngine>(sp => new MustacheEngine(

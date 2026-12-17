@@ -18,12 +18,12 @@ namespace SlideGenerator.Application.Documents.Ports;
 
 /// <summary>
 ///     Defines the contract for opening and summarizing Excel workbooks.
-///     Hides the Syncfusion <c>ExcelEngine</c> lifecycle from callers.
+///     Hides the spreadsheet library from callers.
 /// </summary>
 public interface IWorkbookService
 {
 	/// <summary>
-	///     Opens a workbook in <b>read-write</b> mode asynchronously.
+	///     Opens a workbook for reading. The file is read whole and closed before this returns.
 	/// </summary>
 	/// <param name="identifier">The workbook to open.</param>
 	/// <param name="ct">Token to cancel the opening.</param>
@@ -32,17 +32,6 @@ public interface IWorkbookService
 	/// <exception cref="System.IO.IOException">If another program keeps the file locked.</exception>
 	/// <exception cref="OperationCanceledException">If <paramref name="ct" /> is canceled.</exception>
 	Task<Workbook> OpenWorkbookAsync(WorkbookIdentifier identifier, CancellationToken ct = default);
-
-	/// <summary>
-	///     Opens a workbook in <b>read</b> mode asynchronously.
-	/// </summary>
-	/// <param name="identifier">The workbook to open.</param>
-	/// <param name="ct">Token to cancel the opening.</param>
-	/// <returns>A handle wrapping the opened workbook.</returns>
-	/// <exception cref="System.IO.FileNotFoundException">If the workbook file does not exist.</exception>
-	/// <exception cref="System.IO.IOException">If another program keeps the file locked.</exception>
-	/// <exception cref="OperationCanceledException">If <paramref name="ct" /> is canceled.</exception>
-	Task<ReadOnlyWorkbook> OpenWorkbookReadOnlyAsync(WorkbookIdentifier identifier, CancellationToken ct = default);
 
 	/// <summary>
 	///     Describes a workbook, opening it only for the time it takes and closing it before returning.

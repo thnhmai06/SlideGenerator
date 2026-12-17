@@ -23,12 +23,12 @@ public static class WorksheetRows
 {
 	/// <summary>
 	///     Reads the header row (row 1) and returns a case-insensitive map of the column identifier → 0-based
-	///     list index. The index matches the position returned by <see cref="ReadOnlyWorksheet.GetRowValues" />, so
+	///     list index. The index matches the position returned by <see cref="Worksheet.GetRowValues" />, so
 	///     callers can do <c>row[headerMap[colId]]</c> directly.
 	/// </summary>
 	/// <param name="worksheet">Worksheet to read the header from.</param>
 	/// <returns>Dictionary keyed by <see cref="ColumnIdentifier" /> (ordinal-ignore-case), value is a 0-based list index.</returns>
-	public static IReadOnlyDictionary<ColumnIdentifier, int> BuildHeaderToIndexMap(ReadOnlyWorksheet worksheet)
+	public static IReadOnlyDictionary<ColumnIdentifier, int> BuildHeaderToIndexMap(Worksheet worksheet)
 	{
 		var headerRow = worksheet.GetRowValues(1);
 		var result = new Dictionary<ColumnIdentifier, int>(ColumnIdentifierComparer.Instance);
@@ -68,7 +68,7 @@ public static class WorksheetRows
 	}
 
 	/// <summary>
-	///     Reads the requested data rows, calling <see cref="ReadOnlyWorksheet.GetRowValues" /> exactly once per row.
+	///     Reads the requested data rows, calling <see cref="Worksheet.GetRowValues" /> exactly once per row.
 	///     Element <c>i</c> of the result is the value map for <c>dataRows[i]</c>; each map is keyed by the columns
 	///     of <paramref name="headerToIndex" /> (ordinal-ignore-case) and missing cells read as
 	///     <see cref="string.Empty" />.
@@ -80,7 +80,7 @@ public static class WorksheetRows
 	/// </param>
 	/// <returns>One value map per entry of <paramref name="dataRows" />, in the same order.</returns>
 	public static IReadOnlyList<IReadOnlyDictionary<ColumnIdentifier, string>> ReadRows(
-		ReadOnlyWorksheet worksheet, IReadOnlyDictionary<ColumnIdentifier, int> headerToIndex,
+		Worksheet worksheet, IReadOnlyDictionary<ColumnIdentifier, int> headerToIndex,
 		IReadOnlyList<int> dataRows)
 	{
 		var result = new List<IReadOnlyDictionary<ColumnIdentifier, string>>(dataRows.Count);

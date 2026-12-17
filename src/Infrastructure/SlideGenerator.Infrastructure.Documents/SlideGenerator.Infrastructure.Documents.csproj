@@ -15,7 +15,8 @@
 			<GeneratePathProperty>true</GeneratePathProperty>
 		</PackageReference>
 		<PackageReference Include="Microsoft.Extensions.Logging" Version="11.0.1"/>
-		<PackageReference Include="Syncfusion.XlsIO.NET" Version="35.2.17"/>
+		<PackageReference Include="ExcelDataReader" Version="3.9.0"/>
+		<PackageReference Include="ExcelNumberFormat" Version="1.2.0"/>
 		<PackageReference Include="Syncfusion.Presentation.NET" Version="35.2.17"/>
 		<PackageReference Include="Syncfusion.PresentationRenderer.NET" Version="35.2.17"/>
 		<!-- libSkiaSharp.so for Linux: SkiaSharp only brings Win32/macOS. Keep in step with the SkiaSharp version Syncfusion resolves. -->

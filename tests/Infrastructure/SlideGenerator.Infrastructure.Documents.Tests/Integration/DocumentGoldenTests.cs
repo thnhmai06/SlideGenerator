@@ -64,8 +64,8 @@ public sealed class DocumentGoldenTests
 	[Fact]
 	public async Task Rows_RealWorkbook_AreThePinnedOnes()
 	{
-		IWorkbookService service = new SfWorkbookService();
-		using var workbook = await service.OpenWorkbookReadOnlyAsync(
+		IWorkbookService service = new ExcelWorkbookService();
+		using var workbook = await service.OpenWorkbookAsync(
 			new WorkbookIdentifier(Path.Combine("fixtures", "data", "Data.xlsx")), TestContext.Current.CancellationToken);
 		var actual = workbook.Worksheets.Select(sheet => new SheetView(sheet.Name, sheet.ColumnCount,
 			Enumerable.Range(1, sheet.RowCount).Select(sheet.GetRowValues).ToList())).ToList();

@@ -15,17 +15,13 @@
 using FluentAssertions;
 using SlideGenerator.Domain.Documents.Workbooks;
 using SlideGenerator.Infrastructure.Documents.Services;
-using Syncfusion.Licensing;
-using Syncfusion.XlsIO;
 using Xunit;
-using SfWorksheet = Syncfusion.XlsIO.IWorksheet;
 
 namespace SlideGenerator.Infrastructure.Documents.Tests.Integration;
 
 /// <summary>
-///     Integration tests for <see cref="ReadOnlyWorksheet.RowCount" />, <see cref="ReadOnlyWorksheet.ColumnCount" />
-///     and <see cref="ReadOnlyWorksheet.GetRowValues" /> against real workbooks whose used range does not start at A1.
-///     Requires a valid Syncfusion license.
+///     Integration tests for <see cref="Worksheet.RowCount" />, <see cref="Worksheet.ColumnCount" />
+///     and <see cref="Worksheet.GetRowValues" /> against real workbooks whose used range does not start at A1.
 /// </summary>
 [Trait("Category", "Integration")]
 public sealed class WorksheetUsedRangeIntegrationTests : IDisposable
@@ -53,14 +49,14 @@ public sealed class WorksheetUsedRangeIntegrationTests : IDisposable
 	[Fact]
 	public async Task RowCount_HeaderAtRow3WithTwoDataRows_CountsOnlyUsedRangeRows()
 	{
-		using var workbook = await CreateAndOpenAsync("header-at-a3.xlsx", worksheet =>
+		using var workbook = await CreateAndOpenAsync("header-at-a3.xlsx", new Dictionary<string, string>
 		{
-			worksheet.Range["A3"].Text = "Name";
-			worksheet.Range["B3"].Text = "Value";
-			worksheet.Range["A4"].Text = "alpha";
-			worksheet.Range["B4"].Text = "1";
-			worksheet.Range["A5"].Text = "beta";
-			worksheet.Range["B5"].Text = "2";
+			["A3"] = "Name",
+			["B3"] = "Value",
+			["A4"] = "alpha",
+			["B4"] = "1",
+			["A5"] = "beta",
+			["B5"] = "2",
 		});
 		var worksheet = workbook.Worksheets.Single();
 
@@ -76,13 +72,13 @@ public sealed class WorksheetUsedRangeIntegrationTests : IDisposable
 	[Fact]
 	public async Task RowCount_HeaderAtRow1WithFourDataRows_ReturnsFive()
 	{
-		using var workbook = await CreateAndOpenAsync("header-at-a1.xlsx", worksheet =>
+		using var workbook = await CreateAndOpenAsync("header-at-a1.xlsx", new Dictionary<string, string>
 		{
-			worksheet.Range["A1"].Text = "Name";
-			worksheet.Range["A2"].Text = "one";
-			worksheet.Range["A3"].Text = "two";
-			worksheet.Range["A4"].Text = "three";
-			worksheet.Range["A5"].Text = "four";
+			["A1"] = "Name",
+			["A2"] = "one",
+			["A3"] = "two",
+			["A4"] = "three",
+			["A5"] = "four",
 		});
 		var worksheet = workbook.Worksheets.Single();
 
@@ -92,19 +88,19 @@ public sealed class WorksheetUsedRangeIntegrationTests : IDisposable
 
 	/// <summary>
 	///     Verifies that a used range starting at column C reports only its three used columns and that
-	///     <see cref="ReadOnlyWorksheet.GetRowValues" /> returns exactly that many cells.
+	///     <see cref="Worksheet.GetRowValues" /> returns exactly that many cells.
 	/// </summary>
 	[Fact]
 	public async Task ColumnCount_UsedRangeStartingAtColumnC_CountsOnlyUsedColumns()
 	{
-		using var workbook = await CreateAndOpenAsync("columns-at-c.xlsx", worksheet =>
+		using var workbook = await CreateAndOpenAsync("columns-at-c.xlsx", new Dictionary<string, string>
 		{
-			worksheet.Range["C1"].Text = "First";
-			worksheet.Range["D1"].Text = "Second";
-			worksheet.Range["E1"].Text = "Third";
-			worksheet.Range["C2"].Text = "a";
-			worksheet.Range["D2"].Text = "b";
-			worksheet.Range["E2"].Text = "c";
+			["C1"] = "First",
+			["D1"] = "Second",
+			["E1"] = "Third",
+			["C2"] = "a",
+			["D2"] = "b",
+			["E2"] = "c",
 		});
 		var worksheet = workbook.Worksheets.Single();
 
@@ -120,7 +116,7 @@ public sealed class WorksheetUsedRangeIntegrationTests : IDisposable
 	[Fact]
 	public async Task EmptyWorksheet_CountsAndFirstRow_AreEmpty()
 	{
-		using var workbook = await CreateAndOpenAsync("empty.xlsx", _ => { });
+		using var workbook = await CreateAndOpenAsync("empty.xlsx", new Dictionary<string, string>());
 		var worksheet = workbook.Worksheets.Single();
 
 		worksheet.RowCount.Should().Be(0);
@@ -129,30 +125,21 @@ public sealed class WorksheetUsedRangeIntegrationTests : IDisposable
 	}
 
 	/// <summary>
-	///     Creates a one-sheet workbook in a temp folder, fills it through the supplied callback, then opens it
+	///     Creates a one-sheet workbook in a temp folder, fills it with the given cells, then opens it
 	///     read-only through the production opener.
 	/// </summary>
 	/// <param name="fileName">The file name to create inside the test's temp folder.</param>
-	/// <param name="configure">Callback that writes the worksheet's content.</param>
+	/// <param name="cells">The text of each cell, by reference.</param>
 	/// <returns>The opened read-only workbook, owned by the caller.</returns>
-	private async Task<ReadOnlyWorkbook> CreateAndOpenAsync(string fileName, Action<SfWorksheet> configure)
+	private async Task<Workbook> CreateAndOpenAsync(string fileName, IReadOnlyDictionary<string, string> cells)
 	{
-		if (string.IsNullOrEmpty(SyncfusionLicense.Key))
-			Assert.Skip("SYNCFUSION_LICENSE_KEY not set — add the secret to run this integration test");
-
-		SyncfusionLicenseProvider.RegisterLicense(SyncfusionLicense.Key);
 		Directory.CreateDirectory(_folder);
 
 		var path = Path.Combine(_folder, fileName);
-		using (var engine = new ExcelEngine())
-		{
-			var workbook = engine.Excel.Workbooks.Create(1);
-			configure(workbook.Worksheets[0]);
-			workbook.SaveAs(path);
-		}
+		TestWorkbooks.Create(path, cells);
 
-		return await new SfWorkbookService()
-			.OpenWorkbookReadOnlyAsync(new WorkbookIdentifier(path), TestContext.Current.CancellationToken)
+		return await new ExcelWorkbookService()
+			.OpenWorkbookAsync(new WorkbookIdentifier(path), TestContext.Current.CancellationToken)
 			.ConfigureAwait(false);
 	}
 }

@@ -36,7 +36,7 @@ public sealed class SlideJobHelpersTests
 	[Fact]
 	public void BuildHeaderMap_MapsColumnNameTo0BasedIndex()
 	{
-		var worksheet = Substitute.For<ReadOnlyWorksheet>();
+		var worksheet = Substitute.For<Worksheet>();
 		worksheet.GetRowValues(1).Returns(new List<string> { "A", "B", "C" });
 
 		var result = WorksheetRows.BuildHeaderToIndexMap(worksheet);
