@@ -62,8 +62,8 @@ public static class Geometry
 			if (border.Width <= 0 || border.Height <= 0)
 				return new Point(border.X, border.Y);
 
-			var x = System.Math.Clamp(point.X, border.Left, border.Right - 1);
-			var y = System.Math.Clamp(point.Y, border.Top, border.Bottom - 1);
+			var x = Math.Clamp(point.X, border.Left, border.Right - 1);
+			var y = Math.Clamp(point.Y, border.Top, border.Bottom - 1);
 
 			return new Point(x, y);
 		}
@@ -95,8 +95,8 @@ public static class Geometry
 		public Point Lerp(Vector2 pivot)
 		{
 			return new Point(
-				rect.X + (int)System.Math.Round(rect.Width * pivot.X, MidpointRounding.AwayFromZero),
-				rect.Y + (int)System.Math.Round(rect.Height * pivot.Y, MidpointRounding.AwayFromZero)
+				rect.X + (int)Math.Round(rect.Width * pivot.X, MidpointRounding.AwayFromZero),
+				rect.Y + (int)Math.Round(rect.Height * pivot.Y, MidpointRounding.AwayFromZero)
 			);
 		}
 
@@ -152,16 +152,16 @@ public static class Geometry
 			if (originalAspect >= ratioAspect)
 			{
 				height = original.Height;
-				width = (int)System.Math.Round(height * ratioAspect);
+				width = (int)Math.Round(height * ratioAspect);
 			}
 			else
 			{
 				width = original.Width;
-				height = (int)System.Math.Round(width / ratioAspect);
+				height = (int)Math.Round(width / ratioAspect);
 			}
 
-			width = System.Math.Min(width, original.Width);
-			height = System.Math.Min(height, original.Height);
+			width = Math.Min(width, original.Width);
+			height = Math.Min(height, original.Height);
 			return new Size(width, height);
 		}
 
@@ -179,8 +179,8 @@ public static class Geometry
 		public Point Lerp(Vector2 interpolateWith)
 		{
 			return new Point(
-				(int)System.Math.Round(original.Width * interpolateWith.X, MidpointRounding.AwayFromZero),
-				(int)System.Math.Round(original.Height * interpolateWith.Y, MidpointRounding.AwayFromZero)
+				(int)Math.Round(original.Width * interpolateWith.X, MidpointRounding.AwayFromZero),
+				(int)Math.Round(original.Height * interpolateWith.Y, MidpointRounding.AwayFromZero)
 			);
 		}
 	}

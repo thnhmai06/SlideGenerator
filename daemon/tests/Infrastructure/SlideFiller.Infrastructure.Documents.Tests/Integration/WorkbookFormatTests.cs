@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using System.Text;
 using FluentAssertions;
 using SlideFiller.Domain.Documents.Workbooks;
 using SlideFiller.Infrastructure.Documents.Services;
@@ -48,7 +49,8 @@ public sealed class WorkbookFormatTests
 	[Fact]
 	public async Task OpenWorkbookAsync_BinaryWorkbook_ReadsTheCells()
 	{
-		using var workbook = await Open(new WorkbookIdentifier(Path.Combine("fixtures", "data", "formats", "10x10.xlsb")));
+		using var workbook =
+			await Open(new WorkbookIdentifier(Path.Combine("fixtures", "data", "formats", "10x10.xlsb")));
 
 		workbook.Worksheets.First().GetCellValue(1, 1).Should().Be("col1");
 	}
@@ -73,7 +75,7 @@ public sealed class WorkbookFormatTests
 	{
 		var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + file);
 		await File.WriteAllLinesAsync(path, People.Select(row => string.Join(separator, row)),
-			new System.Text.UTF8Encoding(false), TestContext.Current.CancellationToken);
+			new UTF8Encoding(false), TestContext.Current.CancellationToken);
 		try
 		{
 			using var workbook = await Open(new WorkbookIdentifier(path, Separator: declared));

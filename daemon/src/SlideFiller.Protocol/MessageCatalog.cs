@@ -30,7 +30,8 @@ using SlideFiller.Domain.Workflows.Control;
 namespace SlideFiller.Protocol;
 
 /// <summary>
-///     The allow-list of messages that may cross the pipe: an explicit, stable name for every request and event (<c>module.action</c>, camelCase). A name
+///     The allow-list of messages that may cross the pipe: an explicit, stable name for every request and event (
+///     <c>module.action</c>, camelCase). A name
 ///     that is not listed is rejected; wire text is never turned into a type any other way.
 /// </summary>
 public static class MessageCatalog

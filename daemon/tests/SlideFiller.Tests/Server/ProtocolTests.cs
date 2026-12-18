@@ -31,7 +31,6 @@ using SlideFiller.Domain.Workflows.Jobs;
 using SlideFiller.Domain.Workflows.Workflows;
 using SlideFiller.Protocol;
 using Xunit;
-using SlideFiller.Server;
 
 namespace SlideFiller.Tests.Server;
 
@@ -128,7 +127,8 @@ public sealed class ProtocolTests
 	[Fact]
 	public void ProtocolJson_BlockedResult_RoundTripsAsBlocked()
 	{
-		var job = new PlannedJob("/out/a.pptx", new WorkbookIdentifier(Path.GetFullPath("/in/a.xlsx")), new WorksheetIdentifier("Sheet1"),
+		var job = new PlannedJob("/out/a.pptx", new WorkbookIdentifier(Path.GetFullPath("/in/a.xlsx")),
+			new WorksheetIdentifier("Sheet1"),
 			ConflictKind.ConflictsWithActiveRequest, JobProblem.WorkbookNotFound);
 		StartResult blocked = new StartResult.Blocked([job]);
 
@@ -154,14 +154,16 @@ public sealed class ProtocolTests
 	{
 		string[] expected =
 		[
-			"daemon.getLogs", "daemon.logWritten", "daemon.shutdown", "document.getPreviews", "document.summarizePresentation", "document.summarizeWorkbook",
+			"daemon.getLogs", "daemon.logWritten", "daemon.shutdown", "document.getPreviews",
+			"document.summarizePresentation", "document.summarizeWorkbook",
 			"generation.preview", "generation.rowProgressed", "generation.start",
 			"job.pause", "job.progressed", "job.resume", "job.statusChanged", "job.stop",
 			"recipe.add", "recipe.changed", "recipe.delete", "recipe.deleted", "recipe.export", "recipe.get",
 			"recipe.import", "recipe.list", "recipe.update",
 			"settings.changed", "settings.get", "settings.reset", "settings.update",
 			"workflow.added", "workflow.delete", "workflow.deleteFinished", "workflow.deleted", "workflow.get",
-			"workflow.getLogs", "workflow.list", "workflow.logWritten", "workflow.pause", "workflow.pauseAll", "workflow.resume", "workflow.statusChanged",
+			"workflow.getLogs", "workflow.list", "workflow.logWritten", "workflow.pause", "workflow.pauseAll",
+			"workflow.resume", "workflow.statusChanged",
 			"workflow.stop", "workflow.stopAll"
 		];
 
@@ -177,10 +179,13 @@ public sealed class ProtocolTests
 			[new ColumnIdentifier("Link")],
 			new ImageEditInstruction([new AnchorOption { Type = AnchorType.Image }, new InterestOption()]),
 			Path.GetFullPath("fallback.png"));
-		var source = new WorksheetSource(new WorkbookIdentifier(Path.GetFullPath("/in/a.xlsx")), new WorksheetIdentifier("Sheet1"),
+		var source = new WorksheetSource(new WorkbookIdentifier(Path.GetFullPath("/in/a.xlsx")),
+			new WorksheetIdentifier("Sheet1"),
 			RowFilter: new IndexRangeFilter(2, 5));
-		var mapping = new Mapping([source], new PresentationSource(new PresentationIdentifier(Path.GetFullPath("/in/t.pptx")),
-			new SlideIdentifier(1)), [new TextInstruction(new HashSet<string> { "Name" }, [new ColumnIdentifier("Name")])],
+		var mapping = new Mapping([source], new PresentationSource(
+				new PresentationIdentifier(Path.GetFullPath("/in/t.pptx")),
+				new SlideIdentifier(1)),
+			[new TextInstruction(new HashSet<string> { "Name" }, [new ColumnIdentifier("Name")])],
 			[image]);
 		var input = new RecipeInput("Deck", new Recipe([mapping]));
 

@@ -31,8 +31,10 @@ public sealed class SingleInstanceLockTests : IDisposable
 		if (Directory.Exists(_folder)) Directory.Delete(_folder, true);
 	}
 
-	private SingleInstanceLock Create(string name = "a") =>
-		new(Path.Combine(_folder, "test.lock"), Path.Combine(_folder, $"{name}.pid"));
+	private SingleInstanceLock Create(string name = "a")
+	{
+		return new SingleInstanceLock(Path.Combine(_folder, "test.lock"), Path.Combine(_folder, $"{name}.pid"));
+	}
 
 	/// <summary>
 	///     A fresh lock with no competing instance must acquire successfully and report its PID.
@@ -53,8 +55,8 @@ public sealed class SingleInstanceLockTests : IDisposable
 	[Fact]
 	public void TryAcquire_SecondInstance_IsRejected()
 	{
-		using var first = Create("a");
-		using var second = Create("a");
+		using var first = Create();
+		using var second = Create();
 		first.TryAcquire().Should().BeTrue();
 
 		second.TryAcquire().Should().BeFalse();

@@ -14,6 +14,7 @@
 
 using System.Numerics;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using FluentAssertions;
 using SlideFiller.Domain.Documents.Presentations;
 using SlideFiller.Domain.Documents.Workbooks;
@@ -83,6 +84,7 @@ public sealed class PlanCodecTests
 		while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "SlideFiller.slnx"))) dir = dir.Parent;
 		var path = Path.Combine(dir!.FullName, "tests", "fixtures", "golden", name);
 		if (Environment.GetEnvironmentVariable("UPDATE_GOLDEN") == "1") File.WriteAllText(path, actual);
-		return System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path))!.ToJsonString(); // whitespace-insensitive: fixtures may be indented
+		return JsonNode.Parse(File.ReadAllText(path))!
+			.ToJsonString(); // whitespace-insensitive: fixtures may be indented
 	}
 }

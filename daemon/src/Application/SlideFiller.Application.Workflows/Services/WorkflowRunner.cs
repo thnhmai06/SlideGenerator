@@ -70,7 +70,8 @@ public sealed class WorkflowRunner
 	/// <summary>The workflow this runner runs.</summary>
 	public Workflow Workflow { get; }
 
-	internal ILogger Logger => _parent?.Logger ?? (_logger ??= (_factory = _context.Logs(Workflow.Id)).CreateLogger(Workflow.Kind));
+	internal ILogger Logger => _parent?.Logger ??
+	                           (_logger ??= (_factory = _context.Logs(Workflow.Id)).CreateLogger(Workflow.Kind));
 
 	/// <summary>The store and publisher of a child: they accept everything and keep nothing.</summary>
 	private sealed class Detached : IWorkflowStore, IEventPublisher

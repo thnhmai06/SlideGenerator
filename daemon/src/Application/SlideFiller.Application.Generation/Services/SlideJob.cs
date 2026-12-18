@@ -25,7 +25,6 @@ using SlideFiller.Domain.Documents.Workbooks;
 using SlideFiller.Domain.Generation.Jobs;
 using SlideFiller.Domain.Generation.Recipes;
 using SlideFiller.Domain.Generation.Rows;
-using SlideFiller.Domain.Images;
 using SlideFiller.Domain.Workflows.Jobs;
 
 namespace SlideFiller.Application.Generation.Services;
@@ -162,7 +161,10 @@ public sealed class SlideJob : LoggedJob<SlideJobState>
 				await SaveAsync(new SlideJobState(GenerationPhase.Generating, 0, dataRows.Count), true)
 					.ConfigureAwait(false);
 			}
-			else if (state.Phase == GenerationPhase.Generating) startIndex = state.CurrentRow;
+			else if (state.Phase == GenerationPhase.Generating)
+			{
+				startIndex = state.CurrentRow;
+			}
 
 			startIndex = Math.Clamp(startIndex, 0, dataRows.Count);
 

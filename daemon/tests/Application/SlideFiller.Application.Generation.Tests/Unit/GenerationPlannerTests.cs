@@ -28,11 +28,11 @@ using SlideFiller.Application.Storage.Ports;
 using SlideFiller.Application.Workflows.Models;
 using SlideFiller.Application.Workflows.Ports;
 using SlideFiller.Application.Workflows.Services;
-using SlideFiller.Domain.Workflows.Workflows;
 using SlideFiller.Domain.Documents.Presentations;
 using SlideFiller.Domain.Documents.Workbooks;
 using SlideFiller.Domain.Generation.Jobs;
 using SlideFiller.Domain.Generation.Recipes;
+using SlideFiller.Domain.Workflows.Workflows;
 using SlideFiller.Infrastructure.Storage.Services;
 using Xunit;
 
@@ -48,9 +48,9 @@ public sealed class GenerationPlannerTests : IDisposable
 	private readonly GenerationPlanner _planner;
 	private readonly IRecipeRepository _recipes = Substitute.For<IRecipeRepository>();
 	private readonly Runtime _runtime;
-	private bool _sourceInUse;
 
 	private readonly string _tempDir = Path.Combine(Path.GetTempPath(), $"sg-planner-tests-{Guid.NewGuid():N}");
+	private bool _sourceInUse;
 
 	/// <summary>Creates the planner over a real runtime and a temp folder with empty input files.</summary>
 	public GenerationPlannerTests()
@@ -230,7 +230,11 @@ public sealed class GenerationPlannerTests : IDisposable
 		if (!asTemplate)
 			reader = reader with
 			{
-				Images = [new ImageInstruction(new HashSet<ShapeIdentifier>(), [], new ImageEditInstruction([]), TempPath("data", "Sheet1.pptx"))]
+				Images =
+				[
+					new ImageInstruction(new HashSet<ShapeIdentifier>(), [], new ImageEditInstruction([]),
+						TempPath("data", "Sheet1.pptx"))
+				]
 			};
 		SetupRecipe(writer, reader);
 

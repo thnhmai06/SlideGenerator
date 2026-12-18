@@ -35,7 +35,10 @@ public sealed class DaemonProcessTests : IAsyncLifetime
 	private readonly string _user = Path.Combine(Path.GetTempPath(), $"sg-daemon-{Guid.NewGuid():N}");
 
 	/// <inheritdoc />
-	public ValueTask InitializeAsync() => ValueTask.CompletedTask;
+	public ValueTask InitializeAsync()
+	{
+		return ValueTask.CompletedTask;
+	}
 
 	/// <inheritdoc />
 	public ValueTask DisposeAsync()
@@ -122,7 +125,10 @@ public sealed class DaemonProcessTests : IAsyncLifetime
 		var daemon = await StartListeningDaemonAsync();
 
 		await using (var client = await DaemonClient.ConnectAsync(_pipe, Timeout))
+		{
 			await client.ShutdownAsync().WaitAsync(Timeout);
+		}
+
 		using var cts = new CancellationTokenSource(Timeout);
 		await daemon.WaitForExitAsync(cts.Token);
 
@@ -157,7 +163,8 @@ public sealed class DaemonProcessTests : IAsyncLifetime
 	{
 		var folder = Path.Combine(_user, "Logs", "System");
 		Directory.CreateDirectory(folder);
-		foreach (var i in Enumerable.Range(1, 25)) File.WriteAllText(Path.Combine(folder, $"2001-01-{i:00}_00-00-00.log"), "");
+		foreach (var i in Enumerable.Range(1, 25))
+			File.WriteAllText(Path.Combine(folder, $"2001-01-{i:00}_00-00-00.log"), "");
 		var daemon = await StartListeningDaemonAsync();
 
 		IReadOnlyList<LogEntry> served;
@@ -176,7 +183,10 @@ public sealed class DaemonProcessTests : IAsyncLifetime
 		file.Select(e => e.Number).Should().Equal(Enumerable.Range(1, file.Count));
 		file.Should().NotContain(e => e.Level < LogLevel.Information);
 		file.Select(e => e.Message).Should().Contain(m => m.StartsWith("Ready on pipe", StringComparison.Ordinal))
-			.And.Contain(m => m.StartsWith("Stopping: ", StringComparison.Ordinal) && m.Contains("a client asked for it", StringComparison.Ordinal));
-		served.Should().Equal(file.Take(served.Count)).And.Contain(e => e.Message.StartsWith("Ready on pipe", StringComparison.Ordinal));
+			.And.Contain(m =>
+				m.StartsWith("Stopping: ", StringComparison.Ordinal) &&
+				m.Contains("a client asked for it", StringComparison.Ordinal));
+		served.Should().Equal(file.Take(served.Count)).And
+			.Contain(e => e.Message.StartsWith("Ready on pipe", StringComparison.Ordinal));
 	}
 }

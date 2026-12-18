@@ -44,7 +44,6 @@ internal static partial class LogEntryParser
 		}
 
 		while (reader.ReadLine() is { } line)
-		{
 			if (ParseHeader(line, entries.Count + 1) is { } entry)
 			{
 				Close();
@@ -54,7 +53,6 @@ internal static partial class LogEntryParser
 			{
 				detail.Add(line);
 			}
-		}
 
 		Close();
 		return entries;
@@ -70,7 +68,8 @@ internal static partial class LogEntryParser
 			return null;
 
 		var path = match.Groups["path"].Value.Split('/');
-		return new LogEntry(number, timestamp, level, Segment(path, 1), Segment(path, 2), match.Groups["msg"].Value, null);
+		return new LogEntry(number, timestamp, level, Segment(path, 1), Segment(path, 2), match.Groups["msg"].Value,
+			null);
 	}
 
 	private static int? Segment(string[] path, int index)

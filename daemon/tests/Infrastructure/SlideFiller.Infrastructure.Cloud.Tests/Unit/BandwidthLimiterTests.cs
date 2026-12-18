@@ -12,9 +12,6 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using System.Collections.Immutable;
-using Microsoft.Extensions.Logging;
-
 using FluentAssertions;
 using Microsoft.Extensions.Time.Testing;
 using SlideFiller.Application.Cloud.Services;
@@ -25,8 +22,8 @@ namespace SlideFiller.Infrastructure.Cloud.Tests.Unit;
 /// <summary>Unit tests for <see cref="BandwidthLimiter" />, run on a fake clock.</summary>
 public sealed class BandwidthLimiterTests
 {
-	private readonly FakeTimeProvider _time = new();
 	private readonly BandwidthLimiter _sut;
+	private readonly FakeTimeProvider _time = new();
 
 	/// <summary>Creates the limiter on the fake clock.</summary>
 	public BandwidthLimiterTests()

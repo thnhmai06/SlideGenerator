@@ -12,9 +12,6 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using System.Collections.Immutable;
-using Microsoft.Extensions.Logging;
-
 namespace SlideFiller.Application.Cloud.Services;
 
 /// <summary>

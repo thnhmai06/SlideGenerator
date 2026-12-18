@@ -29,7 +29,6 @@ using SlideFiller.Application.Workflows.Models;
 using SlideFiller.Application.Workflows.Ports;
 using SlideFiller.Application.Workflows.Services;
 using SlideFiller.Domain.Documents.Presentations;
-using SlideFiller.Domain.Workflows.Workflows;
 using Xunit;
 
 namespace SlideFiller.Application.Generation.Tests.Unit;

@@ -13,10 +13,10 @@
  */
 
 using FluentAssertions;
-using SlideFiller.Application.Workflows.Services;
 using Microsoft.Extensions.Logging;
-using SlideFiller.Domain.Workflows.Workflows;
+using SlideFiller.Application.Workflows.Services;
 using SlideFiller.Domain.Generation.Recipes;
+using SlideFiller.Domain.Workflows.Workflows;
 using Xunit;
 
 namespace SlideFiller.Infrastructure.Workflows.Tests.Integration;
@@ -76,7 +76,8 @@ public sealed class WorkflowLogIntegrationTests
 		await workflow.WaitIdleAsync().WaitAsync(TestTimeout, Ct);
 
 		var failure = (await harness.GetLogsAsync(workflow.Id)).Single(e => e.Level == LogLevel.Error
-			&& e.Message.Contains("failed", StringComparison.Ordinal));
+		                                                                    && e.Message.Contains("failed",
+			                                                                    StringComparison.Ordinal));
 		failure.Job.Should().Be(1);
 		failure.Row.Should().BeNull();
 		failure.Error.Should().Contain("NonExistent");

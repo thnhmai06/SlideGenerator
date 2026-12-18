@@ -53,8 +53,7 @@ internal sealed partial class OpenXmlTextPart(OpenXmlElement element) : TextPart
 		}
 	}
 
-	[GeneratedRegex(@"\r\n|[\r\n\v]")]
-	private static partial Regex LineBreak { get; }
+	[GeneratedRegex(@"\r\n|[\r\n\v]")] private static partial Regex LineBreak { get; }
 
 	internal static bool IsTextPart(OpenXmlElement element)
 	{
@@ -69,7 +68,8 @@ internal sealed partial class OpenXmlTextPart(OpenXmlElement element) : TextPart
 	/// <summary>Drops the control characters that a cell can hold but XML cannot; one would make every save fail.</summary>
 	private static string Clean(string text)
 	{
-		return string.Concat(text.EnumerateRunes().Where(rune => !rune.IsBmp || XmlConvert.IsXmlChar((char)rune.Value)));
+		return string.Concat(text.EnumerateRunes()
+			.Where(rune => !rune.IsBmp || XmlConvert.IsXmlChar((char)rune.Value)));
 	}
 
 	private static OpenXmlElement Formatted(OpenXmlElement target, A.RunProperties? format)

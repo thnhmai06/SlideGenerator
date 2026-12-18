@@ -31,10 +31,10 @@ namespace SlideFiller.Infrastructure.Generation.Tests.Unit;
 public sealed class RecipePackageSafetyTests : IDisposable
 {
 	private readonly SqliteConnection _anchor;
-	private readonly IRecipePackageService _packageService;
-	private readonly IRecipeRepository _repository;
 	private readonly FailingRepository _failing;
 	private readonly IRecipePackageService _failingPackageService;
+	private readonly IRecipePackageService _packageService;
+	private readonly IRecipeRepository _repository;
 	private readonly string _root;
 
 	/// <summary>Sets up an in-memory shared-cache database and a scratch directory.</summary>
@@ -78,7 +78,8 @@ public sealed class RecipePackageSafetyTests : IDisposable
 	[Fact]
 	public async Task ExportAsync_FailsMidway_KeepsOldPackageAndLeavesNoTmp()
 	{
-		Assert.SkipWhen(OperatingSystem.IsWindows(), "Needs an unreadable file, which Windows ACLs do not give via mode bits.");
+		Assert.SkipWhen(OperatingSystem.IsWindows(),
+			"Needs an unreadable file, which Windows ACLs do not give via mode bits.");
 		var ct = TestContext.Current.CancellationToken;
 		var workbook = PathIn("book.xlsx");
 		await File.WriteAllBytesAsync(workbook, [1, 2, 3], ct);
@@ -163,7 +164,8 @@ public sealed class RecipePackageSafetyTests : IDisposable
 	[InlineData("numberType", """{"type":5}""", "null")]
 	[InlineData("arrayRoi", """[1]""", "null")]
 	[InlineData("nulFallback", """{"type":"Interest"}""", "\"a\\u0000b.png\"")]
-	public async Task ImportAsync_MalformedRoiOrFallback_ThrowsInvalidDataException(string _, string edit, string fallback)
+	public async Task ImportAsync_MalformedRoiOrFallback_ThrowsInvalidDataException(string _, string edit,
+		string fallback)
 	{
 		var ct = TestContext.Current.CancellationToken;
 		var archive = BuildArchive(RecipeJson(MappingJson(images: $"[{ImageWith(edit, fallback)}]")));
@@ -243,7 +245,8 @@ public sealed class RecipePackageSafetyTests : IDisposable
 	{
 		var ct = TestContext.Current.CancellationToken;
 		_failing.Fail = true;
-		var archive = BuildArchive(RecipeJson(MappingJson()), ("Workbooks/book.xlsx", [1]), ("Presentations/t.pptx", [2]));
+		var archive = BuildArchive(RecipeJson(MappingJson()), ("Workbooks/book.xlsx", [1]),
+			("Presentations/t.pptx", [2]));
 
 		var import = () => _failingPackageService.ImportAsync(archive, Folders, ct);
 

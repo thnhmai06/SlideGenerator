@@ -56,7 +56,7 @@ public sealed class WorksheetUsedRangeIntegrationTests : IDisposable
 			["A4"] = "alpha",
 			["B4"] = "1",
 			["A5"] = "beta",
-			["B5"] = "2",
+			["B5"] = "2"
 		});
 		var worksheet = workbook.Worksheets.Single();
 
@@ -78,7 +78,7 @@ public sealed class WorksheetUsedRangeIntegrationTests : IDisposable
 			["A2"] = "one",
 			["A3"] = "two",
 			["A4"] = "three",
-			["A5"] = "four",
+			["A5"] = "four"
 		});
 		var worksheet = workbook.Worksheets.Single();
 
@@ -100,7 +100,7 @@ public sealed class WorksheetUsedRangeIntegrationTests : IDisposable
 			["E1"] = "Third",
 			["C2"] = "a",
 			["D2"] = "b",
-			["E2"] = "c",
+			["E2"] = "c"
 		});
 		var worksheet = workbook.Worksheets.Single();
 

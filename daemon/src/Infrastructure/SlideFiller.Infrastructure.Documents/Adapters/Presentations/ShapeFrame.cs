@@ -15,7 +15,6 @@
 using System.Drawing;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
-using A = DocumentFormat.OpenXml.Drawing;
 using P = DocumentFormat.OpenXml.Presentation;
 
 namespace SlideFiller.Infrastructure.Documents.Adapters.Presentations;
@@ -40,7 +39,8 @@ internal static class ShapeFrame
 		{
 			if (group.GroupShapeProperties?.TransformGroup is not
 			    {
-				    Offset: { } offset, Extents: { } extents, ChildOffset: { } childOffset, ChildExtents: { } childExtents
+				    Offset: { } offset, Extents: { } extents, ChildOffset: { } childOffset,
+				    ChildExtents: { } childExtents
 			    }) continue;
 
 			var scaleX = Scale(extents.Cx, childExtents.Cx);

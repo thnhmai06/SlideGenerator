@@ -28,7 +28,8 @@ internal sealed class LogFileReader : ILogFileReader
 	{
 		if (!File.Exists(logPath)) return [];
 
-		using var stream = new FileStream(logPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+		using var stream =
+			new FileStream(logPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
 		using var reader = new StreamReader(stream);
 		return LogEntryParser.Parse(reader);
 	}

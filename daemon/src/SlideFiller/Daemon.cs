@@ -26,7 +26,8 @@ namespace SlideFiller;
 internal static class Daemon
 {
 	/// <summary>
-	///     Loads the settings, recovers the stored workflows, serves clients, and on <paramref name="stopRequested" />, a shutdown request or after
+	///     Loads the settings, recovers the stored workflows, serves clients, and on <paramref name="stopRequested" />, a
+	///     shutdown request or after
 	///     <paramref name="idleTimeout" /> with no client and no running workflow, pauses the workflows and flushes the store.
 	/// </summary>
 	/// <param name="services">The composed container; the database is already migrated.</param>
@@ -62,7 +63,9 @@ internal static class Daemon
 				           runtime.All.Any(workflow =>
 					           workflow.Status is WorkflowStatus.Pending or WorkflowStatus.Running);
 				if (busy)
+				{
 					idleSince = time.GetTimestamp();
+				}
 				else if (time.GetElapsedTime(idleSince) >= idleTimeout)
 				{
 					reason = $"no client and no running workflow for {idleTimeout}";

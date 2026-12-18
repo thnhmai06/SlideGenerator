@@ -83,7 +83,11 @@ internal sealed class OpenXmlShape(OpenXmlElement core, OpenXmlPart owner) : Sha
 			return null;
 
 		var content = new MemoryStream();
-		using (var stream = part.GetStream(FileMode.Open, FileAccess.Read)) stream.CopyTo(content);
+		using (var stream = part.GetStream(FileMode.Open, FileAccess.Read))
+		{
+			stream.CopyTo(content);
+		}
+
 		content.Position = 0;
 		return content;
 	}
@@ -96,7 +100,7 @@ internal sealed class OpenXmlShape(OpenXmlElement core, OpenXmlPart owner) : Sha
 		var replaced = Relationships.In(blip).ToList();
 
 		// The old picture may be shared with other slides, so the new one is another part.
-		var part = owner.AddNewPart<ImagePart>(GetContentType(image), null);
+		var part = owner.AddNewPart<ImagePart>(GetContentType(image));
 		part.FeedData(image);
 		blip.Embed = owner.GetIdOfPart(part);
 		blip.Link = null;

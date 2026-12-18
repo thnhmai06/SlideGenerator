@@ -36,9 +36,9 @@ using SlideFiller.Domain.Documents.Workbooks;
 using SlideFiller.Domain.Workflows.Control;
 using SlideFiller.Domain.Workflows.Workflows;
 using SlideFiller.Protocol;
+using SlideFiller.Server;
 using StreamJsonRpc;
 using Xunit;
-using SlideFiller.Server;
 
 namespace SlideFiller.Tests.Server;
 
@@ -91,7 +91,8 @@ public sealed class DaemonTests
 		await workflow.Job.Started.Task.WaitAsync(DaemonHarness.Timeout);
 		announce!(second);
 
-		var seen = (WorkflowLogWritten)await b.WaitForAsync(e => e is WorkflowLogWritten written && written.Id == workflow.Id);
+		var seen = (WorkflowLogWritten)await b.WaitForAsync(e =>
+			e is WorkflowLogWritten written && written.Id == workflow.Id);
 		seen.Entry.Should().Be(second);
 		(await a.Client.SendAsync(new GetWorkflowLogs(workflow.Id, 1))).Should().Equal(second);
 		(await a.Client.SendAsync(new GetWorkflowLogs(WorkflowId.New(), 0))).Should().BeNull();
@@ -325,11 +326,14 @@ public sealed class DaemonTests
 	{
 		await using var daemon = DaemonHarness.Start();
 		var unobserved = new List<Exception>();
+
 		void Record(object? sender, UnobservedTaskExceptionEventArgs e)
 		{
 			if (e.Exception.ToString().Contains("StreamJsonRpc", StringComparison.Ordinal))
 				lock (unobserved)
+				{
 					unobserved.Add(e.Exception);
+				}
 		}
 
 		TaskScheduler.UnobservedTaskException += Record;
@@ -358,7 +362,10 @@ public sealed class DaemonTests
 		}
 
 		lock (unobserved)
+		{
 			unobserved.Should().BeEmpty();
+		}
+
 		await using var fresh = await daemon.ConnectAsync();
 		(await fresh.Client.SendAsync(new ListWorkflows(WorkflowFilter.All))).Should().NotBeNull();
 	}
@@ -370,11 +377,14 @@ public sealed class DaemonTests
 	public async Task Stop_ClientsConnected_LeavesNoUnobservedException()
 	{
 		var unobserved = new List<Exception>();
+
 		void Record(object? sender, UnobservedTaskExceptionEventArgs e)
 		{
 			if (e.Exception.ToString().Contains(nameof(ClientSession), StringComparison.Ordinal))
 				lock (unobserved)
+				{
 					unobserved.Add(e.Exception);
+				}
 		}
 
 		TaskScheduler.UnobservedTaskException += Record;
@@ -402,7 +412,9 @@ public sealed class DaemonTests
 		}
 
 		lock (unobserved)
+		{
 			unobserved.Should().BeEmpty();
+		}
 	}
 
 	/// <summary>

@@ -590,7 +590,8 @@ public sealed class ImageCacheTests : IDisposable
 			Network = new Setting.NetworkSetting
 			{
 				MaxDownloadBytes = maxBytes,
-				Retry = new Setting.RetrySetting { MaxRetries = maxRetries, MaxRetryDelay = maxRetryDelay, Timeout = 30 }
+				Retry = new Setting.RetrySetting
+					{ MaxRetries = maxRetries, MaxRetryDelay = maxRetryDelay, Timeout = 30 }
 			}
 		});
 		return provider;

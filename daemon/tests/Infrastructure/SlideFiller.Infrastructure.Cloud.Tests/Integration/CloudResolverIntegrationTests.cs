@@ -36,7 +36,9 @@ namespace SlideFiller.Infrastructure.Cloud.Tests.Integration;
 public sealed class CloudResolverIntegrationTests
 {
 	private static readonly HttpClient SharedHttpClient = new(new HttpClientHandler { AllowAutoRedirect = true });
-	private static readonly CloudClient Client = new([new GoogleDriveResolver()], new DiskFileStore(), new BandwidthLimiter(TimeProvider.System));
+
+	private static readonly CloudClient Client = new([new GoogleDriveResolver()], new DiskFileStore(),
+		new BandwidthLimiter(TimeProvider.System));
 
 	/// <summary>Loads all test cases from <c>Data.json</c>.</summary>
 	public static TheoryData<TestCase> LoadCases()
@@ -90,7 +92,8 @@ public sealed class CloudResolverIntegrationTests
 		cts.CancelAfter(TimeSpan.FromSeconds(5));
 		try
 		{
-			using var response = await SharedHttpClient.SendAsync(new HttpRequestMessage(HttpMethod.Head, uri), cts.Token);
+			using var response =
+				await SharedHttpClient.SendAsync(new HttpRequestMessage(HttpMethod.Head, uri), cts.Token);
 			return true;
 		}
 		catch (Exception e) when (e is HttpRequestException or OperationCanceledException)

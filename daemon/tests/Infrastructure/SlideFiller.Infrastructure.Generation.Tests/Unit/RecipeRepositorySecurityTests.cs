@@ -16,7 +16,6 @@ using System.IO.Compression;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using SlideFiller.Infrastructure.Generation.Persistence;
-using SlideFiller.Infrastructure.Generation.Serialization;
 using SlideFiller.Infrastructure.Generation.Services;
 using Xunit;
 

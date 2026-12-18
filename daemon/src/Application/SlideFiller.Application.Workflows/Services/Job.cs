@@ -78,7 +78,8 @@ public abstract class Job(DomainJob model)
 	public JobView ToView()
 	{
 		var progress = Progress;
-		return new JobView(Index, Kind, Status, progress.Phase, progress.Current, progress.Total, progress.Output, Error);
+		return new JobView(Index, Kind, Status, progress.Phase, progress.Current, progress.Total, progress.Output,
+			Error);
 	}
 }
 

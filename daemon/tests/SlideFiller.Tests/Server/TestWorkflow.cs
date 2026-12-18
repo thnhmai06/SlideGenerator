@@ -19,7 +19,6 @@ using SlideFiller.Application.Workflows.Services;
 using SlideFiller.Domain.Workflows.Jobs;
 using SlideFiller.Domain.Workflows.Workflows;
 using Workflow = SlideFiller.Application.Workflows.Services.Workflow;
-using SlideFiller.Server;
 
 namespace SlideFiller.Tests.Server;
 

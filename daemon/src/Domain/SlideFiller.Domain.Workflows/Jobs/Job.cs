@@ -43,7 +43,7 @@ public class Job(string kind)
 	public Func<bool>? Condition { get; internal set; }
 
 	/// <summary>Whether the job can never start, because a job it depends on was cancelled or skipped.</summary>
-	public bool IsOrphan => Status is (JobStatus.Pending or JobStatus.Paused or JobStatus.Failed) &&
+	public bool IsOrphan => Status is JobStatus.Pending or JobStatus.Paused or JobStatus.Failed &&
 	                        Dependencies.Any(job => job.Status is JobStatus.Cancelled or JobStatus.Skipped);
 
 	/// <summary>The progress clients can show, derived from the current state.</summary>

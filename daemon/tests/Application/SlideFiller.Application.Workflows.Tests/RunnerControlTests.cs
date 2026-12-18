@@ -390,7 +390,8 @@ public sealed class RunnerControlTests
 		var rig = new Rig();
 		var workflow = new TestWorkflow("pause");
 		var blocked = true;
-		var first = workflow.Put(new TestJob("first", (self, _, ct) => blocked ? self.BlockAsync(ct) : Task.CompletedTask));
+		var first = workflow.Put(new TestJob("first",
+			(self, _, ct) => blocked ? self.BlockAsync(ct) : Task.CompletedTask));
 		var second = workflow.Put(Blocking("second"));
 		await rig.Runtime.StartAsync(workflow);
 		await Task.WhenAll(first.Started.Task, second.Started.Task).WaitAsync(Limit, Ct);

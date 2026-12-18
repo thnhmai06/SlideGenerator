@@ -99,7 +99,8 @@ public sealed class SlideIntegrationTests
 		File.Copy(TemplatePath, path);
 		try
 		{
-			using var template = await _opener.OpenPresentationReadOnlyAsync(new PresentationIdentifier(TemplatePath), ct);
+			using var template =
+				await _opener.OpenPresentationReadOnlyAsync(new PresentationIdentifier(TemplatePath), ct);
 			using (var output = await _opener.OpenPresentationAsync(new PresentationIdentifier(path), ct))
 			{
 				while (output.SlideCount > 0) output.RemoveSlideAt(0);

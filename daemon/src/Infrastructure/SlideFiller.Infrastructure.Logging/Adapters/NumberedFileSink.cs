@@ -64,7 +64,8 @@ public sealed class NumberedFileSink : ILogEventSink, IDisposable
 		var torn = false;
 		if (File.Exists(path))
 		{
-			using var existing = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+			using var existing = new FileStream(path, FileMode.Open, FileAccess.Read,
+				FileShare.ReadWrite | FileShare.Delete);
 			using (var reader = new StreamReader(existing, leaveOpen: true))
 			{
 				_last = LogEntryParser.Parse(reader).Count;

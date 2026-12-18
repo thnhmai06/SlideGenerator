@@ -15,7 +15,6 @@
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
-using SlideFiller.Application.Documents.Ports;
 using SlideFiller.Application.Settings.Ports;
 using SlideFiller.Domain.Documents.Presentations;
 using SlideFiller.Domain.Settings;
@@ -71,7 +70,8 @@ public sealed class SlideRendererTests : IDisposable
 	{
 		var previews = await _renderer.RenderAsync(_presentation, [new SlideIdentifier(9), new SlideIdentifier(1)], Ct);
 
-		previews[0].Should().BeEquivalentTo(new { Path = (string?)null, Error = "The presentation has only 2 slides." });
+		previews[0].Should()
+			.BeEquivalentTo(new { Path = (string?)null, Error = "The presentation has only 2 slides." });
 		previews[1].Path.Should().NotBeNull();
 	}
 

@@ -26,7 +26,8 @@ public sealed class LayerRuleTests
 {
 	private static readonly string[] OuterPackages =
 	[
-		"Serilog", "Syncfusion", "DocumentFormat.OpenXml", "ExcelDataReader", "NetVips", "OpenCvSharp", "Microsoft.Data.Sqlite", "Dapper", "dbup",
+		"Serilog", "Syncfusion", "DocumentFormat.OpenXml", "ExcelDataReader", "NetVips", "OpenCvSharp",
+		"Microsoft.Data.Sqlite", "Dapper", "dbup",
 		"Avalonia", "Microsoft.EntityFrameworkCore", "System.Text.Json"
 	];
 
@@ -62,7 +63,7 @@ public sealed class LayerRuleTests
 	{
 		Violations("Application",
 				r => !r.StartsWith("SlideFiller.Domain.") && !r.StartsWith("SlideFiller.Application.")
-				                                             && r != "SlideFiller.Shared")
+				                                          && r != "SlideFiller.Shared")
 			.Should().BeEmpty();
 	}
 
@@ -129,11 +130,15 @@ public sealed class LayerRuleTests
 			"SlideFiller.Shared", "SlideFiller.Infrastructure.Generation").Should().BeEmpty();
 	}
 
-	/// <summary>The daemon server in the exe sits on Application and the protocol; only the composition root brings Infrastructure.</summary>
+	/// <summary>
+	///     The daemon server in the exe sits on Application and the protocol; only the composition root brings
+	///     Infrastructure.
+	/// </summary>
 	[Fact]
 	public void Server_DoesNotUseInfrastructure()
 	{
-		var files = Directory.EnumerateFiles(Path.Combine(SolutionRoot(), "src", "SlideFiller", "Server"), "*.cs", SearchOption.AllDirectories).ToList();
+		var files = Directory.EnumerateFiles(Path.Combine(SolutionRoot(), "src", "SlideFiller", "Server"), "*.cs",
+			SearchOption.AllDirectories).ToList();
 		files.Should().NotBeEmpty();
 		files.Where(f => File.ReadAllText(f).Contains("SlideFiller.Infrastructure")).Should().BeEmpty();
 	}

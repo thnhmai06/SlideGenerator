@@ -69,7 +69,8 @@ internal sealed class OpenXmlSlide(SlidePart core, int index, SizeF size, ITempl
 					foreach (var nested in Flatten(element)) yield return nested;
 					break;
 				case AlternateContent:
-					foreach (var nested in Flatten(element.GetFirstChild<AlternateContentChoice>())) yield return nested;
+					foreach (var nested in Flatten(element.GetFirstChild<AlternateContentChoice>()))
+						yield return nested;
 					break;
 				case P.Shape or P.Picture or P.ConnectionShape or P.GraphicFrame:
 					yield return element;

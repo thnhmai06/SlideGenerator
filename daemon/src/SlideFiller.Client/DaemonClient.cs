@@ -129,7 +129,8 @@ public sealed class DaemonClient : IAsyncDisposable
 	}
 
 	/// <summary>
-	///     Asks the daemon to stop. The daemon may close the pipe before its reply arrives, so a closed pipe counts as success.
+	///     Asks the daemon to stop. The daemon may close the pipe before its reply arrives, so a closed pipe counts as
+	///     success.
 	///     The process may still be pausing its workflows when this returns.
 	/// </summary>
 	/// <param name="ct">Cancels the wait.</param>
@@ -140,7 +141,8 @@ public sealed class DaemonClient : IAsyncDisposable
 		{
 			await SendAsync(new ShutdownDaemon(), ct).ConfigureAwait(false);
 		}
-		catch (Exception exception) when (exception is ConnectionLostException or ObjectDisposedException or IOException)
+		catch (Exception exception) when
+			(exception is ConnectionLostException or ObjectDisposedException or IOException)
 		{
 		}
 	}

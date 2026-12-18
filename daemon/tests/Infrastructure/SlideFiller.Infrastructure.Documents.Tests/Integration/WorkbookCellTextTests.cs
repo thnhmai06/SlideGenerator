@@ -111,7 +111,8 @@ public sealed class WorkbookCellTextTests
 		{
 			using var workbook = await Open();
 			var sheet = workbook.GetWorksheet(new WorksheetIdentifier("Cells"))!;
-			var row = Enumerable.Range(1, sheet.RowCount).Select(sheet.GetRowValues).First(values => values[0] == label);
+			var row = Enumerable.Range(1, sheet.RowCount).Select(sheet.GetRowValues)
+				.First(values => values[0] == label);
 			return row[1];
 		}
 		finally

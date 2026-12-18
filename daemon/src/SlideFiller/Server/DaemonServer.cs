@@ -54,6 +54,7 @@ internal sealed class DaemonServer
 					_logger.LogInformation("Ready on pipe {Pipe}.", _options.PipeName);
 					ready = true;
 				}
+
 				try
 				{
 					await pipe.WaitForConnectionAsync(ct).ConfigureAwait(false);

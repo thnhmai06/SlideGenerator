@@ -24,10 +24,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Serilog;
 using Serilog.Events;
 using Serilog.Exceptions;
-using SlideFiller.Server;
 using SlideFiller.Infrastructure.Logging.Adapters;
 using SlideFiller.Infrastructure.Storage.Services;
 using SlideFiller.Protocol;
+using SlideFiller.Server;
 using Velopack;
 using Registration = SlideFiller.Infrastructure.Workflows.Registration;
 

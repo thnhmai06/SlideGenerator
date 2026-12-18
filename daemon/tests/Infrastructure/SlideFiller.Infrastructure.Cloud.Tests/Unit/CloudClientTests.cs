@@ -33,6 +33,7 @@ namespace SlideFiller.Infrastructure.Cloud.Tests.Unit;
 public sealed class CloudClientTests : IDisposable
 {
 	private static readonly Uri TestUri = new("https://example.com/resource");
+
 	private readonly CloudClient _sut = new([new GoogleDriveResolver()], new DiskFileStore(),
 		new BandwidthLimiter(TimeProvider.System));
 
@@ -197,7 +198,6 @@ public sealed class CloudClientTests : IDisposable
 
 		await act.Should().ThrowAsync<HttpRequestException>();
 	}
-
 
 	#endregion
 
@@ -377,7 +377,6 @@ public sealed class CloudClientTests : IDisposable
 
 		(await act.Should().ThrowAsync<HttpRequestException>()).Which.StatusCode.Should().Be(status);
 	}
-
 
 
 	/// <summary>

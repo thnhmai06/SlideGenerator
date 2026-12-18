@@ -18,6 +18,7 @@ using Serilog;
 using SlideFiller.Application.Logging.Models;
 using SlideFiller.Infrastructure.Logging.Services;
 using Xunit;
+using ILogger = Microsoft.Extensions.Logging.ILogger;
 
 namespace SlideFiller.Infrastructure.Logging.Tests.Unit;
 
@@ -160,7 +161,8 @@ public sealed class NumberedLogTests : IDisposable
 		}
 
 		var read = _reader.ReadAll(_path);
-		read.Select(e => e.Message).Should().Equal("a", "Could not announce entry 1", "b", "Could not announce entry 3");
+		read.Select(e => e.Message).Should()
+			.Equal("a", "Could not announce entry 1", "b", "Could not announce entry 3");
 		read[1].Level.Should().Be(LogLevel.Error);
 		read[1].Error.Should().Contain("boom");
 		seen.Select(e => e.Number).Should().Equal(1, 3);
@@ -171,7 +173,7 @@ public sealed class NumberedLogTests : IDisposable
 	public void CreateFile_CallbackThatLogs_IsNeverReenteredAndKeepsTheOrder()
 	{
 		var calls = new List<string>();
-		Microsoft.Extensions.Logging.ILogger? logger = null;
+		ILogger? logger = null;
 		using (var factory = _factory.CreateFile(_path, Scopes, entry =>
 		       {
 			       calls.Add($"enter {entry.Number}");

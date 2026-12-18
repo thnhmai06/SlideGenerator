@@ -42,7 +42,8 @@ internal sealed class SerilogFileLoggerFactory(Func<LoggerConfiguration> createC
 
 		var scope = scopePropertyNames ?? [];
 		// A LoggerConfiguration builds one logger only and every WriteTo adds a sink to it, so each file needs a fresh one.
-		var loggerConfig = createConfiguration().WriteTo.Sink(new NumberedFileSink(filePath, new FileLogFormatter(scope), onLogEvent));
+		var loggerConfig = createConfiguration().WriteTo
+			.Sink(new NumberedFileSink(filePath, new FileLogFormatter(scope), onLogEvent));
 
 		return new SerilogLoggerFactory(loggerConfig.CreateLogger(), true);
 	}

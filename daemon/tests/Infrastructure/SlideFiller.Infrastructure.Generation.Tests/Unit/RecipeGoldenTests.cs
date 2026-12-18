@@ -14,6 +14,7 @@
 
 using System.Numerics;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using FluentAssertions;
 using SlideFiller.Domain.Documents.Presentations;
 using SlideFiller.Domain.Documents.Workbooks;
@@ -135,7 +136,8 @@ internal static class Golden
 			File.WriteAllText(path, actual);
 		}
 
-		return System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path))!.ToJsonString(); // whitespace-insensitive: fixtures may be indented
+		return JsonNode.Parse(File.ReadAllText(path))!
+			.ToJsonString(); // whitespace-insensitive: fixtures may be indented
 	}
 
 	/// <summary>Replaces machine-specific values (JSON-escaped) with tokens.</summary>

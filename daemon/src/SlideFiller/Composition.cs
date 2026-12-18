@@ -21,7 +21,6 @@ using SlideFiller.Application.Cloud;
 using SlideFiller.Application.Generation;
 using SlideFiller.Application.Images;
 using SlideFiller.Application.Workflows;
-using SlideFiller.Server;
 using SlideFiller.Infrastructure.Cloud;
 using SlideFiller.Infrastructure.Documents;
 using SlideFiller.Infrastructure.Generation;
@@ -30,6 +29,7 @@ using SlideFiller.Infrastructure.Logging;
 using SlideFiller.Infrastructure.Settings;
 using SlideFiller.Infrastructure.Storage;
 using SlideFiller.Infrastructure.Workflows;
+using SlideFiller.Server;
 
 namespace SlideFiller;
 

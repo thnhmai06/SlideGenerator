@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using DocumentFormat.OpenXml.Drawing;
 using FluentAssertions;
 using SlideFiller.Application.Generation.Logic;
 using SlideFiller.Infrastructure.Documents.Adapters.Presentations;
@@ -42,8 +43,9 @@ public sealed class ParagraphFormatIntegrationTests
 	[Fact]
 	public void Compose_FormattedRun_KeepsItsFormat()
 	{
-		const string run = "<a:rPr lang=\"vi-VN\" b=\"1\" spc=\"300\" baseline=\"30000\"><a:solidFill><a:srgbClr val=\"FF0000\"/>" +
-		                   "</a:solidFill><a:latin typeface=\"Arial\"/></a:rPr>";
+		const string run =
+			"<a:rPr lang=\"vi-VN\" b=\"1\" spc=\"300\" baseline=\"30000\"><a:solidFill><a:srgbClr val=\"FF0000\"/>" +
+			"</a:solidFill><a:latin typeface=\"Arial\"/></a:rPr>";
 
 		Fill($"<a:p><a:r>{run}<a:t>{{{{name}}}}</a:t></a:r></a:p>")
 			.Should().Be($"<a:p><a:r>{run}<a:t>Alice</a:t></a:r></a:p>");
@@ -72,7 +74,8 @@ public sealed class ParagraphFormatIntegrationTests
 	[Fact]
 	public void Compose_FieldInParagraph_StaysAField()
 	{
-		const string field = "<a:fld id=\"{B6F15528-21DE-4FAA-801E-634DDDAF4B2B}\" type=\"slidenum\"><a:t>1</a:t></a:fld>";
+		const string field =
+			"<a:fld id=\"{B6F15528-21DE-4FAA-801E-634DDDAF4B2B}\" type=\"slidenum\"><a:t>1</a:t></a:fld>";
 
 		Fill($"<a:p><a:r><a:t>{{{{name}}}}</a:t></a:r>{field}</a:p>")
 			.Should().Be($"<a:p><a:r><a:t>Alice</a:t></a:r>{field}</a:p>");
@@ -105,7 +108,7 @@ public sealed class ParagraphFormatIntegrationTests
 			new Dictionary<string, string>
 				{ ["name"] = "Alice", ["items"] = "a,b", ["lines"] = "one\r\ntwo\u0001 😀", ["blank"] = "" });
 
-		return string.Concat(shape.TextBody!.Elements<DocumentFormat.OpenXml.Drawing.Paragraph>().Select(p => p.OuterXml))
+		return string.Concat(shape.TextBody!.Elements<Paragraph>().Select(p => p.OuterXml))
 			.Replace($" {namespaces}", "").Replace(" />", "/>");
 	}
 }

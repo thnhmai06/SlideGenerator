@@ -14,10 +14,8 @@
 
 using FluentAssertions;
 using Mediator;
+using Microsoft.Extensions.Logging;
 using NSubstitute;
-using Serilog;
-using SlideFiller.Application.Logging.Models;
-using SlideFiller.Application.Workflows.Messages;
 using SlideFiller.Protocol;
 using SlideFiller.Server;
 using Xunit;
@@ -93,9 +91,11 @@ public sealed class DaemonLogTests
 
 		await daemon.Run.WaitAsync(DaemonHarness.Timeout);
 
-		daemon.LogFile.Select(e => e.Message).Should().ContainSingle(m => m.StartsWith("Stopping: ", StringComparison.Ordinal))
+		daemon.LogFile.Select(e => e.Message).Should()
+			.ContainSingle(m => m.StartsWith("Stopping: ", StringComparison.Ordinal))
 			.Which.Should().Contain(reason);
-		daemon.LogFile.Select(e => e.Message).Should().Contain(m => m.StartsWith("Ready on pipe", StringComparison.Ordinal))
+		daemon.LogFile.Select(e => e.Message).Should()
+			.Contain(m => m.StartsWith("Ready on pipe", StringComparison.Ordinal))
 			.And.Contain(m => m.StartsWith("Recovered 0 workflows", StringComparison.Ordinal));
 	}
 
@@ -116,7 +116,7 @@ public sealed class DaemonLogTests
 		logger.Warnings.Should().Be(1);
 	}
 
-	private sealed class ReentrantLogger : Microsoft.Extensions.Logging.ILogger
+	private sealed class ReentrantLogger : ILogger
 	{
 		public int Warnings { get; private set; }
 
@@ -127,12 +127,12 @@ public sealed class DaemonLogTests
 			return null;
 		}
 
-		public bool IsEnabled(Microsoft.Extensions.Logging.LogLevel logLevel)
+		public bool IsEnabled(LogLevel logLevel)
 		{
 			return true;
 		}
 
-		public void Log<TState>(Microsoft.Extensions.Logging.LogLevel logLevel, Microsoft.Extensions.Logging.EventId eventId,
+		public void Log<TState>(LogLevel logLevel, EventId eventId,
 			TState state, Exception? exception, Func<TState, Exception?, string> formatter)
 		{
 			if (++Warnings < 20) OnWarning?.Invoke();

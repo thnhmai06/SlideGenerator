@@ -59,7 +59,8 @@ public sealed class DocumentGoldenTests
 	{
 		IWorkbookService service = new ExcelWorkbookService();
 		using var workbook = await service.OpenWorkbookAsync(
-			new WorkbookIdentifier(Path.Combine("fixtures", "data", "Data.xlsx")), TestContext.Current.CancellationToken);
+			new WorkbookIdentifier(Path.Combine("fixtures", "data", "Data.xlsx")),
+			TestContext.Current.CancellationToken);
 		var actual = workbook.Worksheets.Select(sheet => new SheetView(sheet.Name, sheet.ColumnCount,
 			Enumerable.Range(1, sheet.RowCount).Select(sheet.GetRowValues).ToList())).ToList();
 
@@ -73,7 +74,8 @@ public sealed class DocumentGoldenTests
 			shape.DisplayText,
 			shape.ParagraphCount == 0
 				? []
-				: shape.Paragraphs.Select(paragraph => paragraph.TextParts.Select(part => part.Text).ToList()).ToList());
+				: shape.Paragraphs.Select(paragraph => paragraph.TextParts.Select(part => part.Text).ToList())
+					.ToList());
 	}
 
 	/// <summary>Reads a golden file. A missing one is written next to the test output, to be reviewed and committed.</summary>
@@ -87,8 +89,15 @@ public sealed class DocumentGoldenTests
 		throw new FileNotFoundException($"No golden file; what was read is in '{received}'.", path);
 	}
 
-	private sealed record ShapeView(string Name, float X, float Y, float Width, float Height, bool HasImage,
-		string Text, List<List<string>> Paragraphs);
+	private sealed record ShapeView(
+		string Name,
+		float X,
+		float Y,
+		float Width,
+		float Height,
+		bool HasImage,
+		string Text,
+		List<List<string>> Paragraphs);
 
 	private sealed record SheetView(string Name, int Columns, List<IReadOnlyList<string>> Rows);
 }

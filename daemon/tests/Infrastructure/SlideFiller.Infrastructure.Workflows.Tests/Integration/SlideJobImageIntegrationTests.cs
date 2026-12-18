@@ -12,6 +12,9 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using System.Buffers.Binary;
+using System.Drawing;
+using System.IO.Compression;
 using FluentAssertions;
 using SlideFiller.Application.Generation.Messages;
 using SlideFiller.Application.Generation.Services;
@@ -22,11 +25,7 @@ using SlideFiller.Domain.Generation.Jobs;
 using SlideFiller.Domain.Generation.Recipes;
 using SlideFiller.Domain.Generation.Rows;
 using SlideFiller.Domain.Images.Cropping;
-using SlideFiller.Domain.Workflows.Jobs;
 using SlideFiller.Domain.Workflows.Workflows;
-using System.Buffers.Binary;
-using System.Drawing;
-using System.IO.Compression;
 using Xunit;
 
 namespace SlideFiller.Infrastructure.Workflows.Tests.Integration;
@@ -89,7 +88,11 @@ public sealed class SlideJobImageIntegrationTests
 		{
 			var entry = archive.GetEntry("ppt/slides/slide1.xml")!;
 			string xml;
-			using (var reader = new StreamReader(entry.Open())) xml = await reader.ReadToEndAsync();
+			using (var reader = new StreamReader(entry.Open()))
+			{
+				xml = await reader.ReadToEndAsync();
+			}
+
 			entry.Delete();
 			await using var writer = new StreamWriter(archive.CreateEntry("ppt/slides/slide1.xml").Open());
 			await writer.WriteAsync(xml.Replace("name=\"Rectangle 3\"", "name=\"Picture 7\""));

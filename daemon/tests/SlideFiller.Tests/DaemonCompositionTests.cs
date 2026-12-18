@@ -12,25 +12,25 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
 using FluentAssertions;
 using Mediator;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Registration = SlideFiller.Infrastructure.Generation.Registration;
 using SlideFiller.Application.Generation.Logic;
 using SlideFiller.Application.Generation.Messages;
 using SlideFiller.Application.Settings.Messages;
 using SlideFiller.Application.Workflows.Messages;
 using SlideFiller.Application.Workflows.Models;
 using SlideFiller.Client;
-using SlideFiller.Server;
 using SlideFiller.Infrastructure.Storage.Services;
-using System.Net.Sockets;
-using System.Net;
-using System.Text;
-using WorkflowsRegistration = SlideFiller.Infrastructure.Workflows.Registration;
+using SlideFiller.Server;
 using Xunit;
+using Registration = SlideFiller.Infrastructure.Generation.Registration;
+using WorkflowsRegistration = SlideFiller.Infrastructure.Workflows.Registration;
 
 namespace SlideFiller.Tests;
 
@@ -134,7 +134,8 @@ public sealed class DaemonCompositionTests : IDisposable
 	[Fact]
 	public async Task RunAsync_NoClientNoWorkflow_StopsAfterIdleTimeout()
 	{
-		await using var provider = Compose(new DaemonOptions { PipeName = $"SlideFiller-test-{Guid.NewGuid().ToString("N")[..8]}" });
+		await using var provider = Compose(new DaemonOptions
+			{ PipeName = $"SlideFiller-test-{Guid.NewGuid().ToString("N")[..8]}" });
 
 		await Daemon.RunAsync(provider, TimeSpan.FromMilliseconds(300), CancellationToken.None)
 			.WaitAsync(TimeSpan.FromSeconds(10));

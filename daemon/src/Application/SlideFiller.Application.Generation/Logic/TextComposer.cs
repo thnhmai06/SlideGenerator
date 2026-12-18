@@ -239,7 +239,8 @@ public sealed partial class TextComposer(ITemplateEngine templateEngine)
 			var closeIdx = flat.IndexOf(closing, contentStart, StringComparison.Ordinal);
 
 			// Braces that never close, or only after another tag opened, are plain text.
-			if (closeIdx < 0 || flat.IndexOf("{{", contentStart, closeIdx - contentStart, StringComparison.Ordinal) >= 0)
+			if (closeIdx < 0 || flat.IndexOf("{{", contentStart, closeIdx - contentStart, StringComparison.Ordinal) >=
+			    0)
 			{
 				i++;
 				continue;

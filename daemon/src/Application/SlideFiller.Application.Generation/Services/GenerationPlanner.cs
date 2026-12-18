@@ -21,7 +21,6 @@ using SlideFiller.Domain.Documents.Presentations;
 using SlideFiller.Domain.Generation.Jobs;
 using SlideFiller.Domain.Generation.Recipes;
 using SlideFiller.Domain.Workflows.Jobs;
-using SlideFiller.Domain.Workflows.Workflows;
 using SlideFiller.Shared;
 
 namespace SlideFiller.Application.Generation.Services;

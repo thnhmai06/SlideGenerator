@@ -62,7 +62,8 @@ internal sealed class SlideCopier(PresentationDocument target)
 	/// <param name="root">The XML to search: that of the slide, or a copy of it.</param>
 	private static List<A.HyperlinkType> FindSlideLinks(SlidePart slide, P.Slide root)
 	{
-		var ids = slide.Parts.Where(part => part.OpenXmlPart is SlidePart).Select(part => part.RelationshipId).ToHashSet();
+		var ids = slide.Parts.Where(part => part.OpenXmlPart is SlidePart).Select(part => part.RelationshipId)
+			.ToHashSet();
 		return root.Descendants<A.HyperlinkType>().Where(link => Relationships.Of(link).Any(ids.Contains)).ToList();
 	}
 
@@ -124,7 +125,11 @@ internal sealed class SlideCopier(PresentationDocument target)
 		}
 
 		var image = copy.AddNewPart<ImagePart>(source.ContentType, id);
-		using (var content = source.GetStream(FileMode.Open, FileAccess.Read)) image.FeedData(content);
+		using (var content = source.GetStream(FileMode.Open, FileAccess.Read))
+		{
+			image.FeedData(content);
+		}
+
 		_images[source.Uri] = image;
 	}
 
@@ -145,8 +150,13 @@ internal sealed class SlideCopier(PresentationDocument target)
 	{
 		if (!_media.TryGetValue(reference.DataPart.Uri, out var media) || !target.DataParts.Contains(media))
 		{
-			media = target.CreateMediaDataPart(reference.DataPart.ContentType, Path.GetExtension(reference.DataPart.Uri.OriginalString));
-			using (var content = reference.DataPart.GetStream()) media.FeedData(content);
+			media = target.CreateMediaDataPart(reference.DataPart.ContentType,
+				Path.GetExtension(reference.DataPart.Uri.OriginalString));
+			using (var content = reference.DataPart.GetStream())
+			{
+				media.FeedData(content);
+			}
+
 			_media[reference.DataPart.Uri] = media;
 		}
 

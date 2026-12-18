@@ -69,6 +69,7 @@ public sealed class SystemLogsTests : IDisposable
 		var configuration = new ConfigurationBuilder()
 			.AddJsonFile(Path.Combine(AppContext.BaseDirectory, "appsettings.json")).Build();
 
-		configuration.GetValue("Logging:System:MinimumLevel", LogEventLevel.Debug).Should().Be(LogEventLevel.Information);
+		configuration.GetValue("Logging:System:MinimumLevel", LogEventLevel.Debug).Should()
+			.Be(LogEventLevel.Information);
 	}
 }

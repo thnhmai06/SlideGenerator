@@ -153,6 +153,8 @@ public sealed class GetWorkflowLogsHandler(Runtime runtime, IWorkspace workspace
 		if (runtime.Find(request.Id) is null) return ValueTask.FromResult<IReadOnlyList<LogEntry>?>(null);
 
 		var entries = logs.ReadAll(WorkflowLog.PathOf(workspace.WorkflowLogFolder, request.Id));
-		return ValueTask.FromResult<IReadOnlyList<LogEntry>?>([.. entries.Where(entry => entry.Number > request.After)]);
+		return ValueTask.FromResult<IReadOnlyList<LogEntry>?>([
+			.. entries.Where(entry => entry.Number > request.After)
+		]);
 	}
 }

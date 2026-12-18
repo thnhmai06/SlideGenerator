@@ -81,7 +81,10 @@ internal sealed class AnchorCropper(IFaceDetector faceDetector) : IAnchorCropper
 		var roi = AnchorRectangle.Calculate(sourceSize, window, anchor, pivot);
 		var cropped = source.Crop(roi);
 		if (window.Width <= targetSize.Width && window.Height <= targetSize.Height) return cropped;
-		using (cropped) return cropped.Resize(targetSize);
+		using (cropped)
+		{
+			return cropped.Resize(targetSize);
+		}
 	}
 
 	/// <summary>

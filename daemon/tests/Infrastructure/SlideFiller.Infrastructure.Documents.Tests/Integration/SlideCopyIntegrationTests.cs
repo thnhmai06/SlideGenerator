@@ -14,6 +14,8 @@
 
 using System.IO.Compression;
 using DocumentFormat.OpenXml;
+using DocumentFormat.OpenXml.Office2019.Drawing.SVG;
+using DocumentFormat.OpenXml.Office2021.PowerPoint.Comment;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Validation;
 using FluentAssertions;
@@ -86,7 +88,8 @@ public sealed class SlideCopyIntegrationTests : IDisposable
 
 		using var file = PresentationDocument.Open(output, false);
 		var slides = Slides(file);
-		slides.SelectMany(slide => slide.ChartParts).Select(chart => chart.Uri).Should().HaveCount(2).And.OnlyHaveUniqueItems();
+		slides.SelectMany(slide => slide.ChartParts).Select(chart => chart.Uri).Should().HaveCount(2).And
+			.OnlyHaveUniqueItems();
 		slides.SelectMany(slide => slide.ChartParts).Should().OnlyContain(chart => chart.EmbeddedPackagePart != null);
 		var notes = slides.Select(slide => slide.NotesSlidePart).OfType<NotesSlidePart>().ToList();
 		notes.Should().HaveCount(2).And.OnlyHaveUniqueItems();
@@ -122,7 +125,7 @@ public sealed class SlideCopyIntegrationTests : IDisposable
 		{
 			Slides(file)[0].AddNewPart<SlideCommentsPart>().CommentList = new P.CommentList();
 			Slides(file)[1].AddNewPart<PowerPointCommentPart>().CommentList =
-				new DocumentFormat.OpenXml.Office2021.PowerPoint.Comment.CommentList();
+				new CommentList();
 		});
 		var output = await Generate(template, presentation => AddAll(presentation, template));
 
@@ -179,7 +182,7 @@ public sealed class SlideCopyIntegrationTests : IDisposable
 			var fill = slide.Slide!.Descendants<P.BlipFill>().Single();
 			fill.InsertAfter(new A.SourceRectangle { Left = 25000 }, fill.Blip);
 			fill.Blip!.Append(new A.BlipExtensionList(new A.BlipExtension(
-					new DocumentFormat.OpenXml.Office2019.Drawing.SVG.SVGBlip { Embed = slide.GetIdOfPart(svg) })
+					new SVGBlip { Embed = slide.GetIdOfPart(svg) })
 				{ Uri = "{96DAC541-7B7A-43D3-8B79-37D633B846F1}" }));
 		});
 		var output = await Generate(template, presentation =>
@@ -214,7 +217,8 @@ public sealed class SlideCopyIntegrationTests : IDisposable
 
 		using var file = PresentationDocument.Open(output, false);
 		foreach (var slide in Slides(file))
-			slide.DataPartReferenceRelationships.Select(reference => reference.Id).Should().BeEquivalentTo("rVideo", "rMedia");
+			slide.DataPartReferenceRelationships.Select(reference => reference.Id).Should()
+				.BeEquivalentTo("rVideo", "rMedia");
 		Entries(output, "").Where(name => name.EndsWith(".mp4")).Should().ContainSingle();
 	}
 
@@ -297,7 +301,8 @@ public sealed class SlideCopyIntegrationTests : IDisposable
 		foreach (var slide in saved.Slides)
 		{
 			Bytes(Picture(slide)).Should().Equal(Bytes(Picture(original)));
-			slide.Shapes.Select(shape => shape.DisplayText).Should().Equal(original.Shapes.Select(shape => shape.DisplayText));
+			slide.Shapes.Select(shape => shape.DisplayText).Should()
+				.Equal(original.Shapes.Select(shape => shape.DisplayText));
 			slide.Notes!.DisplayText.Should().Be(original.Notes!.DisplayText);
 		}
 	}
@@ -378,7 +383,8 @@ public sealed class SlideCopyIntegrationTests : IDisposable
 		var root = file.PresentationPart!.Presentation!;
 		var ids = root.SlideIdList!.Elements<P.SlideId>().ToList();
 		root.InsertAfter(new P.CustomShowList(new P.CustomShow(new P.SlideList(
-			ids.Select(id => new P.SlideListEntry { Id = id.RelationshipId! }))) { Name = "Show", Id = 0 }), root.NotesSize);
+				ids.Select(id => new P.SlideListEntry { Id = id.RelationshipId! }))) { Name = "Show", Id = 0 }),
+			root.NotesSize);
 		root.PresentationExtensionList ??= new P.PresentationExtensionList();
 		root.PresentationExtensionList.Append(new P.PresentationExtension(new P14.SectionList(new P14.Section(
 			new P14.SectionSlideIdList(ids.Select(id => new P14.SectionSlideIdListEntry { Id = id.Id! })))
