@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "sf-documentsdk-mcp": {
+      "command": "bash",
+      "args": [
+        "-c",
+        "set -a; . .env; set +a; Syncfusion_API_Key=\"$SYNCFUSION_API_KEY\" exec dnx Syncfusion.DocumentSdk.MCP --yes"
+      ]
+    }
+  }
+}

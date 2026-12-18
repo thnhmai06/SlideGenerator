@@ -1,0 +1,19 @@
+{
+  "skills": {
+    "agent-onboarding": {
+      "commit": "d87cff0641b76e877e6461893b21b52ea0a33173",
+      "computedHash": "4c038c6a7e62679a86bc00ea2f9c2dbc9945375498d3736bd66a098613bc31d6",
+      "skillPath": "skills/agent-onboarding/SKILL.md",
+      "source": "syncfusion/agent-onboarding-skill",
+      "sourceType": "github"
+    },
+    "syncfusion-dotnet-powerpoint": {
+      "commit": "f066336b7edbf8204037a3918b276609d09ee964",
+      "computedHash": "e230062884efe4ebf9b21f6070bc904abcff59081da0034fdde33286f8132f83",
+      "skillPath": "skills/syncfusion-dotnet-powerpoint/SKILL.md",
+      "source": "syncfusion/document-sdk-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
