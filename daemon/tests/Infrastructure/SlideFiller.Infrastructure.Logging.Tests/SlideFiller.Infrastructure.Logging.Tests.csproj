@@ -16,7 +16,7 @@
 		<PackageReference Include="Microsoft.Testing.Extensions.TrxReport" Version="2.5.3" PrivateAssets="all"/>
 		<PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1"/>
 		<PackageReference Include="NSubstitute" Version="6.2.0"/>
-		<PackageReference Include="FluentAssertions" Version="8.11.0"/>
+		<PackageReference Include="FluentAssertions" Version="8.12.0" />
 		<!-- Serilog types không flow qua ProjectReference do PrivateAssets="all" trong Directory.Build.props -->
 		<PackageReference Include="Serilog" Version="4.4.2"/>
 		<PackageReference Include="Microsoft.Extensions.Configuration" Version="11.0.1"/>
