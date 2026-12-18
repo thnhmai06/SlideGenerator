@@ -103,7 +103,7 @@ public sealed class RecipeRepositorySecurityTests : IDisposable
 		Directory.CreateDirectory(workbooksDir);
 		Directory.CreateDirectory(presentationsDir);
 
-		var zipPath = Path.Combine(sandboxRoot, "no-recipe" + RecipePackageFormat.PackageExtension);
+		var zipPath = Path.Combine(sandboxRoot, "no-recipe.recipe");
 		_cleanupFiles.Add(zipPath);
 
 		await using (var fs = File.Create(zipPath))
@@ -138,7 +138,7 @@ public sealed class RecipeRepositorySecurityTests : IDisposable
 		Directory.CreateDirectory(workbooksDir);
 		Directory.CreateDirectory(presentationsDir);
 
-		var zipPath = Path.Combine(sandboxRoot, "null-collections" + RecipePackageFormat.PackageExtension);
+		var zipPath = Path.Combine(sandboxRoot, "null-collections.recipe");
 		_cleanupFiles.Add(zipPath);
 
 		const string recipeJson = """
@@ -212,7 +212,7 @@ public sealed class RecipeRepositorySecurityTests : IDisposable
 		const string maliciousEntryName = "Workbooks/../victim/pwned.txt";
 		var maliciousPayload = "attacker-controlled-content"u8.ToArray();
 
-		var zipPath = Path.Combine(sandboxRoot, "evil" + RecipePackageFormat.PackageExtension);
+		var zipPath = Path.Combine(sandboxRoot, "evil.recipe");
 		_cleanupFiles.Add(zipPath);
 
 		await using (var fs = File.Create(zipPath))
@@ -280,7 +280,7 @@ public sealed class RecipeRepositorySecurityTests : IDisposable
 		Directory.CreateDirectory(victimDir);
 
 		const string maliciousEntryName = "Presentations/../victim/pwned.txt";
-		var zipPath = Path.Combine(sandboxRoot, "evil2" + RecipePackageFormat.PackageExtension);
+		var zipPath = Path.Combine(sandboxRoot, "evil2.recipe");
 		_cleanupFiles.Add(zipPath);
 
 		await using (var fs = File.Create(zipPath))

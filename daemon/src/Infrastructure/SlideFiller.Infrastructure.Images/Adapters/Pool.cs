@@ -128,30 +128,4 @@ public abstract class Pool<T>(Func<T> factory, Func<uint> limitResolver) : IDisp
 		toDispose?.Dispose();
 		if (!wasDisposed) _signal.Release();
 	}
-
-	/// <summary>
-	///     Trims excess idle instances when the limit has been reduced. Callers may hook this method
-	///     to a settings-changed event to apply scale-down eagerly rather than waiting for the next
-	///     <see cref="Release" />.
-	/// </summary>
-	public Task AdjustAsync()
-	{
-		var trimmed = 0;
-		lock (_sync)
-		{
-			if (_disposed) return Task.CompletedTask;
-			var limit = (int)limitResolver();
-			if (limit == 0) return Task.CompletedTask;
-
-			while (_total > limit && _free.Count > 0)
-			{
-				_free.Pop().Dispose();
-				_total--;
-				trimmed++;
-			}
-		}
-
-		for (var i = 0; i < trimmed; i++) _signal.Release();
-		return Task.CompletedTask;
-	}
 }

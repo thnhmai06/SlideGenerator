@@ -15,7 +15,6 @@
 using System.Drawing;
 using System.Numerics;
 using SlideFiller.Shared;
-using Math = System.Math;
 
 namespace SlideFiller.Application.Images.Logic;
 

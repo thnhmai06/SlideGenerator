@@ -27,30 +27,6 @@ namespace SlideFiller.Infrastructure.Images.Tests;
 /// </summary>
 public sealed class PoolTests
 {
-	#region AdjustAsync
-
-	/// <summary>
-	///     Verifies that <see cref="Pool{T}.AdjustAsync" /> disposes free instances that exceed
-	///     the current limit immediately, without waiting for a release.
-	/// </summary>
-	[Fact]
-	public async Task AdjustAsync_ExcessFreeInstances_DisposesThem()
-	{
-		var limit = 3u;
-		using var pool = new StubPool(() => new Resource(), () => limit);
-
-		var instances = await Task.WhenAll(
-			Enumerable.Range(0, 3).Select(_ => pool.AcquireAsync(TestContext.Current.CancellationToken).AsTask()));
-		foreach (var i in instances) pool.Release(i);
-
-		limit = 1u;
-		await pool.AdjustAsync();
-
-		instances.Count(i => i.IsDisposed).Should().Be(2);
-	}
-
-	#endregion
-
 	#region Test doubles
 
 	/// <summary>

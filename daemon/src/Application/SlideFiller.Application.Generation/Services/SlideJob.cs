@@ -27,7 +27,6 @@ using SlideFiller.Domain.Generation.Recipes;
 using SlideFiller.Domain.Generation.Rows;
 using SlideFiller.Domain.Images;
 using SlideFiller.Domain.Workflows.Jobs;
-using Math = System.Math;
 
 namespace SlideFiller.Application.Generation.Services;
 

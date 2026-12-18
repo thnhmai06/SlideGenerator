@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideFiller
- * Project: SlideFiller.Application.Workflows
+ * Project: SlideFiller.Application.Workflows.Tests
  * File: WorkflowControl.cs
  *
  * This file is part of this solution.
@@ -17,7 +17,7 @@ using SlideFiller.Domain.Workflows.Control;
 namespace SlideFiller.Application.Workflows.Services;
 
 /// <summary>Control of a workflow that lives in the runtime: forwards to the <see cref="WorkflowRunner" /> that runs it.</summary>
-public static class WorkflowControl
+internal static class WorkflowControl
 {
 	/// <summary>Pauses a running workflow; returns once the run has unwound.</summary>
 	/// <param name="workflow">A workflow started or recovered by the runtime.</param>

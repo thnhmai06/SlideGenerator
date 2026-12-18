@@ -137,8 +137,7 @@ public sealed class RecipeNormalizationTests
 
 	/// <summary>
 	///     The JSON route: null or missing collections in a payload deserialize to null and are then
-	///     normalized away, so consumers can enumerate them and <see cref="Recipe.GetReferencedFiles" />
-	///     does not throw.
+	///     normalized away, so consumers can enumerate them.
 	/// </summary>
 	[Fact]
 	public void Normalized_DeserializedPayloadWithNullCollections_ProducesEnumerablesafeTree()
@@ -164,10 +163,5 @@ public sealed class RecipeNormalizationTests
 		mapping.Images.Single().Columns.Should().NotBeNull().And.BeEmpty();
 		mapping.Images.Single().Edit.Should().NotBeNull();
 		mapping.Images.Single().Edit.RoiOptions.Should().NotBeNull().And.BeEmpty();
-
-		var act = () => normalized.GetReferencedFiles();
-
-		act.Should().NotThrow();
-		act().Should().Contain(PresentationPath);
 	}
 }

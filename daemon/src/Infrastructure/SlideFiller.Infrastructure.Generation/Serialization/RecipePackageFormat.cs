@@ -26,9 +26,6 @@ namespace SlideFiller.Infrastructure.Generation.Serialization;
 /// </summary>
 public static class RecipePackageFormat
 {
-	/// <summary>The package file extension.</summary>
-	public const string PackageExtension = ".recipe";
-
 	public static class Data
 	{
 		public static class Recipe

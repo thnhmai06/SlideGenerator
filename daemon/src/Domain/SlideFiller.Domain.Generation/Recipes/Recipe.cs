@@ -22,20 +22,7 @@ namespace SlideFiller.Domain.Generation.Recipes;
 ///     data from one or more worksheets flows into a single template slide.
 /// </summary>
 /// <param name="Mappings">Every source-to-template mapping that makes up this recipe.</param>
-public sealed record Recipe(IReadOnlyList<Mapping> Mappings)
-{
-	/// <summary>
-	///     Extracts all unique workbook and presentation file paths referenced by this recipe.
-	/// </summary>
-	public IReadOnlySet<string> GetReferencedFiles()
-	{
-		return Mappings
-			.SelectMany(m => m.Sources
-				.Select(s => s.Workbook.Path)
-				.Append(m.Template.Presentation.Path))
-			.ToHashSet(StringComparer.OrdinalIgnoreCase);
-	}
-}
+public sealed record Recipe(IReadOnlyList<Mapping> Mappings);
 
 /// <summary>
 ///     Describes how data from one or more <see cref="WorksheetSource" /> flows into a single

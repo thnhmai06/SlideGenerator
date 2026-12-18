@@ -336,7 +336,7 @@ public sealed class SqliteRecipeRepositoryTests : IDisposable
 	public async Task ExportAsync_ExistingRecipe_CreatesZipFile()
 	{
 		var metadata = await _repo.AddAsync(Input("Exported"), TestContext.Current.CancellationToken);
-		var outputPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}{RecipePackageFormat.PackageExtension}");
+		var outputPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.recipe");
 
 		try
 		{
@@ -355,7 +355,7 @@ public sealed class SqliteRecipeRepositoryTests : IDisposable
 	[Fact]
 	public async Task ExportAsync_NonExistentId_ThrowsInvalidOperationException()
 	{
-		var outputPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}{RecipePackageFormat.PackageExtension}");
+		var outputPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.recipe");
 
 		var act = async () => await _pkg.ExportAsync(9999, outputPath, TestContext.Current.CancellationToken);
 
@@ -367,7 +367,7 @@ public sealed class SqliteRecipeRepositoryTests : IDisposable
 	public async Task ImportAsync_ValidZipFile_InsertsNewRowWithMatchingName()
 	{
 		var exported = await _repo.AddAsync(Input("Original"), TestContext.Current.CancellationToken);
-		var zipPath = Path.Combine(Path.GetTempPath(), $"Original{RecipePackageFormat.PackageExtension}");
+		var zipPath = Path.Combine(Path.GetTempPath(), "Original.recipe");
 		var workbooksDir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
 		var presentationsDir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
 
@@ -397,7 +397,7 @@ public sealed class SqliteRecipeRepositoryTests : IDisposable
 	[Fact]
 	public async Task ImportAsync_MissingRecipeJson_ThrowsInvalidDataException()
 	{
-		var zipPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}{RecipePackageFormat.PackageExtension}");
+		var zipPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.recipe");
 		var workbooksDir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
 		var presentationsDir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
 
@@ -431,7 +431,7 @@ public sealed class SqliteRecipeRepositoryTests : IDisposable
 	{
 		var wbPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.xlsx");
 		var pptPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.pptx");
-		var zipPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}{RecipePackageFormat.PackageExtension}");
+		var zipPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.recipe");
 		var workbooksDir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
 		var presentationsDir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
 		try
@@ -471,7 +471,7 @@ public sealed class SqliteRecipeRepositoryTests : IDisposable
 	[Fact]
 	public async Task ImportAsync_InvalidRecipeJson_ThrowsInvalidDataException()
 	{
-		var zipPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}{RecipePackageFormat.PackageExtension}");
+		var zipPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.recipe");
 		var workbooksDir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
 		var presentationsDir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
 
@@ -503,7 +503,7 @@ public sealed class SqliteRecipeRepositoryTests : IDisposable
 	[Fact]
 	public async Task ImportAsync_DisallowedExtensionInWorkbooks_FileNotExtracted()
 	{
-		var zipPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}{RecipePackageFormat.PackageExtension}");
+		var zipPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.recipe");
 		var workbooksDir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
 		var presentationsDir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
 
@@ -545,7 +545,7 @@ public sealed class SqliteRecipeRepositoryTests : IDisposable
 	{
 		var wbPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.xlsx");
 		var pptPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.pptx");
-		var zipPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}{RecipePackageFormat.PackageExtension}");
+		var zipPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.recipe");
 		var workbooksDir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
 		var presentationsDir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
 
@@ -597,7 +597,7 @@ public sealed class SqliteRecipeRepositoryTests : IDisposable
 		Directory.CreateDirectory(dir2);
 		var wb1 = Path.Combine(dir1, "report.xlsx");
 		var wb2 = Path.Combine(dir2, "report.xlsx");
-		var zipPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}{RecipePackageFormat.PackageExtension}");
+		var zipPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.recipe");
 		var workbooksDir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
 		var presentationsDir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
 
@@ -639,7 +639,7 @@ public sealed class SqliteRecipeRepositoryTests : IDisposable
 	[Fact]
 	public async Task ImportAsync_EntryInUnknownFolderPrefix_IsIgnoredAndImportSucceeds()
 	{
-		var zipPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}{RecipePackageFormat.PackageExtension}");
+		var zipPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.recipe");
 		var workbooksDir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
 		var presentationsDir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
 

@@ -18,31 +18,12 @@ using System.Text;
 namespace SlideFiller.Shared;
 
 /// <summary>
-///     SHA-256 hashing utilities for files and strings.
+///     SHA-256 hashing utility for strings.
 /// </summary>
 public static class Sha256
 {
 	/// <summary>The maximum number of hexadecimal characters an SHA-256 hash can produce.</summary>
 	public const int MaxLength = 64;
-
-	/// <summary>
-	///     Computes the SHA-256 hash of the file at the specified path.
-	/// </summary>
-	/// <param name="filePath">The path to the file to hash.</param>
-	/// <param name="length">Number of characters to return. Defaults to <see cref="MaxLength" />.</param>
-	/// <returns>Hexadecimal hash string of the requested length.</returns>
-	/// <exception cref="FileNotFoundException">Thrown when the specified file does not exist.</exception>
-	public static string HashFile(string filePath, int? length = null)
-	{
-		filePath = Path.GetFullPath(filePath);
-		if (!File.Exists(filePath))
-			throw new FileNotFoundException("File not found", filePath);
-
-		using var stream = File.OpenRead(filePath);
-		var hashBytes = SHA256.HashData(stream);
-		var take = System.Math.Min(length ?? MaxLength, MaxLength);
-		return ToHexString(hashBytes)[..take];
-	}
 
 	/// <summary>
 	///     Computes the SHA-256 hash of the given text.
@@ -54,7 +35,7 @@ public static class Sha256
 	{
 		if (string.IsNullOrEmpty(text)) return string.Empty;
 		var hashBytes = SHA256.HashData(Encoding.UTF8.GetBytes(text));
-		var take = System.Math.Min(length ?? MaxLength, MaxLength);
+		var take = Math.Min(length ?? MaxLength, MaxLength);
 		return ToHexString(hashBytes)[..take];
 	}
 

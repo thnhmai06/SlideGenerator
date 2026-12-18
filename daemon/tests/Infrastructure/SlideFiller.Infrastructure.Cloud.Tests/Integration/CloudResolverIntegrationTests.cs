@@ -17,7 +17,6 @@ using SlideFiller.Application.Cloud.Services;
 using SlideFiller.Infrastructure.Cloud.Services;
 using SlideFiller.Infrastructure.Cloud.Tests.Helpers;
 using SlideFiller.Infrastructure.Cloud.Tests.Integration.Models;
-using SlideFiller.Shared;
 using Xunit;
 
 namespace SlideFiller.Infrastructure.Cloud.Tests.Integration;
@@ -57,7 +56,7 @@ public sealed class CloudResolverIntegrationTests
 	[MemberData(nameof(LoadCases))]
 	public async Task Inspect_MatchesShouldDownload(TestCase tc)
 	{
-		var uri = UriParsing.TryCreateUri(tc.Url);
+		var uri = ParseUri(tc.Url);
 		if (uri is not null && !await IsReachableAsync(uri))
 			Assert.Skip($"{uri.Host} is unreachable from this machine.");
 
@@ -74,6 +73,14 @@ public sealed class CloudResolverIntegrationTests
 		}
 
 		actual.Should().Be(tc.ShouldDownload, tc.ToString());
+	}
+
+	/// <summary>Parses a test URL, assuming <c>https</c> when it has no scheme.</summary>
+	private static Uri? ParseUri(string url)
+	{
+		url = url.Trim();
+		if (!url.Contains("://")) url = "https://" + url;
+		return Uri.TryCreate(url, UriKind.Absolute, out var uri) ? uri : null;
 	}
 
 	/// <summary>Probes <paramref name="uri" /> so a network outage skips the case instead of failing it.</summary>

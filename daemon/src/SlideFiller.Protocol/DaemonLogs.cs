@@ -12,7 +12,6 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-
 using Mediator;
 using SlideFiller.Application.Logging.Models;
 using SlideFiller.Application.Workflows.Messages;

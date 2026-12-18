@@ -29,7 +29,6 @@ using SlideFiller.Domain.Workflows.Workflows;
 using SlideFiller.Infrastructure.Storage.Services;
 using SlideFiller.Shared;
 using Xunit;
-using Math = System.Math;
 
 namespace SlideFiller.Application.Generation.Tests.Unit;
 

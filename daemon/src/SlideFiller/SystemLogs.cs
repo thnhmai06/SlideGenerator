@@ -12,7 +12,6 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-
 namespace SlideFiller;
 
 /// <summary>The log files the daemon leaves in <c>Logs/System</c>, one per run.</summary>

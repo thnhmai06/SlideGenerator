@@ -111,7 +111,7 @@ named `SlideFiller.{Layer}.{Module}`.
 │   ├── SlideFiller.slnx, Directory.Build.props, global.json, nuget.config, Taskfile.yml, .editorconfig, qodana.yaml, .env(.example)
 │   ├── src/
 │   │   ├── SlideFiller/                — the exe (composition root): Program, Daemon, Composition, SingleInstanceLock, appsettings.json, and Server/ (named-pipe server, client sessions, Mediator host)
-│   │   ├── SlideFiller.Shared/         — shared kernel: Sha256, Naming, TextNormalization, Math (no business rules)
+│   │   ├── SlideFiller.Shared/         — shared kernel: Sha256, Naming, Geometry (no business rules)
 │   │   ├── SlideFiller.Protocol/       — wire contract: pipe name, MessageCatalog, ProtocolJson, JSON-RPC method names
 │   │   ├── SlideFiller.Client/         — DaemonClient: connect to (or start) the daemon, send requests, receive events
 │   │   ├── Domain/                     — business rules, no I/O: models with state and the pure rules derived from it (no lock, async, hook or runtime flag)
@@ -314,7 +314,8 @@ knows no logger, store, gate, event or Mediator. A job's `Status` and a job's `S
   acquisition, store writes, events and logging. Each running job has its own `Execution` with its own cancellation
   token, so it can be paused or stopped alone. It exposes `PauseAsync`, `ResumeAsync`, `StopAsync` for the workflow and
   `PauseJobAsync`, `ResumeJobAsync`, `StopJobAsync` for one job by index (each returns a `ControlOutcome`;
-  `WorkflowControl` forwards them from a `Workflow`) and runs a `SubWorkflowJob`'s child itself.
+  the tests reach them through `WorkflowControl`, an extension in `Application.Workflows.Tests` linked into the other test
+  projects) and runs a `SubWorkflowJob`'s child itself.
 - **Run rules.** A job starts when it was asked to run (workflow start or resume, `ResumeJob`) and its dependencies
   are `Complete`; a dependency that is not `Complete` makes it wait, including a `Failed` one. It is `Skipped` when
   its `when` is false or a dependency was `Cancelled` or `Skipped` (this applies to any `Pending`, `Paused` or `Failed`
