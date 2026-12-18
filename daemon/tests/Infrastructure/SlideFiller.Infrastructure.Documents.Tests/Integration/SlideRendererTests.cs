@@ -61,7 +61,7 @@ public sealed class SlideRendererTests : IDisposable
 		previews.Should().OnlyContain(preview => preview.Error == null);
 		previews.Select(preview => preview.Path).Should().OnlyHaveUniqueItems();
 		foreach (var preview in previews)
-			File.ReadAllBytes(preview.Path!).Take(4).Should().Equal(0x89, 0x50, 0x4E, 0x47);
+			(await File.ReadAllBytesAsync(preview.Path!, TestContext.Current.CancellationToken)).Take(4).Should().Equal(0x89, 0x50, 0x4E, 0x47);
 	}
 
 	/// <summary>A slide past the end says why, and the others are still rendered.</summary>

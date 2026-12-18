@@ -164,7 +164,7 @@ public sealed class DaemonProcessTests : IAsyncLifetime
 		var folder = Path.Combine(_user, "Logs", "System");
 		Directory.CreateDirectory(folder);
 		foreach (var i in Enumerable.Range(1, 25))
-			File.WriteAllText(Path.Combine(folder, $"2001-01-{i:00}_00-00-00.log"), "");
+			await File.WriteAllTextAsync(Path.Combine(folder, $"2001-01-{i:00}_00-00-00.log"), "");
 		var daemon = await StartListeningDaemonAsync();
 
 		IReadOnlyList<LogEntry> served;

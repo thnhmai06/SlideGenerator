@@ -69,7 +69,7 @@ internal static partial class Program
 		var command = args.Length > 0 && !args[0].StartsWith('-') ? args[0] : "serve";
 		if (command != "serve")
 		{
-			Console.Error.WriteLine($"Unknown command '{command}'. Usage: {NameAndPaths.Application.Name} [serve]");
+			await Console.Error.WriteLineAsync($"Unknown command '{command}'. Usage: {NameAndPaths.Application.Name} [serve]");
 			return 2;
 		}
 
@@ -85,7 +85,7 @@ internal static partial class Program
 		var pipe = new ConfigurationBuilder().AddCommandLine(args).Build()["pipe"] ?? PipeName.Current;
 		if (!PipeNameFormat().IsMatch(pipe))
 		{
-			Console.Error.WriteLine($"Invalid pipe name '{pipe}': use only letters, digits, '_' and '-'.");
+			await Console.Error.WriteLineAsync($"Invalid pipe name '{pipe}': use only letters, digits, '_' and '-'.");
 			return 2;
 		}
 
@@ -190,6 +190,7 @@ internal static partial class Program
 		var gcInfo = GC.GetGCMemoryInfo();
 		var appDrive = new DriveInfo(Path.GetPathRoot(AppContext.BaseDirectory)!);
 
+		foreach (var line in Banner.Split('\n')) Log.Information(line);
 		PrintLine();
 		Log.Information(
 			$"{NameAndPaths.Application.Name} v{version} ({(NameAndPaths.Portable ? "portable" : "installed")})");

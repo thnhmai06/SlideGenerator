@@ -110,7 +110,7 @@ internal sealed class DaemonHarness : IAsyncDisposable
 		await Run.WaitAsync(Timeout);
 		await Runtime.ShutdownAsync();
 		await _services.DisposeAsync();
-		_system?.Dispose();
+		if (_system is not null) await _system.DisposeAsync();
 		File.Delete(_logFile);
 	}
 
@@ -220,7 +220,7 @@ public sealed class TestClient : IAsyncDisposable, IObserver<Event>
 		lock (_seen)
 		{
 			_seen.Add(value);
-			foreach (var (match, done) in _waiting.Where(w => w.Match(value)).ToList())
+			foreach (var (_, done) in _waiting.Where(w => w.Match(value)).ToList())
 			{
 				done.TrySetResult(value);
 				_waiting.RemoveAll(w => w.Done == done);

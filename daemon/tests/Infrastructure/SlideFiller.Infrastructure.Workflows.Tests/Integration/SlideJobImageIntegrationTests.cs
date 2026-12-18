@@ -88,13 +88,13 @@ public sealed class SlideJobImageIntegrationTests
 		{
 			var entry = archive.GetEntry("ppt/slides/slide1.xml")!;
 			string xml;
-			using (var reader = new StreamReader(entry.Open()))
+			using (var reader = new StreamReader(await entry.OpenAsync(TestContext.Current.CancellationToken)))
 			{
-				xml = await reader.ReadToEndAsync();
+				xml = await reader.ReadToEndAsync(TestContext.Current.CancellationToken);
 			}
 
 			entry.Delete();
-			await using var writer = new StreamWriter(archive.CreateEntry("ppt/slides/slide1.xml").Open());
+			await using var writer = new StreamWriter(await archive.CreateEntry("ppt/slides/slide1.xml").OpenAsync(TestContext.Current.CancellationToken));
 			await writer.WriteAsync(xml.Replace("name=\"Rectangle 3\"", "name=\"Picture 7\""));
 		}
 

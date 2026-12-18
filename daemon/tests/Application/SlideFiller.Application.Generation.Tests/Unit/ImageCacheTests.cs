@@ -155,7 +155,7 @@ public sealed class ImageCacheTests : IDisposable
 			{
 				Interlocked.Increment(ref downloadCalls);
 				await release.Task.ConfigureAwait(false);
-				File.WriteAllBytes((string)ci[1]!, bytes);
+				await File.WriteAllBytesAsync((string)ci[1]!, bytes);
 			});
 
 		using var cache = new ImageCache(new LocalFileStore(),
@@ -189,7 +189,7 @@ public sealed class ImageCacheTests : IDisposable
 		var folder = CreateCacheFolder();
 		// Pre-create a junk .tmp at what would be the target.tmp path.
 		var targetHash = uri.AbsoluteUri.HashText();
-		File.WriteAllBytes(Path.Combine(folder, targetHash + ".tmp"), new byte[] { 0xFF, 0x00, 0x01 });
+		await File.WriteAllBytesAsync(Path.Combine(folder, targetHash + ".tmp"), new byte[] { 0xFF, 0x00, 0x01 }, TestContext.Current.CancellationToken);
 
 		var cloud = Substitute.For<ICloudClient>();
 		cloud.InspectAsync(uri, Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>())
@@ -414,7 +414,7 @@ public sealed class ImageCacheTests : IDisposable
 		var folder = CreateCacheFolder();
 		var targetHash = uri.AbsoluteUri.HashText();
 		var finalPath = Path.Combine(folder, targetHash);
-		File.WriteAllBytes(finalPath, MakePngBytes(8));
+		await File.WriteAllBytesAsync(finalPath, MakePngBytes(8), TestContext.Current.CancellationToken);
 
 		var cloud = Substitute.For<ICloudClient>();
 		cloud.InspectAsync(uri, Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>())
@@ -453,7 +453,7 @@ public sealed class ImageCacheTests : IDisposable
 			{
 				downloadStarted.TrySetResult();
 				await release.Task.ConfigureAwait(false);
-				File.WriteAllBytes((string)ci[1]!, bytes);
+				await File.WriteAllBytesAsync((string)ci[1]!, bytes);
 			});
 
 		using var cache = new ImageCache(new LocalFileStore(),

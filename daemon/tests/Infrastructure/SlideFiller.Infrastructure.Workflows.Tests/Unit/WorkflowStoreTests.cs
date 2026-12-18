@@ -190,7 +190,7 @@ public sealed class WorkflowStoreTests : IAsyncLifetime
 		await ((IWorkflowStore)_store).FlushAsync();
 
 		(await _store.LoadAllAsync()).Should().BeEmpty();
-		await using var db = await WorkflowsDbContext.CreateFactory(_builder).CreateDbContextAsync();
+		await using var db = await WorkflowsDbContext.CreateFactory(_builder).CreateDbContextAsync(TestContext.Current.CancellationToken);
 		db.Jobs.Where(j => j.WorkflowId == wf.Id.ToString()).Should().BeEmpty();
 	}
 }
