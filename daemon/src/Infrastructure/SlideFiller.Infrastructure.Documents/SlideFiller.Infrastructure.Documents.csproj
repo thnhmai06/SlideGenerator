@@ -18,7 +18,7 @@
 		<PackageReference Include="ExcelNumberFormat" Version="1.2.0"/>
 		<PackageReference Include="Syncfusion.PresentationRenderer.NET" Version="36.1.28" />
 		<!-- libSkiaSharp.so for Linux: SkiaSharp only brings Win32/macOS. Keep in step with the SkiaSharp version Syncfusion resolves. -->
-		<PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="4.159.0" />
+		<PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="4.157.0" />
 		<PackageReference Include="Stubble.Core" Version="1.10.8"/>
 	</ItemGroup>
 
