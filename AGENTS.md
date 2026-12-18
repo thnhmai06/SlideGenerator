@@ -381,7 +381,7 @@ deleted}`, `job.{statusChanged,progressed}`, `generation.rowProgressed`, `recipe
 the reason is only in the workflow's `.log`. Messages carry values and references (ids, paths)
 only — never image bytes. Paths from outside go through `Path.GetFullPath` at handler entry.
 
-**Transport.** `SlideFiller.Protocol` defines the pipe name `SlideFiller-{user}`, opened with
+**Transport.** `SlideFiller.Protocol` defines the pipe name `SlideFiller-{hash}` (the first 16 hex characters of the SHA-256 of the user name), opened with
 `PipeOptions.CurrentUserOnly | Asynchronous`, the JSON-RPC method `send(message, body)` and the server notification
 `event(type, body)` (StreamJsonRpc, `SystemTextJsonFormatter`). **`MessageCatalog` is an explicit allow-list** of every
 request and event name, each given by hand (`.Request<PauseJob, ControlOutcome>("job.pause")`); wire input is never

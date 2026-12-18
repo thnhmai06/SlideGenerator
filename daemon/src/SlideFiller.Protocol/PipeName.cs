@@ -12,7 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using System.Text;
+using SlideFiller.Shared;
 
 namespace SlideFiller.Protocol;
 
@@ -20,18 +20,19 @@ namespace SlideFiller.Protocol;
 public static class PipeName
 {
 	/// <summary>
-	///     <c>SlideFiller-{user}</c>. On Unix every user shares the socket directory, so the name must differ per
-	///     user; characters outside <c>[A-Za-z0-9_-]</c> in the user name become <c>_</c>.
+	///     <c>SlideFiller-{hash}</c>. On Unix every user shares the socket directory, so the name must differ per
+	///     user. The hash keeps two different user names apart whatever characters they hold, and keeps the name short
+	///     enough for the socket path limit.
 	/// </summary>
 	public static string Current => For(Environment.UserName);
 
-	/// <summary>Builds the pipe name of <paramref name="userName" />.</summary>
+	/// <summary>
+	///     Builds the pipe name of <paramref name="userName" />: the first 16 hexadecimal characters of the SHA-256 of
+	///     its UTF-8 bytes, in lowercase.
+	/// </summary>
 	/// <param name="userName">The operating system user name.</param>
 	public static string For(string userName)
 	{
-		var clean = new StringBuilder(userName.Length);
-		foreach (var c in userName)
-			clean.Append(c is >= 'a' and <= 'z' or >= 'A' and <= 'Z' or >= '0' and <= '9' or '_' or '-' ? c : '_');
-		return $"SlideFiller-{clean}";
+		return $"SlideFiller-{userName.HashText(16)}";
 	}
 }

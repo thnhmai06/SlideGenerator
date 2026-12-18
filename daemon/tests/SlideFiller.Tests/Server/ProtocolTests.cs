@@ -13,6 +13,7 @@
  */
 
 using System.Reflection;
+using System.Security.Cryptography;
 using System.Text.Json;
 using FluentAssertions;
 using Mediator;
@@ -85,12 +86,14 @@ public sealed class ProtocolTests
 		MessageCatalog.TryGetEvent(name, out _).Should().BeFalse();
 	}
 
-	/// <summary>The pipe name keeps only safe characters of the user name.</summary>
+	/// <summary>The pipe name is a fixed-length hash of the user name, so names that differ never collide.</summary>
 	[Fact]
-	public void PipeName_UserWithOddCharacters_IsSanitized()
+	public void PipeName_UserName_IsHashed()
 	{
-		PipeName.For("mai thanh/..\\x").Should().Be("SlideFiller-mai_thanh____x");
-		PipeName.Current.Should().StartWith("SlideFiller-").And.MatchRegex("^[A-Za-z0-9_-]+$");
+		PipeName.For("mai").Should().Be("SlideFiller-" + Convert.ToHexStringLower(SHA256.HashData("mai"u8))[..16]);
+		PipeName.For("mai thanh/..\\x").Should().MatchRegex("^SlideFiller-[0-9a-f]{16}$");
+		PipeName.For("a b").Should().NotBe(PipeName.For("a_b"));
+		PipeName.Current.Should().MatchRegex("^SlideFiller-[0-9a-f]{16}$");
 	}
 
 	/// <summary>Events and settings survive the protocol JSON, enums as strings.</summary>

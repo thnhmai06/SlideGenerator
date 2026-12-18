@@ -42,6 +42,16 @@ internal static partial class Program
 	/// <summary>How long the daemon waits with no client and no running workflow before it stops.</summary>
 	public static readonly TimeSpan IdleTimeout = TimeSpan.FromMinutes(5);
 
+	/// <summary>The ASCII art the system log opens with.</summary>
+	private const string Banner = """
+   _____ _ _     _      ______ _ _ _
+  / ____| (_)   | |    |  ____(_) | |
+ | (___ | |_  __| | ___| |__   _| | |_ ___ _ __
+  \___ \| | |/ _` |/ _ \  __| | | | __/ _ \ '__|
+  ____) | | | (_| |  __/ |    | | | ||  __/ |
+ |_____/|_|_|\__,_|\___|_|    |_|_|\__\___|_|
+""";
+
 	[GeneratedRegex("^[A-Za-z0-9_-]+$")]
 	private static partial Regex PipeNameFormat();
 
@@ -84,7 +94,7 @@ internal static partial class Program
 			NameAndPaths.AppLocker.PidPath);
 		if (!instanceLock.TryAcquire())
 		{
-			Console.Error.WriteLine(
+			await Console.Error.WriteLineAsync(
 				$"{NameAndPaths.Application.Name} daemon is already running for this user (PID: {instanceLock.ReadPid()}). Exiting.");
 			return 0;
 		}

@@ -9,13 +9,14 @@ workflow.
 
 ## Connecting
 
-The daemon listens on a named pipe called `SlideFiller-{user}`. Every character of the user name outside
-`A-Z a-z 0-9 _ -` becomes `_`.
+The daemon listens on a named pipe called `SlideFiller-{hash}`, where `{hash}` is the first 16 characters of the
+lowercase hexadecimal SHA-256 of the operating system user name in UTF-8. The hash keeps different user names apart and
+the socket path short.
 
 | System | Address |
 |---|---|
-| Windows | `\\.\pipe\SlideFiller-{user}` |
-| Linux, macOS | Unix socket `CoreFxPipe_SlideFiller-{user}` in the temp folder: `$TMPDIR` when set, else `/tmp` |
+| Windows | `\\.\pipe\SlideFiller-{hash}` |
+| Linux, macOS | Unix socket `CoreFxPipe_SlideFiller-{hash}` in the temp folder: `$TMPDIR` when set, else `/tmp` |
 
 On Windows the pipe can be missing or busy for a moment while the daemon accepts another client, so a failed attempt is
 worth repeating for a few seconds before you conclude that nothing listens.
@@ -213,9 +214,9 @@ already have. `daemon.getLogs` covers only the current run of the daemon, and it
 Python 3, no packages, on Linux and macOS. It prints the workflows, then every event.
 
 ```python
-import getpass, itertools, json, os, re, socket
+import getpass, hashlib, itertools, json, os, socket
 
-user = re.sub(r"[^A-Za-z0-9_-]", "_", getpass.getuser())
+user = hashlib.sha256(getpass.getuser().encode()).hexdigest()[:16]
 pipe = socket.socket(socket.AF_UNIX)
 pipe.connect(os.path.join(os.environ.get("TMPDIR", "/tmp"), f"CoreFxPipe_SlideFiller-{user}"))
 stream = pipe.makefile("rb")

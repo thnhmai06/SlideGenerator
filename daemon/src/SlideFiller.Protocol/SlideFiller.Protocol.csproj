@@ -19,6 +19,7 @@
 		<ProjectReference Include="..\Domain\SlideFiller.Domain.Settings\SlideFiller.Domain.Settings.csproj"/>
 		<ProjectReference Include="..\Domain\SlideFiller.Domain.Workflows\SlideFiller.Domain.Workflows.csproj"/>
 		<ProjectReference Include="..\Infrastructure\SlideFiller.Infrastructure.Generation\SlideFiller.Infrastructure.Generation.csproj"/>
+		<ProjectReference Include="..\SlideFiller.Shared\SlideFiller.Shared.csproj"/>
 	</ItemGroup>
 	<ItemGroup>
 		<InternalsVisibleTo Include="SlideFiller.Tests"/>

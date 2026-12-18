@@ -45,7 +45,7 @@ internal static class Composition
 		DaemonLog? log = null)
 	{
 		services.AddSingleton(configuration);
-		Log.Information("Registering Foundation services...");
+		Log.Information("Registering Infrastructure services...");
 		services.AddTransient(sp =>
 		{
 			var cfg = sp.GetRequiredService<IConfiguration>();
@@ -59,18 +59,18 @@ internal static class Composition
 		services.AddStorageServices();
 		services.AddSettingsServices();
 		services.AddCloudServices();
-		services.AddCloudApplication();
-
-		Log.Information("Registering Domain services...");
 		services.AddDocumentServices();
-		services.AddGenerationApplication();
 		services.AddImageServices();
-		services.AddImageApplication();
 		services.AddGenerationServices();
+		services.AddWorkflowServices();
 
 		Log.Information("Registering Application services...");
-		services.AddWorkflowServices();
+		services.AddCloudApplication();
+		services.AddGenerationApplication();
+		services.AddImageApplication();
 		services.AddWorkflowRuntime();
+
+		Log.Information("Registering Daemon services...");
 		services.AddDaemon(options, log);
 	}
 }
