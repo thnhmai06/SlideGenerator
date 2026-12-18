@@ -29,6 +29,7 @@ namespace SlideFiller.Application.Cloud.Services;
 internal sealed class CloudClient(
 	IEnumerable<CloudResolver> resolvers,
 	IFileStore files,
+	BandwidthLimiter limiter,
 	ILogger<CloudClient>? logger = null) : ICloudClient
 {
 	private readonly ImmutableArray<CloudResolver> _resolvers = [.. resolvers];
@@ -123,7 +124,8 @@ internal sealed class CloudClient(
 		string savePath,
 		long maxBytes,
 		HttpClient? httpClient = null,
-		CancellationToken cancellationToken = default)
+		CancellationToken cancellationToken = default,
+		Func<uint>? bytesPerSecond = null)
 	{
 		savePath = Path.GetFullPath(savePath);
 		var ownsClient = httpClient is null;
@@ -150,9 +152,18 @@ internal sealed class CloudClient(
 				var buffer = new byte[81920];
 				long total = 0;
 				int read;
-				while ((read = await ReadAsync(source, buffer, httpClient.Timeout, cancellationToken)
-					       .ConfigureAwait(false)) > 0)
+				while (true)
 				{
+					// The limit is read again for every chunk, so a change reaches downloads already running. A chunk
+					// is never larger than the limit, so a small limit still moves.
+					var limit = bytesPerSecond?.Invoke() ?? 0;
+					var size = limit > 0 ? (int)Math.Min(buffer.Length, limit) : buffer.Length;
+					read = await ReadAsync(source, buffer.AsMemory(0, size), httpClient.Timeout, cancellationToken)
+						.ConfigureAwait(false);
+					if (read <= 0) break;
+
+					// Waiting is outside ReadAsync, so pacing never counts as a silent server.
+					await limiter.WaitAsync(read, limit, cancellationToken).ConfigureAwait(false);
 					total += read;
 					if (maxBytes > 0 && total > maxBytes)
 						throw new InvalidDataException($"Download exceeds the {maxBytes} byte limit: {uri}");

@@ -16,6 +16,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using SlideFiller.Application.Logging.Ports;
 using SlideFiller.Application.Storage.Ports;
+using SlideFiller.Application.Workflows.Messages;
 using SlideFiller.Application.Workflows.Models;
 using SlideFiller.Application.Workflows.Ports;
 using SlideFiller.Application.Workflows.Services;
@@ -41,6 +42,7 @@ public static class Registration
 			var logs = provider.GetRequiredService<IFileLoggerFactory>();
 			var workspace = provider.GetRequiredService<IWorkspace>();
 			var files = provider.GetRequiredService<IFileStore>();
+			var events = provider.GetRequiredService<IEventPublisher>();
 
 			string LogPath(WorkflowId id)
 			{
@@ -51,9 +53,10 @@ public static class Registration
 				provider.GetRequiredService<TimeProvider>(),
 				provider.GetRequiredService<IWorkflowStore>(),
 				provider.GetRequiredService<IStateCodec>(),
-				provider.GetRequiredService<IEventPublisher>(),
+				events,
 				provider.GetRequiredService<JobGate>(),
-				id => logs.CreateFile(LogPath(id), WorkflowLog.Scopes),
+				id => logs.CreateFile(LogPath(id), WorkflowLog.Scopes,
+					entry => events.Publish(new WorkflowLogWritten(id, entry))),
 				id => files.DeleteFile(LogPath(id)));
 		});
 		services.AddSingleton<Runtime>();

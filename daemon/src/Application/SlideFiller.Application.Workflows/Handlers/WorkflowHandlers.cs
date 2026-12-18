@@ -13,6 +13,7 @@
  */
 
 using Mediator;
+using SlideFiller.Application.Logging.Models;
 using SlideFiller.Application.Logging.Ports;
 using SlideFiller.Application.Storage.Ports;
 using SlideFiller.Application.Workflows.Messages;
@@ -133,18 +134,25 @@ public sealed class ListWorkflowsHandler(Runtime runtime) : IRequestHandler<List
 }
 
 /// <summary>Handles <see cref="GetWorkflow" />.</summary>
-public sealed class GetWorkflowHandler(Runtime runtime, IWorkspace workspace, ILogFileReader logs)
-	: IRequestHandler<GetWorkflow, WorkflowDetail?>
+public sealed class GetWorkflowHandler(Runtime runtime) : IRequestHandler<GetWorkflow, WorkflowView?>
 {
 	/// <inheritdoc />
-	public ValueTask<WorkflowDetail?> Handle(GetWorkflow request, CancellationToken ct)
+	public ValueTask<WorkflowView?> Handle(GetWorkflow request, CancellationToken ct)
 	{
-		var workflow = runtime.Find(request.Id);
-		if (workflow is null) return ValueTask.FromResult<WorkflowDetail?>(null);
+		return ValueTask.FromResult(runtime.Find(request.Id)?.ToView());
+	}
+}
 
-		var entries = request.IncludeLogs
-			? logs.ReadAll(WorkflowLog.PathOf(workspace.WorkflowLogFolder, request.Id))
-			: [];
-		return ValueTask.FromResult<WorkflowDetail?>(new WorkflowDetail(workflow.ToView(), entries));
+/// <summary>Handles <see cref="GetWorkflowLogs" />.</summary>
+public sealed class GetWorkflowLogsHandler(Runtime runtime, IWorkspace workspace, ILogFileReader logs)
+	: IRequestHandler<GetWorkflowLogs, IReadOnlyList<LogEntry>?>
+{
+	/// <inheritdoc />
+	public ValueTask<IReadOnlyList<LogEntry>?> Handle(GetWorkflowLogs request, CancellationToken ct)
+	{
+		if (runtime.Find(request.Id) is null) return ValueTask.FromResult<IReadOnlyList<LogEntry>?>(null);
+
+		var entries = logs.ReadAll(WorkflowLog.PathOf(workspace.WorkflowLogFolder, request.Id));
+		return ValueTask.FromResult<IReadOnlyList<LogEntry>?>([.. entries.Where(entry => entry.Number > request.After)]);
 	}
 }

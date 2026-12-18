@@ -25,9 +25,12 @@ using SlideFiller.Application.Generation.Models;
 using SlideFiller.Application.Generation.Services;
 using SlideFiller.Application.Images;
 using SlideFiller.Application.Images.Ports;
+using SlideFiller.Application.Logging.Models;
+using SlideFiller.Application.Logging.Ports;
 using SlideFiller.Application.Settings.Ports;
 using SlideFiller.Application.Storage.Ports;
 using SlideFiller.Application.Workflows;
+using SlideFiller.Application.Workflows.Handlers;
 using SlideFiller.Application.Workflows.Messages;
 using SlideFiller.Application.Workflows.Ports;
 using SlideFiller.Application.Workflows.Services;
@@ -294,6 +297,20 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 		using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
 		using var reader = new StreamReader(stream);
 		return reader.ReadToEnd();
+	}
+
+	/// <summary>The entries of the workflow's <c>.log</c> file, read back the way a client asks for them.</summary>
+	public async Task<IReadOnlyList<LogEntry>> GetLogsAsync(WorkflowId id, int after = 0)
+	{
+		var handler = new GetWorkflowLogsHandler(Runtime, _provider.GetRequiredService<IWorkspace>(),
+			_provider.GetRequiredService<ILogFileReader>());
+		return await handler.Handle(new GetWorkflowLogs(id, after), CancellationToken.None).ConfigureAwait(false) ?? [];
+	}
+
+	/// <summary>The entries announced by <see cref="WorkflowLogWritten" /> events for the workflow, in publish order.</summary>
+	public IReadOnlyList<LogEntry> Announced(WorkflowId id)
+	{
+		return [.. Events.All.OfType<WorkflowLogWritten>().Where(e => e.Id == id).Select(e => e.Entry)];
 	}
 
 	/// <summary>

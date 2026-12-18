@@ -37,7 +37,7 @@ namespace SlideFiller.Infrastructure.Cloud.Tests.Integration;
 public sealed class CloudResolverIntegrationTests
 {
 	private static readonly HttpClient SharedHttpClient = new(new HttpClientHandler { AllowAutoRedirect = true });
-	private static readonly CloudClient Client = new([new GoogleDriveResolver()], new DiskFileStore());
+	private static readonly CloudClient Client = new([new GoogleDriveResolver()], new DiskFileStore(), new BandwidthLimiter(TimeProvider.System));
 
 	/// <summary>Loads all test cases from <c>Data.json</c>.</summary>
 	public static TheoryData<TestCase> LoadCases()

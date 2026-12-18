@@ -45,9 +45,6 @@
 		<Project
 			Path="src/Infrastructure/SlideFiller.Infrastructure.Storage/SlideFiller.Infrastructure.Storage.csproj"/>
 	</Folder>
-	<Folder Name="/Sources/Host/">
-		<Project Path="src/Host/SlideFiller.Host.Daemon/SlideFiller.Host.Daemon.csproj"/>
-	</Folder>
 	<Folder Name="/Tests/Domain/">
 		<Project
 			Path="tests/Domain/SlideFiller.Domain.Workflows.Tests/SlideFiller.Domain.Workflows.Tests.csproj"/>
@@ -87,9 +84,6 @@
 			Path="tests/Infrastructure/SlideFiller.Infrastructure.Generation.Tests/SlideFiller.Infrastructure.Generation.Tests.csproj"/>
 		<Project
 			Path="tests/Infrastructure/SlideFiller.Infrastructure.Settings.Tests/SlideFiller.Infrastructure.Settings.Tests.csproj"/>
-	</Folder>
-	<Folder Name="/Tests/Host/">
-		<Project Path="tests/Host/SlideFiller.Host.Daemon.Tests/SlideFiller.Host.Daemon.Tests.csproj"/>
 	</Folder>
 	<Folder Name="/Tools/">
 		<Project Path="tools/ApplyCopyright/ApplyCopyright.csproj"/>

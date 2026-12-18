@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideFiller
- * Project: SlideFiller.Host.Daemon
+ * Project: SlideFiller
  * File: DaemonOptions.cs
  *
  * This file is part of this solution.
@@ -12,10 +12,10 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-namespace SlideFiller.Host.Daemon;
+namespace SlideFiller.Server;
 
 /// <summary>How the daemon listens.</summary>
-public sealed record DaemonOptions
+internal sealed record DaemonOptions
 {
 	/// <summary>The pipe to listen on.</summary>
 	public string PipeName { get; init; } = Protocol.PipeName.Current;

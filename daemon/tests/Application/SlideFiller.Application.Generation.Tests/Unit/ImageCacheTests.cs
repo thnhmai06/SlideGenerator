@@ -74,7 +74,7 @@ public sealed class ImageCacheTests : IDisposable
 		cloud.InspectAsync(uri, Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>())
 			.Returns(new ContentInformation(uri, "image/png", (uint)bytes.Length));
 		cloud.DownloadToFileAsync(uri, Arg.Any<string>(), Arg.Any<long>(), Arg.Any<HttpClient?>(),
-				Arg.Any<CancellationToken>())
+				Arg.Any<CancellationToken>(), Arg.Any<Func<uint>?>())
 			.Returns(ci =>
 			{
 				File.WriteAllBytes((string)ci[1]!, bytes);
@@ -95,7 +95,7 @@ public sealed class ImageCacheTests : IDisposable
 		path1.Should().Be(path2, "both calls hit the same dedup target");
 		await cloud.Received(1).InspectAsync(uri, Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>());
 		await cloud.Received(1).DownloadToFileAsync(uri, Arg.Any<string>(), Arg.Any<long>(),
-			Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>());
+			Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>(), Arg.Any<Func<uint>?>());
 	}
 
 	/// <summary>Two source URIs whose <c>InspectAsync</c> resolves to the same final URI share one download.</summary>
@@ -113,7 +113,7 @@ public sealed class ImageCacheTests : IDisposable
 		cloud.InspectAsync(source2, Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>())
 			.Returns(new ContentInformation(final, "image/png", (uint)bytes.Length));
 		cloud.DownloadToFileAsync(final, Arg.Any<string>(), Arg.Any<long>(), Arg.Any<HttpClient?>(),
-				Arg.Any<CancellationToken>())
+				Arg.Any<CancellationToken>(), Arg.Any<Func<uint>?>())
 			.Returns(ci =>
 			{
 				File.WriteAllBytes((string)ci[1]!, bytes);
@@ -135,7 +135,7 @@ public sealed class ImageCacheTests : IDisposable
 		path2.Should().NotBeNull();
 		path1.Should().Be(path2, "both calls resolve to the same final URI and share the cached file");
 		await cloud.Received(1).DownloadToFileAsync(final, Arg.Any<string>(), Arg.Any<long>(),
-			Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>());
+			Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>(), Arg.Any<Func<uint>?>());
 	}
 
 	/// <summary>Parallel callers for the same target start exactly one download.</summary>
@@ -151,7 +151,7 @@ public sealed class ImageCacheTests : IDisposable
 		cloud.InspectAsync(uri, Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>())
 			.Returns(new ContentInformation(uri, "image/png", (uint)bytes.Length));
 		cloud.DownloadToFileAsync(uri, Arg.Any<string>(), Arg.Any<long>(), Arg.Any<HttpClient?>(),
-				Arg.Any<CancellationToken>())
+				Arg.Any<CancellationToken>(), Arg.Any<Func<uint>?>())
 			.Returns(async ci =>
 			{
 				Interlocked.Increment(ref downloadCalls);
@@ -197,7 +197,7 @@ public sealed class ImageCacheTests : IDisposable
 			.Returns(new ContentInformation(uri, "image/png", (uint)bytes.Length));
 		var downloadedTo = string.Empty;
 		cloud.DownloadToFileAsync(uri, Arg.Any<string>(), Arg.Any<long>(), Arg.Any<HttpClient?>(),
-				Arg.Any<CancellationToken>())
+				Arg.Any<CancellationToken>(), Arg.Any<Func<uint>?>())
 			.Returns(ci =>
 			{
 				downloadedTo = (string)ci[1]!;
@@ -219,7 +219,7 @@ public sealed class ImageCacheTests : IDisposable
 		path.Should().NotEndWith(".tmp", "the returned path must be the validated final file");
 		File.Exists(path).Should().BeTrue();
 		await cloud.Received(1).DownloadToFileAsync(uri, Arg.Any<string>(), Arg.Any<long>(),
-			Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>());
+			Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>(), Arg.Any<Func<uint>?>());
 		File.Exists(downloadedTo + ".tmp").Should().BeFalse("the leftover tmp must be cleaned up after move");
 	}
 
@@ -235,7 +235,7 @@ public sealed class ImageCacheTests : IDisposable
 		cloud.InspectAsync(uri, Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>())
 			.Returns(new ContentInformation(uri, "image/png", (uint)bytes.Length));
 		cloud.DownloadToFileAsync(uri, Arg.Any<string>(), Arg.Any<long>(), Arg.Any<HttpClient?>(),
-				Arg.Any<CancellationToken>())
+				Arg.Any<CancellationToken>(), Arg.Any<Func<uint>?>())
 			.Returns(ci =>
 			{
 				File.WriteAllBytes((string)ci[1]!, bytes);
@@ -256,7 +256,7 @@ public sealed class ImageCacheTests : IDisposable
 		path1.Should().BeNull();
 		path2.Should().BeNull();
 		await cloud.Received(1).DownloadToFileAsync(uri, Arg.Any<string>(), Arg.Any<long>(),
-			Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>());
+			Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>(), Arg.Any<Func<uint>?>());
 
 		var targetHash = uri.AbsoluteUri.HashText();
 		File.Exists(Path.Combine(folder, targetHash)).Should().BeFalse("no final file is ever produced");
@@ -327,7 +327,7 @@ public sealed class ImageCacheTests : IDisposable
 		cloud.InspectAsync(uri, Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>())
 			.Returns(new ContentInformation(uri, "application/octet-stream", (uint)bytes.Length));
 		cloud.DownloadToFileAsync(uri, Arg.Any<string>(), Arg.Any<long>(), Arg.Any<HttpClient?>(),
-				Arg.Any<CancellationToken>())
+				Arg.Any<CancellationToken>(), Arg.Any<Func<uint>?>())
 			.Returns(ci =>
 			{
 				File.WriteAllBytes((string)ci[1]!, bytes);
@@ -346,7 +346,7 @@ public sealed class ImageCacheTests : IDisposable
 
 		path.Should().NotBeNull();
 		await cloud.Received(1).DownloadToFileAsync(uri, Arg.Any<string>(), Arg.Any<long>(),
-			Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>());
+			Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>(), Arg.Any<Func<uint>?>());
 	}
 
 	/// <summary>An HTML MIME is short-circuited: no download is attempted at all.</summary>
@@ -370,7 +370,7 @@ public sealed class ImageCacheTests : IDisposable
 
 		path.Should().BeNull();
 		await cloud.DidNotReceive().DownloadToFileAsync(Arg.Any<Uri>(), Arg.Any<string>(), Arg.Any<long>(),
-			Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>());
+			Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>(), Arg.Any<Func<uint>?>());
 	}
 
 	/// <summary>A size-cap rejection is final — no retry, no leftover file.</summary>
@@ -382,7 +382,7 @@ public sealed class ImageCacheTests : IDisposable
 		cloud.InspectAsync(uri, Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>())
 			.Returns(new ContentInformation(uri, "image/png", 999_999));
 		cloud.DownloadToFileAsync(uri, Arg.Any<string>(), Arg.Any<long>(), Arg.Any<HttpClient?>(),
-				Arg.Any<CancellationToken>())
+				Arg.Any<CancellationToken>(), Arg.Any<Func<uint>?>())
 			.Returns<Task>(_ => throw new InvalidDataException("too big"));
 
 		var folder = CreateCacheFolder();
@@ -400,7 +400,7 @@ public sealed class ImageCacheTests : IDisposable
 		path1.Should().BeNull();
 		path2.Should().BeNull();
 		await cloud.Received(1).DownloadToFileAsync(uri, Arg.Any<string>(), Arg.Any<long>(),
-			Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>());
+			Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>(), Arg.Any<Func<uint>?>());
 
 		var targetHash = uri.AbsoluteUri.HashText();
 		File.Exists(Path.Combine(folder, targetHash)).Should().BeFalse();
@@ -433,7 +433,7 @@ public sealed class ImageCacheTests : IDisposable
 
 		path.Should().Be(finalPath);
 		await cloud.DidNotReceive().DownloadToFileAsync(Arg.Any<Uri>(), Arg.Any<string>(), Arg.Any<long>(),
-			Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>());
+			Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>(), Arg.Any<Func<uint>?>());
 	}
 
 	/// <summary>A caller that cancels while waiting does not poison the lazy for other callers.</summary>
@@ -449,7 +449,7 @@ public sealed class ImageCacheTests : IDisposable
 		cloud.InspectAsync(uri, Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>())
 			.Returns(new ContentInformation(uri, "image/png", (uint)bytes.Length));
 		cloud.DownloadToFileAsync(uri, Arg.Any<string>(), Arg.Any<long>(), Arg.Any<HttpClient?>(),
-				Arg.Any<CancellationToken>())
+				Arg.Any<CancellationToken>(), Arg.Any<Func<uint>?>())
 			.Returns(async ci =>
 			{
 				downloadStarted.TrySetResult();

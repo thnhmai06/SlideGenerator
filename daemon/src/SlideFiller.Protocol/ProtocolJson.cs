@@ -15,6 +15,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
+using SlideFiller.Application.Generation.Models;
 using SlideFiller.Infrastructure.Generation.Serialization;
 
 namespace SlideFiller.Protocol;
@@ -22,12 +23,12 @@ namespace SlideFiller.Protocol;
 /// <summary>The JSON options of message bodies: the same shapes the workflow state codec stores.</summary>
 public static class ProtocolJson
 {
-	/// <summary>Enums as strings plus the recipe converters; shared by both ends of the pipe.</summary>
+	/// <summary>Property names in camelCase, enum values as PascalCase strings, plus the recipe converters; shared by both ends of the pipe.</summary>
 	public static JsonSerializerOptions Options { get; } = Create();
 
 	private static JsonSerializerOptions Create()
 	{
-		var options = new JsonSerializerOptions();
+		var options = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 		options.Converters.Add(new JsonStringEnumConverter());
 		options.Converters.Add(new ReadOnlySetJsonConverterFactory());
 		options.Converters.Add(new RoiOptionJsonConverter());
@@ -35,8 +36,27 @@ public static class ProtocolJson
 		options.Converters.Add(new ImageEditInstructionJsonConverter());
 		var resolver = new DefaultJsonTypeInfoResolver();
 		resolver.Modifiers.Add(ImageEditInstructionJsonConverter.ConfigureModel);
+		resolver.Modifiers.Add(TagStartResult);
 		options.TypeInfoResolver = resolver;
 		options.MakeReadOnly();
 		return options;
+	}
+
+	// Application stays free of JSON attributes, so the cases of StartResult are named here.
+	private static void TagStartResult(JsonTypeInfo info)
+	{
+		if (info.Type != typeof(StartResult))
+			return;
+
+		info.PolymorphismOptions = new JsonPolymorphismOptions
+		{
+			TypeDiscriminatorPropertyName = "type",
+			UnknownDerivedTypeHandling = JsonUnknownDerivedTypeHandling.FailSerialization,
+			DerivedTypes =
+			{
+				new JsonDerivedType(typeof(StartResult.Started), nameof(StartResult.Started)),
+				new JsonDerivedType(typeof(StartResult.Blocked), nameof(StartResult.Blocked))
+			}
+		};
 	}
 }

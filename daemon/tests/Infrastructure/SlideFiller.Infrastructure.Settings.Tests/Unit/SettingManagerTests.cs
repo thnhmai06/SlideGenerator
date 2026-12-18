@@ -160,5 +160,19 @@ public sealed class SettingManagerTests : IDisposable
 		_manager.Current.Performance.MaxConcurrentJobs.Should().Be(99u);
 	}
 
+	/// <summary>A settings file written before <c>MaxBytesPerSecond</c> existed still loads, with no limit.</summary>
+	[Fact]
+	public async Task Load_FileWithoutMaxBytesPerSecond_LoadsWithNoLimit()
+	{
+		await File.WriteAllTextAsync(_testFilePath, "{\"Application\":{\"Network\":{\"MaxDownloadBytes\":1234}}}",
+			TestContext.Current.CancellationToken);
+
+		var result = await _manager.Load();
+
+		result.Should().BeTrue();
+		_manager.Current.Network.MaxDownloadBytes.Should().Be(1234u);
+		_manager.Current.Network.MaxBytesPerSecond.Should().Be(0u);
+	}
+
 	#endregion
 }

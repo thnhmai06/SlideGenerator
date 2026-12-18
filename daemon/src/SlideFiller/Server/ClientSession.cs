@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideFiller
- * Project: SlideFiller.Host.Daemon
+ * Project: SlideFiller
  * File: ClientSession.cs
  *
  * This file is part of this solution.
@@ -19,7 +19,7 @@ using Microsoft.Extensions.Logging;
 using SlideFiller.Protocol;
 using StreamJsonRpc;
 
-namespace SlideFiller.Host.Daemon;
+namespace SlideFiller.Server;
 
 /// <summary>An event already turned into its wire form.</summary>
 /// <param name="Name">The catalog name.</param>
@@ -36,6 +36,7 @@ internal sealed class ClientSession : IAsyncDisposable
 	private readonly CancellationTokenSource _stop = new();
 	private readonly Stream _stream;
 	private int _disposed;
+	private int _dropped;
 
 	/// <summary>Prepares to serve <paramref name="stream" />; nothing is read until <see cref="Start" />.</summary>
 	/// <param name="stream">The connected pipe.</param>
@@ -69,7 +70,7 @@ internal sealed class ClientSession : IAsyncDisposable
 		await Completion.ConfigureAwait(false);
 		_rpc.Dispose();
 		await _stream.DisposeAsync().ConfigureAwait(false);
-		_stop.Dispose();
+		// _stop is not disposed: the connection's completion and a late event may still cancel it.
 	}
 
 	/// <summary>Starts answering requests and pushing events. Register the session before calling this.</summary>
@@ -77,7 +78,13 @@ internal sealed class ClientSession : IAsyncDisposable
 	{
 		_rpc.StartListening();
 		Completion = PumpAsync();
-		_ = _rpc.Completion.ContinueWith(_ => _stop.Cancel(), TaskScheduler.Default);
+		_ = _rpc.Completion.ContinueWith(task =>
+		{
+			// Reading Exception observes it; a broken frame or a drop mid-message faults the connection.
+			if (task.Exception is { } failure)
+				_logger.LogWarning(failure.GetBaseException(), "A client connection failed and was closed.");
+			_stop.Cancel();
+		}, TaskScheduler.Default);
 	}
 
 	/// <summary>Queues an event; a client whose queue is full is disconnected.</summary>
@@ -87,8 +94,13 @@ internal sealed class ClientSession : IAsyncDisposable
 		if (_events.Writer.TryWrite(wire) || _stop.IsCancellationRequested)
 			return;
 
-		_logger.LogWarning("A client fell {Capacity} events behind and was disconnected.", _capacity);
+		// Once, even when several threads find the queue full: the warning below is itself an event for every
+		// session, this one included, and must find it already gone instead of falling behind again.
+		if (Interlocked.Exchange(ref _dropped, 1) == 1)
+			return;
+
 		_stop.Cancel();
+		_logger.LogWarning("A client fell {Capacity} events behind and was disconnected.", _capacity);
 	}
 
 	private async Task PumpAsync()
@@ -124,12 +136,12 @@ internal sealed class ClientSession : IAsyncDisposable
 			}
 			catch (Exception exception) when (exception is JsonException or NotSupportedException or ArgumentException)
 			{
-				throw new LocalRpcException($"Invalid body for '{request.Message.Name}': {Clean(exception.Message)}")
+				throw new LocalRpcException($"Invalid body for '{message}': {Clean(exception.Message)}")
 					{ ErrorCode = RpcContract.InvalidBody };
 			}
 
 			if (value is null)
-				throw new LocalRpcException($"Invalid body for '{request.Message.Name}': it is empty.")
+				throw new LocalRpcException($"Invalid body for '{message}': it is empty.")
 					{ ErrorCode = RpcContract.InvalidBody };
 
 			try
@@ -139,7 +151,7 @@ internal sealed class ClientSession : IAsyncDisposable
 			}
 			catch (Exception exception)
 			{
-				logger.LogError(exception, "The handler of {Message} failed.", request.Message.Name);
+				logger.LogError(exception, "The handler of {Message} failed.", message);
 				throw new LocalRpcException(Clean(exception.Message)) { ErrorCode = RpcContract.HandlerFailed };
 			}
 		}

@@ -12,6 +12,8 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using SlideFiller.Application.Workflows.Models;
 using SlideFiller.Domain.Workflows.Jobs;
 using SlideFiller.Domain.Workflows.Workflows;
@@ -48,6 +50,12 @@ public abstract class Workflow
 
 	/// <summary>The runner that executes the workflow once it lives in the runtime.</summary>
 	internal WorkflowRunner? Runner { get; set; }
+
+	/// <summary>
+	///     The workflow's log, for the hooks: it is the log of the run in progress, and discards what is written
+	///     before the workflow lives in the runtime.
+	/// </summary>
+	protected ILogger Log => Runner?.Logger ?? NullLogger.Instance;
 
 	/// <summary>The workflow id.</summary>
 	public WorkflowId Id => Model.Id;

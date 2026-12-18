@@ -12,23 +12,32 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using Microsoft.Extensions.Logging;
+
 namespace SlideFiller.Application.Logging.Models;
 
-/// <summary>A single log line captured from the workflow log file, attributed to a Request/Job/Row scope.</summary>
-public sealed record LogEntry
-{
-	/// <summary>Gets the timestamp when this line was written.</summary>
-	public required DateTimeOffset Timestamp { get; init; }
-
-	/// <summary>
-	///     Gets the scope path this line belongs to: <c>"&lt;workflowId&gt;"</c>,
-	///     <c>"&lt;workflowId&gt;/&lt;jobId&gt;"</c>, or <c>"&lt;workflowId&gt;/&lt;jobId&gt;/&lt;rowIndex&gt;"</c>.
-	/// </summary>
-	public required string Path { get; init; }
-
-	/// <summary>Gets the log level abbreviation (e.g. <c>"INF"</c>, <c>"WRN"</c>, <c>"ERR"</c>).</summary>
-	public required string Level { get; init; }
-
-	/// <summary>Gets the rendered log message.</summary>
-	public required string Info { get; init; }
-}
+/// <summary>
+///     One entry of a log file: a line and the exception detail written under it. The same record is read from
+///     the file, answered to a request and sent in an event. Its wire names are camelCase.
+/// </summary>
+/// <param name="Number">
+///     The 1-based position of the entry in its file, counted in entries and not in physical lines. It is
+///     assigned when the entry is written and continues from the entries already in the file.
+/// </param>
+/// <param name="Timestamp">When the entry was written.</param>
+/// <param name="Level">The level the entry was written at.</param>
+/// <param name="Job">
+///     The second level of the scope the entry was written under, or <see langword="null" /> above it. The scope
+///     names are the caller's; this module only hands the second and third levels on as numbers.
+/// </param>
+/// <param name="Row">The third level of the scope, or <see langword="null" /> above it.</param>
+/// <param name="Message">The rendered message, on one line.</param>
+/// <param name="Error">The exception detail written under the entry, or <see langword="null" />.</param>
+public sealed record LogEntry(
+	int Number,
+	DateTimeOffset Timestamp,
+	LogLevel Level,
+	int? Job,
+	int? Row,
+	string Message,
+	string? Error);

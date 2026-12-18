@@ -65,7 +65,9 @@ public interface ICloudClient
 	///     that grows past it while streaming is aborted. On ANY failure (HTTP error status, limit
 	///     exceeded, I/O error, cancellation) the partial file is deleted and the exception
 	///     propagates; the caller chooses the file name (typically a temporary one it moves into
-	///     place after validating the content).
+	///     place after validating the content). <paramref name="bytesPerSecond" /> gives the limit on the speed of
+	///     all downloads together; it is asked again for every part of the body, so a change applies at once
+	///     (0 or <see langword="null" /> = unlimited).
 	/// </summary>
 	/// <exception cref="TimeoutException">The server stopped sending for longer than the client's timeout.</exception>
 	Task DownloadToFileAsync(
@@ -73,5 +75,6 @@ public interface ICloudClient
 		string savePath,
 		long maxBytes,
 		HttpClient? httpClient = null,
-		CancellationToken cancellationToken = default);
+		CancellationToken cancellationToken = default,
+		Func<uint>? bytesPerSecond = null);
 }

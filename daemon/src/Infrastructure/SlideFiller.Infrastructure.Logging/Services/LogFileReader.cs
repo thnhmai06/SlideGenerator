@@ -12,50 +12,24 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using System.Globalization;
-using System.Text.RegularExpressions;
 using SlideFiller.Application.Logging.Models;
 using SlideFiller.Application.Logging.Ports;
+using SlideFiller.Infrastructure.Logging.Adapters;
 
 namespace SlideFiller.Infrastructure.Logging.Services;
 
 /// <summary>
-///     Reads a workflow log file written by <c>FileLogFormatter</c> and parses each line back into a
-///     <see cref="LogEntry" />. Line shape: <c>[{timestamp}] [{loggerName}/{path}] {levelAbbr}: {message}</c>.
+///     Reads a log file written by <see cref="FileLogFormatter" /> back into entries, with <see cref="LogEntryParser" />.
 /// </summary>
-internal sealed partial class LogFileReader : ILogFileReader
+internal sealed class LogFileReader : ILogFileReader
 {
 	/// <inheritdoc />
 	public IReadOnlyList<LogEntry> ReadAll(string logPath)
 	{
 		if (!File.Exists(logPath)) return [];
 
-		var entries = new List<LogEntry>();
-		using var stream = new FileStream(logPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+		using var stream = new FileStream(logPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
 		using var reader = new StreamReader(stream);
-
-		string? line;
-		while ((line = reader.ReadLine()) != null)
-		{
-			var match = LinePattern().Match(line);
-			if (!match.Success) continue;
-
-			if (!DateTimeOffset.TryParseExact(match.Groups["ts"].Value, "yyyy-MM-dd HH:mm:ss.fff zzz",
-				    CultureInfo.InvariantCulture, DateTimeStyles.None, out var timestamp))
-				continue;
-
-			entries.Add(new LogEntry
-			{
-				Timestamp = timestamp,
-				Path = match.Groups["path"].Value,
-				Level = match.Groups["level"].Value,
-				Info = match.Groups["msg"].Value
-			});
-		}
-
-		return entries;
+		return LogEntryParser.Parse(reader);
 	}
-
-	[GeneratedRegex(@"^\[(?<ts>[^\]]+)\] \[(?<logger>[^/\]]*)/(?<path>[^\]]*)\] (?<level>\w{3}): (?<msg>.*)$")]
-	private static partial Regex LinePattern();
 }

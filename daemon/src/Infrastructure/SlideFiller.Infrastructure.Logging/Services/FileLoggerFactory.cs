@@ -23,7 +23,7 @@ namespace SlideFiller.Infrastructure.Logging.Services;
 
 /// <summary>
 ///     Creates file-backed <see cref="ILoggerFactory" /> instances using the Serilog infrastructure.
-///     Each factory owns a dedicated Serilog file sink; callers obtain named
+///     Each factory owns a dedicated <see cref="NumberedFileSink" />; callers obtain named
 ///     <see cref="Microsoft.Extensions.Logging.ILogger" />
 ///     instances via <see cref="ILoggerFactory.CreateLogger" />.
 ///     Every <see cref="CreateFile" /> call builds its logger from a fresh <see cref="LoggerConfiguration" /> supplied by
@@ -33,7 +33,7 @@ internal sealed class SerilogFileLoggerFactory(Func<LoggerConfiguration> createC
 {
 	/// <inheritdoc />
 	public ILoggerFactory CreateFile(
-		string filePath, IReadOnlyList<string>? scopePropertyNames = null, Action<LogNotification>? onLogEvent = null)
+		string filePath, IReadOnlyList<string>? scopePropertyNames = null, Action<LogEntry>? onLogEvent = null)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
 
@@ -42,9 +42,7 @@ internal sealed class SerilogFileLoggerFactory(Func<LoggerConfiguration> createC
 
 		var scope = scopePropertyNames ?? [];
 		// A LoggerConfiguration builds one logger only and every WriteTo adds a sink to it, so each file needs a fresh one.
-		var loggerConfig = createConfiguration().WriteTo.File(new FileLogFormatter(scope), filePath);
-		if (onLogEvent != null)
-			loggerConfig = loggerConfig.WriteTo.Sink(new ScopeNotifyingSink(scope, onLogEvent));
+		var loggerConfig = createConfiguration().WriteTo.Sink(new NumberedFileSink(filePath, new FileLogFormatter(scope), onLogEvent));
 
 		return new SerilogLoggerFactory(loggerConfig.CreateLogger(), true);
 	}

@@ -52,7 +52,7 @@ internal sealed class ImageCache(
 	IImageLoader imageLoader,
 	IHttpClientFactory httpClientFactory,
 	ISettingProvider settingProvider,
-	ILogger<ImageCache> logger) : IDisposable
+	ILogger logger) : IDisposable
 {
 	private const int MaxParallelDownloads = 4;
 	private readonly CancellationTokenSource _cts = new();
@@ -97,7 +97,7 @@ internal sealed class ImageCache(
 		var key = Normalize(source);
 		var inspection = _inspections.GetOrAdd(
 			key,
-			_ => new Lazy<Task<Inspection>>(() => InspectAsync(source)));
+			_ => new Lazy<Task<Inspection>>(() => Shared(() => InspectAsync(source))));
 
 		var inspected = await inspection.Value.WaitAsync(ct).ConfigureAwait(false);
 		if (inspected.Content is not { } info) return new ImageFetch(null, inspected.Failure);
@@ -110,7 +110,7 @@ internal sealed class ImageCache(
 		var target = info.Uri.AbsoluteUri.HashText();
 		var download = _downloads.GetOrAdd(
 			target,
-			_ => new Lazy<Task<ImageFetch>>(() => DownloadAsync(info, target, onDownloading)));
+			_ => new Lazy<Task<ImageFetch>>(() => Shared(() => DownloadAsync(info, target, onDownloading))));
 
 		return await download.Value.WaitAsync(ct).ConfigureAwait(false);
 	}
@@ -233,6 +233,18 @@ internal sealed class ImageCache(
 	///     Inspects <paramref name="source" /> once and caches the result. Any non-cancellation failure is
 	///     logged and recorded so callers do not retry.
 	/// </summary>
+	/// <summary>
+	///     Starts work that every caller shares outside the async context of the first one, so what it logs carries
+	///     no job or row scope: it belongs to the workflow.
+	/// </summary>
+	private static Task<T> Shared<T>(Func<Task<T>> work)
+	{
+		using (ExecutionContext.SuppressFlow())
+		{
+			return Task.Run(work);
+		}
+	}
+
 	private async Task<Inspection> InspectAsync(Uri source)
 	{
 		using var httpClient = httpClientFactory.CreateHttpClientWithSetting(settingProvider);
@@ -292,7 +304,8 @@ internal sealed class ImageCache(
 						try
 						{
 							await cloudClient
-								.DownloadToFileAsync(information.Uri, tmp, maxBytes, httpClient, _cts.Token)
+								.DownloadToFileAsync(information.Uri, tmp, maxBytes, httpClient, _cts.Token,
+									() => settingProvider.Current.Network.MaxBytesPerSecond)
 								.ConfigureAwait(false);
 							return tmp;
 						}
@@ -389,11 +402,12 @@ internal sealed class ImageCacheFactory(
 	IImageLoader imageLoader,
 	IHttpClientFactory httpClientFactory,
 	ISettingProvider settingProvider,
-	IWorkspace workspace,
-	ILoggerFactory loggerFactory)
+	IWorkspace workspace)
 {
 	/// <summary>Creates a new cache rooted at <c>%TEMP%\SlideFiller\{workflowId}</c>.</summary>
-	public ImageCache Create(WorkflowId workflowId)
+	/// <param name="workflowId">The workflow the cache serves.</param>
+	/// <param name="logger">The log of the workflow's run; the cache is shared by its jobs, so it writes at workflow level.</param>
+	public ImageCache Create(WorkflowId workflowId, ILogger logger)
 	{
 		var folder = Path.Combine(workspace.TempRoot, workflowId.ToString());
 		return new ImageCache(
@@ -403,12 +417,13 @@ internal sealed class ImageCacheFactory(
 			imageLoader,
 			httpClientFactory,
 			settingProvider,
-			loggerFactory.CreateLogger<ImageCache>());
+			logger);
 	}
 
 	/// <summary>Deletes the downloads of a workflow that has finished, best-effort.</summary>
 	/// <param name="workflowId">The finished workflow.</param>
-	public void DeleteFolder(WorkflowId workflowId)
+	/// <param name="logger">The log of the workflow, told when the folder cannot be removed.</param>
+	public void DeleteFolder(WorkflowId workflowId, ILogger logger)
 	{
 		var folder = Path.Combine(workspace.TempRoot, workflowId.ToString());
 		try
@@ -417,8 +432,7 @@ internal sealed class ImageCacheFactory(
 		}
 		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
 		{
-			loggerFactory.CreateLogger<ImageCache>()
-				.LogWarning(ex, "Failed to remove image cache folder '{Folder}'.", folder);
+			logger.LogWarning(ex, "Failed to remove image cache folder '{Folder}'.", folder);
 		}
 	}
 

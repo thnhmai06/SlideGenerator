@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideFiller
- * Project: SlideFiller.Host.Daemon.Tests
+ * Project: SlideFiller.Tests
  * File: TestWorkflow.cs
  *
  * This file is part of this solution.
@@ -19,8 +19,9 @@ using SlideFiller.Application.Workflows.Services;
 using SlideFiller.Domain.Workflows.Jobs;
 using SlideFiller.Domain.Workflows.Workflows;
 using Workflow = SlideFiller.Application.Workflows.Services.Workflow;
+using SlideFiller.Server;
 
-namespace SlideFiller.Host.Daemon.Tests;
+namespace SlideFiller.Tests.Server;
 
 /// <summary>The saved state of a <see cref="GatedJob" />.</summary>
 /// <param name="Value">A number the job saved.</param>

@@ -18,68 +18,94 @@ using Xunit;
 namespace SlideFiller.Tests;
 
 /// <summary>
-///     Behavioral tests for the desktop host's <see cref="SingleInstanceLock" /> guard: a second
-///     instance must be rejected while the first holds the lock, and disposing must release the
-///     mutex and remove the PID file.
+///     Behavioral tests for <see cref="SingleInstanceLock" />: a second instance must be rejected while the first
+///     holds the lock, and disposing must release the lock and remove the PID file.
 /// </summary>
-public sealed class SingleInstanceLockTests
+public sealed class SingleInstanceLockTests : IDisposable
 {
+	private readonly string _folder = Path.Combine(Path.GetTempPath(), $"sg-lock-{Guid.NewGuid():N}");
+
+	/// <inheritdoc />
+	public void Dispose()
+	{
+		if (Directory.Exists(_folder)) Directory.Delete(_folder, true);
+	}
+
+	private SingleInstanceLock Create(string name = "a") =>
+		new(Path.Combine(_folder, "test.lock"), Path.Combine(_folder, $"{name}.pid"));
+
 	/// <summary>
 	///     A fresh lock with no competing instance must acquire successfully and report its PID.
 	/// </summary>
 	[Fact]
 	public void TryAcquire_NoCompetingInstance_AcquiresAndReportsPid()
 	{
-		var pidFile = Path.Combine(Path.GetTempPath(), $"sg-{Guid.NewGuid():N}.pid");
-		using var lock1 = new SingleInstanceLock($"sg-test-{Guid.NewGuid():N}", pidFile);
+		using var first = Create();
 
-		var acquired = lock1.TryAcquire();
+		first.TryAcquire().Should().BeTrue();
 
-		acquired.Should().BeTrue();
-		File.Exists(pidFile).Should().BeTrue();
-		lock1.ReadPid().Should().Be(Environment.ProcessId);
+		first.ReadPid().Should().Be(Environment.ProcessId);
 	}
 
 	/// <summary>
-	///     A second lock on the same mutex must fail while the first is still held. A mutex is owned per
-	///     thread, so the competing acquisition runs on a separate thread.
+	///     A second lock on the same file must fail while the first is held, and must see the first one's PID.
 	/// </summary>
 	[Fact]
 	public void TryAcquire_SecondInstance_IsRejected()
 	{
-		var mutexName = $"sg-test-{Guid.NewGuid():N}";
-		var pidFile1 = Path.Combine(Path.GetTempPath(), $"sg-{Guid.NewGuid():N}.pid");
-		var pidFile2 = Path.Combine(Path.GetTempPath(), $"sg-{Guid.NewGuid():N}.pid");
-		using var lock1 = new SingleInstanceLock(mutexName, pidFile1);
-		using var lock2 = new SingleInstanceLock(mutexName, pidFile2);
+		using var first = Create("a");
+		using var second = Create("a");
+		first.TryAcquire().Should().BeTrue();
 
-		lock1.TryAcquire().Should().BeTrue();
+		second.TryAcquire().Should().BeFalse();
 
-		var acquired = false;
-		var thread = new Thread(() => acquired = lock2.TryAcquire());
-		thread.Start();
-		thread.Join();
-
-		acquired.Should().BeFalse();
-		lock2.ReadPid().Should().BeNull();
+		second.ReadPid().Should().Be(Environment.ProcessId);
 	}
 
 	/// <summary>
-	///     After <see cref="SingleInstanceLock.Dispose" /> the mutex must be free again and the PID file removed.
+	///     A rejected instance that is disposed must leave the owner's PID file alone.
+	/// </summary>
+	[Fact]
+	public void Dispose_RejectedInstance_KeepsOwnerPidFile()
+	{
+		using var first = Create();
+		first.TryAcquire().Should().BeTrue();
+		Create().Dispose();
+
+		first.ReadPid().Should().Be(Environment.ProcessId);
+	}
+
+	/// <summary>
+	///     After <see cref="SingleInstanceLock.Dispose" /> the lock must be free again, the PID file removed and
+	///     the lock file kept.
 	/// </summary>
 	[Fact]
 	public void Dispose_ReleasesLockAndRemovesPidFile()
 	{
-		var mutexName = $"sg-test-{Guid.NewGuid():N}";
-		var pidFile = Path.Combine(Path.GetTempPath(), $"sg-{Guid.NewGuid():N}.pid");
-		var lock1 = new SingleInstanceLock(mutexName, pidFile);
-		lock1.TryAcquire().Should().BeTrue();
-		File.Exists(pidFile).Should().BeTrue();
+		var first = Create();
+		first.TryAcquire().Should().BeTrue();
 
-		lock1.Dispose();
+		first.Dispose();
 
-		File.Exists(pidFile).Should().BeFalse();
-		using var lock2 = new SingleInstanceLock(mutexName, pidFile);
-		lock2.TryAcquire().Should().BeTrue();
+		File.Exists(Path.Combine(_folder, "a.pid")).Should().BeFalse();
+		File.Exists(Path.Combine(_folder, "test.lock")).Should().BeTrue();
+		using var second = Create();
+		second.TryAcquire().Should().BeTrue();
+	}
+
+	/// <summary>
+	///     The daemon's <c>Main</c> is async, so the lock is often disposed on another thread than the one that
+	///     took it; that must release it without throwing.
+	/// </summary>
+	[Fact]
+	public async Task Dispose_OnAnotherThread_ReleasesLock()
+	{
+		var first = Create();
+		first.TryAcquire().Should().BeTrue();
+
+		await Task.Run(first.Dispose);
+
+		using var second = Create();
+		second.TryAcquire().Should().BeTrue();
 	}
 }

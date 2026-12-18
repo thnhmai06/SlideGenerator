@@ -47,7 +47,7 @@ public sealed class GenerationWorkflow : Workflow
 	/// <inheritdoc />
 	public override ValueTask OnRunStartingAsync(CancellationToken ct)
 	{
-		_images = _caches.Create(Id);
+		_images = _caches.Create(Id, Log);
 		return default;
 	}
 
@@ -62,7 +62,7 @@ public sealed class GenerationWorkflow : Workflow
 	/// <inheritdoc />
 	public override ValueTask OnFinishedAsync()
 	{
-		_caches.DeleteFolder(Id);
+		_caches.DeleteFolder(Id, Log);
 		return default;
 	}
 }

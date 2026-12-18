@@ -17,6 +17,7 @@
 		<PackageReference Include="Microsoft.Testing.Extensions.TrxReport" Version="2.5.3" PrivateAssets="all"/>
 		<PackageReference Include="FluentAssertions" Version="8.11.0"/>
 		<PackageReference Include="NSubstitute" Version="6.2.0"/>
+		<PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.0.1"/>
 		<PackageReference Remove="coverlet.collector"/>
 
 	</ItemGroup>

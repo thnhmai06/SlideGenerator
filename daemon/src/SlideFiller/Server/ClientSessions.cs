@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideFiller
- * Project: SlideFiller.Host.Daemon
+ * Project: SlideFiller
  * File: ClientSessions.cs
  *
  * This file is part of this solution.
@@ -14,7 +14,7 @@
 
 using System.Collections.Concurrent;
 
-namespace SlideFiller.Host.Daemon;
+namespace SlideFiller.Server;
 
 /// <summary>The clients connected right now.</summary>
 internal sealed class ClientSessions

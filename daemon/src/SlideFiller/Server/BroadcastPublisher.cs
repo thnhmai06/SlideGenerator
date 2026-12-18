@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideFiller
- * Project: SlideFiller.Host.Daemon
+ * Project: SlideFiller
  * File: BroadcastPublisher.cs
  *
  * This file is part of this solution.
@@ -18,7 +18,7 @@ using Microsoft.Extensions.Logging;
 using SlideFiller.Application.Workflows.Messages;
 using SlideFiller.Protocol;
 
-namespace SlideFiller.Host.Daemon;
+namespace SlideFiller.Server;
 
 /// <summary>
 ///     Delivers an event to the clients and then to the local handlers. It only queues work: publishing never waits for
@@ -57,6 +57,9 @@ internal sealed class BroadcastPublisher(ClientSessions sessions, ILogger<Broadc
 		}
 		catch (Exception exception) when (exception is JsonException or NotSupportedException)
 		{
+			// A log line that cannot be sent must not log again: the log file's sink notes the failure in the file.
+			if (@event is DaemonLogWritten or WorkflowLogWritten) throw;
+
 			logger.LogError(exception, "The event {Event} could not be serialized.", type.Name);
 		}
 	}

@@ -107,9 +107,10 @@ named `SlideFiller.{Layer}.{Module}`.
 
 ```
 ├── daemon/                             — the whole .NET solution; every path below is relative to it
+│   ├── PROTOCOL.md                 — the wire contract, for client authors
 │   ├── SlideFiller.slnx, Directory.Build.props, global.json, nuget.config, Taskfile.yml, .editorconfig, qodana.yaml, .env(.example)
 │   ├── src/
-│   │   ├── SlideFiller/                — the exe (composition root): Program, Daemon, Composition, SingleInstanceLock, appsettings.json
+│   │   ├── SlideFiller/                — the exe (composition root): Program, Daemon, Composition, SingleInstanceLock, appsettings.json, and Server/ (named-pipe server, client sessions, Mediator host)
 │   │   ├── SlideFiller.Shared/         — shared kernel: Sha256, Naming, TextNormalization, Math (no business rules)
 │   │   ├── SlideFiller.Protocol/       — wire contract: pipe name, MessageCatalog, ProtocolJson, JSON-RPC method names
 │   │   ├── SlideFiller.Client/         — DaemonClient: connect to (or start) the daemon, send requests, receive events
@@ -120,13 +121,12 @@ named `SlideFiller.{Layer}.{Module}`.
 │   │   ├── Application/                — the runtime: live objects, services, ports, messages and handlers
 │   │   │   ├── Cloud, Documents, Images, Logging, Storage, Settings   ports (IFileStore, IWorkspace, ISettingManager …) and their messages
 │   │   │   ├── Generation     GenerationWorkflow, SlideJob, GenerationPlanner, ImageCache, IRowReporter/RowReporter, RowProgressed, recipe ports, messages/handlers
-│   │   │   └── Workflows      Runtime, WorkflowRunner, live Workflow and Job/Job<TState>, LoggedJob<TState>, SubWorkflowJob, JobGate, store/codec ports, Models (JobRun, LoggedRun, WorkflowView/JobView, WorkflowContext, WorkflowDetail, WorkflowFilter, WorkflowLog), messages/handlers/events
+│   │   │   └── Workflows      Runtime, WorkflowRunner, live Workflow and Job/Job<TState>, LoggedJob<TState>, SubWorkflowJob, JobGate, store/codec ports, Models (JobRun, LoggedRun, WorkflowView/JobView, WorkflowContext, WorkflowFilter, WorkflowLog), messages/handlers/events
 │   │   ├── Infrastructure/             — implementations of Application ports that depend on a third-party library
 │   │   │   ├── Cloud, Documents (Open XML SDK + ExcelDataReader + Stubble, Syncfusion for previews), Images (NetVips + OpenCV), Settings, Logging (Serilog), Storage
 │   │   │   ├── Generation     RecipesDbContext (+ migrations), repository, *.recipe packages, JSON format and converters
 │   │   │   ├── Workflows      WorkflowsDbContext (+ migrations), WorkflowStore, StateCodec
 │   │   │   └── Persistence    DatabaseMigrator (shared by the module contexts)
-│   │   └── Host/SlideFiller.Host.Daemon — named-pipe server, client sessions, Mediator host
 │   ├── tests/                          — one test project per source project with logic, mirroring src
 │   │   ├── SlideFiller.Architecture.Tests   layer rules checked on the csproj files
 │   │   ├── SlideFiller.Tests                tests of the exe project (composition, in-process daemon)
@@ -147,8 +147,9 @@ in their module (or `SlideFiller.Shared` when general).
 Modules are named for what they do: `Generation` (formerly `Recipes`) owns recipes and turns them into presentations; its
 `Recipe*` types, the `Recipes` table and `__EFMigrationsHistory_Recipes` keep their names.
 
-There is **no UI in this repository** at the moment: `Host.Desktop` was removed and the UI will be rewritten as a
-separate client of the daemon, outside `daemon/` and possibly in another language. Nothing in `daemon/` may depend on it.
+The UI is a separate client of the daemon: `clients/desktop`, a scaffold for now. Nothing in `daemon/` may depend on it.
+`daemon/PROTOCOL.md` describes the wire contract for client authors in any language; a change to a message, a field, an
+error code or the pipe updates it in the same commit.
 
 Modules removed in the past and not to be reintroduced by accident: WorkflowCore (and Elsa), `Cryptography`,
 `Coordinator`, `Acquisition`, `Collector`, the Recipe `Node`/`Edge` graph model, DbUp and Dapper (EF Core replaced
@@ -177,9 +178,9 @@ is broadcast to every connected client.
 
 ### Dependency rules (enforced by `SlideFiller.Architecture.Tests`)
 
-- Source dependencies point inward: Host/exe → Infrastructure → Application → Domain. Domain references only Domain and
+- Source dependencies point inward: exe → Infrastructure → Application → Domain. Domain references only Domain and
   `SlideFiller.Shared`; Application references only Domain, Application and Shared (plus `Mediator.Abstractions`);
-  Infrastructure never references the Host.
+  Neither Application nor Infrastructure references the exe project `SlideFiller`; the code in `src/SlideFiller/Server` uses no `SlideFiller.Infrastructure` namespace (only `Composition` wires Infrastructure).
 - `SlideFiller.Client` references `Protocol` and the Application message projects only. `Protocol` reaches
   `Infrastructure.Generation` only for its JSON converters (`InternalsVisibleTo`); nothing else does.
 - Domain and Application carry no framework or I/O package: no Serilog, Syncfusion, Open XML SDK, ExcelDataReader, NetVips,
@@ -219,7 +220,7 @@ Infrastructure module; an Infrastructure module registers only the contracts it 
 | Application.Generation   | `AddGenerationApplication()` — planner, `GenerationWorkflowFactory`, image cache, `JobGate`, `TextComposer` |
 | Application.Images       | `AddImageApplication()` — `ICropper` and its anchor cropper                                |
 | Application.Cloud        | `AddCloudApplication()` — `ICloudClient`                                                   |
-| Host.Daemon              | `AddDaemon()` — Mediator (handlers), `IEventPublisher`, `BroadcastPublisher`, `DaemonServer` |
+| SlideFiller (`Server/`)  | `AddDaemon()` — Mediator (handlers), `IEventPublisher`, `BroadcastPublisher`, `DaemonServer` |
 
 Mediator (martinothamar, source generated) lives in the daemon assembly with singleton lifetime and resolves every
 handler eagerly, so a handler whose ports are not registered breaks start-up: `SlideFiller.Tests` composes the real
@@ -234,21 +235,45 @@ missing registration.
 1. `VelopackApp.Build().Run()` (install/update hooks, may exit the process).
 2. Build bootstrap configuration (`appsettings.json`, env vars, command line). `serve` (or no command) runs the
    daemon; any other command exits with code 2.
-3. Single-instance guard (`SingleInstanceLock`): one daemon **per user** (the mutex name carries the user name and the
-   pid file lives under the user's `UserPath`). A second daemon of the same user exits quietly. Only the daemon and
-   the UI take this lock; a CLI would take none.
-4. `BootstrapSystemLogger` — Serilog file + **stderr** console sink, sets static `Log.Logger`. Not passed through DI.
+3. Single-instance guard (`SingleInstanceLock`): one daemon **per pipe**, which is one per user by default. The lock
+   is a file held open with `FileShare.None` (never deleted), at `{LocalApplicationData}/SlideFiller/{pipe name}.lock`
+   (`NameAndPaths.AppLocker.LockPath`). Its scope equals the pipe's, so it does not depend on `UserPath`, the portable
+   build, `SLIDEFILLER_USER_PATH` or the login session, and the operating system frees it when the process dies. The
+   pipe name comes from `--pipe <name>` on the command line (no other source; default `PipeName.Current`) and may
+   hold only letters, digits, `_` and `-` (anything else exits with code 2); tests use it to run a real daemon beside
+   the developer's own. A second daemon on the same pipe exits quietly with code 0 and prints the PID that
+   `Instance.pid` holds. Only the daemon and the UI take this lock; a CLI would take none.
+4. `BootstrapSystemLogger` — Serilog numbered file sink (`NumberedFileSink`, the sink of the workflow logs) + **stderr**
+   console sink, sets static `Log.Logger`. Not passed through DI. The minimum level is `Logging:System:MinimumLevel`
+   (`Information` by default, for the file and the clients alike; set `Debug` in `appsettings.json` to investigate).
+   Then `SystemLogs.Prune` keeps the newest 20 files of `Logs/System`, the one of this run among them; a file that
+   cannot be deleted is left. The sink's callback is `DaemonLog.Write`, which does nothing until `Daemon.RunAsync`
+   attaches the event publisher: lines written before that are only available through `daemon.getLogs`.
 5. Migrate the shared `Data.db`: `Registration.MigrateDatabase` of `Infrastructure.Generation` **then**
    `Infrastructure.Workflows` (EF Core migrations, one history table per module; creates `Data/` first).
-6. `Daemon.RunAsync`: compose the container → load settings → `Runtime.RecoverAsync()` → listen on the pipe.
+6. `Daemon.RunAsync`: compose the container → attach `DaemonLog` to the event publisher → load settings →
+   `Runtime.RecoverAsync()` (logs `Recovered N workflows`) → listen on the pipe (logs `Ready on pipe X`).
 
-The daemon stops on SIGINT/SIGTERM, or after 5 minutes with no connected client and no running workflow.
+The daemon stops on SIGINT/SIGTERM, on a `ShutdownDaemon` request from a client, or after 5 minutes with no connected client and no running workflow.
+The reason is logged as `Stopping: ...`, told apart by what fired: a stop signal, a client request (`ShutdownSignal.Token`) or the idle time.
 Stopping calls `Runtime.ShutdownAsync()`, which **pauses** every running workflow (no work is discarded) and flushes the
 store, then exits 0. A normal stop therefore behaves like a crash: the next start recovers those workflows as
-`Paused`, and nothing resumes by itself.
+`Paused`, and nothing resumes by itself. `ShutdownDaemon` (in `SlideFiller.Protocol`, since no Application module owns
+it; handled in `src/SlideFiller/Server`) only cancels the `ShutdownSignal` singleton that `Daemon.RunAsync` links with its
+`stop` token, so it takes this same path and the handler never waits for it. The pipe may close before the reply
+arrives, so a client treats a closed pipe as success (`DaemonClient.ShutdownAsync` does); asking twice is harmless.
 
 `DaemonClient.ConnectOrStartAsync` connects to the pipe and, if nothing listens, calls a caller-supplied action that
 starts the daemon, then retries for up to 10 seconds.
+
+After a shutdown request the old process may still hold the lock while it flushes, and a daemon started meanwhile exits 0.
+A client that restarts the daemon waits for the old process to exit, or starts it again while it retries.
+
+## Releases
+
+Nothing is released yet. Every release will be published through GitHub Releases from CI, and Velopack will package the
+Tauri client together with the daemon (that is why `VelopackApp` stays in `Program.Main`). No release workflow exists yet.
+Before merging into `main`, rewrite README and CONTRIBUTING: they still describe the old application.
 
 ## Workflows: objects, not state records
 
@@ -335,13 +360,22 @@ values (the handler looks the live object up itself). Objects publish events thr
 
 | Module    | Requests                                                                                                                                                                                                                                                                                                                                                                 |
 |-----------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Workflows | `PauseWorkflow`, `ResumeWorkflow`, `StopWorkflow`, and `PauseJob`, `ResumeJob`, `StopJob` (workflow id + job index) → `ControlOutcome` (`Done`, `NotAllowed`, `NotFound`); `PauseAll`, `StopAll` → `int`; `DeleteWorkflow` → `bool`; `DeleteFinished` → `int`; `ListWorkflows(WorkflowFilter)` → `WorkflowView` list; `GetWorkflow(id, includeLogs)` → `WorkflowDetail?` |
+| Workflows | `PauseWorkflow`, `ResumeWorkflow`, `StopWorkflow`, and `PauseJob`, `ResumeJob`, `StopJob` (workflow id + job index) → `ControlOutcome` (`Done`, `NotAllowed`, `NotFound`); `PauseAll`, `StopAll` → `int`; `DeleteWorkflow` → `bool`; `DeleteFinished` → `int`; `ListWorkflows(WorkflowFilter)` → `WorkflowView` list; `GetWorkflow(id)` → `WorkflowView?`; `GetWorkflowLogs(id, after)` → `LogEntry` list (`null` for an unknown id, empty when nothing is newer) |
 | Generation | `PreviewGeneration(Request)` → `PlannedJob` list; `StartGeneration(Request)` → `StartResult` (`Started(WorkflowId)` or `Blocked(PlannedJob list)`); `ListRecipes`, `GetRecipe`, `AddRecipe`, `UpdateRecipe`, `DeleteRecipe`, `ExportRecipe`, `ImportRecipe`                                                                                                              |
 | Settings  | `GetSettings`, `UpdateSettings`, `ResetSettings`                                                                                                                                                                                                                                                                                                                         |
+| Daemon (`Protocol`) | `ShutdownDaemon` → `Unit` (the daemon pauses its workflows, flushes and exits 0); `GetDaemonLogs(after)` → `LogEntry` list of the daemon's own log of this run (`job` and `row` always `null`; handler in `src/SlideFiller/Server`) |
 | Documents | `SummarizeWorkbook`, `SummarizePresentation`, `RenderSlidePreviews(Presentation, Slides)` → `SlidePreview` list (PNG path or error per slide)                                                                                                                                                                                                                                                                                            |
 
 Events: `WorkflowAdded`, `WorkflowStatusChanged`, `WorkflowDeleted`, `JobStatusChanged`, `JobProgressed`,
-`RowProgressed`, `RecipeChanged`, `RecipeDeleted`, `SettingsChanged`. A failed job carries its reason in
+`WorkflowLogWritten(id, entry)`, `DaemonLogWritten(entry)` (in `Protocol`), `RowProgressed`, `RecipeChanged`, `RecipeDeleted`, `SettingsChanged`.
+
+On the wire each message has an explicit name, `module.action` in camelCase, written in `MessageCatalog`; the C# record
+names do not change and no name is derived from a type name. Requests: `workflow.{list,get,getLogs,pause,resume,stop,delete,
+pauseAll,stopAll,deleteFinished}`, `job.{pause,resume,stop}`, `generation.{preview,start}`,
+`recipe.{list,get,add,update,delete,export,import}`, `document.{summarizeWorkbook,summarizePresentation,getPreviews}`
+(`getPreviews` is `RenderSlidePreviews`), `settings.{get,update,reset}`, `daemon.{shutdown,getLogs}`. Events: `daemon.logWritten`, `workflow.{added,statusChanged,logWritten,
+deleted}`, `job.{statusChanged,progressed}`, `generation.rowProgressed`, `recipe.{changed,deleted}`,
+`settings.changed`. A failed job carries its reason in
 `JobStatusChanged.Error` and in `JobView.Error` (inside `WorkflowView`); both are live only, so after a daemon restart
 the reason is only in the workflow's `.log`. Messages carry values and references (ids, paths)
 only — never image bytes. Paths from outside go through `Path.GetFullPath` at handler entry.
@@ -349,11 +383,15 @@ only — never image bytes. Paths from outside go through `Path.GetFullPath` at 
 **Transport.** `SlideFiller.Protocol` defines the pipe name `SlideFiller-{user}`, opened with
 `PipeOptions.CurrentUserOnly | Asynchronous`, the JSON-RPC method `send(message, body)` and the server notification
 `event(type, body)` (StreamJsonRpc, `SystemTextJsonFormatter`). **`MessageCatalog` is an explicit allow-list** of every
-request and event name; wire input is never resolved with `Type.GetType`. A catalog test fails when a message type is
-missing. Unknown names and invalid bodies become JSON-RPC errors; a handler failure returns only a truncated message.
+request and event name, each given by hand (`.Request<PauseJob, ControlOutcome>("job.pause")`); wire input is never
+resolved with `Type.GetType`. A catalog test fails when a message type is missing, and another pins the full list of
+names. Message bodies use camelCase property names (`ProtocolJson`: `PropertyNamingPolicy = CamelCase`); enum values
+stay PascalCase strings (`"Paused"`), and the case of a `StartResult` is the `"type"` property (`Started` or
+`Blocked`). The persisted formats (state codec, recipe packages) have their own options and are not affected. Unknown names and invalid bodies become JSON-RPC errors; a handler failure returns only a truncated message.
 Each client session has a bounded queue (10 000 events); a client that falls behind is disconnected and re-queries.
+A broken frame or a connection dropped mid-message ends that session and is logged at Warning (`ClientSession` observes `JsonRpc.Completion`); a normal disconnect logs nothing.
 A client disconnecting never affects running workflows. Adding a message means: the record, its handler, one catalog
-line.
+line with its wire name.
 
 ## Slide generation (`Application.Generation`)
 
@@ -428,6 +466,13 @@ for a link that answers HTTP 300–499 other than 408 and 429: it is dead or red
 row's note); downloads are bounded (4 parallel), capped by `MaxDownloadBytes`, written to `{hash}.tmp`, **validated as a real image**
 and only then moved to their final name. `Prefetch` warms the next 3 rows. `Dispose` does not delete the folder.
 
+Downloads share one speed limit, `Network.MaxBytesPerSecond` (0 = unlimited). `ImageCache` passes the setting to
+`ICloudClient.DownloadToFileAsync` as a delegate, and `CloudClient` asks it for every part of the body, so a change
+applies at once, also to downloads already running. The singleton `BandwidthLimiter` (`TimeProvider`, no lock held while
+waiting) reserves the time each part takes, so all workflows together stay under the limit. A part is never larger than
+the limit, so a small limit still moves. The wait is outside the per-read timeout, so pacing is never taken for a
+silent server.
+
 ### Files
 
 A presentation (`OpenXmlPresentationService`) is read whole into memory and its file closed. The template stays open for
@@ -457,9 +502,38 @@ CSV and TSV values are taken as written.
 ## Logs and persistence
 
 Log lines go to one `.log` file per workflow (`{WorkflowLogFolder}/{id}.log`, under `Logs/Workflows/`), opened through
-`IFileLoggerFactory` with scope names `WorkflowId → JobIndex → RowIndex`; `FileLogFormatter` writes the scope path into
-each line and `GetWorkflow(includeLogs: true)` reads it back through `ILogFileReader` (regex parse). Logs are
-deliberately not cached in RAM.
+`IFileLoggerFactory` with scope names `WorkflowId → JobIndex → RowIndex`. Every entry is a `LogEntry`
+(`number, timestamp, level, job, row, message, error`, the one record of the file, the request and the event):
+`job` and `row` are the second and third scope levels as numbers (`null` above them; `Application.Logging` only hands
+the levels on and does not know what they mean), `level` is a `LogLevel` name, and `error` is the exception detail
+written under the entry. One sink, `NumberedFileSink`, takes one lock, numbers the entry, writes it, flushes it and
+only then calls the `onLogEvent` callback, so the events follow the file and an entry that an event announced can
+already be read. `number` is the 1-based position of the *entry* in the file (the `  ! ...` detail lines belong to the
+entry above); it is not printed, `LogEntryParser` derives it, and the sink and `ILogFileReader` both use that parser, so
+they always agree. A file opened again counts the entries it holds; a last line left without its line break by a crash
+is ended first; line breaks in a message are replaced by a space, so no message can forge an entry. The callback
+publishes `WorkflowLogWritten` through `IEventPublisher` (queue only, it never blocks the job) and a callback that
+throws loses nothing: the line is already in the file, followed by a file-only note. A client listens to `workflow.logWritten`, calls
+`workflow.getLogs {id, after}` and drops the entries whose `number` it has. Logs are deliberately not cached in RAM.
+
+The workflow log has the minimum level `Information` and says: the workflow started, paused, resumed, stopped or ended
+with its status; per job, the working file, the template slide, `Read N rows`, `Job complete` with the path and why a
+job failed (inside that job's scope, so the entry carries its `job`); per row `Row N done` (the worksheet row, as in
+`RowProgressed`) and the images that could not be had. No data cell value is logged. `WorkflowRunner` keeps the log open
+for the whole run and closes it at the end, after the last line, so a pause or a stop is told before the file is released
+and a deleted workflow's file is not created again. `ImageCache` writes through the workflow's logger (`Workflow.Log`),
+outside any job or row scope, because its work is shared.
+
+The daemon's own log (`Logs/System/{start time}.log`, one file per run, the newest 20 kept) is written by the same sink
+and format, so `ILogFileReader` and `LogEntry` serve it too (`job` and `row` `null`): `daemon.logWritten` announces each
+entry once the daemon is running and `daemon.getLogs {after}` reads the file of the run (`GetDaemonLogsHandler`, through
+`DaemonLog.Path`; `Server/` reaches the file only through the Application port). Sending a log can itself log, so three
+rules stop a loop: the sink writes a line a callback produces at once but announces it only after the callback in
+progress returns (the announcements keep the file order and never nest); `ClientSession.Enqueue` cancels the session
+**before** it logs that the client fell behind, so the event about it finds that session gone; and an event that cannot
+be published for a log line is not logged as an event: `BroadcastPublisher` lets the exception go to the sink, which
+writes a line `Could not announce entry N` to the file only (never announced). A daemon-level warning produced by one
+full session therefore reaches the healthy sessions once and the full one not at all.
 
 A **single** SQLite database `Data/Data.db` is shared by every module (tables `Recipes`, `Workflows`, `Jobs`), accessed
 with EF Core. Each module owns its context and migrations: `RecipesDbContext` (`__EFMigrationsHistory_Recipes`) in
@@ -598,8 +672,8 @@ unit test directly:
   keeps its dependents waiting and is retried on resume, pause, resume and stop of one job, pause and restart from
   state, stop and discard, recovery to `Paused` (or `Failed`), shutdown pauses; and `JobGate` (slot sharing, swap-not-resize).
 - `GenerationPlanner` and the message handlers against mocked ports.
-- The daemon: `Host.Daemon.Tests` runs an in-process daemon on a unique pipe with a test workflow and two clients;
-  `SlideFiller.Tests` composes the real container and checks that every handler resolves.
+- The daemon: `SlideFiller.Tests/Server` runs an in-process daemon on a unique pipe with a test workflow and two clients;
+  `SlideFiller.Tests` also composes the real container and checks that every handler resolves.
 
 ## Development Patterns
 
@@ -658,7 +732,7 @@ directory) in a portable build (`NameAndPaths.Portable`, a constant set by `-p:P
 
 ```
 UserPath/
-├── Instance.pid           — SingleInstanceLock (the daemon; one per user)
+├── Instance.pid           — SingleInstanceLock (PID of the running daemon, for the "already running" message; the lock itself is a file outside UserPath)
 ├── Logs/System/           — LogsFolder.SystemPath (system logs, one file per run)
 ├── Logs/Workflows/        — LogsFolder.WorkflowPath (per-workflow .log files; name predates the WorkflowCore removal)
 ├── Imported/Workbooks/    — ImportedFolder.WorkbooksPath
@@ -712,7 +786,6 @@ for this; replicate the pattern in any new service that logs file paths from ext
 - A job's `Error` is live only: after a daemon restart the reason a job failed is only in the workflow's `.log`.
 - A sub-workflow's jobs are not persisted; an unfinished child restarts from its first job after a restart.
 - StreamJsonRpc sets no message-size limit; the pipe is protected only by `CurrentUserOnly`.
-- `LogWritten` (live log events) does not exist yet: logs are read from the `.log` file on demand.
 - `ImageInstruction.FallbackImagePath`'s init accessor normalizes against the current directory, so exporting a recipe
   whose fallback path was already bare would embed the exporter's working directory in `recipe.json` (harmless: import
   uses only the file name).
@@ -722,7 +795,7 @@ for this; replicate the pattern in any new service that logs file paths from ext
 ## Invariants Checklist
 
 - [ ] Each module has a root `Registration.cs` with its DI setup
-- [ ] Dependencies point inward only (Host/exe → Infrastructure → Application → Domain; `Client` → `Protocol` +
+- [ ] Dependencies point inward only (exe → Infrastructure → Application → Domain; `Client` → `Protocol` +
   Application messages);
   `SlideFiller.Architecture.Tests` stays green
 - [ ] Domain holds only what exists when the system is not running: no `Task`/`ValueTask` member, no `Lock`, no hook,

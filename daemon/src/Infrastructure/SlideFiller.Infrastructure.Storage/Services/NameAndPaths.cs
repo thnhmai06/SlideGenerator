@@ -92,10 +92,15 @@ public static class NameAndPaths
 	public static class AppLocker
 	{
 		/// <summary>
-		///     Gets the name of the mutex used for single-instance detection of the daemon. It carries the user name,
-		///     so each user of a machine gets a daemon of their own.
+		///     Gets the lock file of the daemon that listens on <paramref name="pipeName" />. It sits under the
+		///     user's local application data whatever <c>UserPath</c> is, so its scope equals the pipe's: the same
+		///     name from any session, portable build or <c>SLIDEFILLER_USER_PATH</c> meets the same lock.
 		/// </summary>
-		public static string MutexName => $"{Application.Name}-Daemon-{Environment.UserName}";
+		/// <param name="pipeName">The pipe name; it becomes a file name, so it must hold only letters, digits, <c>_</c> and <c>-</c>.</param>
+		public static string LockPath(string pipeName) =>
+			Path.GetFullPath(Path.Combine(
+				Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+				Application.Name, $"{pipeName}.lock"));
 
 		/// <summary>
 		///     Gets the path to the single-instance PID lock file.

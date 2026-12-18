@@ -74,8 +74,7 @@ public sealed class GenerationPlannerTests : IDisposable
 		var workspace = Substitute.For<IWorkspace>();
 		workspace.TempRoot.Returns(Path.Combine(_tempDir, "cache"));
 		var caches = new ImageCacheFactory(files, Substitute.For<ICloudClient>(), Substitute.For<IImageLoader>(),
-			Substitute.For<IHttpClientFactory>(), Substitute.For<ISettingProvider>(), workspace,
-			NullLoggerFactory.Instance);
+			Substitute.For<IHttpClientFactory>(), Substitute.For<ISettingProvider>(), workspace);
 		var codec = Substitute.For<IStateCodec>();
 		codec.Write(Arg.Any<GenerationInput>()).Returns("{}");
 		codec.Write(Arg.Any<SlideJobState>()).Returns("{}");

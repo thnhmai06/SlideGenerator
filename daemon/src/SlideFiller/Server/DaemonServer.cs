@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideFiller
- * Project: SlideFiller.Host.Daemon
+ * Project: SlideFiller
  * File: DaemonServer.cs
  *
  * This file is part of this solution.
@@ -16,10 +16,10 @@ using System.IO.Pipes;
 using Mediator;
 using Microsoft.Extensions.Logging;
 
-namespace SlideFiller.Host.Daemon;
+namespace SlideFiller.Server;
 
 /// <summary>Accepts clients on the pipe and serves each one on its own session.</summary>
-public sealed class DaemonServer
+internal sealed class DaemonServer
 {
 	private readonly ILogger<DaemonServer> _logger;
 	private readonly DaemonOptions _options;
@@ -41,6 +41,7 @@ public sealed class DaemonServer
 	/// <param name="ct">Stops the server.</param>
 	public async Task RunAsync(CancellationToken ct)
 	{
+		var ready = false;
 		try
 		{
 			while (!ct.IsCancellationRequested)
@@ -48,9 +49,21 @@ public sealed class DaemonServer
 				var pipe = new NamedPipeServerStream(_options.PipeName, PipeDirection.InOut,
 					NamedPipeServerStream.MaxAllowedServerInstances, PipeTransmissionMode.Byte,
 					PipeOptions.CurrentUserOnly | PipeOptions.Asynchronous);
+				if (!ready)
+				{
+					_logger.LogInformation("Ready on pipe {Pipe}.", _options.PipeName);
+					ready = true;
+				}
 				try
 				{
 					await pipe.WaitForConnectionAsync(ct).ConfigureAwait(false);
+				}
+				catch (IOException exception)
+				{
+					// Windows reports a client that left before it was accepted this way; the others must still be served.
+					await pipe.DisposeAsync().ConfigureAwait(false);
+					_logger.LogDebug(exception, "A client left before it was accepted.");
+					continue;
 				}
 				catch
 				{

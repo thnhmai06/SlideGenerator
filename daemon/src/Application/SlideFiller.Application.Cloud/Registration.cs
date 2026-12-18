@@ -13,6 +13,7 @@
  */
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using SlideFiller.Application.Cloud.Ports;
 using SlideFiller.Application.Cloud.Services;
 
@@ -31,6 +32,8 @@ public static class Registration
 		/// <returns>The updated service collection.</returns>
 		public IServiceCollection AddCloudApplication()
 		{
+			services.TryAddSingleton(TimeProvider.System);
+			services.AddSingleton<BandwidthLimiter>();
 			services.AddSingleton<ICloudClient, CloudClient>();
 			return services;
 		}

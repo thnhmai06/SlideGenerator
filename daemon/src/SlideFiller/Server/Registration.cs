@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideFiller
- * Project: SlideFiller.Host.Daemon
+ * Project: SlideFiller
  * File: Registration.cs
  *
  * This file is part of this solution.
@@ -19,10 +19,10 @@ using Microsoft.Extensions.Logging;
 using SlideFiller.Application.Workflows.Ports;
 using SlideFiller.Application.Workflows.Services;
 
-namespace SlideFiller.Host.Daemon;
+namespace SlideFiller.Server;
 
 /// <summary>Registers the daemon.</summary>
-public static class Registration
+internal static class Registration
 {
 	/// <summary>
 	///     Adds Mediator with every handler of the referenced Application modules, the event publisher that broadcasts to
@@ -30,7 +30,9 @@ public static class Registration
 	/// </summary>
 	/// <param name="services">The services.</param>
 	/// <param name="options">The listening options; the current user's pipe by default.</param>
-	public static IServiceCollection AddDaemon(this IServiceCollection services, DaemonOptions? options = null)
+	/// <param name="log">The daemon's own log of this run; none by default.</param>
+	public static IServiceCollection AddDaemon(this IServiceCollection services, DaemonOptions? options = null,
+		DaemonLog? log = null)
 	{
 		services.AddLogging();
 		services.TryAddSingleton(TimeProvider.System);
@@ -43,7 +45,9 @@ public static class Registration
 		services.AddSingleton(provider => new Lazy<IPublisher>(provider.GetRequiredService<IPublisher>));
 		services.AddSingleton<IEventPublisher, EventPublisher>();
 		services.AddSingleton(options ?? new DaemonOptions());
+		services.AddSingleton(log ?? new DaemonLog(""));
 		services.AddSingleton<ClientSessions>();
+		services.AddSingleton<ShutdownSignal>();
 		services.AddSingleton(provider => new DaemonServer(provider.GetRequiredService<DaemonOptions>(),
 			provider.GetRequiredService<ISender>(), provider.GetRequiredService<ClientSessions>(),
 			provider.GetRequiredService<ILogger<DaemonServer>>()));

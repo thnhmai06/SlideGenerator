@@ -172,6 +172,7 @@ public sealed class Runtime(WorkflowContext context, IEnumerable<IWorkflowFactor
 	/// <param name="ct">Cancels the load.</param>
 	public async Task RecoverAsync(CancellationToken ct)
 	{
+		var recovered = 0;
 		foreach (var (record, jobs) in await context.Store.LoadAllAsync().ConfigureAwait(false))
 		{
 			ct.ThrowIfCancellationRequested();
@@ -188,6 +189,7 @@ public sealed class Runtime(WorkflowContext context, IEnumerable<IWorkflowFactor
 				await runner.RestoreAsync(record, jobs).ConfigureAwait(false);
 				_live[workflow.Id] = runner;
 				context.Events.Publish(new WorkflowAdded(workflow.ToView()));
+				recovered++;
 			}
 			catch (Exception ex) when (ex is not OperationCanceledException)
 			{
@@ -195,6 +197,8 @@ public sealed class Runtime(WorkflowContext context, IEnumerable<IWorkflowFactor
 					record.Kind);
 			}
 		}
+
+		logger.LogInformation("Recovered {Count} workflows.", recovered);
 	}
 
 	/// <summary>Pauses every running workflow, so the next start resumes them like after a crash, and flushes the store.</summary>

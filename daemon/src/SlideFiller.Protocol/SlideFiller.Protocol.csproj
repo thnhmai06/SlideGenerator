@@ -11,6 +11,7 @@
 	<ItemGroup>
 		<ProjectReference Include="..\Application\SlideFiller.Application.Documents\SlideFiller.Application.Documents.csproj"/>
 		<ProjectReference Include="..\Application\SlideFiller.Application.Generation\SlideFiller.Application.Generation.csproj"/>
+		<ProjectReference Include="..\Application\SlideFiller.Application.Logging\SlideFiller.Application.Logging.csproj"/>
 		<ProjectReference Include="..\Application\SlideFiller.Application.Settings\SlideFiller.Application.Settings.csproj"/>
 		<ProjectReference Include="..\Application\SlideFiller.Application.Workflows\SlideFiller.Application.Workflows.csproj"/>
 		<ProjectReference Include="..\Domain\SlideFiller.Domain.Documents\SlideFiller.Domain.Documents.csproj"/>
@@ -20,6 +21,6 @@
 		<ProjectReference Include="..\Infrastructure\SlideFiller.Infrastructure.Generation\SlideFiller.Infrastructure.Generation.csproj"/>
 	</ItemGroup>
 	<ItemGroup>
-		<InternalsVisibleTo Include="SlideFiller.Host.Daemon.Tests"/>
+		<InternalsVisibleTo Include="SlideFiller.Tests"/>
 	</ItemGroup>
 </Project>
