@@ -91,8 +91,8 @@ dotnet test tests/Application/SlideFiller.Application.Generation.Tests/SlideFill
 - CI (`.github/workflows/ci.yml`) restores and builds the solution, then runs `dotnet test` **per test project**
   (`--report-trx`) on 6 OS/arch runners.
 - **Syncfusion license**: only the slide previews use Syncfusion. The `GenerateLicenseKey` target in
-  `SlideFiller.Infrastructure.Documents.csproj` reads `SYNCFUSION_LICENSE_KEY` from `daemon/.env` (copy
-  `daemon/.env.example`; takes precedence) or from the environment and bakes it (XOR-obfuscated) into a generated
+  `SlideFiller.Infrastructure.Documents.csproj` reads `SYNCFUSION_LICENSE_KEY` from `.env` at the repository root (copy
+  `.env.example`; takes precedence) or from the environment and bakes it (XOR-obfuscated) into a generated
   `SyncfusionLicense` class that `AddDocumentServices()` registers. A missing key becomes `empty`: previews then carry
   a trial watermark, and everything else, tests included, works without it.
 - **GitHub Packages**: `SlideFiller.Infrastructure.Images` depends on per-platform
@@ -108,7 +108,7 @@ named `SlideFiller.{Layer}.{Module}`.
 ```
 ├── daemon/                             — the whole .NET solution; every path below is relative to it
 │   ├── PROTOCOL.md                 — the wire contract, for client authors
-│   ├── SlideFiller.slnx, Directory.Build.props, global.json, nuget.config, Taskfile.yml, .editorconfig, qodana.yaml, .env(.example)
+│   ├── SlideFiller.slnx, Directory.Build.props, global.json, nuget.config, Taskfile.yml, .editorconfig, qodana.yaml
 │   ├── src/
 │   │   ├── SlideFiller/                — the exe (composition root): Program, Daemon, Composition, SingleInstanceLock, appsettings.json, and Server/ (named-pipe server, client sessions, Mediator host)
 │   │   ├── SlideFiller.Shared/         — shared kernel: Sha256, Naming, Geometry (no business rules)
@@ -132,6 +132,7 @@ named `SlideFiller.{Layer}.{Module}`.
 │   │   ├── SlideFiller.Tests                tests of the exe project (composition, in-process daemon)
 │   │   └── fixtures/                        shared data; golden/ pins the persisted JSON shapes
 │   └── tools/ApplyCopyright/           — build-time tool (in the slnx, not a module)
+├── .env(.example)                      — Syncfusion license and MCP key, GitHub Packages credentials (`.env` is git-ignored)
 ├── assets/                             — logos and other artwork shared by every client
 ├── clients/desktop/                    — Tauri 2 + Vite + React + TypeScript (Bun) UI; a client of the daemon, outside `daemon/`
 │   └── src/                            — feature-based: `app/` (bootstrap, router), `features/<name>/` (components, store, hooks; features never import each other), `components/ui/` (shared primitives), `daemon/` (client of the daemon), `lib/` (pure helpers)

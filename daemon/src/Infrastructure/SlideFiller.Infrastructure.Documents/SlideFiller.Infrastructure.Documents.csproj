@@ -157,7 +157,7 @@ internal static class SyncfusionLicense
 
 	<Target Name="GenerateLicenseKey" BeforeTargets="BeforeBuild;CoreCompile">
 		<!-- Try loading from .env file first (overrides system env var) -->
-		<ReadDotEnvKey EnvFile="$(MSBuildProjectDirectory)\..\..\..\.env" Key="SYNCFUSION_LICENSE_KEY">
+		<ReadDotEnvKey EnvFile="$(MSBuildProjectDirectory)\..\..\..\..\.env" Key="SYNCFUSION_LICENSE_KEY">
 			<Output TaskParameter="Value" PropertyName="DotEnvSyncfusionKey"/>
 		</ReadDotEnvKey>
 		<PropertyGroup>

@@ -42,7 +42,7 @@
 		</Task>
 	</UsingTask>
 
-	<Target Name="LoadGitHubCredentials" BeforeTargets="Restore;_GenerateRestoreGraph" Condition="Exists('$(MSBuildThisFileDirectory).env')">
-		<LoadDotEnv EnvFile="$(MSBuildThisFileDirectory).env" Keys="GITHUB_USERNAME;GITHUB_TOKEN"/>
+	<Target Name="LoadGitHubCredentials" BeforeTargets="Restore;_GenerateRestoreGraph" Condition="Exists('$(MSBuildThisFileDirectory)..\.env')">
+		<LoadDotEnv EnvFile="$(MSBuildThisFileDirectory)..\.env" Keys="GITHUB_USERNAME;GITHUB_TOKEN"/>
 	</Target>
 </Project>
