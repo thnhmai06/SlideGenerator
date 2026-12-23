@@ -27,10 +27,9 @@ public abstract class Workbook : IDisposable
 	public abstract void Dispose();
 
 	/// <summary>Describes the workbook and its worksheets.</summary>
-	/// <param name="getPreview">Whether to read the preview rows of each worksheet.</param>
-	public WorkbookSummary Summarize(bool getPreview)
+	public WorkbookSummary Summarize()
 	{
-		return new WorkbookSummary(Identifier, Worksheets.Select(sheet => sheet.Summarize(getPreview)).ToList());
+		return new WorkbookSummary(Worksheets.Select(sheet => sheet.Summarize()).ToList());
 	}
 
 	/// <summary>Returns the worksheet <paramref name="worksheet" />, or <see langword="null" /> when there is none.</summary>
@@ -130,11 +129,6 @@ public static class BookTypeExtensions
 	}
 }
 
-/// <summary>Describes a workbook and its worksheets.</summary>
-/// <param name="Workbook">Identifies the summarized workbook.</param>
-/// <param name="Worksheets">The summaries of the worksheets.</param>
-public record WorkbookSummary(WorkbookIdentifier Workbook, IReadOnlyList<WorksheetSummary> Worksheets)
-{
-	/// <summary>Gets the file name of the workbook without its extension.</summary>
-	public string Name => Path.GetFileNameWithoutExtension(Workbook.Path);
-}
+/// <summary>Describes a workbook.</summary>
+/// <param name="Sheets">The worksheets in order.</param>
+public sealed record WorkbookSummary(IReadOnlyList<WorksheetSummary> Sheets);

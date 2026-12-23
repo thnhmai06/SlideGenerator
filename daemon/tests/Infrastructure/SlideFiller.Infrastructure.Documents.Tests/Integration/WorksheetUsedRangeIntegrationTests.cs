@@ -138,8 +138,6 @@ public sealed class WorksheetUsedRangeIntegrationTests : IDisposable
 		var path = Path.Combine(_folder, fileName);
 		TestWorkbooks.Create(path, cells);
 
-		return await new ExcelWorkbookService()
-			.OpenWorkbookAsync(new WorkbookIdentifier(path), TestContext.Current.CancellationToken)
-			.ConfigureAwait(false);
+		return (await new ExcelWorkbookService().OpenWorkbookAsync(new WorkbookIdentifier(path), TestContext.Current.CancellationToken).ConfigureAwait(false)).Require();
 	}
 }

@@ -244,16 +244,38 @@ public sealed class MustacheEngineTests
 		result.Should().Be("A-B");
 	}
 
-	/// <summary>
-	///     Verifies that <see cref="MustacheEngine.Render" /> renders a placeholder absent from the
-	///     resolved-value dictionary as an empty string (Stubble's default behavior).
-	/// </summary>
-	[Fact]
-	public void Render_PlaceholderAbsentFromValues_RenderedAsEmpty()
+	/// <summary>A placeholder without a value stays as it is written, with two braces or three.</summary>
+	[Theory]
+	[InlineData("Hello {{missing}}!")]
+	[InlineData("Hello {{{missing}}}!")]
+	[InlineData("Hello {{ Họ và tên }}!")]
+	[InlineData("Hello {{&missing}}!")]
+	[InlineData("Hello {{missing.first}}!")]
+	public void Render_PlaceholderWithoutValue_StaysAsWritten(string template)
 	{
-		var result = _engine.Render("Hello {{missing}}!", new Dictionary<string, string> { ["other"] = "x" });
+		var result = _engine.Render(template, new Dictionary<string, string> { ["other"] = "x" });
 
-		result.Should().Be("Hello !");
+		result.Should().Be(template);
+	}
+
+	/// <summary>A placeholder whose value is empty becomes empty text, beside one that has none.</summary>
+	[Fact]
+	public void Render_EmptyValue_RemovesOnlyItsPlaceholder()
+	{
+		var result = _engine.Render("[{{blank}}][{{{missing}}}]", new Dictionary<string, string> { ["blank"] = "" });
+
+		result.Should().Be("[][{{{missing}}}]");
+	}
+
+	/// <summary>Inside a section a name belongs to the item, so it renders as before.</summary>
+	[Fact]
+	public void Render_NameInsideSection_IsReadFromTheItem()
+	{
+		var values = new Dictionary<string, string> { ["people"] = """[{"name":"An"},{}]""" };
+
+		var result = _engine.Render("{{#people}}<{{name}}>{{/people}} {{name}}", values);
+
+		result.Should().Be("<An><> {{name}}");
 	}
 
 	/// <summary>

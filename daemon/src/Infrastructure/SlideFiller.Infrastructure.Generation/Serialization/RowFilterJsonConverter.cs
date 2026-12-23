@@ -14,6 +14,7 @@
 
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using SlideFiller.Domain.Documents.Workbooks;
 using SlideFiller.Domain.Generation.Recipes;
 
 namespace SlideFiller.Infrastructure.Generation.Serialization;

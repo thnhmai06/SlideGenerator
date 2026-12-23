@@ -31,6 +31,9 @@ public abstract class ReadOnlySlide : IEquatable<ReadOnlySlide>
 	/// <summary>Gets the text placeholders found on the slide and in its notes, each listed once.</summary>
 	public abstract IReadOnlyList<string> Placeholders { get; }
 
+	/// <summary>Gets the text placeholders found in the comments of the slide and in their replies, each listed once.</summary>
+	public abstract IReadOnlyList<string> CommentPlaceholders { get; }
+
 	/// <summary>Gets the text box of the speaker notes, or <see langword="null" /> when the slide has none.</summary>
 	public ReadOnlyShape? Notes => ReadOnlyNotes;
 
@@ -49,11 +52,13 @@ public abstract class ReadOnlySlide : IEquatable<ReadOnlySlide>
 	/// <summary>Describes the slide.</summary>
 	public SlideSummary Summarize()
 	{
-		var imageShapes = Shapes
+		var pictures = Shapes
 			.Where(shape => shape.HasImage)
-			.Select(shape => new ShapeSummary(new ShapeIdentifier(shape.Name), shape.Bounds))
+			.Select(shape => new ShapeSummary(shape.Name, shape.Bounds.X, shape.Bounds.Y, shape.Bounds.Width,
+				shape.Bounds.Height))
 			.ToList();
-		return new SlideSummary(Identifier, Placeholders, imageShapes, Size);
+		return new SlideSummary(Identifier.Index, Size.Width, Size.Height, Placeholders, CommentPlaceholders,
+			pictures);
 	}
 
 	/// <inheritdoc />
@@ -83,6 +88,9 @@ public abstract class Slide : ReadOnlySlide
 
 	/// <inheritdoc />
 	protected sealed override ReadOnlyShape? ReadOnlyNotes => Notes;
+
+	/// <summary>Replaces the text of every comment and reply with what <paramref name="fill" /> makes of it.</summary>
+	public abstract void FillComments(Func<string, string> fill);
 }
 
 /// <summary>
@@ -98,13 +106,17 @@ public readonly record struct SlideIdentifier(int Index)
 	public int Index { get; init; } = Math.Max(1, Index);
 }
 
-/// <summary>Describes a slide of a presentation.</summary>
-/// <param name="Slide">Identifies the summarized slide.</param>
+/// <summary>Describes a slide of a presentation. Sizes and positions are pixels at 96 dpi.</summary>
+/// <param name="Slide">The slide, from 1.</param>
+/// <param name="Width">The width of the slide.</param>
+/// <param name="Height">The height of the slide.</param>
 /// <param name="Placeholders">The text placeholders found on the slide and in its notes.</param>
-/// <param name="ImageShapes">The shapes of the slide that hold a picture.</param>
-/// <param name="Size">The size of the slide.</param>
+/// <param name="CommentPlaceholders">The text placeholders found in its comments.</param>
+/// <param name="Shapes">The shapes that can take a picture, from back to front.</param>
 public sealed record SlideSummary(
-	SlideIdentifier Slide,
+	int Slide,
+	float Width,
+	float Height,
 	IReadOnlyList<string> Placeholders,
-	IReadOnlyList<ShapeSummary> ImageShapes,
-	SizeF Size);
+	IReadOnlyList<string> CommentPlaceholders,
+	IReadOnlyList<ShapeSummary> Shapes);

@@ -56,6 +56,16 @@ internal sealed class OpenXmlSlide(SlidePart core, int index, SizeF size, ITempl
 		.Distinct(StringComparer.Ordinal)
 		.ToList();
 
+	public override IReadOnlyList<string> CommentPlaceholders => CommentTexts.Of(Core)
+		.SelectMany(templateEngine.ScanPlaceholders)
+		.Distinct(StringComparer.Ordinal)
+		.ToList();
+
+	public override void FillComments(Func<string, string> fill)
+	{
+		CommentTexts.Fill(Core, fill);
+	}
+
 	/// <summary>
 	///     Walks into groups, so a shape inside one is found by its name like any other. A shape that newer versions of
 	///     PowerPoint write in two forms is read from the first one, the form they show.

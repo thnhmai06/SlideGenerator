@@ -108,18 +108,9 @@ public sealed class WorkbookFormatTests
 		}
 	}
 
-	/// <summary>A file that does not exist is reported as such.</summary>
-	[Fact]
-	public async Task OpenWorkbookAsync_MissingFile_ThrowsFileNotFound()
+	private static async Task<Workbook> Open(WorkbookIdentifier identifier)
 	{
-		var open = () => Open(new WorkbookIdentifier(Path.Combine("fixtures", "data", "formats", "Nothing.xlsx")));
-
-		await open.Should().ThrowAsync<FileNotFoundException>();
-	}
-
-	private static Task<Workbook> Open(WorkbookIdentifier identifier)
-	{
-		return new ExcelWorkbookService().OpenWorkbookAsync(identifier, TestContext.Current.CancellationToken);
+		return (await new ExcelWorkbookService().OpenWorkbookAsync(identifier, TestContext.Current.CancellationToken)).Require();
 	}
 
 	private static List<IReadOnlyList<string>> Rows(Worksheet sheet)

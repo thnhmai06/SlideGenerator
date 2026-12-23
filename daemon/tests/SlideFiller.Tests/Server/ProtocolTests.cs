@@ -172,7 +172,7 @@ public sealed class ProtocolTests
 		string[] expected =
 		[
 			"daemon.getLogs", "daemon.logWritten", "daemon.shutdown", "document.getPreviews",
-			"document.summarizePresentation", "document.summarizeWorkbook",
+			"document.summarizePresentation", "document.summarizeWorkbook", "document.workbook.previewRows",
 			"generation.preview", "generation.rowProgressed", "generation.start",
 			"settings.changed", "settings.get", "settings.getDefaults", "settings.update",
 			"update.changed", "update.check", "update.download", "update.get",

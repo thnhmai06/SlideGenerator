@@ -43,9 +43,9 @@ public sealed class DocumentGoldenTests
 	public async Task Shapes_RealPresentation_AreThePinnedOnes(string name)
 	{
 		IPresentationService service = new OpenXmlPresentationService(new MustacheEngine());
-		using var presentation = await service.OpenPresentationReadOnlyAsync(
+		using var presentation = (await service.OpenPresentationReadOnlyAsync(
 			new PresentationIdentifier(Path.Combine("fixtures", "data", $"{name}.pptx")),
-			TestContext.Current.CancellationToken);
+			TestContext.Current.CancellationToken)).Require();
 		var actual = presentation.Slides.Select(slide => slide.Shapes.Select(Describe).ToList()).ToList();
 
 		actual.Should().BeEquivalentTo(Pinned(name + "-shapes", actual), options => options.WithStrictOrdering()
@@ -58,9 +58,9 @@ public sealed class DocumentGoldenTests
 	public async Task Rows_RealWorkbook_AreThePinnedOnes()
 	{
 		IWorkbookService service = new ExcelWorkbookService();
-		using var workbook = await service.OpenWorkbookAsync(
+		using var workbook = (await service.OpenWorkbookAsync(
 			new WorkbookIdentifier(Path.Combine("fixtures", "data", "Data.xlsx")),
-			TestContext.Current.CancellationToken);
+			TestContext.Current.CancellationToken)).Require();
 		var actual = workbook.Worksheets.Select(sheet => new SheetView(sheet.Name, sheet.ColumnCount,
 			Enumerable.Range(1, sheet.RowCount).Select(sheet.GetRowValues).ToList())).ToList();
 

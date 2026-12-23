@@ -46,7 +46,7 @@ public sealed class TextComposerIntegrationTests : IDisposable
 	public TextComposerIntegrationTests()
 	{
 		_presentation = new OpenXmlPresentationService(new MustacheEngine()).OpenPresentationAsync(
-			new PresentationIdentifier(TemplatePath), TestContext.Current.CancellationToken).GetAwaiter().GetResult();
+			new PresentationIdentifier(TemplatePath), TestContext.Current.CancellationToken).GetAwaiter().GetResult().Require();
 	}
 
 	/// <inheritdoc />

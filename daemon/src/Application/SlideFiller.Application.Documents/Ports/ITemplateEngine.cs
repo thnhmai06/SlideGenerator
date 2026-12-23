@@ -34,6 +34,9 @@ public interface ITemplateEngine
 	/// </summary>
 	/// <param name="templateText">The template text containing placeholders to be replaced.</param>
 	/// <param name="resolvedValue">A dictionary containing the mappings of placeholder names to their replacement values.</param>
-	/// <returns>The fully rendered text with all placeholders replaced by their respective values.</returns>
+	/// <returns>
+	///     The rendered text. A placeholder that has no value stays as it is written; one whose value is empty becomes
+	///     empty text.
+	/// </returns>
 	string Render(string templateText, IReadOnlyDictionary<string, string> resolvedValue);
 }

@@ -43,6 +43,13 @@ public readonly record struct Result<T> where T : class
 		return value is not null;
 	}
 
+	/// <summary>Gets the value.</summary>
+	/// <exception cref="ProblemException">There is no value.</exception>
+	public T Require()
+	{
+		return TryGet(out var value, out var problem) ? value : throw new ProblemException(problem);
+	}
+
 	/// <summary>Wraps a value.</summary>
 	public static implicit operator Result<T>(T value)
 	{

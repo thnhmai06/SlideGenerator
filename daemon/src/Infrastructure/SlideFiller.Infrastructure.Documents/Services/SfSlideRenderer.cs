@@ -16,6 +16,7 @@ using Microsoft.Extensions.Logging;
 using SlideFiller.Application.Documents.Ports;
 using SlideFiller.Application.Settings.Ports;
 using SlideFiller.Domain.Documents.Presentations;
+using SlideFiller.Shared;
 using Syncfusion.Presentation;
 using Syncfusion.PresentationRenderer;
 using PresentationFile = Syncfusion.Presentation.Presentation;
@@ -30,17 +31,16 @@ namespace SlideFiller.Infrastructure.Documents.Services;
 internal sealed class SfSlideRenderer(ISettingProvider settings, ILogger<SfSlideRenderer> logger) : ISlideRenderer
 {
 	/// <inheritdoc />
-	public Task<IReadOnlyList<SlidePreview>> RenderAsync(PresentationIdentifier presentation,
+	public Task<Result<SlidePreview[]>> RenderAsync(PresentationIdentifier presentation,
 		IReadOnlyList<SlideIdentifier> slides, CancellationToken ct = default)
 	{
 		return Task.Run(() => Render(presentation, slides, ct), ct);
 	}
 
-	private IReadOnlyList<SlidePreview> Render(PresentationIdentifier identifier, IReadOnlyList<SlideIdentifier> slides,
+	private Result<SlidePreview[]> Render(PresentationIdentifier identifier, IReadOnlyList<SlideIdentifier> slides,
 		CancellationToken ct)
 	{
-		if (!File.Exists(identifier.Path))
-			throw new FileNotFoundException("Presentation not found.", identifier.Path);
+		if (!File.Exists(identifier.Path)) return new TemplateProblem.NotFound(identifier.Path);
 
 		var font = settings.Current.Preview.FallbackFont;
 		var folder = PreviewFolder.For(identifier.Path, font);
@@ -52,14 +52,18 @@ internal sealed class SfSlideRenderer(ISettingProvider settings, ILogger<SfSlide
 			{
 				ct.ThrowIfCancellationRequested();
 				var path = Path.Combine(folder, $"{slide.Index}.png");
-				string? error = null;
+				Problem? error = null;
 				if (!File.Exists(path))
 				{
-					presentation ??= Open(identifier, font);
+					if (presentation is null)
+					{
+						if (Open(identifier.Path, font, out presentation) is { } problem) return problem;
+					}
+
 					error = Render(presentation, slide, path, identifier.Path);
 				}
 
-				previews.Add(new SlidePreview(slide, error is null ? path : null, error));
+				previews.Add(new SlidePreview(slide.Index, error is null ? path : null, error));
 			}
 		}
 		finally
@@ -67,14 +71,14 @@ internal sealed class SfSlideRenderer(ISettingProvider settings, ILogger<SfSlide
 			presentation?.Dispose();
 		}
 
-		return previews;
+		return previews.ToArray();
 	}
 
 	/// <summary>Renders one slide into <paramref name="path" />. Returns why when it cannot.</summary>
-	private string? Render(IPresentation presentation, SlideIdentifier slide, string path, string presentationPath)
+	private Problem? Render(IPresentation presentation, SlideIdentifier slide, string path, string presentationPath)
 	{
-		if (slide.Index > presentation.Slides.Count)
-			return $"The presentation has only {presentation.Slides.Count} slides.";
+		if (slide.Index < 1 || slide.Index > presentation.Slides.Count)
+			return new TemplateProblem.InvalidSlide(presentationPath, slide.Index);
 
 		// A unique name keeps two renders of the same slide from writing one file; the move publishes it whole.
 		var temp = $"{path}.{Guid.NewGuid():N}.tmp";
@@ -95,19 +99,30 @@ internal sealed class SfSlideRenderer(ISettingProvider settings, ILogger<SfSlide
 			logger.LogWarning(ex, "Could not render slide {Slide} of {Path}", slide.Index,
 				presentationPath.ReplaceLineEndings(" "));
 			if (File.Exists(temp)) File.Delete(temp);
-			return ex.Message;
+			return new UnexpectedProblem(ex.Message);
 		}
 	}
 
-	private static IPresentation Open(PresentationIdentifier identifier, string font)
+	private static Problem? Open(string path, string font, out IPresentation? presentation)
 	{
-		using var file = new FileStream(identifier.Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-		var presentation = PresentationFile.Open(file);
+		presentation = null;
+		if (!OpenXmlPresentationService.Read(path).TryGet(out var content, out var problem)) return problem;
+
+		try
+		{
+			presentation = PresentationFile.Open(content);
+		}
+		// Damaged content makes the library throw nearly anything.
+		catch (Exception ex) when (ex is not OutOfMemoryException)
+		{
+			return new TemplateProblem.Corrupt(path);
+		}
+
 		presentation.PresentationRenderer = new PresentationRenderer();
 		// Without these, a font this machine lacks, or a script that the font cannot draw, makes the layout throw a
 		// NullReferenceException that says nothing about fonts.
 		presentation.FontSettings.FallbackFonts.InitializeDefault();
 		presentation.FontSettings.SubstituteFont += (_, args) => args.AlternateFontName = font;
-		return presentation;
+		return null;
 	}
 }

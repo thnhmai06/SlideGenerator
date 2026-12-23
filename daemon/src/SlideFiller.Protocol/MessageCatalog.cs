@@ -61,6 +61,7 @@ public static class MessageCatalog
 		.Request<ShutdownDaemon, Unit>("daemon.shutdown")
 		.Request<GetDaemonLogs, IReadOnlyList<SystemLine>>("daemon.getLogs")
 		.Request<SummarizeWorkbook, WorkbookSummary>("document.summarizeWorkbook")
+		.Request<PreviewRows, RowPreview>("document.workbook.previewRows")
 		.Request<SummarizePresentation, PresentationSummary>("document.summarizePresentation")
 		.Request<RenderSlidePreviews, IReadOnlyList<SlidePreview>>("document.getPreviews")
 		.Event<WorkflowAdded>("workflow.added")

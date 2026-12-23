@@ -39,9 +39,9 @@ public abstract class ReadOnlyPresentation : IDisposable
 	public PresentationSummary Summarize()
 	{
 		var slides = Slides
-			.Select((slide, index) => slide.Summarize() with { Slide = new SlideIdentifier(index + 1) })
+			.Select((slide, index) => slide.Summarize() with { Slide = index + 1 })
 			.ToList();
-		return new PresentationSummary(Identifier, slides);
+		return new PresentationSummary(slides);
 	}
 }
 
@@ -94,16 +94,17 @@ public readonly record struct PresentationIdentifier(string Path)
 	public PresentationType Type => PresentationTypeExtensions.FromExtension(System.IO.Path.GetExtension(Path));
 }
 
-/// <summary>
-///     Specifies the supported file extensions for presentations.
-/// </summary>
+/// <summary>The kinds of presentation file.</summary>
 public enum PresentationType : byte
 {
-	/// <summary>PowerPoint Template (.potx)</summary>
+	/// <summary>A template.</summary>
 	Potx,
 
-	/// <summary>Standard PowerPoint Presentation (.pptx)</summary>
-	Pptx
+	/// <summary>A presentation.</summary>
+	Pptx,
+
+	/// <summary>A slide show.</summary>
+	Ppsx
 }
 
 /// <summary>
@@ -123,6 +124,7 @@ public static class PresentationTypeExtensions
 		{
 			".potx" => PresentationType.Potx,
 			".pptx" => PresentationType.Pptx,
+			".ppsx" => PresentationType.Ppsx,
 			_ => throw new ArgumentException($"Unsupported file extension: {fileExtension}", nameof(fileExtension))
 		};
 	}
@@ -139,12 +141,12 @@ public static class PresentationTypeExtensions
 		{
 			PresentationType.Potx => ".potx",
 			PresentationType.Pptx => ".pptx",
+			PresentationType.Ppsx => ".ppsx",
 			_ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
 		};
 	}
 }
 
-/// <summary>Describes a presentation and its slides.</summary>
-/// <param name="Presentation">Identifies the summarized presentation.</param>
-/// <param name="Slides">The summaries of the slides.</param>
-public record PresentationSummary(PresentationIdentifier Presentation, IReadOnlyList<SlideSummary> Slides);
+/// <summary>Describes a presentation.</summary>
+/// <param name="Slides">The slides in order.</param>
+public sealed record PresentationSummary(IReadOnlyList<SlideSummary> Slides);

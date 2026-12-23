@@ -99,8 +99,8 @@ public sealed class SlideJob : Workflows.Services.Job<SlideJobState>
 		// pipeline needs is already in memory, so the source file is not held open for the whole job.
 		List<int> dataRows;
 		IReadOnlyList<IReadOnlyDictionary<ColumnIdentifier, string>> rows;
-		using (var workbook = await _services.Workbooks.OpenWorkbookAsync(
-			       Output.Source.Workbook, ct).ConfigureAwait(false))
+		using (var workbook = (await _services.Workbooks.OpenWorkbookAsync(
+			       Output.Source.Workbook, ct).ConfigureAwait(false)).Require())
 		{
 			var worksheet = workbook.GetWorksheet(Output.Source.Worksheet)
 			                ?? throw new InvalidOperationException(
@@ -211,7 +211,7 @@ public sealed class SlideJob : Workflows.Services.Job<SlideJobState>
 	private async Task<Presentation> OpenOutputAsync(PresentationIdentifier id, ILogger logger, CancellationToken ct)
 	{
 		logger.LogInformation("Opening output: {OutputPath}", id.Path);
-		var presentation = await _services.Presentations.OpenPresentationAsync(id, ct).ConfigureAwait(false);
+		var presentation = (await _services.Presentations.OpenPresentationAsync(id, ct).ConfigureAwait(false)).Require();
 		if (presentation.IsWriteProtected) presentation.RemoveWriteProtection();
 		return presentation;
 	}
@@ -234,8 +234,8 @@ public sealed class SlideJob : Workflows.Services.Job<SlideJobState>
 		PresentationIdentifier templateId, int slideIndex, ILogger logger, CancellationToken ct)
 	{
 		logger.LogInformation("Loading template slide: {Ppt} #{Index}", templateId.Path, slideIndex);
-		var template = await _services.Presentations.OpenPresentationReadOnlyAsync(templateId, ct)
-			.ConfigureAwait(false);
+		var template = (await _services.Presentations.OpenPresentationReadOnlyAsync(templateId, ct)
+			.ConfigureAwait(false)).Require();
 		var index = slideIndex - 1;
 		var slide = index < 0 || index >= template.SlideCount ? null : template.Slides.ElementAt(index);
 		return (template, slide);

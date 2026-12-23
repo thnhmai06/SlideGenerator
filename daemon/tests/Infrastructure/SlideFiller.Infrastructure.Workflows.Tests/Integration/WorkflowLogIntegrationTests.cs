@@ -15,6 +15,7 @@
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using SlideFiller.Application.Workflows.Services;
+using SlideFiller.Domain.Documents.Workbooks;
 using SlideFiller.Domain.Generation.Recipes;
 using SlideFiller.Domain.Workflows.Control;
 using SlideFiller.Domain.Workflows.Workflows;

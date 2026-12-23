@@ -87,7 +87,10 @@ public abstract class Shape : ReadOnlyShape
 /// <param name="Name">The unique name of the shape (e.g., "Rectangle 1").</param>
 public readonly record struct ShapeIdentifier(string Name);
 
-/// <summary>Describes a shape of a slide.</summary>
-/// <param name="Shape">Identifies the summarized shape.</param>
-/// <param name="Bounds">The position and size of the shape.</param>
-public record ShapeSummary(ShapeIdentifier Shape, RectangleF Bounds);
+/// <summary>Describes a shape of a slide. Sizes and positions are pixels at 96 dpi.</summary>
+/// <param name="Name">The name of the shape.</param>
+/// <param name="X">The distance from the left edge of the slide.</param>
+/// <param name="Y">The distance from the top edge of the slide.</param>
+/// <param name="Width">The width of the shape.</param>
+/// <param name="Height">The height of the shape.</param>
+public sealed record ShapeSummary(string Name, float X, float Y, float Width, float Height);

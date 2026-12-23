@@ -12,6 +12,9 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using A = DocumentFormat.OpenXml.Drawing;
+using DocumentFormat.OpenXml.Packaging;
+using P = DocumentFormat.OpenXml.Presentation;
 using FluentAssertions;
 using SlideFiller.Application.Documents.Ports;
 using SlideFiller.Domain.Documents.Presentations;
@@ -38,12 +41,37 @@ public sealed class SlideIntegrationTests
 	[Fact]
 	public async Task SummarizePresentationAsync_RealPresentation_DescribesEverySlide()
 	{
-		var summary = await _opener.SummarizePresentationAsync(
-			new PresentationIdentifier(TemplatePath), TestContext.Current.CancellationToken);
-		using var pres = await _opener.OpenPresentationReadOnlyAsync(
-			new PresentationIdentifier(TemplatePath), TestContext.Current.CancellationToken);
+		var summary = (await _opener.SummarizePresentationAsync(
+			new PresentationIdentifier(TemplatePath), TestContext.Current.CancellationToken)).Require();
+		using var pres = (await _opener.OpenPresentationReadOnlyAsync(
+			new PresentationIdentifier(TemplatePath), TestContext.Current.CancellationToken)).Require();
 		summary.Slides.Should().HaveCount(pres.SlideCount);
-		summary.Slides.Select(slide => slide.Slide.Index).Should().Equal(Enumerable.Range(1, pres.SlideCount));
+		summary.Slides.Select(slide => slide.Slide).Should().Equal(Enumerable.Range(1, pres.SlideCount));
+	}
+
+	/// <summary>The shapes that can take a picture are listed from back to front, as the file draws them.</summary>
+	[Theory]
+	[InlineData("Template.pptx")]
+	[InlineData("Layouts.pptx")]
+	public async Task SummarizePresentationAsync_RealPresentation_ListsPictureShapesBackToFront(string name)
+	{
+		var path = Path.Combine("fixtures", "data", name);
+
+		var summary = (await _opener.SummarizePresentationAsync(new PresentationIdentifier(path),
+			TestContext.Current.CancellationToken)).Require();
+
+		// PowerPoint draws the shape tree in document order; a filled shape holds its picture under itself.
+		using var file = PresentationDocument.Open(path, false);
+		var drawn = file.PresentationPart!.Presentation!.SlideIdList!.Elements<P.SlideId>().Select(id =>
+			((SlidePart)file.PresentationPart.GetPartById(id.RelationshipId!)).Slide!.CommonSlideData!.ShapeTree!
+			.Descendants()
+			.Where(element => element is P.Picture || element is P.Shape shape &&
+				shape.ShapeProperties?.GetFirstChild<A.BlipFill>() is not null)
+			.Select(element => element.FirstChild!.GetFirstChild<P.NonVisualDrawingProperties>()!.Name!.Value));
+		summary.Slides.Select(slide => slide.Shapes.Select(shape => shape.Name))
+			.Should().BeEquivalentTo(drawn, options => options.WithStrictOrdering());
+		summary.Slides.SelectMany(slide => slide.Shapes).Should()
+			.NotBeEmpty().And.OnlyContain(shape => shape.Width > 0 && shape.Height > 0);
 	}
 
 	/// <summary>
@@ -54,8 +82,8 @@ public sealed class SlideIntegrationTests
 	[Fact]
 	public async Task Equals_SameSlide_ReturnsTrue()
 	{
-		using var pres = await _opener.OpenPresentationReadOnlyAsync(
-			new PresentationIdentifier(TemplatePath), TestContext.Current.CancellationToken);
+		using var pres = (await _opener.OpenPresentationReadOnlyAsync(
+			new PresentationIdentifier(TemplatePath), TestContext.Current.CancellationToken)).Require();
 		var slide = pres.Slides.First();
 
 		slide.Equals(slide).Should().BeTrue();
@@ -69,8 +97,8 @@ public sealed class SlideIntegrationTests
 	[Fact]
 	public async Task Equals_NullOther_ReturnsFalse()
 	{
-		using var pres = await _opener.OpenPresentationReadOnlyAsync(new PresentationIdentifier(TemplatePath),
-			TestContext.Current.CancellationToken);
+		using var pres = (await _opener.OpenPresentationReadOnlyAsync(new PresentationIdentifier(TemplatePath),
+			TestContext.Current.CancellationToken)).Require();
 		var slide = pres.Slides.First();
 
 		slide.Equals(null).Should().BeFalse();
@@ -83,8 +111,8 @@ public sealed class SlideIntegrationTests
 	[Fact]
 	public async Task IsWriteProtected_UnprotectedPresentation_ReturnsFalse()
 	{
-		using var pres = await _opener.OpenPresentationReadOnlyAsync(new PresentationIdentifier(TemplatePath),
-			TestContext.Current.CancellationToken);
+		using var pres = (await _opener.OpenPresentationReadOnlyAsync(new PresentationIdentifier(TemplatePath),
+			TestContext.Current.CancellationToken)).Require();
 		pres.IsWriteProtected.Should().BeFalse();
 	}
 
@@ -100,8 +128,8 @@ public sealed class SlideIntegrationTests
 		try
 		{
 			using var template =
-				await _opener.OpenPresentationReadOnlyAsync(new PresentationIdentifier(TemplatePath), ct);
-			using (var output = await _opener.OpenPresentationAsync(new PresentationIdentifier(path), ct))
+				(await _opener.OpenPresentationReadOnlyAsync(new PresentationIdentifier(TemplatePath), ct)).Require();
+			using (var output = (await _opener.OpenPresentationAsync(new PresentationIdentifier(path), ct)).Require())
 			{
 				while (output.SlideCount > 0) output.RemoveSlideAt(0);
 				for (var i = 0; i < 4; i++)
@@ -111,7 +139,7 @@ public sealed class SlideIntegrationTests
 				}
 			}
 
-			using var saved = await _opener.OpenPresentationReadOnlyAsync(new PresentationIdentifier(path), ct);
+			using var saved = (await _opener.OpenPresentationReadOnlyAsync(new PresentationIdentifier(path), ct)).Require();
 			var expected = PictureSizes(template.Slides.First());
 			expected.Should().HaveCount(2);
 			saved.Slides.Should().HaveCount(4);

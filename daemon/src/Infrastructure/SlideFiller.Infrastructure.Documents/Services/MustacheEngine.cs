@@ -97,8 +97,10 @@ internal sealed partial class MustacheEngine(ILogger<MustacheEngine>? logger = n
 			data[kvp.Key] = SmartParse(kvp.Value, isComplex);
 		}
 
-		// 3. Render the template
-		var rendered = Renderer.Render(templateText, data);
+		// 3. Render the template, with the tags that have no value set aside so that they stay as written
+		var unbound = new List<string>();
+		var rendered = Renderer.Render(SetAside(templateText, data, unbound), data);
+		for (var i = 0; i < unbound.Count; i++) rendered = rendered.Replace(Marker(i), unbound[i]);
 
 		logger?.LogDebug(rendered == templateText
 			? "Rendering produced no changes"
@@ -116,6 +118,33 @@ internal sealed partial class MustacheEngine(ILogger<MustacheEngine>? logger = n
 	///     - Property access: {{obj.prop}}
 	///     These keys need to be parsed into objects or arrays rather than simple strings.
 	/// </remarks>
+	// Only tags outside every section: inside one, a name may belong to the item the section is at.
+	private static string SetAside(string template, Dictionary<string, object> data, List<string> unbound)
+	{
+		var depth = 0;
+		return AnyTag().Replace(template, tag =>
+		{
+			var kind = tag.Groups["kind"].Value;
+			var name = tag.Groups["name"].Value;
+			if (kind is "#" or "^") depth++;
+			else if (kind == "/") depth--;
+			else if (depth <= 0 && kind is "" or "&" && name != "." && !data.ContainsKey(name)
+			         && !data.ContainsKey(name.Split('.')[0]))
+			{
+				unbound.Add(tag.Value);
+				return Marker(unbound.Count - 1);
+			}
+
+			return tag.Value;
+		});
+	}
+
+	// Private use characters, which no text on a slide holds.
+	private static string Marker(int index)
+	{
+		return $"\uE000{index}\uE001";
+	}
+
 	private static HashSet<string> GetComplexKeys(string template)
 	{
 		var complexKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -203,6 +232,9 @@ internal sealed partial class MustacheEngine(ILogger<MustacheEngine>? logger = n
 			default: return element.GetRawText();
 		}
 	}
+
+	[GeneratedRegex(@"\{\{(?<raw>\{)?\s*(?<kind>[#^/&!>=]?)\s*(?<name>[^{}]*?)\s*(?(raw)\})\}\}")]
+	private static partial Regex AnyTag();
 
 	[GeneratedRegex(@"\{\{\{?([#\^/&!>]?\s*[\w\.\-]+)\s*\}?\}\}", RegexOptions.Compiled)]
 	private static partial Regex TagPattern();

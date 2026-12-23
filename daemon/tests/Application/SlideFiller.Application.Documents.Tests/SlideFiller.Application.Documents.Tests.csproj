@@ -22,5 +22,6 @@
 	<ItemGroup>
 		<ProjectReference Include="..\..\..\src\Application\SlideFiller.Application.Documents\SlideFiller.Application.Documents.csproj"/>
 		<ProjectReference Include="..\..\..\src\Domain\SlideFiller.Domain.Documents\SlideFiller.Domain.Documents.csproj"/>
+		<ProjectReference Include="..\..\..\src\SlideFiller.Shared\SlideFiller.Shared.csproj"/>
 	</ItemGroup>
 </Project>

@@ -68,8 +68,8 @@ internal sealed class OpenXmlPresentation(
 
 	public override void AddSlide(ReadOnlySlide slide)
 	{
-		var copy = _copier.Copy(((OpenXmlSlide)slide).Core);
 		var id = SlideIds.Elements<P.SlideId>().Select(other => other.Id!.Value + 1).Append(FirstSlideId).Max();
+		var copy = _copier.Copy(((OpenXmlSlide)slide).Core, id);
 		SlideIds.Append(new P.SlideId { Id = id, RelationshipId = Part.GetIdOfPart(copy) });
 
 		// Once a presentation has sections, every slide belongs to one.
@@ -121,7 +121,9 @@ internal sealed class OpenXmlPresentation(
 	/// <inheritdoc />
 	public override void Save(string path)
 	{
-		MakePresentation();
+		SetType(new PresentationIdentifier(path).Type is PresentationType.Ppsx
+			? PresentationDocumentType.Slideshow
+			: PresentationDocumentType.Presentation);
 		using var file = new FileStream(path, FileMode.Create, FileAccess.Write);
 		Save(file);
 	}
@@ -133,14 +135,14 @@ internal sealed class OpenXmlPresentation(
 		content.WriteTo(stream);
 	}
 
-	/// <summary>A copy of a template is still a template inside, and PowerPoint refuses that under a .pptx name.</summary>
-	private void MakePresentation()
+	/// <summary>A copy of a template is still a template inside, and PowerPoint refuses that under another name.</summary>
+	private void SetType(PresentationDocumentType type)
 	{
-		if (document.DocumentType == PresentationDocumentType.Presentation) return;
+		if (document.DocumentType == type) return;
 
 		// The change reads the stored content again and would drop what is only in memory.
 		Root.Save();
-		document.ChangeDocumentType(PresentationDocumentType.Presentation);
+		document.ChangeDocumentType(type);
 	}
 
 	#endregion

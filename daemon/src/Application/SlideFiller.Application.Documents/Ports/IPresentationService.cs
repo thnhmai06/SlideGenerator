@@ -13,6 +13,7 @@
  */
 
 using SlideFiller.Domain.Documents.Presentations;
+using SlideFiller.Shared;
 
 namespace SlideFiller.Application.Documents.Ports;
 
@@ -26,11 +27,9 @@ public interface IPresentationService
 	/// </summary>
 	/// <param name="identifier">The presentation to open.</param>
 	/// <param name="ct">Token to cancel the opening.</param>
-	/// <returns>A handle wrapping the opened presentation.</returns>
-	/// <exception cref="System.IO.FileNotFoundException">If the presentation file does not exist.</exception>
-	/// <exception cref="System.IO.IOException">If another program keeps the file locked.</exception>
+	/// <returns>The presentation, or a <see cref="TemplateProblem" /> when the file cannot be used.</returns>
 	/// <exception cref="OperationCanceledException">If <paramref name="ct" /> is canceled.</exception>
-	Task<Presentation> OpenPresentationAsync(PresentationIdentifier identifier,
+	Task<Result<Presentation>> OpenPresentationAsync(PresentationIdentifier identifier,
 		CancellationToken ct = default);
 
 	/// <summary>
@@ -38,11 +37,9 @@ public interface IPresentationService
 	/// </summary>
 	/// <param name="identifier">The presentation to open.</param>
 	/// <param name="ct">Token to cancel the opening.</param>
-	/// <returns>A handle wrapping the opened presentation.</returns>
-	/// <exception cref="System.IO.FileNotFoundException">If the presentation file does not exist.</exception>
-	/// <exception cref="System.IO.IOException">If another program keeps the file locked.</exception>
+	/// <returns>The presentation, or a <see cref="TemplateProblem" /> when the file cannot be used.</returns>
 	/// <exception cref="OperationCanceledException">If <paramref name="ct" /> is canceled.</exception>
-	Task<ReadOnlyPresentation> OpenPresentationReadOnlyAsync(PresentationIdentifier identifier,
+	Task<Result<ReadOnlyPresentation>> OpenPresentationReadOnlyAsync(PresentationIdentifier identifier,
 		CancellationToken ct = default);
 
 	/// <summary>
@@ -50,9 +47,7 @@ public interface IPresentationService
 	/// </summary>
 	/// <param name="identifier">The presentation to describe.</param>
 	/// <param name="ct">Token to cancel the opening.</param>
-	/// <exception cref="System.IO.FileNotFoundException">If the presentation file does not exist.</exception>
-	/// <exception cref="System.IO.IOException">If another program keeps the file locked.</exception>
 	/// <exception cref="OperationCanceledException">If <paramref name="ct" /> is canceled.</exception>
-	Task<PresentationSummary> SummarizePresentationAsync(PresentationIdentifier identifier,
+	Task<Result<PresentationSummary>> SummarizePresentationAsync(PresentationIdentifier identifier,
 		CancellationToken ct = default);
 }

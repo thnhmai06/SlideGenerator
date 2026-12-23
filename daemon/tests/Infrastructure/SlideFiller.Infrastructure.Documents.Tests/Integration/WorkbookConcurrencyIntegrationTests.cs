@@ -51,8 +51,8 @@ public sealed class WorkbookConcurrencyIntegrationTests
 			for (var i = 0; i < Iterations; i++)
 				try
 				{
-					using var workbook = await opener.OpenWorkbookAsync(identifier, ct)
-						.ConfigureAwait(false);
+					using var workbook = (await opener.OpenWorkbookAsync(identifier, ct)
+						.ConfigureAwait(false)).Require();
 					_ = workbook.Worksheets.Count();
 				}
 				catch (Exception ex)

@@ -19,9 +19,16 @@ using SlideFiller.Domain.Documents.Workbooks;
 
 namespace SlideFiller.Application.Documents.Messages;
 
-/// <summary>Describes a workbook: its worksheets, headers and preview rows.</summary>
+/// <summary>Describes a workbook: its worksheets, their headers and record counts.</summary>
 /// <param name="Workbook">The workbook file.</param>
 public sealed record SummarizeWorkbook(WorkbookIdentifier Workbook) : IRequest<WorkbookSummary>;
+
+/// <summary>Gets the first records of a worksheet that a filter keeps.</summary>
+/// <param name="Workbook">The workbook file.</param>
+/// <param name="Worksheet">The name of the worksheet.</param>
+/// <param name="RowFilter">Which records to keep.</param>
+public sealed record PreviewRows(WorkbookIdentifier Workbook, string Worksheet, RowFilter RowFilter)
+	: IRequest<RowPreview>;
 
 /// <summary>Describes a presentation: its slides and their shapes.</summary>
 /// <param name="Presentation">The presentation file.</param>

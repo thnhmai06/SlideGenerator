@@ -66,7 +66,7 @@ internal sealed partial class OpenXmlTextPart(OpenXmlElement element) : TextPart
 	}
 
 	/// <summary>Drops the control characters that a cell can hold but XML cannot; one would make every save fail.</summary>
-	private static string Clean(string text)
+	internal static string Clean(string text)
 	{
 		return string.Concat(text.EnumerateRunes()
 			.Where(rune => !rune.IsBmp || XmlConvert.IsXmlChar((char)rune.Value)));

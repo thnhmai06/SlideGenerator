@@ -97,10 +97,10 @@ public sealed class WorkbookCellTextTests
 		workbook.GetWorksheet(new WorksheetIdentifier("Empty"))!.RowCount.Should().Be(0);
 	}
 
-	private static Task<Workbook> Open()
+	private static async Task<Workbook> Open()
 	{
-		return new ExcelWorkbookService().OpenWorkbookAsync(new WorkbookIdentifier(Path),
-			TestContext.Current.CancellationToken);
+		return (await new ExcelWorkbookService().OpenWorkbookAsync(new WorkbookIdentifier(Path),
+			TestContext.Current.CancellationToken)).Require();
 	}
 
 	private static async Task<string> Read(CultureInfo culture, string label)

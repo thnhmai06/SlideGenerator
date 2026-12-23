@@ -30,6 +30,7 @@ using SlideFiller.Application.Workflows.Ports;
 using SlideFiller.Application.Workflows.Services;
 using SlideFiller.Domain.Documents.Presentations;
 using SlideFiller.Domain.Documents.Workbooks;
+using SlideFiller.Shared;
 using SlideFiller.Domain.Generation.Jobs;
 using SlideFiller.Domain.Generation.Recipes;
 using SlideFiller.Domain.Workflows.Control;
@@ -67,7 +68,7 @@ public sealed class GenerationPlannerTests : IDisposable
 			{
 				if (_sourceInUse) throw new IOException("in use");
 				await Task.Delay(Timeout.Infinite, call.ArgAt<CancellationToken>(1));
-				return null!;
+				return default(Result<Workbook>);
 			});
 		var services = new SlideServices(workbooks, Substitute.For<IPresentationService>(), files,
 			new TextComposer(Substitute.For<ITemplateEngine>()), Substitute.For<ICropper>(),

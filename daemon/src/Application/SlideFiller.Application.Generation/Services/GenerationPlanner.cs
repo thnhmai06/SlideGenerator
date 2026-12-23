@@ -17,6 +17,7 @@ using SlideFiller.Application.Generation.Models;
 using SlideFiller.Application.Storage.Ports;
 using SlideFiller.Application.Workflows.Services;
 using SlideFiller.Domain.Documents.Presentations;
+using SlideFiller.Domain.Documents.Workbooks;
 using SlideFiller.Domain.Generation.Jobs;
 using SlideFiller.Domain.Generation.Recipes;
 using SlideFiller.Domain.Workflows.Control;
@@ -179,19 +180,13 @@ internal sealed class GenerationPlanner(
 
 	private JobProblem FindProblem(OutputPlan job, HashSet<string> inputs)
 	{
-		if (new PresentationIdentifier(job.OutputPath).Type is not PresentationType.Pptx)
+		if (new PresentationIdentifier(job.OutputPath).Type is not (PresentationType.Pptx or PresentationType.Ppsx))
 			return JobProblem.UnsupportedOutputType;
 		if (!files.FileExists(job.Source.Workbook.Path)) return JobProblem.WorkbookNotFound;
 		if (!files.FileExists(job.Template.Presentation.Path)) return JobProblem.TemplateNotFound;
 		if (inputs.Contains(job.OutputPath)) return JobProblem.OverwritesInput;
 		if (job.Template.Slide.Index < 1) return JobProblem.InvalidTemplateSlide;
 
-		return job.Source.RowFilter switch
-		{
-			IndexRangeFilter { Start: < 1 } => JobProblem.InvalidRowFilter,
-			IndexRangeFilter filter when filter.End < filter.Start => JobProblem.InvalidRowFilter,
-			PartitionBlockFilter { IsValid: false } => JobProblem.InvalidRowFilter,
-			_ => JobProblem.None
-		};
+		return job.Source.RowFilter is { IsValid: false } ? JobProblem.InvalidRowFilter : JobProblem.None;
 	}
 }

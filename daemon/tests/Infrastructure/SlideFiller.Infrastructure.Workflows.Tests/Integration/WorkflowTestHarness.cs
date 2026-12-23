@@ -205,10 +205,11 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 	///     Opens a presentation read-only through the Document module, to inspect a working (<c>.partial</c>)
 	///     file.
 	/// </summary>
-	public Task<ReadOnlyPresentation> OpenPresentationReadOnlyAsync(string path, CancellationToken ct = default)
+	public async Task<ReadOnlyPresentation> OpenPresentationReadOnlyAsync(string path, CancellationToken ct = default)
 	{
-		return _provider.GetRequiredService<IPresentationService>()
+		var opened = await _provider.GetRequiredService<IPresentationService>()
 			.OpenPresentationReadOnlyAsync(new PresentationIdentifier(path), ct);
+		return opened.Require();
 	}
 
 	/// <summary>The text of every slide of a presentation, in order: one string per slide.</summary>

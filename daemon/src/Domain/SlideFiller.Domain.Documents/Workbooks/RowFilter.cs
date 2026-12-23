@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideFiller
- * Project: SlideFiller.Domain.Generation
+ * Project: SlideFiller.Domain.Documents
  * File: RowFilter.cs
  *
  * This file is part of this solution.
@@ -12,7 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-namespace SlideFiller.Domain.Generation.Recipes;
+namespace SlideFiller.Domain.Documents.Workbooks;
 
 /// <summary>
 ///     Discriminator for the row-selection strategy applied to a worksheet.
@@ -38,6 +38,9 @@ public abstract record RowFilter
 	///     Gets the strategy discriminator.
 	/// </summary>
 	public abstract RowFilterMode Mode { get; }
+
+	/// <summary>Whether the filter makes sense.</summary>
+	public virtual bool IsValid => true;
 
 	/// <summary>
 	///     Returns the 1-based data row indices selected by this filter.
@@ -76,6 +79,9 @@ public sealed record IndexRangeFilter(int Start, int End) : RowFilter
 	public override RowFilterMode Mode => RowFilterMode.IndexRange;
 
 	/// <inheritdoc />
+	public override bool IsValid => Start >= 1 && End >= Start;
+
+	/// <inheritdoc />
 	/// <remarks>
 	///     Bounds are clamped to <c>[1, dataCount]</c>; a range entirely outside the data, an inverted range
 	///     (<c>Start &gt; End</c>), or an empty worksheet selects nothing.
@@ -110,7 +116,7 @@ public sealed record PartitionBlockFilter(int PartitionIndex, int PartitionCount
 	///     Whether the block lies inside the partition: <c>PartitionCount &gt; 0</c> and
 	///     <c>0 &lt;= PartitionIndex &lt; PartitionCount</c>.
 	/// </summary>
-	public bool IsValid => PartitionCount > 0 && PartitionIndex >= 0 && PartitionIndex < PartitionCount;
+	public override bool IsValid => PartitionCount > 0 && PartitionIndex >= 0 && PartitionIndex < PartitionCount;
 
 	/// <summary>Resolves the inclusive start row (0-based) for the given total row count.</summary>
 	public int GetStart(int totalRows)

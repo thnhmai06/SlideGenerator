@@ -16,6 +16,7 @@ using FluentAssertions;
 using SlideFiller.Application.Generation.Services;
 using SlideFiller.Application.Workflows.Messages;
 using SlideFiller.Application.Workflows.Services;
+using SlideFiller.Domain.Documents.Workbooks;
 using SlideFiller.Domain.Generation.Recipes;
 using SlideFiller.Domain.Workflows.Jobs;
 using SlideFiller.Domain.Workflows.Control;

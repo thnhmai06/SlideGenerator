@@ -33,12 +33,14 @@ internal sealed class SlideCopier(PresentationDocument target)
 
 	/// <summary>Copies a slide. The copy is not yet listed in the presentation.</summary>
 	/// <param name="source">The slide to copy.</param>
-	public SlidePart Copy(SlidePart source)
+	/// <summary>Copies <paramref name="source" /> into a slide that will have the id <paramref name="slideId" />.</summary>
+	public SlidePart Copy(SlidePart source, uint slideId)
 	{
 		var copy = Presentation.AddNewPart<SlidePart>();
 		CopyRelationships(source, copy, copy);
 		copy.Slide = (P.Slide)source.Slide!.CloneNode(true);
 		foreach (var link in FindSlideLinks(source, copy.Slide)) link.Remove();
+		new CommentCopier(Presentation).Copy(source, copy, slideId);
 		return copy;
 	}
 
@@ -47,19 +49,10 @@ internal sealed class SlideCopier(PresentationDocument target)
 	public static IReadOnlyList<string> FindUncopyable(SlidePart slide)
 	{
 		var names = new List<string>();
-		if (slide.Parts.Any(part => IsComments(part.OpenXmlPart))) names.Add("comments");
 		if (FindSlideLinks(slide, slide.Slide!).Count > 0) names.Add("links to slides");
 		return names;
 	}
 
-	private static bool IsComments(OpenXmlPart part)
-	{
-		return part is SlideCommentsPart or PowerPointCommentPart;
-	}
-
-	/// <summary>Finds the links to other slides, which do not exist in the presentation a slide is copied into.</summary>
-	/// <param name="slide">The slide whose relationships are read.</param>
-	/// <param name="root">The XML to search: that of the slide, or a copy of it.</param>
 	private static List<A.HyperlinkType> FindSlideLinks(SlidePart slide, P.Slide root)
 	{
 		var ids = slide.Parts.Where(part => part.OpenXmlPart is SlidePart).Select(part => part.RelationshipId)
@@ -88,7 +81,8 @@ internal sealed class SlideCopier(PresentationDocument target)
 					// The notes point back to their slide; a slide that points to another one only links to it.
 					if (source is NotesSlidePart) copy.AddPart(slide, id);
 					break;
-				case var _ when IsComments(part):
+				// Written anew for each copy, under the same id.
+				case SlideCommentsPart or PowerPointCommentPart:
 					break;
 				case ImagePart image:
 					CopyImage(image, copy, id);

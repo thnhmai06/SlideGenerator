@@ -13,6 +13,7 @@
  */
 
 using FluentAssertions;
+using SlideFiller.Domain.Documents.Workbooks;
 using SlideFiller.Domain.Generation.Recipes;
 using Xunit;
 
