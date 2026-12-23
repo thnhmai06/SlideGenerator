@@ -50,6 +50,7 @@ internal sealed class OpenXmlPresentationService(ITemplateEngine templateEngine)
 
 	private OpenXmlPresentation Open(PresentationIdentifier identifier, bool isEditable)
 	{
+		_ = identifier.Type; // Throws for a type that is not accepted.
 		var content = new MemoryStream();
 		using (var file = new FileStream(identifier.Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
 		{

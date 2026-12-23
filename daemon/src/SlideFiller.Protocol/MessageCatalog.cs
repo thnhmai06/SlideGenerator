@@ -23,7 +23,6 @@ using SlideFiller.Application.Workflows.Messages;
 using SlideFiller.Application.Workflows.Models;
 using SlideFiller.Domain.Documents.Presentations;
 using SlideFiller.Domain.Documents.Workbooks;
-using SlideFiller.Domain.Generation.Recipes;
 using SlideFiller.Domain.Settings;
 using SlideFiller.Domain.Workflows.Control;
 
@@ -43,22 +42,12 @@ public static class MessageCatalog
 		.Request<PauseJob, ControlOutcome>("job.pause")
 		.Request<ResumeJob, ControlOutcome>("job.resume")
 		.Request<StopJob, ControlOutcome>("job.stop")
-		.Request<PauseAll, int>("workflow.pauseAll")
-		.Request<StopAll, int>("workflow.stopAll")
 		.Request<DeleteWorkflow, bool>("workflow.delete")
-		.Request<DeleteFinished, int>("workflow.deleteFinished")
 		.Request<ListWorkflows, IReadOnlyList<WorkflowView>>("workflow.list")
 		.Request<GetWorkflow, WorkflowView?>("workflow.get")
 		.Request<GetWorkflowLogs, IReadOnlyList<LogEntry>?>("workflow.getLogs")
 		.Request<PreviewGeneration, IReadOnlyList<PlannedJob>>("generation.preview")
 		.Request<StartGeneration, StartResult>("generation.start")
-		.Request<ListRecipes, IReadOnlyList<RecipeInfo>>("recipe.list")
-		.Request<GetRecipe, RecipeEntry?>("recipe.get")
-		.Request<AddRecipe, RecipeInfo>("recipe.add")
-		.Request<UpdateRecipe, RecipeInfo>("recipe.update")
-		.Request<DeleteRecipe, bool>("recipe.delete")
-		.Request<ExportRecipe, Unit>("recipe.export")
-		.Request<ImportRecipe, RecipeInfo>("recipe.import")
 		.Request<GetSettings, Setting>("settings.get")
 		.Request<UpdateSettings, Unit>("settings.update")
 		.Request<ResetSettings, Setting>("settings.reset")
@@ -74,8 +63,6 @@ public static class MessageCatalog
 		.Event<JobStatusChanged>("job.statusChanged")
 		.Event<JobProgressed>("job.progressed")
 		.Event<RowProgressed>("generation.rowProgressed")
-		.Event<RecipeChanged>("recipe.changed")
-		.Event<RecipeDeleted>("recipe.deleted")
 		.Event<SettingsChanged>("settings.changed")
 		.Event<DaemonLogWritten>("daemon.logWritten");
 

@@ -88,15 +88,9 @@ public sealed class TestWorkflow(WorkflowId id, string name) : Workflow(id, name
 	}
 
 	/// <summary>Adds a job.</summary>
-	public TJob Put<TJob>(TJob job, Job[]? after = null, Func<bool>? when = null) where TJob : Job
+	public TJob Put<TJob>(TJob job) where TJob : Job
 	{
-		return Add(job, after, when);
-	}
-
-	/// <summary>Adds a child workflow.</summary>
-	public SubWorkflowJob Nest(Workflow child, Job[]? after = null)
-	{
-		return Add(new SubWorkflowJob(child), after);
+		return Add(job);
 	}
 
 	/// <inheritdoc />

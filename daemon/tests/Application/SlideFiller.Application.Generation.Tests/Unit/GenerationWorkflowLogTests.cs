@@ -28,6 +28,7 @@ using SlideFiller.Application.Storage.Ports;
 using SlideFiller.Application.Workflows.Models;
 using SlideFiller.Application.Workflows.Ports;
 using SlideFiller.Application.Workflows.Services;
+using SlideFiller.Domain.Generation.Recipes;
 using SlideFiller.Domain.Documents.Presentations;
 using Xunit;
 
@@ -62,7 +63,7 @@ public sealed class GenerationWorkflowLogTests
 		var runtime = new Runtime(context, [factory], NullLogger<Runtime>.Instance);
 
 		var workflow = await runtime.StartAsync(
-			factory.Create(new GenerationInput(new Request(1, "t", PresentationType.Pptx, Path.GetTempPath()), [])));
+			factory.Create(new GenerationInput(new Request(new Recipe([]), "t", PresentationType.Pptx, Path.GetTempPath()), [])));
 		await workflow.WaitIdleAsync().WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 
 		log.Warnings.Should().ContainSingle().Which.Should().Contain("Failed to remove image cache folder");

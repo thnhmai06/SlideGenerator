@@ -105,7 +105,6 @@ internal static partial class Program
 
 		Directory.CreateDirectory(NameAndPaths.DataFolder.FolderPath);
 		var database = new SqliteConnectionStringBuilder(NameAndPaths.DataFolder.DataFile.ConnectionString);
-		Infrastructure.Generation.Registration.MigrateDatabase(database);
 		Registration.MigrateDatabase(database);
 
 		PrintMetadata();
@@ -193,7 +192,7 @@ internal static partial class Program
 		foreach (var line in Banner.Split('\n')) Log.Information(line);
 		PrintLine();
 		Log.Information(
-			$"{NameAndPaths.Application.Name} v{version} ({(NameAndPaths.Portable ? "portable" : "installed")})");
+			$"{NameAndPaths.Application.Name} v{version}");
 		PrintLine();
 
 		Log.Information("System Information");

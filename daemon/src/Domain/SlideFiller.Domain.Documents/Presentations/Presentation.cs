@@ -103,13 +103,7 @@ public enum PresentationType : byte
 	Potx,
 
 	/// <summary>Standard PowerPoint Presentation (.pptx)</summary>
-	Pptx,
-
-	/// <summary>PowerPoint Macro-Enabled Presentation (.pptm)</summary>
-	Pptm,
-
-	/// <summary>PowerPoint Macro-Enabled Template (.potm)</summary>
-	Potm
+	Pptx
 }
 
 /// <summary>
@@ -129,8 +123,6 @@ public static class PresentationTypeExtensions
 		{
 			".potx" => PresentationType.Potx,
 			".pptx" => PresentationType.Pptx,
-			".pptm" => PresentationType.Pptm,
-			".potm" => PresentationType.Potm,
 			_ => throw new ArgumentException($"Unsupported file extension: {fileExtension}", nameof(fileExtension))
 		};
 	}
@@ -147,8 +139,6 @@ public static class PresentationTypeExtensions
 		{
 			PresentationType.Potx => ".potx",
 			PresentationType.Pptx => ".pptx",
-			PresentationType.Pptm => ".pptm",
-			PresentationType.Potm => ".potm",
 			_ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
 		};
 	}

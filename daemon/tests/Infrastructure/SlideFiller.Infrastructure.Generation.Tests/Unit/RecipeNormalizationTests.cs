@@ -142,7 +142,7 @@ public sealed class RecipeNormalizationTests
 	[Fact]
 	public void Normalized_DeserializedPayloadWithNullCollections_ProducesEnumerablesafeTree()
 	{
-		var options = RecipePackageFormat.Data.Recipe.Format;
+		var options = RecipeJson.Options;
 		var node = JsonSerializer.SerializeToNode(new Recipe([PopulatedMapping()]), options)!;
 		var mappingNode = (JsonObject)node["mappings"]![0]!;
 		mappingNode["sources"] = null;

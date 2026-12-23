@@ -39,52 +39,18 @@ public sealed class WorkflowRunTests
 		};
 	}
 
-	/// <summary>A job that starts after another runs only once that one has completed.</summary>
+	/// <summary>A failed job leaves its siblings complete and the workflow ends Failed.</summary>
 	[Fact]
-	public async Task Run_JobAfterDependency_RunsInDependencyOrder()
-	{
-		var trace = new ConcurrentQueue<string>();
-		var workflow = new TestWorkflow("order");
-		var a = workflow.Put(new TestJob("a", Records(trace)));
-		var b = workflow.Put(new TestJob("b", Records(trace)), [a]);
-		workflow.Put(new TestJob("c", Records(trace)), [b]);
-
-		await new Rig().RunAsync(workflow);
-
-		trace.Should().Equal("a", "b", "c");
-		workflow.Status.Should().Be(WorkflowStatus.Complete);
-	}
-
-	/// <summary>A job whose condition is false is skipped, and so is whatever depends on it.</summary>
-	[Fact]
-	public async Task Run_WhenFalse_SkipsJobAndItsDependents()
-	{
-		var workflow = new TestWorkflow("when");
-		var first = workflow.Put(new TestJob("first"));
-		var gated = workflow.Put(new TestJob("gated"), [first], () => false);
-		var after = workflow.Put(new TestJob("after"), [gated]);
-
-		await new Rig().RunAsync(workflow);
-
-		workflow.Jobs.Select(job => job.Status).Should()
-			.Equal(JobStatus.Complete, JobStatus.Skipped, JobStatus.Skipped);
-		after.Runs.Should().BeEmpty();
-		workflow.Status.Should().Be(WorkflowStatus.Complete);
-	}
-
-	/// <summary>A failed job leaves its dependents waiting, its siblings complete and the workflow ends Failed.</summary>
-	[Fact]
-	public async Task Run_JobThrows_DependentsWaitAndSiblingsComplete()
+	public async Task Run_JobThrows_SiblingsComplete()
 	{
 		var workflow = new TestWorkflow("failure");
 		var bad = workflow.Put(new TestJob("bad", (_, _, _) => throw new InvalidOperationException("boom")));
-		workflow.Put(new TestJob("dependent"), [bad]);
 		workflow.Put(new TestJob("sibling"));
 
 		await new Rig().RunAsync(workflow);
 
 		workflow.Jobs.Select(job => job.Status).Should()
-			.Equal(JobStatus.Failed, JobStatus.Pending, JobStatus.Complete);
+			.Equal(JobStatus.Failed, JobStatus.Complete);
 		workflow.Status.Should().Be(WorkflowStatus.Failed);
 		workflow.Finished.Should().BeNull();
 	}
@@ -112,7 +78,6 @@ public sealed class WorkflowRunTests
 		var rig = new Rig();
 		var workflow = new TestWorkflow("pause");
 		var job = workflow.Put(new TestJob("job", (self, _, ct) => self.BlockAsync(ct)));
-		var next = workflow.Put(new TestJob("next"), [job]);
 		await rig.Runtime.StartAsync(workflow);
 		await job.Started.Task.WaitAsync(Limit, Ct);
 
@@ -121,7 +86,6 @@ public sealed class WorkflowRunTests
 		result.Should().Be(ControlOutcome.Done);
 		workflow.Status.Should().Be(WorkflowStatus.Paused);
 		job.Status.Should().Be(JobStatus.Paused);
-		next.Status.Should().Be(JobStatus.Pending);
 		rig.Store.Workflow(workflow.Id)!.Status.Should().Be(WorkflowStatus.Paused);
 		rig.Store.Job(workflow.Id, 0)!.Status.Should().Be(JobStatus.Paused);
 	}
@@ -161,10 +125,10 @@ public sealed class WorkflowRunTests
 	[Fact]
 	public async Task Stop_RunningJob_CancelsAndDiscards()
 	{
-		var rig = new Rig();
+		var rig = new Rig(1);
 		var workflow = new TestWorkflow("stop");
 		var job = workflow.Put(new TestJob("job", (self, _, ct) => self.BlockAsync(ct)));
-		var next = workflow.Put(new TestJob("next"), [job]);
+		var next = workflow.Put(new TestJob("next"));
 		await rig.Runtime.StartAsync(workflow);
 		await job.Started.Task.WaitAsync(Limit, Ct);
 
@@ -260,40 +224,6 @@ public sealed class WorkflowRunTests
 		await workflow.WaitIdleAsync().WaitAsync(Limit, Ct);
 
 		peak.Should().Be(2);
-	}
-
-	/// <summary>A child workflow runs as one job; its dependents wait for it, even when the gate has one slot.</summary>
-	[Fact]
-	public async Task Run_SubWorkflow_RunsChildJobsBeforeDependents()
-	{
-		var trace = new ConcurrentQueue<string>();
-		var child = new TestWorkflow("child");
-		var inner = child.Put(new TestJob("inner-1", Records(trace)));
-		child.Put(new TestJob("inner-2", Records(trace)), [inner]);
-		var workflow = new TestWorkflow("parent");
-		var nested = workflow.Nest(child);
-		workflow.Put(new TestJob("outer", Records(trace)), [nested]);
-
-		await new Rig(1).RunAsync(workflow);
-
-		trace.Should().Equal("inner-1", "inner-2", "outer");
-		workflow.Status.Should().Be(WorkflowStatus.Complete);
-		child.Jobs.Select(job => job.Status).Should().OnlyContain(status => status == JobStatus.Complete);
-	}
-
-	/// <summary>A failed job of a child workflow fails the child's job in the parent.</summary>
-	[Fact]
-	public async Task Run_SubWorkflowJobFails_FailsParentJob()
-	{
-		var child = new TestWorkflow("child");
-		child.Put(new TestJob("bad", (_, _, _) => throw new InvalidOperationException("boom")));
-		var workflow = new TestWorkflow("parent");
-		var nested = workflow.Nest(child);
-
-		await new Rig().RunAsync(workflow);
-
-		nested.Status.Should().Be(JobStatus.Failed);
-		workflow.Status.Should().Be(WorkflowStatus.Failed);
 	}
 
 	/// <summary>A store write that throws inside a job fails that job and the workflow instead of hanging it.</summary>

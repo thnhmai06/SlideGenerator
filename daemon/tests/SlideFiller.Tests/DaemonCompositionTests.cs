@@ -22,14 +22,16 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SlideFiller.Application.Generation.Logic;
 using SlideFiller.Application.Generation.Messages;
+using SlideFiller.Application.Generation.Models;
 using SlideFiller.Application.Settings.Messages;
 using SlideFiller.Application.Workflows.Messages;
 using SlideFiller.Application.Workflows.Models;
 using SlideFiller.Client;
+using SlideFiller.Domain.Documents.Presentations;
+using SlideFiller.Domain.Generation.Recipes;
 using SlideFiller.Infrastructure.Storage.Services;
 using SlideFiller.Server;
 using Xunit;
-using Registration = SlideFiller.Infrastructure.Generation.Registration;
 using WorkflowsRegistration = SlideFiller.Infrastructure.Workflows.Registration;
 
 namespace SlideFiller.Tests;
@@ -48,7 +50,6 @@ public sealed class DaemonCompositionTests : IDisposable
 		Environment.SetEnvironmentVariable(NameAndPaths.UserPathVariable, _userPath);
 		NameAndPaths.InitializeDirectories();
 		var database = new SqliteConnectionStringBuilder(NameAndPaths.DataFolder.DataFile.ConnectionString);
-		Registration.MigrateDatabase(database);
 		WorkflowsRegistration.MigrateDatabase(database);
 	}
 
@@ -75,7 +76,8 @@ public sealed class DaemonCompositionTests : IDisposable
 		await using var provider = Compose();
 		var sender = provider.GetRequiredService<ISender>();
 
-		(await sender.Send(new ListRecipes())).Should().BeEmpty();
+		(await sender.Send(new PreviewGeneration(new Request(new Recipe([]), "x", PresentationType.Pptx,
+			Path.GetTempPath())))).Should().BeEmpty();
 		(await sender.Send(new GetSettings())).Should().NotBeNull();
 		(await sender.Send(new ListWorkflows(WorkflowFilter.Active))).Should().BeEmpty();
 	}

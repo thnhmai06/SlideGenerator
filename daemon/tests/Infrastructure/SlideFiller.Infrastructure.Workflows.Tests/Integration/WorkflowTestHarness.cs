@@ -262,7 +262,7 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 	public async Task<GenerationWorkflow> StartAsync(IReadOnlyList<OutputPlan> specs, string? name = null)
 	{
 		var factory = _provider.GetRequiredService<GenerationWorkflowFactory>();
-		var request = new Request(1, name ?? "test", PresentationType.Pptx, TempRoot);
+		var request = new Request(new Recipe([]), name ?? "test", PresentationType.Pptx, TempRoot);
 		var workflow = factory.Create(new GenerationInput(request, specs));
 		return (GenerationWorkflow)await Runtime.StartAsync(workflow).ConfigureAwait(false);
 	}
@@ -425,10 +425,4 @@ internal sealed class HarnessWorkspace : IWorkspace
 	public string TempRoot { get; }
 
 	public string WorkflowLogFolder { get; }
-
-	public string ImportedWorkbooks => Path.Combine(TempRoot, "imported", "workbooks");
-
-	public string ImportedPresentations => Path.Combine(TempRoot, "imported", "presentations");
-
-	public string ImportedImages => Path.Combine(TempRoot, "imported", "images");
 }

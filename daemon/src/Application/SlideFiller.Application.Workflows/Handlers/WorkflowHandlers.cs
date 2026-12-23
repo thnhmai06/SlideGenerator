@@ -83,26 +83,6 @@ public sealed class StopJobHandler(Runtime runtime) : IRequestHandler<StopJob, C
 	}
 }
 
-/// <summary>Handles <see cref="PauseAll" />.</summary>
-public sealed class PauseAllHandler(Runtime runtime) : IRequestHandler<PauseAll, int>
-{
-	/// <inheritdoc />
-	public async ValueTask<int> Handle(PauseAll request, CancellationToken ct)
-	{
-		return await runtime.PauseAllAsync().ConfigureAwait(false);
-	}
-}
-
-/// <summary>Handles <see cref="StopAll" />.</summary>
-public sealed class StopAllHandler(Runtime runtime) : IRequestHandler<StopAll, int>
-{
-	/// <inheritdoc />
-	public async ValueTask<int> Handle(StopAll request, CancellationToken ct)
-	{
-		return await runtime.StopAllAsync().ConfigureAwait(false);
-	}
-}
-
 /// <summary>Handles <see cref="DeleteWorkflow" />.</summary>
 public sealed class DeleteWorkflowHandler(Runtime runtime) : IRequestHandler<DeleteWorkflow, bool>
 {
@@ -110,16 +90,6 @@ public sealed class DeleteWorkflowHandler(Runtime runtime) : IRequestHandler<Del
 	public async ValueTask<bool> Handle(DeleteWorkflow request, CancellationToken ct)
 	{
 		return await runtime.DeleteAsync(request.Id).ConfigureAwait(false);
-	}
-}
-
-/// <summary>Handles <see cref="DeleteFinished" />.</summary>
-public sealed class DeleteFinishedHandler(Runtime runtime) : IRequestHandler<DeleteFinished, int>
-{
-	/// <inheritdoc />
-	public async ValueTask<int> Handle(DeleteFinished request, CancellationToken ct)
-	{
-		return await runtime.DeleteFinishedAsync().ConfigureAwait(false);
 	}
 }
 

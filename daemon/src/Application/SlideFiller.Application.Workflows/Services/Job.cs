@@ -44,9 +44,6 @@ public abstract class Job(DomainJob model)
 	/// <summary>Why the job failed, when it did since the process started.</summary>
 	public string? Error { get; internal set; }
 
-	/// <summary>Whether the job takes a slot of the shared gate while it runs.</summary>
-	public virtual bool UsesGate => true;
-
 	/// <summary>The progress clients can show, derived from the current state.</summary>
 	public virtual DomainJobs.JobProgress Progress => Model.Progress;
 

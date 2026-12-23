@@ -14,7 +14,6 @@
 
 using Microsoft.Extensions.Logging;
 using SlideFiller.Application.Generation.Models;
-using SlideFiller.Application.Generation.Persistence;
 using SlideFiller.Application.Storage.Ports;
 using SlideFiller.Application.Workflows.Services;
 using SlideFiller.Domain.Documents.Presentations;
@@ -30,20 +29,19 @@ public interface IGenerationPlanner
 {
 	/// <summary>Plans a request without starting it. Cheap checks only: no workbook or presentation is opened.</summary>
 	/// <param name="request">What the user asks for.</param>
-	/// <param name="ct">Cancels the lookup of the recipe.</param>
+	/// <param name="ct">Cancels the planning.</param>
 	/// <returns>One entry per output file, with its conflict and problem.</returns>
 	Task<IReadOnlyList<PlannedJob>> PreviewAsync(Request request, CancellationToken ct = default);
 
 	/// <summary>Starts a request, unless a planned job cannot run or two jobs write the same file.</summary>
 	/// <param name="request">What the user asks for.</param>
-	/// <param name="ct">Cancels the wait for the lock and the lookup of the recipe.</param>
+	/// <param name="ct">Cancels the wait for the lock and the planning.</param>
 	/// <returns>The new workflow, or the plan with what blocks it.</returns>
 	Task<StartResult> StartAsync(Request request, CancellationToken ct = default);
 }
 
 /// <inheritdoc cref="IGenerationPlanner" />
 internal sealed class GenerationPlanner(
-	IRecipeRepository recipes,
 	Runtime runtime,
 	GenerationWorkflowFactory factory,
 	IFileStore files,
@@ -53,11 +51,11 @@ internal sealed class GenerationPlanner(
 
 	/// <summary>Plans a request without starting it. Cheap checks only: no workbook or presentation is opened.</summary>
 	/// <param name="request">What the user asks for.</param>
-	/// <param name="ct">Cancels the lookup of the recipe.</param>
+	/// <param name="ct">Cancels the planning.</param>
 	/// <returns>One entry per output file, with its conflict and problem.</returns>
-	public async Task<IReadOnlyList<PlannedJob>> PreviewAsync(Request request, CancellationToken ct = default)
+	public Task<IReadOnlyList<PlannedJob>> PreviewAsync(Request request, CancellationToken ct = default)
 	{
-		return Plan(await BuildOutputsAsync(request, ct).ConfigureAwait(false));
+		return Task.FromResult(Plan(BuildOutputs(request)));
 	}
 
 	/// <summary>
@@ -65,11 +63,11 @@ internal sealed class GenerationPlanner(
 	///     so two concurrent requests cannot both pass the conflict check.
 	/// </summary>
 	/// <param name="request">What the user asks for.</param>
-	/// <param name="ct">Cancels the wait for the lock and the lookup of the recipe.</param>
+	/// <param name="ct">Cancels the wait for the lock and the planning.</param>
 	/// <returns>The new workflow, or the plan with what blocks it.</returns>
 	public async Task<StartResult> StartAsync(Request request, CancellationToken ct = default)
 	{
-		var outputs = await BuildOutputsAsync(request, ct).ConfigureAwait(false);
+		var outputs = BuildOutputs(request);
 
 		await _startLock.WaitAsync(ct).ConfigureAwait(false);
 		try
@@ -89,14 +87,11 @@ internal sealed class GenerationPlanner(
 		}
 	}
 
-	private async Task<IReadOnlyList<OutputPlan>> BuildOutputsAsync(Request request, CancellationToken ct)
+	private IReadOnlyList<OutputPlan> BuildOutputs(Request request)
 	{
-		var entry = await recipes.GetAsync(request.RecipeId, ct).ConfigureAwait(false)
-		            ?? throw new InvalidOperationException($"Recipe {request.RecipeId} not found.");
-
 		return WithUniquePaths(
 		[
-			.. entry.Recipe.Mappings.SelectMany(mapping => mapping.Sources.Select(source => new OutputPlan(
+			.. request.Recipe.Mappings.SelectMany(mapping => mapping.Sources.Select(source => new OutputPlan(
 				source,
 				mapping.Template,
 				mapping.Texts,
@@ -180,7 +175,7 @@ internal sealed class GenerationPlanner(
 
 	private JobProblem FindProblem(OutputPlan job, HashSet<string> inputs)
 	{
-		if (new PresentationIdentifier(job.OutputPath).Type is PresentationType.Pptm or PresentationType.Potm)
+		if (new PresentationIdentifier(job.OutputPath).Type is not PresentationType.Pptx)
 			return JobProblem.UnsupportedOutputType;
 		if (!files.FileExists(job.Source.Workbook.Path)) return JobProblem.WorkbookNotFound;
 		if (!files.FileExists(job.Template.Presentation.Path)) return JobProblem.TemplateNotFound;

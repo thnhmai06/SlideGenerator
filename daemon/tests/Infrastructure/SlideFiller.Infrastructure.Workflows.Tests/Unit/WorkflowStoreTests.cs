@@ -115,7 +115,6 @@ public sealed class WorkflowStoreTests : IAsyncLifetime
 	[Theory]
 	[InlineData(JobStatus.Complete)]
 	[InlineData(JobStatus.Cancelled)]
-	[InlineData(JobStatus.Skipped)]
 	public async Task Save_OverTerminalJob_DoesNotDemote(JobStatus terminal)
 	{
 		var wf = NewWorkflow();

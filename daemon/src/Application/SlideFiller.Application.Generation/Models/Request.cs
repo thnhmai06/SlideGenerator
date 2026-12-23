@@ -14,15 +14,16 @@
 
 using SlideFiller.Domain.Documents.Presentations;
 using SlideFiller.Domain.Documents.Workbooks;
+using SlideFiller.Domain.Generation.Recipes;
 
 namespace SlideFiller.Application.Generation.Models;
 
 /// <summary>
 ///     Represents the user-provided request to start a slide generation process.
 /// </summary>
-/// <param name="RecipeId">The database id of the recipe to use.</param>
+/// <param name="Recipe">The mappings from worksheets to template slides.</param>
 /// <param name="Name">The display name of the generation job.</param>
-/// <param name="OutputType">The file type of the output presentations. A macro-enabled one is blocked.</param>
+/// <param name="OutputType">The file type of the output presentations. Only <c>.pptx</c> is accepted.</param>
 /// <param name="SaveFolder">The root directory where generated presentations will be saved.</param>
 /// <param name="AllowLocalPaths">
 ///     Gets whether local file paths are accepted.
@@ -30,7 +31,7 @@ namespace SlideFiller.Application.Generation.Models;
 ///     and is hard-linked (or copied) to the destination instead.
 /// </param>
 public sealed record Request(
-	int RecipeId,
+	Recipe Recipe,
 	string Name,
 	PresentationType OutputType,
 	string SaveFolder,
@@ -91,7 +92,7 @@ public enum JobProblem
 	/// <summary>The output path is a workbook, template or fallback image that a job of the same request reads.</summary>
 	OverwritesInput,
 
-	/// <summary>The output type is macro-enabled. Generated presentations hold no macros.</summary>
+	/// <summary>The output type is not one presentations are written as.</summary>
 	UnsupportedOutputType
 }
 

@@ -261,40 +261,36 @@ public sealed class SlideCopyIntegrationTests : IDisposable
 		Errors(file).Should().BeEmpty();
 	}
 
-	/// <summary>The content follows the extension of the output, and macros never reach it.</summary>
+	/// <summary>A presentation that can hold macros is refused.</summary>
 	[Theory]
-	[InlineData("pptm", "pptx")]
-	[InlineData("potx", "pptx")]
-	[InlineData("potm", "potx")]
-	[InlineData("pptx", "potx")]
-	public async Task Save_AnotherFileType_ChangesTheContentType(string from, string to)
+	[InlineData("deck.pptm")]
+	[InlineData("deck.potm")]
+	public async Task OpenPresentationReadOnlyAsync_MacroFile_Throws(string file)
+	{
+		var open = () => _service.OpenPresentationReadOnlyAsync(new PresentationIdentifier(file), Ct);
+
+		await open.Should().ThrowAsync<ArgumentException>();
+	}
+
+	/// <summary>A deck made from a template is a presentation, not a template.</summary>
+	[Fact]
+	public async Task Save_FromTemplate_WritesAPresentation()
 	{
 		var template = Template("Layouts.pptx", file =>
 		{
-			if (from.EndsWith('m'))
-				file.PresentationPart!.AddNewPart<VbaProjectPart>().FeedData(new MemoryStream([1, 2, 3]));
 			file.PresentationPart!.Presentation!.Save();
-			file.ChangeDocumentType(from switch
-			{
-				"pptm" => PresentationDocumentType.MacroEnabledPresentation,
-				"potm" => PresentationDocumentType.MacroEnabledTemplate,
-				"potx" => PresentationDocumentType.Template,
-				_ => PresentationDocumentType.Presentation
-			});
+			file.ChangeDocumentType(PresentationDocumentType.Template);
 		});
 		var output = await Generate(template, presentation =>
 		{
 			presentation.AddSlide(First(template));
 			presentation.Save(presentation.Identifier.Path);
 			presentation.AddSlide(First(template));
-		}, to);
+		});
 
 		using var file = PresentationDocument.Open(output, false);
-		file.DocumentType.Should().Be(to == "potx"
-			? PresentationDocumentType.Template
-			: PresentationDocumentType.Presentation);
+		file.DocumentType.Should().Be(PresentationDocumentType.Presentation);
 		Slides(file).Should().HaveCount(2);
-		Entries(output, "").Should().NotContain(name => name.Contains("vba"));
 		Errors(file).Should().BeEmpty();
 		using var saved = await _service.OpenPresentationReadOnlyAsync(new PresentationIdentifier(output), Ct);
 		var original = First(template);

@@ -21,6 +21,7 @@ using SlideFiller.Domain.Documents.Workbooks;
 using SlideFiller.Domain.Generation.Recipes;
 using SlideFiller.Domain.Images.Cropping;
 using SlideFiller.Infrastructure.Generation.Serialization;
+using SlideFiller.Infrastructure.Generation.Tests.Unit;
 using Xunit;
 
 namespace SlideFiller.Infrastructure.Generation.Tests;
@@ -65,15 +66,15 @@ public sealed class PlanCodecTests
 
 	private static void Check<T>(string name, T value)
 	{
-		var json = JsonSerializer.Serialize(value, RecipePackageFormat.Data.Recipe.Format)
+		var json = JsonSerializer.Serialize(value, RecipeJson.Options)
 			.Replace(JsonSerializer.Serialize(FallbackPath)[1..^1], "{FALLBACK}", StringComparison.Ordinal);
 		var golden = ReadGolden(name, json);
 		json.Should().Be(golden);
 
 		var back = JsonSerializer.Deserialize<T>(
 			golden.Replace("{FALLBACK}", JsonSerializer.Serialize(FallbackPath)[1..^1], StringComparison.Ordinal),
-			RecipePackageFormat.Data.Recipe.Format);
-		JsonSerializer.Serialize(back, RecipePackageFormat.Data.Recipe.Format)
+			RecipeJson.Options);
+		JsonSerializer.Serialize(back, RecipeJson.Options)
 			.Replace(JsonSerializer.Serialize(FallbackPath)[1..^1], "{FALLBACK}", StringComparison.Ordinal)
 			.Should().Be(golden);
 	}

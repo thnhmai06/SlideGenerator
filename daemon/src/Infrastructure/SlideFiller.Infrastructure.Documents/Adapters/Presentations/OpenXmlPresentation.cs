@@ -121,9 +121,7 @@ internal sealed class OpenXmlPresentation(
 	/// <inheritdoc />
 	public override void Save(string path)
 	{
-		SetType(new PresentationIdentifier(path).Type is PresentationType.Potx
-			? PresentationDocumentType.Template
-			: PresentationDocumentType.Presentation);
+		MakePresentation();
 		using var file = new FileStream(path, FileMode.Create, FileAccess.Write);
 		Save(file);
 	}
@@ -135,15 +133,14 @@ internal sealed class OpenXmlPresentation(
 		content.WriteTo(stream);
 	}
 
-	/// <summary>Makes the content match the file extension, or PowerPoint refuses the file. Neither type may hold macros.</summary>
-	private void SetType(PresentationDocumentType type)
+	/// <summary>A copy of a template is still a template inside, and PowerPoint refuses that under a .pptx name.</summary>
+	private void MakePresentation()
 	{
-		if (Part.VbaProjectPart is { } macros) Part.DeletePart(macros);
-		if (document.DocumentType == type) return;
+		if (document.DocumentType == PresentationDocumentType.Presentation) return;
 
 		// The change reads the stored content again and would drop what is only in memory.
 		Root.Save();
-		document.ChangeDocumentType(type);
+		document.ChangeDocumentType(PresentationDocumentType.Presentation);
 	}
 
 	#endregion

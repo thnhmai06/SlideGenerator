@@ -13,9 +13,6 @@
 		<ApplicationIcon>appicon.ico</ApplicationIcon>
 	</PropertyGroup>
 
-	<PropertyGroup Condition="'$(Portable)'=='true'">
-		<DefineConstants>$(DefineConstants);PORTABLE</DefineConstants>
-	</PropertyGroup>
 
 	<ItemGroup>
 		<EmbeddedResource Include="appsettings.json">

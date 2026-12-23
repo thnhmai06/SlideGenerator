@@ -165,8 +165,8 @@ public sealed class RunnerControlTests
 	{
 		var workflow = new TestWorkflow("stop-after-complete");
 		var done = workflow.Put(new TestJob("done"));
-		var blocked = workflow.Put(new TestJob("blocked", (self, _, ct) => self.BlockAsync(ct)), [done]);
-		await new Rig().Runtime.StartAsync(workflow);
+		var blocked = workflow.Put(new TestJob("blocked", (self, _, ct) => self.BlockAsync(ct)));
+		await new Rig(1).Runtime.StartAsync(workflow);
 		await blocked.Started.Task.WaitAsync(Limit, Ct);
 
 		await workflow.StopAsync();
@@ -174,44 +174,6 @@ public sealed class RunnerControlTests
 		done.Status.Should().Be(JobStatus.Complete);
 		done.Discarded.Should().BeFalse();
 		blocked.Discarded.Should().BeTrue();
-	}
-
-	/// <summary>Pausing the parent pauses the child's running job and the job that holds the child.</summary>
-	[Fact]
-	public async Task Pause_ParentWithChild_PausesChild()
-	{
-		var child = new TestWorkflow("child");
-		var inner = child.Put(new TestJob("inner", (self, _, ct) => self.BlockAsync(ct)));
-		var parent = new TestWorkflow("parent");
-		var nested = parent.Nest(child);
-		await new Rig().Runtime.StartAsync(parent);
-		await inner.Started.Task.WaitAsync(Limit, Ct);
-
-		await parent.PauseAsync();
-
-		parent.Status.Should().Be(WorkflowStatus.Paused);
-		nested.Status.Should().Be(JobStatus.Paused);
-		inner.Status.Should().Be(JobStatus.Paused);
-		inner.Discarded.Should().BeFalse();
-	}
-
-	/// <summary>Stopping the parent cancels the child's job, discards its partial work and cancels the parent's job.</summary>
-	[Fact]
-	public async Task Stop_ParentWithChild_CancelsChild()
-	{
-		var child = new TestWorkflow("child");
-		var inner = child.Put(new TestJob("inner", (self, _, ct) => self.BlockAsync(ct)));
-		var parent = new TestWorkflow("parent");
-		var nested = parent.Nest(child);
-		await new Rig().Runtime.StartAsync(parent);
-		await inner.Started.Task.WaitAsync(Limit, Ct);
-
-		await parent.StopAsync();
-
-		parent.Status.Should().Be(WorkflowStatus.Cancelled);
-		nested.Status.Should().Be(JobStatus.Cancelled);
-		inner.Status.Should().Be(JobStatus.Cancelled);
-		inner.Discarded.Should().BeTrue();
 	}
 
 	/// <summary>A resume issued while an idle stop is running is refused, so the stop ends the workflow Cancelled.</summary>
@@ -315,12 +277,10 @@ public sealed class RunnerControlTests
 		var workflow = new TestWorkflow("retry");
 		var failed = workflow.Put(Failing("failed", () => locked));
 		var other = workflow.Put(new TestJob("other"));
-		var dependent = workflow.Put(new TestJob("dependent"), [failed]);
 		await rig.Runtime.StartAsync(workflow);
 		await WaitForAsync(() => workflow.Status == WorkflowStatus.Failed);
 
-		(failed.Status, other.Status, dependent.Status).Should()
-			.Be((JobStatus.Failed, JobStatus.Complete, JobStatus.Pending));
+		(failed.Status, other.Status).Should().Be((JobStatus.Failed, JobStatus.Complete));
 		workflow.ToView().Jobs[0].Error.Should().Be("in use");
 		workflow.FinishedCalls.Should().Be(0, "it can still be resumed");
 
@@ -330,7 +290,6 @@ public sealed class RunnerControlTests
 
 		failed.Runs.Should().Equal(false, true);
 		other.Runs.Should().Equal(false);
-		dependent.Status.Should().Be(JobStatus.Complete);
 		workflow.ToView().Jobs[0].Error.Should().BeNull();
 		workflow.FinishedCalls.Should().Be(1);
 	}
@@ -405,22 +364,20 @@ public sealed class RunnerControlTests
 		second.Runs.Should().Equal(false);
 	}
 
-	/// <summary>Stopping one job discards its work, skips what depends on it and leaves the other running.</summary>
+	/// <summary>Stopping one job discards its work, leaves the other running.</summary>
 	[Fact]
-	public async Task StopJob_Running_DiscardsItAndSkipsItsDependents()
+	public async Task StopJob_Running_DiscardsItAndLeavesTheOther()
 	{
 		var rig = new Rig();
 		var workflow = new TestWorkflow("stop");
 		var first = workflow.Put(Blocking("first"));
 		var second = workflow.Put(Blocking("second"));
-		var dependent = workflow.Put(new TestJob("dependent"), [first]);
 		await rig.Runtime.StartAsync(workflow);
 		await Task.WhenAll(first.Started.Task, second.Started.Task).WaitAsync(Limit, Ct);
 
 		(await workflow.StopJobAsync(0)).Should().Be(ControlOutcome.Done);
 
 		(first.Status, first.Discarded).Should().Be((JobStatus.Cancelled, true));
-		await WaitForAsync(() => dependent.Status == JobStatus.Skipped);
 		(second.Status, workflow.Status).Should().Be((JobStatus.Running, WorkflowStatus.Running));
 		(await workflow.ResumeJobAsync(0)).Should().Be(ControlOutcome.NotAllowed);
 		await workflow.StopAsync();

@@ -37,6 +37,7 @@ public static class ProtocolJson
 		options.Converters.Add(new RoiOptionJsonConverter());
 		options.Converters.Add(new RowFilterJsonConverter());
 		options.Converters.Add(new ImageEditInstructionJsonConverter());
+		options.Converters.Add(new RecipeJsonConverter());
 		var resolver = new DefaultJsonTypeInfoResolver();
 		resolver.Modifiers.Add(ImageEditInstructionJsonConverter.ConfigureModel);
 		resolver.Modifiers.Add(TagStartResult);

@@ -38,9 +38,9 @@ public sealed class HookedWorkflow() : Workflow(WorkflowId.New(), "hooked", "tes
 	public int Finishes => Volatile.Read(ref _finished);
 
 	/// <summary>Adds a job.</summary>
-	public TJob Put<TJob>(TJob job, Job[]? after = null) where TJob : Job
+	public TJob Put<TJob>(TJob job) where TJob : Job
 	{
-		return Add(job, after);
+		return Add(job);
 	}
 
 	/// <inheritdoc />

@@ -98,12 +98,10 @@ public abstract class Workflow
 
 	/// <summary>Adds a job. The job gets the next index.</summary>
 	/// <param name="job">The job to add.</param>
-	/// <param name="after">Jobs of this workflow that must complete before it starts.</param>
-	/// <param name="when">A condition checked when its dependencies are done; when false the job is skipped.</param>
 	/// <returns>The job.</returns>
-	protected TJob Add<TJob>(TJob job, Job[]? after = null, Func<bool>? when = null) where TJob : Job
+	protected TJob Add<TJob>(TJob job) where TJob : Job
 	{
-		Model.Add(job.Model, after?.Select(dependency => dependency.Model).ToArray(), when);
+		Model.Add(job.Model);
 		job.Workflow = this;
 		_jobs.Add(job);
 		return job;
@@ -188,27 +186,6 @@ public abstract class Workflow
 		lock (_lock)
 		{
 			Model.Restore(status, created, finished);
-		}
-	}
-
-	/// <summary>Tells whether a job can never start, because a job it depends on was cancelled or skipped.</summary>
-	/// <param name="job">A job of this workflow.</param>
-	internal bool IsOrphan(Job job)
-	{
-		lock (_lock)
-		{
-			return job.Model.IsOrphan;
-		}
-	}
-
-	/// <summary>Tells whether a job may start now, must be skipped, or has to wait for its dependencies.</summary>
-	/// <param name="job">A job of this workflow.</param>
-	/// <exception cref="Exception">The job's condition threw.</exception>
-	public JobReadiness Evaluate(Job job)
-	{
-		lock (_lock)
-		{
-			return Model.Evaluate(job.Model);
 		}
 	}
 

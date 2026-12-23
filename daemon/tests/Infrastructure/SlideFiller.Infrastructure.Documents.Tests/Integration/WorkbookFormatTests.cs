@@ -30,9 +30,7 @@ public sealed class WorkbookFormatTests
 	[Theory]
 	[InlineData("People.xls", null)]
 	[InlineData("People.xlsx", null)]
-	[InlineData("People.xlsm", null)]
 	[InlineData("People.xltx", null)]
-	[InlineData("People.xltm", null)]
 	[InlineData("People-protected.xlsx", "secret")]
 	public async Task OpenWorkbookAsync_RealFile_ReadsThePeople(string file, string? password)
 	{
@@ -83,6 +81,26 @@ public sealed class WorkbookFormatTests
 			var sheet = workbook.Worksheets.Single();
 			sheet.Name.Should().Be(Path.GetFileNameWithoutExtension(path));
 			Rows(sheet).Should().BeEquivalentTo(People, options => options.WithStrictOrdering());
+		}
+		finally
+		{
+			File.Delete(path);
+		}
+	}
+
+	/// <summary>A workbook that can hold macros is refused.</summary>
+	[Theory]
+	[InlineData(".xlsm")]
+	[InlineData(".xltm")]
+	public async Task OpenWorkbookAsync_MacroFile_Throws(string extension)
+	{
+		var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + extension);
+		File.Copy(Path.Combine("fixtures", "data", "formats", "People.xlsx"), path);
+		try
+		{
+			var open = () => Open(new WorkbookIdentifier(path));
+
+			await open.Should().ThrowAsync<ArgumentException>();
 		}
 		finally
 		{

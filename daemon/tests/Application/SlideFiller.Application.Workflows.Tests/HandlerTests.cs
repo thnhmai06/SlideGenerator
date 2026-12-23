@@ -88,37 +88,6 @@ public sealed class HandlerTests
 			.Be(ControlOutcome.NotAllowed);
 	}
 
-	/// <summary>PauseAll counts only the workflows that actually paused.</summary>
-	[Fact]
-	public async Task Handle_PauseAll_CountsOnlyRunningWorkflows()
-	{
-		var rig = new Rig();
-		await StartBlockedAsync(rig);
-		var finished = new TestWorkflow("quick");
-		finished.Put(new TestJob("job"));
-		await rig.RunAsync(finished);
-
-		var paused = await new PauseAllHandler(rig.Runtime).Handle(new PauseAll(), Ct);
-
-		paused.Should().Be(1);
-	}
-
-	/// <summary>StopAll counts every unfinished workflow it stopped and leaves finished ones alone.</summary>
-	[Fact]
-	public async Task Handle_StopAll_CountsOnlyUnfinishedWorkflows()
-	{
-		var rig = new Rig();
-		await StartBlockedAsync(rig);
-		var finished = new TestWorkflow("quick");
-		finished.Put(new TestJob("job"));
-		await rig.RunAsync(finished);
-
-		var stopped = await new StopAllHandler(rig.Runtime).Handle(new StopAll(), Ct);
-
-		stopped.Should().Be(1);
-		finished.Status.Should().Be(WorkflowStatus.Complete);
-	}
-
 	/// <summary>Deleting an unknown workflow returns false; a known one is removed and announced.</summary>
 	[Fact]
 	public async Task Handle_DeleteWorkflow_ReportsWhetherItExisted()
@@ -134,23 +103,6 @@ public sealed class HandlerTests
 
 		rig.Runtime.Find(workflow.Id).Should().BeNull();
 		rig.Events.All.OfType<WorkflowDeleted>().Should().ContainSingle(e => e.Id == workflow.Id);
-	}
-
-	/// <summary>DeleteFinished removes finished workflows and keeps the running one.</summary>
-	[Fact]
-	public async Task Handle_DeleteFinished_KeepsUnfinishedWorkflows()
-	{
-		var rig = new Rig();
-		var running = await StartBlockedAsync(rig);
-		var finished = new TestWorkflow("quick");
-		finished.Put(new TestJob("job"));
-		await rig.RunAsync(finished);
-
-		var deleted = await new DeleteFinishedHandler(rig.Runtime).Handle(new DeleteFinished(), Ct);
-
-		deleted.Should().Be(1);
-		rig.Runtime.Find(running.Id).Should().NotBeNull();
-		rig.Runtime.Find(finished.Id).Should().BeNull();
 	}
 
 	/// <summary>The filter splits workflows into active and finished.</summary>

@@ -24,7 +24,6 @@
 	<ItemGroup>
 		<ProjectReference Include="..\..\..\src\Infrastructure\SlideFiller.Infrastructure.Persistence\SlideFiller.Infrastructure.Persistence.csproj"/>
 		<ProjectReference Include="..\..\..\src\Infrastructure\SlideFiller.Infrastructure.Workflows\SlideFiller.Infrastructure.Workflows.csproj"/>
-		<ProjectReference Include="..\..\..\src\Infrastructure\SlideFiller.Infrastructure.Generation\SlideFiller.Infrastructure.Generation.csproj"/>
 		<ProjectReference Include="..\..\..\src\Infrastructure\SlideFiller.Infrastructure.Storage\SlideFiller.Infrastructure.Storage.csproj"/>
 		<ProjectReference Include="..\..\..\src\SlideFiller.Shared\SlideFiller.Shared.csproj"/>
 	</ItemGroup>

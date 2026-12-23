@@ -47,18 +47,9 @@ public sealed record ResumeJob(WorkflowId Id, int Job) : IRequest<ControlOutcome
 /// <param name="Job">The job index.</param>
 public sealed record StopJob(WorkflowId Id, int Job) : IRequest<ControlOutcome>;
 
-/// <summary>Pauses every running workflow; the result is how many paused.</summary>
-public sealed record PauseAll : IRequest<int>;
-
-/// <summary>Stops every workflow that has not finished; the result is how many stopped.</summary>
-public sealed record StopAll : IRequest<int>;
-
 /// <summary>Deletes a workflow with its rows and log; the result is <see langword="false" /> when it is unknown.</summary>
 /// <param name="Id">The workflow.</param>
 public sealed record DeleteWorkflow(WorkflowId Id) : IRequest<bool>;
-
-/// <summary>Deletes every finished workflow; the result is how many were deleted.</summary>
-public sealed record DeleteFinished : IRequest<int>;
 
 /// <summary>Lists workflows.</summary>
 /// <param name="Filter">Which ones.</param>

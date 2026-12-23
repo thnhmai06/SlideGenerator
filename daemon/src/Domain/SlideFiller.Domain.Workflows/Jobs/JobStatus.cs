@@ -29,12 +29,9 @@ public enum JobStatus : byte
 	/// <summary>Finished successfully.</summary>
 	Complete,
 
-	/// <summary>Threw an exception; its dependents are skipped.</summary>
+	/// <summary>Threw an exception; it can be resumed.</summary>
 	Failed,
 
 	/// <summary>Stopped by the user before it finished.</summary>
-	Cancelled,
-
-	/// <summary>Never ran: a dependency did not complete or its condition was false.</summary>
-	Skipped
+	Cancelled
 }

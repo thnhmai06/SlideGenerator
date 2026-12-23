@@ -102,29 +102,6 @@ public sealed class Runtime(WorkflowContext context, IEnumerable<IWorkflowFactor
 		return ControlAsync(id, runner => runner.StopJobAsync(job));
 	}
 
-	/// <summary>Pauses every workflow that can be paused.</summary>
-	/// <returns>How many paused.</returns>
-	public Task<int> PauseAllAsync()
-	{
-		return CountDoneAsync(runner => runner.PauseAsync());
-	}
-
-	/// <summary>Stops every workflow that can be stopped.</summary>
-	/// <returns>How many stopped.</returns>
-	public Task<int> StopAllAsync()
-	{
-		return CountDoneAsync(runner => runner.StopAsync());
-	}
-
-	/// <summary>Deletes every finished workflow; a failed one is not finished, because it can be resumed.</summary>
-	/// <returns>How many were deleted.</returns>
-	public async Task<int> DeleteFinishedAsync()
-	{
-		var deleted = await Task.WhenAll(All.Where(workflow => workflow.IsFinished)
-			.Select(workflow => DeleteAsync(workflow.Id))).ConfigureAwait(false);
-		return deleted.Count(done => done);
-	}
-
 	/// <summary>Persists a new workflow with its jobs, then starts running it.</summary>
 	/// <param name="workflow">The workflow to start.</param>
 	/// <returns>The same workflow, already running.</returns>
@@ -217,11 +194,5 @@ public sealed class Runtime(WorkflowContext context, IEnumerable<IWorkflowFactor
 		return _live.GetValueOrDefault(id) is { } runner
 			? await action(runner).ConfigureAwait(false)
 			: ControlOutcome.NotFound;
-	}
-
-	private async Task<int> CountDoneAsync(Func<WorkflowRunner, Task<ControlOutcome>> action)
-	{
-		var results = await Task.WhenAll(_live.Values.Select(action)).ConfigureAwait(false);
-		return results.Count(result => result == ControlOutcome.Done);
 	}
 }

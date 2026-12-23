@@ -26,7 +26,7 @@ public enum WorkflowStatus : byte
 	/// <summary>Paused by the user or by a shutdown; it can be resumed.</summary>
 	Paused,
 
-	/// <summary>Every job completed or was skipped by its own condition.</summary>
+	/// <summary>Every job completed, or some completed and the rest were cancelled.</summary>
 	Complete,
 
 	/// <summary>At least one job failed.</summary>

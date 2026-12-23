@@ -161,13 +161,11 @@ public sealed class ProtocolTests
 			"document.summarizePresentation", "document.summarizeWorkbook",
 			"generation.preview", "generation.rowProgressed", "generation.start",
 			"job.pause", "job.progressed", "job.resume", "job.statusChanged", "job.stop",
-			"recipe.add", "recipe.changed", "recipe.delete", "recipe.deleted", "recipe.export", "recipe.get",
-			"recipe.import", "recipe.list", "recipe.update",
 			"settings.changed", "settings.get", "settings.reset", "settings.update",
-			"workflow.added", "workflow.delete", "workflow.deleteFinished", "workflow.deleted", "workflow.get",
-			"workflow.getLogs", "workflow.list", "workflow.logWritten", "workflow.pause", "workflow.pauseAll",
+			"workflow.added", "workflow.delete", "workflow.deleted", "workflow.get",
+			"workflow.getLogs", "workflow.list", "workflow.logWritten", "workflow.pause",
 			"workflow.resume", "workflow.statusChanged",
-			"workflow.stop", "workflow.stopAll"
+			"workflow.stop"
 		];
 
 		MessageCatalog.Types.Select(t => MessageCatalog.NameOf(t)!).Order(StringComparer.Ordinal)
@@ -190,7 +188,7 @@ public sealed class ProtocolTests
 				new SlideIdentifier(1)),
 			[new TextInstruction(new HashSet<string> { "Name" }, [new ColumnIdentifier("Name")])],
 			[image]);
-		var input = new RecipeInput("Deck", new Recipe([mapping]));
+		var input = new Recipe([mapping]);
 
 		var json = JsonSerializer.Serialize(input, ProtocolJson.Options);
 
@@ -198,6 +196,20 @@ public sealed class ProtocolTests
 			.And.Contain("\"fallbackImagePath\"").And.Contain("\"anchorType\":\"Image\"")
 			.And.Contain("\"mode\":\"IndexRange\"").And.Contain("\"usedColumns\"");
 		json.Should().NotContain("\"Mappings\"").And.NotContain("\"RoiOptions\"").And.NotContain("\"Path\"");
-		JsonSerializer.Deserialize<RecipeInput>(json, ProtocolJson.Options).Should().BeEquivalentTo(input);
+		JsonSerializer.Deserialize<Recipe>(json, ProtocolJson.Options).Should().BeEquivalentTo(input);
+	}
+
+	/// <summary>A recipe from a client with null or missing lists arrives with empty lists.</summary>
+	[Fact]
+	public void ProtocolJson_RecipeWithNullLists_ReadsEmptyLists()
+	{
+		var recipe = JsonSerializer.Deserialize<Recipe>("""{"mappings":[{"sources":null,"texts":[null]}]}""",
+			ProtocolJson.Options)!;
+
+		var mapping = recipe.Mappings.Should().ContainSingle().Subject;
+		mapping.Sources.Should().BeEmpty();
+		mapping.Texts.Should().BeEmpty();
+		mapping.Images.Should().BeEmpty();
+		JsonSerializer.Deserialize<Recipe>("{}", ProtocolJson.Options)!.Mappings.Should().BeEmpty();
 	}
 }

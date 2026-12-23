@@ -19,7 +19,6 @@ using SlideFiller.Application.Cloud.Ports;
 using SlideFiller.Application.Documents.Ports;
 using SlideFiller.Application.Generation.Logic;
 using SlideFiller.Application.Generation.Models;
-using SlideFiller.Application.Generation.Persistence;
 using SlideFiller.Application.Generation.Services;
 using SlideFiller.Application.Images.Ports;
 using SlideFiller.Application.Images.Services;
@@ -46,7 +45,7 @@ namespace SlideFiller.Application.Generation.Tests.Unit;
 public sealed class GenerationPlannerTests : IDisposable
 {
 	private readonly GenerationPlanner _planner;
-	private readonly IRecipeRepository _recipes = Substitute.For<IRecipeRepository>();
+	private Recipe _recipe = new([]);
 	private readonly Runtime _runtime;
 
 	private readonly string _tempDir = Path.Combine(Path.GetTempPath(), $"sg-planner-tests-{Guid.NewGuid():N}");
@@ -82,7 +81,7 @@ public sealed class GenerationPlannerTests : IDisposable
 		var context = new WorkflowContext(TimeProvider.System, Substitute.For<IWorkflowStore>(), codec,
 			Substitute.For<IEventPublisher>(), new JobGate(() => 5), _ => NullLoggerFactory.Instance, _ => { });
 		_runtime = new Runtime(context, [factory], NullLogger<Runtime>.Instance);
-		_planner = new GenerationPlanner(_recipes, _runtime, factory, files, NullLogger<GenerationPlanner>.Instance);
+		_planner = new GenerationPlanner(_runtime, factory, files, NullLogger<GenerationPlanner>.Instance);
 	}
 
 	/// <summary>Row filters that select nothing by construction, regardless of the worksheet's row count.</summary>
@@ -111,7 +110,7 @@ public sealed class GenerationPlannerTests : IDisposable
 
 	private Request RequestFor()
 	{
-		return new Request(1, "Test", PresentationType.Pptx, _tempDir);
+		return new Request(_recipe, "Test", PresentationType.Pptx, _tempDir);
 	}
 
 	private static Mapping MappingOf(string workbook, string sheet, string template, int slide = 1,
@@ -125,8 +124,7 @@ public sealed class GenerationPlannerTests : IDisposable
 
 	private void SetupRecipe(params Mapping[] mappings)
 	{
-		_recipes.GetAsync(1, Arg.Any<CancellationToken>())
-			.Returns(new RecipeEntry(1, "Test", new Recipe(mappings), DateTimeOffset.UtcNow, DateTimeOffset.UtcNow));
+		_recipe = new Recipe(mappings);
 	}
 
 	/// <summary>A mapping with several sources plans one output per source.</summary>
@@ -290,15 +288,13 @@ public sealed class GenerationPlannerTests : IDisposable
 		planned.Should().ContainSingle().Which.Problem.Should().Be(JobProblem.InvalidRowFilter);
 	}
 
-	/// <summary>An output that could hold macros is blocked, as the generated presentations never do.</summary>
-	[Theory]
-	[InlineData(PresentationType.Pptm)]
-	[InlineData(PresentationType.Potm)]
-	public async Task StartAsync_MacroEnabledOutput_IsBlocked(PresentationType type)
+	/// <summary>A template is not an output type.</summary>
+	[Fact]
+	public async Task StartAsync_TemplateOutput_IsBlocked()
 	{
 		SetupRecipe(MappingOf(TempPath("data.xlsx"), "Sheet1", TempPath("template.pptx")));
 
-		var result = await _planner.StartAsync(RequestFor() with { OutputType = type },
+		var result = await _planner.StartAsync(RequestFor() with { OutputType = PresentationType.Potx },
 			TestContext.Current.CancellationToken);
 
 		result.Should().BeOfType<StartResult.Blocked>().Which.Jobs.Should().ContainSingle()

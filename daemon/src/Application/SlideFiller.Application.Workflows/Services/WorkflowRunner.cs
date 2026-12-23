@@ -15,7 +15,6 @@
 using Microsoft.Extensions.Logging;
 using SlideFiller.Application.Workflows.Messages;
 using SlideFiller.Application.Workflows.Models;
-using SlideFiller.Application.Workflows.Ports;
 using SlideFiller.Domain.Workflows.Control;
 using SlideFiller.Domain.Workflows.Jobs;
 using SlideFiller.Domain.Workflows.Workflows;
@@ -37,7 +36,6 @@ public sealed class WorkflowRunner
 	private readonly WorkflowContext _context;
 	private readonly Dictionary<Job, Execution> _executions = [];
 	private readonly Lock _lock = new();
-	private readonly WorkflowRunner? _parent;
 	private readonly HashSet<Job> _wanted = [];
 	private bool _active;
 	private ILoggerFactory? _factory;
@@ -60,62 +58,10 @@ public sealed class WorkflowRunner
 		workflow.MarkCreated(context.Clock.GetUtcNow());
 	}
 
-	/// <summary>Runs a child workflow inside its parent's run: nothing is persisted or published, the log is shared.</summary>
-	private WorkflowRunner(Workflow child, WorkflowRunner parent)
-		: this(child, parent._context with { Store = Detached.Instance, Events = Detached.Instance })
-	{
-		_parent = parent;
-	}
-
 	/// <summary>The workflow this runner runs.</summary>
 	public Workflow Workflow { get; }
 
-	internal ILogger Logger => _parent?.Logger ??
-	                           (_logger ??= (_factory = _context.Logs(Workflow.Id)).CreateLogger(Workflow.Kind));
-
-	/// <summary>The store and publisher of a child: they accept everything and keep nothing.</summary>
-	private sealed class Detached : IWorkflowStore, IEventPublisher
-	{
-		public static Detached Instance { get; } = new();
-
-		public void Publish(Event @event)
-		{
-		}
-
-		public Task AddAsync(WorkflowRecord workflow, IReadOnlyList<JobRecord> jobs)
-		{
-			return Task.CompletedTask;
-		}
-
-		public void Save(JobRecord job)
-		{
-		}
-
-		public Task SaveNowAsync(JobRecord job)
-		{
-			return Task.CompletedTask;
-		}
-
-		public Task SetStatusAsync(WorkflowId id, WorkflowStatus status, DateTimeOffset? finished)
-		{
-			return Task.CompletedTask;
-		}
-
-		public Task<IReadOnlyList<(WorkflowRecord Workflow, IReadOnlyList<JobRecord> Jobs)>> LoadAllAsync()
-		{
-			return Task.FromResult<IReadOnlyList<(WorkflowRecord, IReadOnlyList<JobRecord>)>>([]);
-		}
-
-		public Task DeleteAsync(WorkflowId id)
-		{
-			return Task.CompletedTask;
-		}
-
-		public Task FlushAsync()
-		{
-			return Task.CompletedTask;
-		}
-	}
+	internal ILogger Logger => _logger ??= (_factory = _context.Logs(Workflow.Id)).CreateLogger(Workflow.Kind);
 
 	/// <summary>One job at work: being run, or being cancelled while it was idle.</summary>
 	private sealed class Execution
@@ -295,7 +241,7 @@ public sealed class WorkflowRunner
 
 	private static bool IsFinished(Job job)
 	{
-		return job.Status is JobStatus.Complete or JobStatus.Cancelled or JobStatus.Skipped;
+		return job.Status is JobStatus.Complete or JobStatus.Cancelled;
 	}
 
 	private void Cancel(Execution[] executions)
@@ -561,61 +507,30 @@ public sealed class WorkflowRunner
 				wake = _wake.Task;
 			}
 
-			foreach (var job in Workflow.Jobs)
-				await ScheduleAsync(job, runs).ConfigureAwait(false);
+			if (runs)
+				foreach (var job in Workflow.Jobs)
+					Schedule(job);
 
 			lock (_lock)
 			{
 				if (_executions.Count == 0 && !wake.IsCompleted)
-				{
-					// What is left waits for a job that nobody asked to run.
-					if (runs) _wanted.Clear();
 					return;
-				}
 			}
 
 			await wake.ConfigureAwait(false);
 		}
 	}
 
-	private async Task ScheduleAsync(Job job, bool runs)
+	private void Schedule(Job job)
 	{
-		JobReadiness readiness;
-		Execution? execution = null;
-		try
+		var execution = new Execution();
+		lock (_lock)
 		{
-			lock (_lock)
-			{
-				if (_stopping) return;
-				if (!Workflow.IsOrphan(job) && !(runs && _wanted.Contains(job))) return;
-
-				readiness = Workflow.Evaluate(job);
-				if (readiness == JobReadiness.Wait) return;
-
-				_wanted.Remove(job);
-				if (readiness == JobReadiness.Ready)
-				{
-					execution = new Execution();
-					_executions.Add(job, execution);
-				}
-			}
-		}
-		catch (Exception ex)
-		{
-			Logger.LogError(ex, "The condition of job {Job} threw.", job.Index);
-			lock (_lock)
-			{
-				_wanted.Remove(job);
-			}
-
-			await SetJobStatusAsync(job, JobStatus.Failed, ex.Message).ConfigureAwait(false);
-			return;
+			if (_stopping || !_wanted.Remove(job)) return;
+			_executions.Add(job, execution);
 		}
 
-		if (execution is null)
-			await SetJobStatusAsync(job, JobStatus.Skipped).ConfigureAwait(false);
-		else
-			_ = RunJobAsync(job, execution);
+		_ = RunJobAsync(job, execution);
 	}
 
 	private async Task RunJobAsync(Job job, Execution execution)
@@ -626,17 +541,18 @@ public sealed class WorkflowRunner
 		using var scope = Logger.BeginScope(new Dictionary<string, object> { [WorkflowLog.JobIndex] = job.Index });
 		try
 		{
-			if (job.UsesGate)
-				lease = await _context.Gate.AcquireAsync(ct).ConfigureAwait(false);
+			lease = await _context.Gate.AcquireAsync(ct).ConfigureAwait(false);
+
+			// The slot may come from a job of the same interruption, before this one's token was cancelled.
+			if (execution.Interruption != Interruption.None)
+				await execution.Cancellation.CancelAsync().ConfigureAwait(false);
+			ct.ThrowIfCancellationRequested();
 
 			// Slots are asked for in job order; from here on the job must not hold up the run loop.
 			await Task.Yield();
 
 			await SetJobStatusAsync(job, JobStatus.Running).ConfigureAwait(false);
-			if (job is SubWorkflowJob sub)
-				await RunChildAsync(sub, execution).ConfigureAwait(false);
-			else
-				await job.RunAsync(RunOf(recovery), ct).ConfigureAwait(false);
+			await job.RunAsync(RunOf(recovery), ct).ConfigureAwait(false);
 
 			await SetJobStatusAsync(job, JobStatus.Complete).ConfigureAwait(false);
 		}
@@ -683,23 +599,6 @@ public sealed class WorkflowRunner
 		execution.Ended.SetResult();
 	}
 
-	private async Task RunChildAsync(SubWorkflowJob sub, Execution execution)
-	{
-		var child = new WorkflowRunner(sub.Child, this);
-		child.Begin();
-		var ct = execution.Cancellation.Token;
-		await using (ct.Register(() =>
-			             _ = execution.Interruption == Interruption.Stop ? child.StopAsync() : child.PauseAsync()))
-		{
-			await child.WaitIdleAsync().ConfigureAwait(false);
-		}
-
-		if (sub.Child.Status == WorkflowStatus.Complete) return;
-
-		ct.ThrowIfCancellationRequested();
-		throw new InvalidOperationException($"Sub-workflow '{sub.Child.Name}' failed.");
-	}
-
 	/// <summary>Cancels every job that has not finished, discarding the partial work of those that started.</summary>
 	private async Task CancelJobsAsync()
 	{
@@ -724,10 +623,7 @@ public sealed class WorkflowRunner
 	{
 		try
 		{
-			if (job is SubWorkflowJob sub)
-				await new WorkflowRunner(sub.Child, this).CancelJobsAsync().ConfigureAwait(false);
-			else
-				await job.DiscardAsync(RunOf(false)).ConfigureAwait(false);
+			await job.DiscardAsync(RunOf(false)).ConfigureAwait(false);
 		}
 		catch (Exception ex)
 		{

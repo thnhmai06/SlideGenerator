@@ -78,21 +78,14 @@ public sealed class Workflow(WorkflowId id, string name, string kind, object inp
 
 	/// <summary>Adds a job. The job gets the next index.</summary>
 	/// <param name="job">The job to add.</param>
-	/// <param name="after">Jobs of this workflow that must complete before it starts.</param>
-	/// <param name="when">A condition checked when its dependencies are done; when false the job is skipped.</param>
 	/// <returns>The job.</returns>
-	public TJob Add<TJob>(TJob job, IReadOnlyList<Job>? after = null, Func<bool>? when = null) where TJob : Job
+	public TJob Add<TJob>(TJob job) where TJob : Job
 	{
 		if (job.Index >= 0)
 			throw new InvalidOperationException("The job already belongs to a workflow.");
 
-		if (after is not null && after.Any(dependency => dependency.Workflow != this))
-			throw new ArgumentException("A dependency belongs to another workflow.", nameof(after));
-
 		job.Index = _jobs.Count;
 		job.Workflow = this;
-		job.Dependencies = after ?? [];
-		job.Condition = when;
 		_jobs.Add(job);
 		return job;
 	}
@@ -100,23 +93,6 @@ public sealed class Workflow(WorkflowId id, string name, string kind, object inp
 	#endregion
 
 	#region Rules
-
-	/// <summary>Tells whether a job may start now, must be skipped, or has to wait for its dependencies.</summary>
-	/// <param name="job">A job of this workflow.</param>
-	/// <exception cref="Exception">The job's condition threw.</exception>
-	public JobReadiness Evaluate(Job job)
-	{
-		if (job.Status is not (JobStatus.Pending or JobStatus.Paused or JobStatus.Failed))
-			return JobReadiness.Wait;
-
-		if (job.IsOrphan)
-			return JobReadiness.Skip;
-
-		if (job.Dependencies.Any(dependency => dependency.Status != JobStatus.Complete))
-			return JobReadiness.Wait;
-
-		return job.Condition is { } condition && !condition() ? JobReadiness.Skip : JobReadiness.Ready;
-	}
 
 	private bool Has(JobStatus status)
 	{
@@ -165,17 +141,4 @@ public sealed class Workflow(WorkflowId id, string name, string kind, object inp
 	}
 
 	#endregion
-}
-
-/// <summary>What a workflow says about a job that has not run yet.</summary>
-public enum JobReadiness : byte
-{
-	/// <summary>Not now: it runs, has finished, or waits for its dependencies.</summary>
-	Wait,
-
-	/// <summary>A dependency was cancelled or skipped, or its condition is false.</summary>
-	Skip,
-
-	/// <summary>It may start.</summary>
-	Ready
 }

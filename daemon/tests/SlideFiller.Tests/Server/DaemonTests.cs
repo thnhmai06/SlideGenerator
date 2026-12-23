@@ -31,6 +31,7 @@ using SlideFiller.Application.Workflows.Models;
 using SlideFiller.Application.Workflows.Ports;
 using SlideFiller.Application.Workflows.Services;
 using SlideFiller.Client;
+using SlideFiller.Domain.Generation.Recipes;
 using SlideFiller.Domain.Documents.Presentations;
 using SlideFiller.Domain.Documents.Workbooks;
 using SlideFiller.Domain.Workflows.Control;
@@ -128,7 +129,7 @@ public sealed class DaemonTests
 
 		var body = JsonSerializer.SerializeToElement(new
 		{
-			request = new { recipeId = 1, name = "x", outputType = "Pptx", saveFolder = "  " }
+			request = new { recipe = new { }, name = "x", outputType = "Pptx", saveFolder = "  " }
 		});
 		var error = await Assert.ThrowsAsync<RemoteInvocationException>(() =>
 			raw.InvokeAsync<JsonElement>(RpcContract.SendMethod, "generation.start", body));
@@ -142,14 +143,14 @@ public sealed class DaemonTests
 	{
 		await using var daemon = DaemonHarness.Start();
 		await using var client = await daemon.ConnectAsync();
-		var request = new Request(1, "Test", PresentationType.Pptx, Path.GetTempPath());
+		var request = new Request(new Recipe([]), "Test", PresentationType.Pptx, Path.GetTempPath());
 		var id = WorkflowId.New();
 		var planner = daemon.Port<IGenerationPlanner>();
-		planner.StartAsync(request, Arg.Any<CancellationToken>()).Returns(new StartResult.Started(id));
+		planner.StartAsync(Arg.Any<Request>(), Arg.Any<CancellationToken>()).Returns(new StartResult.Started(id));
 
 		(await client.Client.SendAsync(new StartGeneration(request))).Should().Be(new StartResult.Started(id));
 
-		planner.StartAsync(request, Arg.Any<CancellationToken>()).Returns(new StartResult.Blocked([]));
+		planner.StartAsync(Arg.Any<Request>(), Arg.Any<CancellationToken>()).Returns(new StartResult.Blocked([]));
 		(await client.Client.SendAsync(new StartGeneration(request))).Should().BeOfType<StartResult.Blocked>();
 	}
 
@@ -162,12 +163,12 @@ public sealed class DaemonTests
 		var folder = Path.GetFullPath(Path.GetTempPath());
 		var id = WorkflowId.New();
 		var planner = daemon.Port<IGenerationPlanner>();
-		planner.StartAsync(Arg.Is<Request>(r => r.RecipeId == 7 && r.OutputType == PresentationType.Pptx &&
+		planner.StartAsync(Arg.Is<Request>(r => r.Recipe.Mappings.Count == 0 && r.OutputType == PresentationType.Pptx &&
 		                                        r.SaveFolder == folder && r.AllowLocalPaths),
 			Arg.Any<CancellationToken>()).Returns(new StartResult.Started(id));
 		var body = JsonSerializer.SerializeToElement(new
 		{
-			request = new { recipeId = 7, name = "x", outputType = "Pptx", saveFolder = folder, allowLocalPaths = true }
+			request = new { recipe = new { }, name = "x", outputType = "Pptx", saveFolder = folder, allowLocalPaths = true }
 		});
 
 		var answer = await raw.InvokeAsync<JsonElement>(RpcContract.SendMethod, "generation.start", body);
@@ -189,9 +190,10 @@ public sealed class DaemonTests
 				JsonSerializer.SerializeToElement(1)));
 		error.ErrorCode.Should().Be(RpcContract.UnknownMessage);
 
-		(await client.Client.SendAsync(new PauseAll())).Should().Be(0);
-		(await raw.InvokeAsync<JsonElement>(RpcContract.SendMethod, "workflow.pauseAll",
-			JsonSerializer.SerializeToElement(new PauseAll(), ProtocolJson.Options))).GetInt32().Should().Be(0);
+		(await client.Client.SendAsync(new ListWorkflows(WorkflowFilter.Active))).Should().BeEmpty();
+		(await raw.InvokeAsync<JsonElement>(RpcContract.SendMethod, "workflow.list",
+			JsonSerializer.SerializeToElement(new ListWorkflows(WorkflowFilter.Active), ProtocolJson.Options)))
+			.GetArrayLength().Should().Be(0);
 	}
 
 	/// <summary>A body that is not the message is an error, and the connection keeps working.</summary>
@@ -210,8 +212,9 @@ public sealed class DaemonTests
 			raw.InvokeAsync<JsonElement>(RpcContract.SendMethod, "workflow.pause",
 				JsonSerializer.SerializeToElement<object?>(null)))).ErrorCode.Should().Be(RpcContract.InvalidBody);
 
-		(await raw.InvokeAsync<JsonElement>(RpcContract.SendMethod, "workflow.stopAll",
-			JsonSerializer.SerializeToElement(new StopAll(), ProtocolJson.Options))).GetInt32().Should().Be(0);
+		(await raw.InvokeAsync<JsonElement>(RpcContract.SendMethod, "workflow.list",
+			JsonSerializer.SerializeToElement(new ListWorkflows(WorkflowFilter.Active), ProtocolJson.Options)))
+			.GetArrayLength().Should().Be(0);
 	}
 
 	/// <summary>The client turns a refused request into a typed exception.</summary>
@@ -241,7 +244,7 @@ public sealed class DaemonTests
 		var error = (await act.Should().ThrowAsync<DaemonException>()).Which;
 		error.Code.Should().Be(RpcContract.HandlerFailed);
 		error.Message.Should().Contain("gone");
-		(await client.Client.SendAsync(new PauseAll())).Should().Be(0);
+		(await client.Client.SendAsync(new ListWorkflows(WorkflowFilter.Active))).Should().BeEmpty();
 	}
 
 	/// <summary>A client's shutdown request ends the daemon's run, and the running workflow is left paused and flushed.</summary>
