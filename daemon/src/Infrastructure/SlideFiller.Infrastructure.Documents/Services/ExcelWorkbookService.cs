@@ -126,6 +126,9 @@ internal sealed class ExcelWorkbookService : IWorkbookService
 			configuration.AutodetectSeparators = [identifier.Separator[0]];
 		else if (identifier.Type == WorkbookType.Tsv)
 			configuration.AutodetectSeparators = ['\t'];
+		else
+			// The library also tries '#', which a column of codes or hashtags holds far more often than it separates.
+			configuration.AutodetectSeparators = [',', ';', '\t', '|'];
 		return configuration;
 	}
 

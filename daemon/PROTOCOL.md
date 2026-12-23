@@ -216,6 +216,7 @@ type Mapping = {
   images: { shapes: string[], columns: string[], crops: Crop[], fallbackImagePath?: string }[]
 }
 type WorkbookFile = { path: string, password?: string, separator?: string }
+                             // separator of a .csv; left out: found among , ; | and tab
 type RowFilter =
   | { mode: "All" }
   | { mode: "IndexRange", start: number, end: number }       // records, from 1, both included

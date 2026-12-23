@@ -64,6 +64,23 @@ public sealed class WorkbookFormatTests
 		await open.Should().ThrowAsync<Exception>();
 	}
 
+	/// <summary>A hash sign in every cell of a one-column file is part of the text, not a separator.</summary>
+	[Fact]
+	public async Task OpenWorkbookAsync_HashInEveryCell_KeepsIt()
+	{
+		var path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.csv");
+		await File.WriteAllLinesAsync(path, ["Code", "A-1#", "A-2#"], TestContext.Current.CancellationToken);
+		try
+		{
+			using var workbook = await Open(new WorkbookIdentifier(path));
+			Rows(workbook.Worksheets.Single()).SelectMany(row => row).Should().Equal("Code", "A-1#", "A-2#");
+		}
+		finally
+		{
+			File.Delete(path);
+		}
+	}
+
 	/// <summary>CSV and TSV read as one sheet named after the file.</summary>
 	[Theory]
 	[InlineData("people.csv", ",", null)]
