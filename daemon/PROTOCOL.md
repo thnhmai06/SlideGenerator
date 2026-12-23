@@ -281,6 +281,7 @@ document.presentation.previewSlides  { path: string, slides: number[] }
 - `placeholders` come from every text box of the slide: shapes, cells of tables, SmartArt graphics, and the titles, labels
   and text boxes of charts. `notePlaceholders` come from the speaker notes and are filled only with `fillNotes`. Both are
   names without braces. The names of the series and categories of a chart are data, and are not read or filled.
+- A text that is not well formed, such as `{{#a}}` without `{{/a}}`, stays on the slide as it is written.
 - The made slides keep the speaker notes, filled or as written. They have no comments.
 - `previewSlides` answers with the path of a PNG for each slide. One slide that cannot be drawn does not spoil the others.
 - A file that cannot be read fails the whole request with a `Workbook.*` or `Template.*` problem.
