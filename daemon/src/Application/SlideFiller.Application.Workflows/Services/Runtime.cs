@@ -262,8 +262,13 @@ public sealed class Runtime(
 				store.Save(Record(run, job));
 			}
 
-			events.Publish(new JobsReordered(id,
-				[.. run.Workflow.Jobs.Where(job => job.Status.IsQueued).Select(job => job.Id)]));
+			var queued = run.Workflow.Jobs.Where(job => job.Status.IsQueued).ToList();
+			events.Publish(new JobsReordered(id, [.. queued.Select(job => job.Id)]));
+			// A client numbers the list by position. Jobs that left the queue keep their numbers, so where one stands
+			// before a job, the job's own row tells the right one.
+			for (var i = 0; i < queued.Count; i++)
+				if (queued[i].Published is { } view && view.Order != i + 1)
+					events.Publish(new JobChanged(id, view));
 			Dispatch();
 			return outcome;
 		}

@@ -320,6 +320,37 @@ public sealed class RuntimeCommandTests
 		Letters(run).Should().Be("RR");
 	}
 
+	/// <summary>
+	///     A client numbers the jobs of a new queue by their position and takes the number of every later row. Both must
+	///     agree with the runtime, also when some jobs ended and a failed one keeps its position.
+	/// </summary>
+	[Fact]
+	public async Task ReorderJobs_AfterSomeEnded_TellsTheNumbersTheyHave()
+	{
+		var host = new Host(1);
+		var run = await host.Start("A", "B", "C", "D", "E");
+		await run["A"].Started();
+		run["A"].Complete();
+		await run["B"].Started();
+		run["B"].Fail(Broken);
+		await host.Becomes(run["B"], Status.Failed);
+		host.Events.Clear();
+
+		host.Runtime.ReorderJobs(run.Id, [run["E"].Id], run["C"].Id).Should().Be(Outcome.Accepted);
+
+		var numbers = new Dictionary<JobId, long?>();
+		foreach (var @event in host.Events.All)
+			if (@event is JobsReordered reordered)
+				for (var i = 0; i < reordered.Jobs.Count; i++) numbers[reordered.Jobs[i]] = i + 1;
+			else if (@event is JobChanged changed) numbers[changed.Job.Id] = changed.Job.Order;
+		var jobs = host.Runtime.List().Single().Jobs;
+		foreach (var name in new[] { "C", "D", "E" })
+			numbers[run[name].Id].Should().Be(jobs.Single(job => job.Id == run[name].Id).Order, name);
+		host.Resume(run, "B");
+		host.Runtime.List().Single().Jobs.Where(job => job.Order is not null).OrderBy(job => job.Order)
+			.Select(job => job.Id).Should().Equal(run["B"].Id, run["E"].Id, run["C"].Id, run["D"].Id);
+	}
+
 	/// <summary>An idle job keeps its status until its unfinished work is dropped, and holds no place meanwhile.</summary>
 	[Fact]
 	public async Task Stop_IdleJob_DiscardsFirst()
