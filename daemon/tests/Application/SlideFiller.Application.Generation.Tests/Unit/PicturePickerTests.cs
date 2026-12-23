@@ -31,7 +31,6 @@ using SlideFiller.Domain.Generation.Recipes;
 using SlideFiller.Domain.Images.Cropping;
 using SlideFiller.Domain.Settings;
 using SlideFiller.Infrastructure.Storage.Services;
-using SlideFiller.Shared;
 using Xunit;
 using Image = SlideFiller.Domain.Images.Image;
 

@@ -12,7 +12,6 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -30,7 +29,6 @@ using SlideFiller.Application.Storage.Ports;
 using SlideFiller.Application.Workflows.Ports;
 using SlideFiller.Application.Workflows.Services;
 using SlideFiller.Domain.Generation.Recipes;
-using SlideFiller.Domain.Documents.Presentations;
 using Xunit;
 
 namespace SlideFiller.Application.Generation.Tests.Unit;

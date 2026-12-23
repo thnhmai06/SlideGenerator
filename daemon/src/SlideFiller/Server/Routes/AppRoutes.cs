@@ -17,7 +17,6 @@ using SlideFiller.Application.Settings.Messages;
 using SlideFiller.Application.Updates.Messages;
 using SlideFiller.Domain.Settings;
 using SlideFiller.Protocol.Contract;
-using SlideFiller.Shared;
 using Settings = SlideFiller.Protocol.Contract.Settings;
 using UpdateState = SlideFiller.Protocol.Contract.UpdateState;
 

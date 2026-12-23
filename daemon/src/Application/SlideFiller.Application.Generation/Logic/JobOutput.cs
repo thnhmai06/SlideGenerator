@@ -59,9 +59,9 @@ internal static class JobOutput
 	///     Deletes the working files of <paramref name="outputPath" /> if they exist, leaving the final output
 	///     itself untouched. Used when a job ends without completing; an I/O failure is logged, never thrown.
 	/// </summary>
-	/// <param name="outputPath">The job's final output path.</param>
-	/// <param name="logger">Logger for the cleanup outcome.</param>
 	/// <param name="files">The file system the working file lives on.</param>
+	/// <param name="outputPath">The job's final output path.</param>
+	/// <param name="log">Told about the outcome.</param>
 	public static void DiscardPartial(IFileStore files, string outputPath, ILog log)
 	{
 		foreach (var path in (string[])[GetPartialPath(outputPath), GetSavingPath(outputPath)])

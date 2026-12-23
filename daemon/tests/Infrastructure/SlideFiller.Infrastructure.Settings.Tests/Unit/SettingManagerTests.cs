@@ -17,7 +17,6 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using SlideFiller.Domain.Settings;
 using SlideFiller.Infrastructure.Settings.Services;
-using SlideFiller.Shared;
 using Xunit;
 
 namespace SlideFiller.Infrastructure.Settings.Tests.Unit;

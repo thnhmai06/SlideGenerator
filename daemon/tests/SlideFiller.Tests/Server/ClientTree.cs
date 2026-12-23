@@ -99,12 +99,12 @@ internal sealed class ClientTree
 	/// <summary>The tree as text, so that two can be compared; the order of lists does not count.</summary>
 	public override string ToString()
 	{
-		return JsonSerializer.Serialize(_runs.Values.OrderBy(run => run.Id).Select(run => run with
+		return JsonSerializer.Serialize(_runs.Values.OrderBy(run => run.Id, StringComparer.Ordinal).Select(run => run with
 		{
 			Workbooks =
 			[
-				.. run.Workbooks.OrderBy(book => book.Id)
-					.Select(book => book with { Jobs = [.. book.Jobs.OrderBy(job => job.Id)] })
+				.. run.Workbooks.OrderBy(book => book.Id, StringComparer.Ordinal)
+					.Select(book => book with { Jobs = [.. book.Jobs.OrderBy(job => job.Id, StringComparer.Ordinal)] })
 			]
 		}), ProtocolJson.Options);
 	}

@@ -13,7 +13,6 @@
  */
 
 using SlideFiller.Application.Settings.Ports;
-using SlideFiller.Application.Updates.Ports;
 using SlideFiller.Domain.Updates;
 using SlideFiller.Infrastructure.Updates.Adapters;
 using Velopack;

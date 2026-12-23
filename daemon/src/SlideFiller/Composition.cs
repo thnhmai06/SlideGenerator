@@ -35,7 +35,6 @@ using SlideFiller.Infrastructure.Settings;
 using SlideFiller.Infrastructure.Storage;
 using SlideFiller.Infrastructure.Updates;
 using SlideFiller.Infrastructure.Workflows;
-using SlideFiller.Protocol;
 using SlideFiller.Server;
 
 namespace SlideFiller;

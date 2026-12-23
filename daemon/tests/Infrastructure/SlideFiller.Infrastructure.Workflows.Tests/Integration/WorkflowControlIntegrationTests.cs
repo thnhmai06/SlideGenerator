@@ -13,11 +13,7 @@
  */
 
 using FluentAssertions;
-using SlideFiller.Application.Workflows.Services;
-using SlideFiller.Domain.Generation.Jobs;
 using SlideFiller.Domain.Workflows.Control;
-using SlideFiller.Domain.Workflows.Jobs;
-using SlideFiller.Domain.Workflows.Workflows;
 using Xunit;
 
 namespace SlideFiller.Infrastructure.Workflows.Tests.Integration;

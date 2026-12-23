@@ -14,7 +14,6 @@
 
 using System.Reflection;
 using FluentAssertions;
-using Microsoft.Extensions.DependencyInjection;
 using SlideFiller.Protocol.Contract;
 using SlideFiller.Server;
 using Xunit;

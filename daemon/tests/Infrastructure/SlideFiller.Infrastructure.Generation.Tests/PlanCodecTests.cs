@@ -20,7 +20,6 @@ using SlideFiller.Domain.Documents.Presentations;
 using SlideFiller.Domain.Documents.Workbooks;
 using SlideFiller.Domain.Generation.Recipes;
 using SlideFiller.Domain.Images.Cropping;
-using SlideFiller.Infrastructure.Generation.Serialization;
 using SlideFiller.Infrastructure.Generation.Tests.Unit;
 using Xunit;
 

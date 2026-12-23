@@ -30,7 +30,7 @@ public enum RowFilterMode : byte
 }
 
 /// <summary>
-///     Base type for row-filter configurations on a <see cref="WorksheetSource" />.
+///     Base type for the filters that choose the rows of a worksheet.
 /// </summary>
 public abstract record RowFilter
 {

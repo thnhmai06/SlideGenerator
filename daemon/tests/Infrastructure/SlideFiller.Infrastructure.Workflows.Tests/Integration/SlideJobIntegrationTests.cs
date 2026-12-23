@@ -15,15 +15,12 @@
 using FluentAssertions;
 using SlideFiller.Application.Generation.Messages;
 using SlideFiller.Application.Generation.Services;
-using SlideFiller.Application.Workflows.Services;
 using SlideFiller.Domain.Documents.Presentations;
 using SlideFiller.Domain.Documents.Workbooks;
 using SlideFiller.Domain.Generation.Jobs;
 using SlideFiller.Domain.Generation.Recipes;
 using SlideFiller.Domain.Images.Cropping;
-using SlideFiller.Domain.Workflows.Jobs;
 using SlideFiller.Domain.Workflows.Control;
-using SlideFiller.Domain.Workflows.Workflows;
 using Xunit;
 
 namespace SlideFiller.Infrastructure.Workflows.Tests.Integration;

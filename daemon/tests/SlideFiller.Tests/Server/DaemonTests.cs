@@ -15,17 +15,14 @@
 using System.IO.Pipes;
 using System.Text.Json;
 using FluentAssertions;
-using Mediator;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using SlideFiller.Domain.Workflows.Jobs;
 using SlideFiller.Application.Documents.Ports;
 using SlideFiller.Application.Generation.Services;
-using SlideFiller.Application.Logging.Models;
 using SlideFiller.Application.Logging.Ports;
 using SlideFiller.Application.Workflows.Ports;
-using SlideFiller.Application.Workflows.Services;
 using SlideFiller.Client;
 using SlideFiller.Domain.Documents.Presentations;
 using SlideFiller.Domain.Workflows.Control;

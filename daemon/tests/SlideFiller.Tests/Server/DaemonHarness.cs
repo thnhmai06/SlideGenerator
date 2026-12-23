@@ -14,7 +14,6 @@
 
 using Mediator;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using NSubstitute;
 using Serilog;
 using Serilog.Core;
@@ -29,7 +28,6 @@ using SlideFiller.Application.Updates.Messages;
 using SlideFiller.Application.Updates.Ports;
 using SlideFiller.Application.Workflows;
 using SlideFiller.Application.Workflows.Messages;
-using SlideFiller.Application.Workflows.Models;
 using SlideFiller.Application.Workflows.Ports;
 using SlideFiller.Application.Workflows.Services;
 using SlideFiller.Client;

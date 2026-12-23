@@ -19,7 +19,6 @@ using SlideFiller.Domain.Workflows.Jobs;
 using SlideFiller.Domain.Workflows.Workflows;
 using SlideFiller.Protocol.Contract;
 using Told = SlideFiller.Domain.Workflows.Jobs;
-using JobRef = SlideFiller.Protocol.Contract.JobRef;
 
 namespace SlideFiller.Server.Routes;
 

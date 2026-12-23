@@ -30,7 +30,6 @@ using SlideFiller.Application.Generation.Services;
 using SlideFiller.Application.Images;
 using SlideFiller.Application.Images.Ports;
 using SlideFiller.Application.Logging.Models;
-using SlideFiller.Application.Logging.Ports;
 using SlideFiller.Application.Settings.Ports;
 using SlideFiller.Application.Storage.Ports;
 using SlideFiller.Application.Workflows;

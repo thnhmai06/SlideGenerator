@@ -18,7 +18,6 @@ using SlideFiller.Domain.Documents.Presentations;
 using SlideFiller.Domain.Documents.Workbooks;
 using SlideFiller.Protocol.Contract;
 using SlidePreview = SlideFiller.Protocol.Contract.SlidePreview;
-using WorkbookIdentifier = SlideFiller.Domain.Documents.Workbooks.WorkbookIdentifier;
 
 namespace SlideFiller.Server.Routes;
 

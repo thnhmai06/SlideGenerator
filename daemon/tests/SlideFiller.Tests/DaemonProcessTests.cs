@@ -16,11 +16,8 @@ using System.ComponentModel;
 using System.Diagnostics;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
-using SlideFiller.Application.Logging.Models;
 using SlideFiller.Client;
 using SlideFiller.Infrastructure.Logging.Services;
-using SlideFiller.Protocol;
-using SlideFiller.Server;
 using Xunit;
 
 namespace SlideFiller.Tests;

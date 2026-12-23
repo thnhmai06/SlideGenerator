@@ -408,7 +408,7 @@ internal sealed class ImageCacheFactory(
 {
 	/// <summary>Creates a new cache rooted at <c>%TEMP%\SlideFiller\{workflowId}</c>.</summary>
 	/// <param name="workflowId">The workflow the cache serves.</param>
-	/// <param name="logger">The log of the workflow's run; the cache is shared by its jobs, so it writes at workflow level.</param>
+	/// <param name="log">The log of the workflow's run; the cache is shared by its jobs, so it writes at workflow level.</param>
 	public ImageCache Create(WorkflowId workflowId, ILog log)
 	{
 		var folder = Path.Combine(workspace.TempRoot, workflowId.ToString());
@@ -424,7 +424,7 @@ internal sealed class ImageCacheFactory(
 
 	/// <summary>Deletes the downloads of a workflow that has finished, best-effort.</summary>
 	/// <param name="workflowId">The finished workflow.</param>
-	/// <param name="logger">The log of the workflow, told when the folder cannot be removed.</param>
+	/// <param name="log">The log of the workflow, told when the folder cannot be removed.</param>
 	public void DeleteFolder(WorkflowId workflowId, ILog log)
 	{
 		var folder = Path.Combine(workspace.TempRoot, workflowId.ToString());

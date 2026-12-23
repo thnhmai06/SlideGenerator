@@ -12,7 +12,6 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using P = DocumentFormat.OpenXml.Presentation;
 using A = DocumentFormat.OpenXml.Drawing;

@@ -33,7 +33,7 @@ internal sealed class EventStream : IObservable<object>
 	}
 
 	/// <summary>Sends an event to every subscriber; a failing subscriber never blocks the others.</summary>
-	/// <param name="@event">The event.</param>
+	/// <param name="event">The event.</param>
 	public void Publish(object @event)
 	{
 		foreach (var subscription in Volatile.Read(ref _subscriptions))

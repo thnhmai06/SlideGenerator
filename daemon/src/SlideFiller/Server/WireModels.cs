@@ -13,7 +13,6 @@
  */
 
 using SlideFiller.Application.Generation.Models;
-using SlideFiller.Application.Logging.Models;
 using SlideFiller.Application.Workflows.Models;
 using SlideFiller.Domain.Images.Cropping;
 using SlideFiller.Domain.Settings;

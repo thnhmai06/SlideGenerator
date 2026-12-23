@@ -21,7 +21,6 @@ using SlideFiller.Domain.Documents.Workbooks;
 using SlideFiller.Domain.Generation.Jobs;
 using SlideFiller.Domain.Generation.Recipes;
 using SlideFiller.Infrastructure.Documents.Tests.Integration;
-using SlideFiller.Shared;
 using Xunit;
 
 namespace SlideFiller.Infrastructure.Workflows.Tests.Integration;
