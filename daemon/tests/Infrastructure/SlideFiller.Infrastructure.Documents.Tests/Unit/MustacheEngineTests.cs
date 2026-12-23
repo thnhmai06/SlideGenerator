@@ -78,6 +78,20 @@ public sealed class MustacheEngineTests
 		_engine.Render(text, new Dictionary<string, string> { ["Môn học"] = "Toán,Lý" }).Should().Be("[Toán][Lý]");
 	}
 
+	/// <summary>Braces that never close cost no more than the length of the text, however many blanks follow them.</summary>
+	[Fact]
+	public void ScanAndRender_OpenBracesBeforeManyBlanks_IsQuick()
+	{
+		var text = "{{" + new string(' ', 3_000) + "x";
+		var work = () =>
+		{
+			_engine.ScanPlaceholders(text).Should().BeEmpty();
+			_engine.Render(text, new Dictionary<string, string> { ["name"] = "An" }).Should().Be(text);
+		};
+
+		work.ExecutionTime().Should().BeLessThan(TimeSpan.FromSeconds(1));
+	}
+
 	/// <summary>Braces around a line break, a comment or nothing name nothing.</summary>
 	[Theory]
 	[InlineData("{{a\rb}}")]

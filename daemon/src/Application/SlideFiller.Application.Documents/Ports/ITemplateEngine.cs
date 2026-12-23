@@ -36,7 +36,7 @@ public interface ITemplateEngine
 	/// <param name="resolvedValue">A dictionary containing the mappings of placeholder names to their replacement values.</param>
 	/// <returns>
 	///     The rendered text. A placeholder that has no value stays as it is written; one whose value is empty becomes
-	///     empty text.
+	///     empty text. A text that is not well formed, such as a section without its end, stays as it is written.
 	/// </returns>
 	string Render(string templateText, IReadOnlyDictionary<string, string> resolvedValue);
 }

@@ -69,6 +69,7 @@ public sealed partial class TextComposer(ITemplateEngine templateEngine)
 
 		var (markedTemplate, markerMap) = BuildMarkedTemplate(flat, segments, partSpans, paraEnds);
 		var rendered = templateEngine.Render(markedTemplate, resolvedValue);
+		if (rendered == markedTemplate) return;
 		var validParaIndices = paraEnds.Select(e => e.ParagraphIndex).ToHashSet();
 		var chunks = ParseChunks(rendered, markerMap, validParaIndices);
 		var blankParagraphs = paraEnds

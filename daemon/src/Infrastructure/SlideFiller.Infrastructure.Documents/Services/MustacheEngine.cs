@@ -18,6 +18,7 @@ using Microsoft.Extensions.Logging;
 using SlideFiller.Application.Documents.Ports;
 using Stubble.Core;
 using Stubble.Core.Builders;
+using Stubble.Core.Exceptions;
 
 namespace SlideFiller.Infrastructure.Documents.Services;
 
@@ -61,7 +62,7 @@ internal sealed partial class MustacheEngine(ILogger<MustacheEngine>? logger = n
 			if (tag.Groups["kind"].Value is "!" or "/" or "=") continue;
 
 			// The value of a nested property comes from its first part. A name cannot span lines, as no column has such a one.
-			var key = tag.Groups["name"].Value.Split('.')[0].Trim();
+			var key = NameOf(tag).Split('.')[0].Trim();
 			if (key.Length > 0 && !key.Any(char.IsControl)) keys.Add(key);
 		}
 
@@ -77,6 +78,8 @@ internal sealed partial class MustacheEngine(ILogger<MustacheEngine>? logger = n
 	{
 		if (string.IsNullOrWhiteSpace(templateText) || resolvedValue.Count == 0)
 			return templateText;
+		// Stubble never comes back from a change of the braces that is not complete, such as "{{=x}}".
+		if (BraceChange().IsMatch(templateText)) return templateText;
 
 		logger?.LogDebug("Attempting text replacement with {Count} values", resolvedValue.Count);
 
@@ -93,7 +96,18 @@ internal sealed partial class MustacheEngine(ILogger<MustacheEngine>? logger = n
 
 		// 3. Render the template, with the tags that have no value set aside so that they stay as written
 		var unbound = new List<string>();
-		var rendered = Renderer.Render(SetAside(templateText, data, unbound), data);
+		string rendered;
+		try
+		{
+			rendered = Renderer.Render(SetAside(templateText, data, unbound), data);
+		}
+		catch (Exception exception) when (exception is StubbleException or IndexOutOfRangeException)
+		{
+			// A section without its end, or braces at the end of the text: a slip in one box must not cost the whole file.
+			logger?.LogDebug("The template text is not well formed and stays as it is written");
+			return templateText;
+		}
+
 		for (var i = 0; i < unbound.Count; i++) rendered = rendered.Replace(Marker(i), unbound[i]);
 
 		logger?.LogDebug(rendered == templateText
@@ -119,7 +133,7 @@ internal sealed partial class MustacheEngine(ILogger<MustacheEngine>? logger = n
 		return AnyTag().Replace(template, tag =>
 		{
 			var kind = tag.Groups["kind"].Value;
-			var name = tag.Groups["name"].Value;
+			var name = NameOf(tag);
 			if (kind is "#" or "^") depth++;
 			else if (kind == "/") depth--;
 			else if (depth <= 0 && kind is "" or "&" && name != "." && !data.ContainsKey(name)
@@ -145,7 +159,7 @@ internal sealed partial class MustacheEngine(ILogger<MustacheEngine>? logger = n
 		foreach (Match tag in AnyTag().Matches(template))
 		{
 			var kind = tag.Groups["kind"].Value;
-			var name = tag.Groups["name"].Value;
+			var name = NameOf(tag);
 			if (kind is "#" or "^" || (kind is "" or "&" && name.Contains('.'))) complexKeys.Add(name.Split('.')[0]);
 		}
 
@@ -224,6 +238,16 @@ internal sealed partial class MustacheEngine(ILogger<MustacheEngine>? logger = n
 		}
 	}
 
-	[GeneratedRegex(@"\{\{(?<raw>\{)?\s*(?<kind>[#^/&!>=]?)\s*(?<name>[^{}]*?)\s*(?(raw)\})\}\}")]
+	private static string NameOf(Match tag)
+	{
+		return tag.Groups["name"].Value.Trim();
+	}
+
+	// The blanks around a name belong to its group and are trimmed after: several ways to divide them would make braces
+	// that never close take time that grows with the cube of the text.
+	[GeneratedRegex(@"\{\{(?<raw>\{)?(?>\s*)(?<kind>[#^/&!>=]?)(?<name>(?>[^{}]*))(?(raw)\})\}\}")]
 	private static partial Regex AnyTag();
+
+	[GeneratedRegex(@"\{\{\s*=")]
+	private static partial Regex BraceChange();
 }

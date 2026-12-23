@@ -118,6 +118,28 @@ public sealed class ParagraphFormatIntegrationTests
 			             "<a:r><a:t> and </a:t></a:r><a:r><a:t>Alice</a:t></a:r></a:p>");
 	}
 
+	/// <summary>A section that does not close, or closes without opening, leaves its text box as it is written.</summary>
+	[Theory]
+	[InlineData("{{#items}}{{name}}")]
+	[InlineData("{{name}}{{/items}}")]
+	[InlineData("{{#items}}{{name}}{{/other}}")]
+	[InlineData("{{= name}} {{name}}")]
+	[InlineData("{{name}} {{=x}}")]
+	public void Compose_BrokenSection_KeepsTheTextAsWritten(string text)
+	{
+		Fill($"<a:p><a:r><a:t>{text}</a:t></a:r></a:p>").Should().Be($"<a:p><a:r><a:t>{text}</a:t></a:r></a:p>");
+	}
+
+	/// <summary>Braces that never close are plain text, and the tag beside them is filled.</summary>
+	[Theory]
+	[InlineData("{{")]
+	[InlineData("{{=")]
+	public void Compose_OpenBracesAfterATag_FillsTheTag(string braces)
+	{
+		Fill($"<a:p><a:r><a:t>{{{{name}}}} {braces}</a:t></a:r></a:p>").Should()
+			.Contain("<a:t>Alice</a:t>").And.Contain($"<a:t> {braces}</a:t>");
+	}
+
 	private static string Fill(string paragraphs)
 	{
 		const string namespaces = "xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"";
