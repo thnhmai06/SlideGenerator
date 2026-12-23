@@ -81,8 +81,8 @@ public sealed class DaemonCompositionTests : IDisposable
 		await using var provider = Compose();
 		var sender = provider.GetRequiredService<ISender>();
 
-		(await sender.Send(new PreviewGeneration(new Request(new Recipe([]), "x", PresentationType.Pptx,
-			Path.GetTempPath())))).Should().BeEmpty();
+		(await sender.Send(new CompileGeneration(new GenerationRequest("x", Path.GetTempPath(), OutputType.Pptx, false,
+			false, new Recipe([]))))).Should().BeEmpty();
 		(await sender.Send(new GetSettings())).Should().NotBeNull();
 		await sender.Send(new CheckUpdate());
 		(await sender.Send(new GetUpdate())).Status.Should().Be(UpdateStatus.Idle);

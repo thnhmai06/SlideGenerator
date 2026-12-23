@@ -130,7 +130,7 @@ internal sealed class DaemonHarness : IAsyncDisposable
 		var registered = services.Select(d => d.ServiceType).ToHashSet();
 		var ports = new[]
 			{
-				typeof(PauseWorkflows), typeof(StartGeneration), typeof(GetSettings), typeof(SummarizeWorkbook),
+				typeof(PauseWorkflows), typeof(RunGeneration), typeof(GetSettings), typeof(SummarizeWorkbook),
 				typeof(GetUpdate)
 			}
 			.SelectMany(t => t.Assembly.GetExportedTypes())

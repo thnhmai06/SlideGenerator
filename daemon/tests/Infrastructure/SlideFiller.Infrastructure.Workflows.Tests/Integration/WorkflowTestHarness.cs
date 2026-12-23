@@ -153,6 +153,12 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 	/// <summary>Full path to the SQLite database file this harness is wired against.</summary>
 	public string DbPath { get; }
 
+	/// <summary>Returns a registered service.</summary>
+	public T Service<T>() where T : notnull
+	{
+		return _provider.GetRequiredService<T>();
+	}
+
 	/// <summary>The runtime under test.</summary>
 	public Runtime Runtime => _provider.GetRequiredService<Runtime>();
 
@@ -266,7 +272,7 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 	public async Task<GenerationWorkflow> StartAsync(IReadOnlyList<OutputPlan> specs, string? name = null)
 	{
 		var factory = _provider.GetRequiredService<GenerationWorkflowFactory>();
-		var request = new Request(new Recipe([]), name ?? "test", PresentationType.Pptx, TempRoot);
+		var request = new GenerationRequest(name ?? "test", TempRoot, OutputType.Pptx, false, false, new Recipe([]));
 		var workflow = factory.Create(new GenerationInput(request, specs));
 		return (GenerationWorkflow)await Runtime.StartAsync(workflow).ConfigureAwait(false);
 	}

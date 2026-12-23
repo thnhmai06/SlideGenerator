@@ -45,7 +45,7 @@ public sealed class ProtocolTests
 {
 	private static readonly Assembly[] MessageAssemblies =
 	[
-		typeof(PauseWorkflows).Assembly, typeof(StartGeneration).Assembly, typeof(GetSettings).Assembly,
+		typeof(PauseWorkflows).Assembly, typeof(RunGeneration).Assembly, typeof(GetSettings).Assembly,
 		typeof(SummarizeWorkbook).Assembly, typeof(MessageCatalog).Assembly, typeof(GetUpdate).Assembly
 	];
 
@@ -128,41 +128,19 @@ public sealed class ProtocolTests
 		JsonSerializer.Deserialize<UpdateState>(json, ProtocolJson.Options).Should().Be(state);
 	}
 
-	/// <summary>A started generation keeps its case and its workflow id through the protocol JSON.</summary>
+	/// <summary>A run that was not started keeps its findings through the protocol JSON.</summary>
 	[Fact]
-	public void ProtocolJson_StartedResult_RoundTripsAsStarted()
+	public void ProtocolJson_CompileFailed_RoundTrips()
 	{
-		StartResult started = new StartResult.Started(WorkflowId.New());
+		var job = new CompiledJob("/in/a.xlsx", "Sheet1", "/out/a/Sheet1.pptx", null,
+			[new WorkbookProblem.NotFound("/in/a.xlsx")], []);
+		Problem failed = new CompileFailed([job]);
 
-		var json = JsonSerializer.Serialize(started, ProtocolJson.Options);
+		var json = JsonSerializer.Serialize(failed, ProtocolJson.Options);
 
-		json.Should().Contain("\"Started\"");
-		JsonSerializer.Deserialize<StartResult>(json, ProtocolJson.Options).Should().Be(started);
-	}
-
-	/// <summary>A blocked generation keeps its case and its plan through the protocol JSON.</summary>
-	[Fact]
-	public void ProtocolJson_BlockedResult_RoundTripsAsBlocked()
-	{
-		var job = new PlannedJob("/out/a.pptx", new WorkbookIdentifier(Path.GetFullPath("/in/a.xlsx")),
-			new WorksheetIdentifier("Sheet1"),
-			ConflictKind.ConflictsWithActiveRequest, JobProblem.WorkbookNotFound);
-		StartResult blocked = new StartResult.Blocked([job]);
-
-		var json = JsonSerializer.Serialize(blocked, ProtocolJson.Options);
-
-		json.Should().Contain("\"Blocked\"");
-		var back = JsonSerializer.Deserialize<StartResult>(json, ProtocolJson.Options);
-		back.Should().BeOfType<StartResult.Blocked>().Which.Jobs.Should().BeEquivalentTo([job]);
-	}
-
-	/// <summary>A result naming a case that does not exist is refused.</summary>
-	[Fact]
-	public void ProtocolJson_UnknownResultCase_Throws()
-	{
-		var act = () => JsonSerializer.Deserialize<StartResult>("{\"type\":\"Other\"}", ProtocolJson.Options);
-
-		act.Should().Throw<JsonException>();
+		json.Should().Contain("\"Generation.CompileFailed\"").And.Contain("\"Workbook.NotFound\"");
+		JsonSerializer.Deserialize<Problem>(json, ProtocolJson.Options).Should().BeOfType<CompileFailed>()
+			.Which.Jobs.Should().BeEquivalentTo([job]);
 	}
 
 	/// <summary>The complete list of wire names; a rename or an addition must change this list on purpose.</summary>
@@ -173,7 +151,7 @@ public sealed class ProtocolTests
 		[
 			"daemon.getLogs", "daemon.logWritten", "daemon.shutdown", "document.getPreviews",
 			"document.summarizePresentation", "document.summarizeWorkbook", "document.workbook.previewRows",
-			"generation.preview", "generation.rowProgressed", "generation.start",
+			"generation.compile", "generation.rowProgressed", "generation.run",
 			"settings.changed", "settings.get", "settings.getDefaults", "settings.update",
 			"update.changed", "update.check", "update.download", "update.get",
 			"workflow.added", "workflow.changed", "workflow.delete", "workflow.deleted", "workflow.job.changed",

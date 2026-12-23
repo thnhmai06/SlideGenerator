@@ -21,13 +21,13 @@ using SlideFiller.Domain.Workflows.Workflows;
 
 namespace SlideFiller.Application.Generation.Messages;
 
-/// <summary>Plans a request without starting it.</summary>
+/// <summary>Lists the files a request would give and what is in their way, without starting it.</summary>
 /// <param name="Request">What the user asks for.</param>
-public sealed record PreviewGeneration(Request Request) : IRequest<IReadOnlyList<PlannedJob>>;
+public sealed record CompileGeneration(GenerationRequest Request) : IRequest<IReadOnlyList<CompiledJob>>;
 
-/// <summary>Starts a request as a workflow, unless something blocks it.</summary>
+/// <summary>Starts a request as a workflow.</summary>
 /// <param name="Request">What the user asks for.</param>
-public sealed record StartGeneration(Request Request) : IRequest<StartResult>;
+public sealed record RunGeneration(GenerationRequest Request) : IRequest<GenerationRun>;
 
 /// <summary>Live progress of one row of a job: not persisted, only published.</summary>
 /// <param name="Id">The workflow id.</param>

@@ -26,7 +26,7 @@ public static class Registration
 	extension(IServiceCollection services)
 	{
 		/// <summary>
-		///     Registers <see cref="GenerationWorkflow" />'s factory, the planner and what they need. The runtime
+		///     Registers <see cref="GenerationWorkflow" />'s factory, the compiler and the generator. The runtime
 		///     itself comes from <c>AddWorkflowRuntime</c>.
 		/// </summary>
 		public IServiceCollection AddGenerationApplication()
@@ -41,7 +41,8 @@ public static class Registration
 			services.AddSingleton<SlideServices>();
 			services.AddSingleton<GenerationWorkflowFactory>();
 			services.AddSingleton<IWorkflowFactory>(sp => sp.GetRequiredService<GenerationWorkflowFactory>());
-			services.AddSingleton<IGenerationPlanner, GenerationPlanner>();
+			services.AddSingleton<ICompiler, Compiler>();
+			services.AddSingleton<IGenerator, Generator>();
 			return services;
 		}
 	}

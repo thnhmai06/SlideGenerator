@@ -18,42 +18,44 @@ using SlideFiller.Application.Generation.Handlers;
 using SlideFiller.Application.Generation.Messages;
 using SlideFiller.Application.Generation.Models;
 using SlideFiller.Application.Generation.Services;
-using SlideFiller.Domain.Documents.Presentations;
 using SlideFiller.Domain.Generation.Recipes;
+using SlideFiller.Domain.Workflows.Workflows;
+using SlideFiller.Shared;
 using Xunit;
 
 namespace SlideFiller.Application.Generation.Tests.Unit;
 
-/// <summary>Tests of the generation message handlers over a mocked planner.</summary>
+/// <summary>Tests of the generation message handlers.</summary>
 public sealed class GenerationHandlerTests
 {
-	private readonly IGenerationPlanner _planner = Substitute.For<IGenerationPlanner>();
+	private static readonly GenerationRequest Request =
+		new("Test", Path.GetTempPath(), OutputType.Pptx, false, false, new Recipe([]));
+
+	private readonly IGenerator _generator = Substitute.For<IGenerator>();
 
 	private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-	/// <summary>A blocked start passes through with its plan and does not become an exception.</summary>
+	/// <summary>A started run is answered with its id.</summary>
 	[Fact]
-	public async Task Handle_StartGenerationBlocked_PassesTheBlockedResultThrough()
+	public async Task Handle_RunGenerationStarted_ReturnsTheRun()
 	{
-		var request = new Request(new Recipe([]), "Test", PresentationType.Pptx, Path.GetTempPath());
-		StartResult blocked = new StartResult.Blocked([]);
-		_planner.StartAsync(request, Arg.Any<CancellationToken>()).Returns(blocked);
+		var run = new GenerationRun(WorkflowId.New());
+		_generator.RunAsync(Request).Returns(run);
 
-		var result = await new StartGenerationHandler(_planner).Handle(new StartGeneration(request), Ct);
+		var result = await new RunGenerationHandler(_generator).Handle(new RunGeneration(Request), Ct);
 
-		result.Should().BeSameAs(blocked);
+		result.Should().Be(run);
 	}
 
-	/// <summary>A preview returns the planner's jobs.</summary>
+	/// <summary>A run that was not started fails the request with the findings.</summary>
 	[Fact]
-	public async Task Handle_PreviewGeneration_ReturnsThePlan()
+	public async Task Handle_RunGenerationBlocked_ThrowsTheProblem()
 	{
-		var request = new Request(new Recipe([]), "Test", PresentationType.Pptx, Path.GetTempPath());
-		IReadOnlyList<PlannedJob> plan = [];
-		_planner.PreviewAsync(request, Arg.Any<CancellationToken>()).Returns(plan);
+		Result<GenerationRun> failed = new CompileFailed([]);
+		_generator.RunAsync(Request).Returns(failed);
 
-		var result = await new PreviewGenerationHandler(_planner).Handle(new PreviewGeneration(request), Ct);
+		var act = async () => await new RunGenerationHandler(_generator).Handle(new RunGeneration(Request), Ct);
 
-		result.Should().BeSameAs(plan);
+		(await act.Should().ThrowAsync<ProblemException>()).Which.Problem.Should().BeOfType<CompileFailed>();
 	}
 }

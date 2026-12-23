@@ -19,23 +19,23 @@ using SlideFiller.Application.Generation.Services;
 
 namespace SlideFiller.Application.Generation.Handlers;
 
-/// <summary>Handles <see cref="PreviewGeneration" />.</summary>
-public sealed class PreviewGenerationHandler(IGenerationPlanner planner)
-	: IRequestHandler<PreviewGeneration, IReadOnlyList<PlannedJob>>
+/// <summary>Handles <see cref="CompileGeneration" />.</summary>
+public sealed class CompileGenerationHandler(ICompiler compiler)
+	: IRequestHandler<CompileGeneration, IReadOnlyList<CompiledJob>>
 {
 	/// <inheritdoc />
-	public async ValueTask<IReadOnlyList<PlannedJob>> Handle(PreviewGeneration request, CancellationToken ct)
+	public async ValueTask<IReadOnlyList<CompiledJob>> Handle(CompileGeneration request, CancellationToken ct)
 	{
-		return await planner.PreviewAsync(request.Request, ct).ConfigureAwait(false);
+		return await compiler.CompileAsync(request.Request, ct).ConfigureAwait(false);
 	}
 }
 
-/// <summary>Handles <see cref="StartGeneration" />.</summary>
-public sealed class StartGenerationHandler(IGenerationPlanner planner) : IRequestHandler<StartGeneration, StartResult>
+/// <summary>Handles <see cref="RunGeneration" />.</summary>
+public sealed class RunGenerationHandler(IGenerator generator) : IRequestHandler<RunGeneration, GenerationRun>
 {
 	/// <inheritdoc />
-	public async ValueTask<StartResult> Handle(StartGeneration request, CancellationToken ct)
+	public async ValueTask<GenerationRun> Handle(RunGeneration request, CancellationToken ct)
 	{
-		return await planner.StartAsync(request.Request, ct).ConfigureAwait(false);
+		return (await generator.RunAsync(request.Request).ConfigureAwait(false)).Require();
 	}
 }

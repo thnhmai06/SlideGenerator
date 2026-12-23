@@ -32,6 +32,12 @@ internal sealed class DiskFileStore : IFileStore
 	}
 
 	/// <inheritdoc />
+	public bool CanWriteTo(string folder)
+	{
+		throw new NotSupportedException();
+	}
+
+	/// <inheritdoc />
 	public IDisposable LockFile(string path)
 	{
 		throw new NotSupportedException();

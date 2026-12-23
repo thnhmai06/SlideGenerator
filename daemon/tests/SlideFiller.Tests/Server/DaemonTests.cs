@@ -92,38 +92,46 @@ public sealed class DaemonTests
 		seen.Line.Should().BeEquivalentTo(line);
 	}
 
-	/// <summary>A value the message record rejects (whitespace save folder) is an invalid body, not a handler failure.</summary>
+	/// <summary>A value the message record rejects (a relative workbook path) is an invalid body, not a handler failure.</summary>
 	[Fact]
 	public async Task Send_InvalidRequestValue_FailsWithInvalidBody()
 	{
 		await using var daemon = DaemonHarness.Start();
 		using var raw = await RawAsync(daemon);
-
+		var mapping = new
+		{
+			sources = new[] { new { workbook = new { path = "a.xlsx" }, worksheet = new { name = "S" } } },
+			template = new { presentation = new { path = Path.GetFullPath("a.pptx") }, slide = new { index = 1 } },
+			texts = Array.Empty<object>(),
+			images = Array.Empty<object>()
+		};
 		var body = JsonSerializer.SerializeToElement(new
 		{
-			request = new { recipe = new { }, name = "x", outputType = "Pptx", saveFolder = "  " }
+			request = new
+			{
+				recipe = new { mappings = new[] { mapping } }, name = "x", outputType = "Pptx",
+				saveFolder = Path.GetFullPath("out")
+			}
 		});
+
 		var error = await Assert.ThrowsAsync<RemoteInvocationException>(() =>
-			raw.InvokeAsync<JsonElement>(RpcContract.SendMethod, "generation.start", body));
+			raw.InvokeAsync<JsonElement>(RpcContract.SendMethod, "generation.run", body));
 
 		error.ErrorCode.Should().Be(RpcContract.InvalidBody);
+		error.Message.Should().Contain("not absolute");
 	}
 
-	/// <summary>A client gets back the case the planner answered, started or blocked, not an empty object.</summary>
+	/// <summary>A client gets back the id of the run the daemon started.</summary>
 	[Fact]
-	public async Task SendAsync_StartGeneration_ReturnsTheCaseTheDaemonAnswered()
+	public async Task SendAsync_RunGeneration_ReturnsTheRun()
 	{
 		await using var daemon = DaemonHarness.Start();
 		await using var client = await daemon.ConnectAsync();
-		var request = new Request(new Recipe([]), "Test", PresentationType.Pptx, Path.GetTempPath());
-		var id = WorkflowId.New();
-		var planner = daemon.Port<IGenerationPlanner>();
-		planner.StartAsync(Arg.Any<Request>(), Arg.Any<CancellationToken>()).Returns(new StartResult.Started(id));
+		var request = new GenerationRequest("Test", Path.GetTempPath(), OutputType.Pptx, false, false, new Recipe([]));
+		var run = new GenerationRun(WorkflowId.New());
+		daemon.Port<IGenerator>().RunAsync(Arg.Any<GenerationRequest>()).Returns(run);
 
-		(await client.Client.SendAsync(new StartGeneration(request))).Should().Be(new StartResult.Started(id));
-
-		planner.StartAsync(Arg.Any<Request>(), Arg.Any<CancellationToken>()).Returns(new StartResult.Blocked([]));
-		(await client.Client.SendAsync(new StartGeneration(request))).Should().BeOfType<StartResult.Blocked>();
+		(await client.Client.SendAsync(new RunGeneration(request))).Should().Be(run);
 	}
 
 	/// <summary>A body written by hand in camelCase reaches the handler, nested values included.</summary>
@@ -134,19 +142,23 @@ public sealed class DaemonTests
 		using var raw = await RawAsync(daemon);
 		var folder = Path.GetFullPath(Path.GetTempPath());
 		var id = WorkflowId.New();
-		var planner = daemon.Port<IGenerationPlanner>();
-		planner.StartAsync(Arg.Is<Request>(r => r.Recipe.Mappings.Count == 0 && r.OutputType == PresentationType.Pptx &&
-		                                        r.SaveFolder == folder && r.AllowLocalPaths),
-			Arg.Any<CancellationToken>()).Returns(new StartResult.Started(id));
+		daemon.Port<IGenerator>().RunAsync(Arg.Is<GenerationRequest>(r => r.Recipe.Mappings.Count == 0 &&
+		                                                                r.OutputType == OutputType.Ppsx &&
+		                                                                r.SaveFolder == folder &&
+		                                                                r.AllowLocalPaths && r.FillComments))
+			.Returns(new GenerationRun(id));
 		var body = JsonSerializer.SerializeToElement(new
 		{
-			request = new { recipe = new { }, name = "x", outputType = "Pptx", saveFolder = folder, allowLocalPaths = true }
+			request = new
+			{
+				recipe = new { }, name = "x", outputType = "Ppsx", saveFolder = folder, allowLocalPaths = true,
+				fillComments = true
+			}
 		});
 
-		var answer = await raw.InvokeAsync<JsonElement>(RpcContract.SendMethod, "generation.start", body);
+		var answer = await raw.InvokeAsync<JsonElement>(RpcContract.SendMethod, "generation.run", body);
 
-		answer.GetProperty("type").GetString().Should().Be("Started");
-		answer.GetProperty("workflowId").ToString().Should().Contain(id.ToString());
+		answer.GetProperty("workflow").ToString().Should().Contain(id.ToString());
 	}
 
 	/// <summary>A name outside the catalog is an error, and the connection keeps working.</summary>

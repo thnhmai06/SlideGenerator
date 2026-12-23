@@ -30,6 +30,12 @@ public interface IFileStore
 	/// <summary>Creates <paramref name="path" /> and any missing parents; does nothing when it exists.</summary>
 	void CreateDirectory(string path);
 
+	/// <summary>
+	///     Returns whether files can be written to <paramref name="folder" />, or it can be created. Leaves nothing
+	///     behind; a relative or invalid path gives <see langword="false" />.
+	/// </summary>
+	bool CanWriteTo(string folder);
+
 	/// <summary>Returns the full paths of the immediate sub-directories of <paramref name="path" />.</summary>
 	string[] GetDirectories(string path);
 

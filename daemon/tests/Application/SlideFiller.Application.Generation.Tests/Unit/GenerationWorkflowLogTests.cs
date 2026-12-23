@@ -66,7 +66,7 @@ public sealed class GenerationWorkflowLogTests
 			NullLogger<Runtime>.Instance);
 
 		var workflow = await runtime.StartAsync(factory.Create(new GenerationInput(
-			new Request(new Recipe([]), "t", PresentationType.Pptx, Path.GetTempPath()), [])));
+			new GenerationRequest("t", Path.GetTempPath(), OutputType.Pptx, false, false, new Recipe([])), [])));
 		await runtime.DeleteAsync([workflow.Id]);
 		await runtime.WaitIdleAsync().WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 

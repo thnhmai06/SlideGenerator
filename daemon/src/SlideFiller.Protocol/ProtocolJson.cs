@@ -42,7 +42,6 @@ public static class ProtocolJson
 		options.Converters.Add(new RecipeJsonConverter());
 		var resolver = new DefaultJsonTypeInfoResolver();
 		resolver.Modifiers.Add(ImageEditInstructionJsonConverter.ConfigureModel);
-		resolver.Modifiers.Add(TagStartResult);
 		resolver.Modifiers.Add(TagProblem);
 		options.TypeInfoResolver = resolver;
 		options.MakeReadOnly();
@@ -60,6 +59,7 @@ public static class ProtocolJson
 			UnknownDerivedTypeHandling = JsonUnknownDerivedTypeHandling.FailSerialization,
 			DerivedTypes =
 			{
+				new JsonDerivedType(typeof(CompileFailed), "Generation.CompileFailed"),
 				new JsonDerivedType(typeof(UpdateProblem.CheckFailed), "Update.CheckFailed"),
 				new JsonDerivedType(typeof(UpdateProblem.DownloadFailed), "Update.DownloadFailed")
 			}
@@ -67,23 +67,5 @@ public static class ProtocolJson
 		foreach (var (name, type) in ProblemJsonConverter.Types)
 			polymorphism.DerivedTypes.Add(new JsonDerivedType(type, name));
 		info.PolymorphismOptions = polymorphism;
-	}
-
-	// Application stays free of JSON attributes, so the cases of StartResult are named here.
-	private static void TagStartResult(JsonTypeInfo info)
-	{
-		if (info.Type != typeof(StartResult))
-			return;
-
-		info.PolymorphismOptions = new JsonPolymorphismOptions
-		{
-			TypeDiscriminatorPropertyName = "type",
-			UnknownDerivedTypeHandling = JsonUnknownDerivedTypeHandling.FailSerialization,
-			DerivedTypes =
-			{
-				new JsonDerivedType(typeof(StartResult.Started), nameof(StartResult.Started)),
-				new JsonDerivedType(typeof(StartResult.Blocked), nameof(StartResult.Blocked))
-			}
-		};
 	}
 }

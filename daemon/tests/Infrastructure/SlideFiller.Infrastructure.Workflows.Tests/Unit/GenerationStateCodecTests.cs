@@ -69,15 +69,17 @@ public sealed class GenerationStateCodecTests
 			],
 			Path.GetFullPath("out.pptx"),
 			true);
-		var input = new GenerationInput(new Request(
-				new Recipe([new Mapping([plan.Source], plan.Template, plan.TextInstructions, plan.ImageInstructions)]),
-				"run", PresentationType.Pptx, Path.GetFullPath("out")), [plan]);
+		var input = new GenerationInput(new GenerationRequest("run", Path.GetFullPath("out"), OutputType.Ppsx, true, true,
+				new Recipe([new Mapping([plan.Source], plan.Template, plan.TextInstructions, plan.ImageInstructions)])),
+			[plan]);
 
 		var json = codec.Write(input);
 		var back = codec.Read<GenerationInput>(json);
 
 		codec.Write(back).Should().Be(json);
 		back.Request.Name.Should().Be(input.Request.Name);
+		back.Request.OutputType.Should().Be(OutputType.Ppsx);
+		back.Request.FillComments.Should().BeTrue();
 		back.Request.Recipe.Mappings.Should().ContainSingle();
 		var output = back.Outputs.Should().ContainSingle().Subject;
 		output.OutputPath.Should().Be(plan.OutputPath);
