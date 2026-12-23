@@ -1,5 +1,8 @@
 # Talking to the daemon
 
+> This contract is being replaced. Until that work is done, this file describes the old one; the target is
+> [`plans/desktop-ui.md`](plans/desktop-ui.md).
+
 This document is for authors of a SlideFiller client in any language. A C# client can use `SlideFiller.Client`
 (`DaemonClient`), which already does everything described here except the recovery after a lost connection.
 

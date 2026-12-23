@@ -48,8 +48,8 @@ documentation ([section 8](#8-documentation)).
 
 ### 1.1 The daemon decides, a client shows
 
-Flow, priority, status, counting, searching and filtering happen in the daemon. A client sends what the user did and
-draws what the daemon says.
+Flow, priority, status and counting happen in the daemon. A client sends what the user did and draws what the daemon says.
+Searching and filtering stay in the client: they change what one window shows, not what is true.
 
 - *Why*: with two windows open, or after a crash, only one place knows the truth.
 - *Example*: the user drags a file up. The client sends "put this file before that one". It does not send a list of new
@@ -58,7 +58,7 @@ draws what the daemon says.
 ### 1.2 Shared state arrives by event, a passing question gets an answer
 
 The test is: **if several clients were open, would they all show this?** Then it arrives by event, like server-sent
-events. What only one client wants for a moment, such as a search or a preview, is a request with an answer, like REST.
+events. What only one client wants for a moment, such as a preview, is a request with an answer, like REST.
 
 - *Why*: sending everything by event forces the daemon to remember what each client is looking at.
 - *Consequence*: the reply to a command only says whether it was accepted. What changed arrives as events, also to the
@@ -148,11 +148,11 @@ resetting the settings is `settings.update` with the defaults.
 
 ## 2. The contract
 
-The complete contract has **26 requests and 14 events**.
+The complete contract has **25 requests and 14 events**.
 
 | Module | Requests | Events |
 |---|---|---|
-| workflow | `workflow.{list, search, pause, resume, stop, delete, reorder}` | `workflow.{added, changed, deleted, reordered, logWritten}` |
+| workflow | `workflow.{list, pause, resume, stop, delete, reorder}` | `workflow.{added, changed, deleted, reordered, logWritten}` |
 | – workbook | | `workflow.workbook.{changed, deleted}` |
 | – job | `workflow.job.{pause, resume, stop, delete, reorder}` | `workflow.job.{changed, deleted, reordered}` |
 | – slide | | `workflow.slide.progressed` |
@@ -215,28 +215,17 @@ type Job = {
 - `Accepted` means that the daemon took the command, not that the work already stopped. Events tell the rest.
 - `error` is stored. It is still there after a restart of the daemon, and it is cleared when the file goes on.
 
-### 2.3 Reading and searching runs
+### 2.3 Reading runs
 
 ```ts
 workflow.list  {}  ->  { revision: number, workflows: Workflow[] }
-
-workflow.search
-  { tab: "Progress" | "Results", text: string, statuses: Status[] }
-  -> { workflow: Id, workbooks: { workbook: Id, jobs: Id[] }[] }[]
 ```
 
 `workflow.list` returns every run with its whole tree and has no filter.
 
-`workflow.search`:
-
-- `Results` holds the runs that ended: `Complete`, `Cancelled` and `Failed`. `Progress` holds the others.
-- `text` is looked for in the name of the run, the file name of the workbook, the name of the worksheet and the file name
-  of the output. An empty text matches everything.
-- `statuses` are the accepted statuses of files. An empty list accepts all.
-- The answer is a tree of ids, the best match first. It holds no data, because the client already has it from
-  `workflow.list` and the events.
-- When a run or a workbook matches by its own name, all its files with an accepted status belong to the answer.
-- The daemon remembers nothing about a search. A client asks again when it wants a newer answer.
+A client searches and filters that tree itself. The prototype does it with a fuzzy matcher that ignores case, accents and
+skipped letters, the same one as in its other search boxes. Its Results tab holds the runs that ended (`Complete`,
+`Cancelled` and `Failed`), its Progress tab the others.
 
 ### 2.4 Commands on runs and files
 
@@ -397,7 +386,8 @@ type UpdateState = {
   status: "Idle" | "Checking" | "UpToDate" | "Available" | "Downloading" | "RestartRequired" | "Failed",
   lastChecked: Time | null,
   release: { version: string, date: Time, size: number,
-             added: string[], improved: string[], fixed: string[] } | null,
+             added: string[], changed: string[], deprecated: string[],
+             removed: string[], fixed: string[], security: string[] } | null,
   downloaded: number,                       // bytes
   error: Problem | null
 }
@@ -411,7 +401,10 @@ update.download  {}  ->  {}
   for a download when nothing is available, does nothing.
 - With `autoUpdate` on, the daemon checks and downloads by itself. Either way it never restarts anything by itself.
 - Downloads use the proxy of the settings.
-- The lists of the release are passed on as the release wrote them. The daemon does not translate them.
+- The lists are the groups of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). They are passed on as the release
+  wrote them, in its language. A group the release does not have is an empty list.
+- A copy that Velopack did not package, such as one started from the source, stays `Idle`, and `check` and `download` do
+  nothing.
 - `RestartRequired` means: downloaded, and the next opening of the app has it. No request applies an update and none
   restarts the app. Velopack replaces the files when the app is opened again.
 
@@ -477,7 +470,7 @@ A client that connects, for the first time or again:
 2. asks `workflow.list`, `settings.get`, `update.get` and `daemon.getInfo`;
 3. draws from the answers, applies the kept events whose `revision` is larger, and drops the others;
 4. reads again the log files it has open;
-5. repeats the search or the compile it is showing;
+5. repeats the compile it is showing;
 6. never sends again a command whose answer it did not get.
 
 The daemon must make step 3 correct: a state read with revision *n* holds every change up to *n* and none after it, and
@@ -553,7 +546,8 @@ type SystemLine = {                 // of the daemon: daemon.getInfo().logPath
 - `content` is a `Problem` or one of the types below. `error` is technical detail, such as a stack trace.
 - **`at` is the level the line belongs to.** "Cannot open DiemHK2.xlsx" belongs to the workbook and is written once, not on
   each of its files. The files themselves fail with that problem in `Job.error`.
-- **`attempt`** counts how often the item in `at` was set going: 1 at first, and one more each time it goes on after a
+- **`attempt`** counts how often the item in `at` was set going (for a slide: its file): 1 at first, and one more each
+  time it goes on after a
   pause, a failure or a crash. A client draws "Tiếp tục lúc …" where it changes and dims older errors, without reading any
   text. Giving a place to another file and getting it back is the same attempt.
 - **`number`** starts at 1 and has no gaps in the file. It goes on when the file is opened again.
@@ -857,7 +851,7 @@ An overview to check completeness against. The sections above have the details.
 
 - Priority with places that change hands, and reordering.
 - Lists in commands, an outcome for each item, deleting single files, ids for workbooks and files.
-- Search. Revisions. Typed problems and typed log lines.
+- Revisions. Typed problems and typed log lines.
 - Update of the app. `daemon.getInfo`. Defaults and range checks of the settings.
 - Rows of a worksheet after the filter. Comments. Four anchors. `.ppsx`.
 
@@ -911,7 +905,6 @@ jobs.
 - A `Failed` file resumes at its position; a `Failed` run resumes last.
 - Deleting: a single file, the last of a workbook, the last of a run, a running run. The result on disk is untouched, and
   the order of the events is right. After a restart it is still gone, and its output name is free.
-- Search: each field, no text, statuses, both tabs, order of matches, nothing found.
 
 ### 7.3 Recovery
 
@@ -966,8 +959,8 @@ jobs.
 ### 7.8 Speed
 
 Not a pass or fail in CI, but measured once and written down in the pull request: runs of 1,000, 10,000 and 50,000 slides
-(time, memory, share of time spent on saving), the size and reading time of their logs, and `workflow.list` and
-`workflow.search` with 1,000 runs.
+(time, memory, share of time spent on saving), the size and reading time of their logs, and `workflow.list` with 1,000
+runs.
 
 ---
 
@@ -1037,15 +1030,16 @@ saved. A reader who meets them again needs no new introduction.
 
 - **Comments** copied with the Open XML SDK have not been tried in PowerPoint. The format allows it; that is all that is
   known. If PowerPoint complains, stop and ask.
-- **Where the date of a release and its three lists come from.** Velopack hands over the release notes as one Markdown
-  text, and progress of a download as a percentage. No release workflow exists yet, so the form of the notes is still free.
-- **What `update.*` answers in a copy that Velopack did not install**, such as a development or portable build. It must
-  not look like an error the user has to repair.
 - **Applying an update**: that the app opened by the user installs it, and the daemon does not, follows from the Velopack
   documentation. It has not been tried with the Tauri client and the daemon in one package.
 - **Times to save** long files are not measured. The numbers in 4.7 are a starting point.
 - **Previews** at 300 % and the order of shapes have not been checked.
-- **`releasedAt`** needs a source at build time.
+
+Settled since: the notes of a release are its section of `CHANGELOG.md`, which follows Keep a Changelog. The release
+workflow, which does not exist yet, cuts that section out, puts a line `Date: 2026-12-23` before it and gives it to
+Velopack. It passes the same date to the build as `RELEASE_DATE`, and `releasedAt` reads it from there. A build without it
+answers with the date of its own file. The app is always a portable package: there is no installer, no portable switch,
+and the data is never stored beside the program, because an update replaces that folder.
 
 ### 9.2 Filled in while writing, open to objection
 
@@ -1057,7 +1051,6 @@ These follow from the decisions but were not discussed one by one.
 - Events are sent only for log lines of `Information` and higher.
 - `attempt` does not rise when a file gives its place up.
 - Which statuses each command accepts; that reordering is all or nothing.
-- The fields that a search looks at, and that a matching run or workbook brings all its files.
 - That a value which is a local path counts as `Picture.NotAPicture` when local paths are off.
 - That an extension that is not accepted, and a path that is not absolute, are `Protocol.InvalidBody`.
 - That a slide saved after the stored position is made again.
@@ -1067,5 +1060,6 @@ These follow from the decisions but were not discussed one by one.
 ## 10. Left to the client
 
 The daemon offers nothing for these, on purpose: watching the files of the form, opening files and folders, choosing files,
-selecting, folding, stepping through warnings, filtering a log, words and languages, remembering the form, and applying an
+searching, filtering, selecting, folding, stepping through warnings, filtering a log, words and languages, remembering
+the form, and applying an
 update by opening the app again.
