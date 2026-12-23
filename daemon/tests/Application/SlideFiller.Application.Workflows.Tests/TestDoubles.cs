@@ -309,6 +309,16 @@ internal sealed class RecordingEvents : IEventPublisher
 		}
 	}
 
+	/// <summary>Has every waiting <see cref="Until" /> look again, for a change that publishes no event.</summary>
+	public void Wake()
+	{
+		lock (_all)
+		{
+			_next.TrySetResult();
+			_next = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		}
+	}
+
 	public async Task Until(Func<bool> condition)
 	{
 		while (true)
@@ -420,6 +430,7 @@ internal sealed class Host
 	{
 		var running = Started.SelectMany(run => run.Jobs.Cast<FakeJob>()).Count(j => j.Running);
 		if (running > Places) Overruns.Enqueue($"{running} running with {Places} places");
+		Events.Wake();
 	}
 
 	public async Task<TestWorkflow> Start(params string[] names)

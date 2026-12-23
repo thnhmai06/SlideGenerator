@@ -94,6 +94,9 @@ public sealed class RuntimeRandomTests
 				var before = jobs[random.Next(jobs.Count)].Id;
 				return $"reorder jobs {host.Runtime.ReorderJobs(target.Id, [job.Id], random.Next(3) == 0 ? null : before)}";
 			case 11:
+				// A job that got its place under the old limit may still be about to enter; it must not count as too many.
+				await host.Until(() => live.SelectMany(run => run.Jobs.Cast<FakeJob>())
+					.All(j => j.Running || j.Status != Status.Running));
 				host.Places = random.Next(1, 5);
 				host.Runtime.Rebalance();
 				return $"places {host.Places}";
