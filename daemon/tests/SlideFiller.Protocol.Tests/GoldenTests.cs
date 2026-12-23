@@ -40,11 +40,11 @@ public sealed class GoldenTests
 		foreach (var (key, example) in JsonNode.Parse(text)!.AsObject())
 		{
 			var type = TypeOf(file, Name(key));
-			var value = JsonSerializer.Deserialize(example!.ToJsonString(), type, WireJson.Options);
-			written[key] = JsonSerializer.SerializeToNode(value, type, WireJson.Options);
+			var value = JsonSerializer.Deserialize(example!.ToJsonString(), type, ProtocolJson.Options);
+			written[key] = JsonSerializer.SerializeToNode(value, type, ProtocolJson.Options);
 		}
 
-		var indented = new JsonSerializerOptions(WireJson.Options) { WriteIndented = true, NewLine = "\n" };
+		var indented = new JsonSerializerOptions(ProtocolJson.Options) { WriteIndented = true, NewLine = "\n" };
 		(written.ToJsonString(indented) + "\n").Should().Be(text);
 	}
 
@@ -52,19 +52,19 @@ public sealed class GoldenTests
 	[Fact]
 	public void Examples_CoverEveryName()
 	{
-		Names("requests").Should().BeEquivalentTo(WireCatalog.Requests.Keys);
-		Names("replies").Should().BeEquivalentTo(WireCatalog.Requests.Keys);
-		Names("events").Should().BeEquivalentTo(WireCatalog.Events.Keys);
-		Names("problems").Should().BeEquivalentTo(WireNames.Problems.Keys);
-		Names("contents").Should().BeEquivalentTo(WireNames.Contents.Keys);
+		Names("requests").Should().BeEquivalentTo(MessageCatalog.Requests.Keys);
+		Names("replies").Should().BeEquivalentTo(MessageCatalog.Requests.Keys);
+		Names("events").Should().BeEquivalentTo(MessageCatalog.Events.Keys);
+		Names("problems").Should().BeEquivalentTo(ProblemNames.Problems.Keys);
+		Names("contents").Should().BeEquivalentTo(ProblemNames.Contents.Keys);
 	}
 
 	/// <summary>The catalog holds the whole contract.</summary>
 	[Fact]
 	public void Catalog_HoldsEveryMessage()
 	{
-		WireCatalog.Requests.Should().HaveCount(25);
-		WireCatalog.Events.Should().HaveCount(14);
+		MessageCatalog.Requests.Should().HaveCount(25);
+		MessageCatalog.Events.Should().HaveCount(14);
 	}
 
 	internal static string Read(string file)
@@ -87,9 +87,9 @@ public sealed class GoldenTests
 	{
 		return file switch
 		{
-			"requests" => WireCatalog.Requests[name].Request,
-			"replies" => WireCatalog.Requests[name].Reply,
-			"events" => WireCatalog.Events[name],
+			"requests" => MessageCatalog.Requests[name].Request,
+			"replies" => MessageCatalog.Requests[name].Reply,
+			"events" => MessageCatalog.Events[name],
 			"problems" => typeof(Problem),
 			"contents" => typeof(LogContent),
 			"log-lines" => name == nameof(LogLine) ? typeof(LogLine) : typeof(SystemLine),

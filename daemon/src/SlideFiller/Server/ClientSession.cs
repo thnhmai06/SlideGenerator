@@ -14,9 +14,10 @@
 
 using System.Text.Json;
 using System.Threading.Channels;
-using Mediator;
 using Microsoft.Extensions.Logging;
 using SlideFiller.Protocol;
+using SlideFiller.Protocol.Contract;
+using SlideFiller.Shared;
 using StreamJsonRpc;
 
 namespace SlideFiller.Server;
@@ -40,10 +41,10 @@ internal sealed class ClientSession : IAsyncDisposable
 
 	/// <summary>Prepares to serve <paramref name="stream" />; nothing is read until <see cref="Start" />.</summary>
 	/// <param name="stream">The connected pipe.</param>
-	/// <param name="sender">Runs the requests.</param>
+	/// <param name="router">Runs the requests.</param>
 	/// <param name="capacity">The event queue size.</param>
 	/// <param name="logger">The logger.</param>
-	public ClientSession(Stream stream, ISender sender, int capacity, ILogger logger)
+	public ClientSession(Stream stream, Router router, int capacity, ILogger logger)
 	{
 		_stream = stream;
 		_logger = logger;
@@ -54,7 +55,7 @@ internal sealed class ClientSession : IAsyncDisposable
 			FullMode = BoundedChannelFullMode.Wait
 		});
 		_rpc = new JsonRpc(new LengthHeaderMessageHandler(stream, stream, new SystemTextJsonFormatter()));
-		_rpc.AddLocalRpcTarget(new Target(sender, logger));
+		_rpc.AddLocalRpcTarget(new Target(router, logger));
 	}
 
 	/// <summary>Completes when the client is gone.</summary>
@@ -120,40 +121,68 @@ internal sealed class ClientSession : IAsyncDisposable
 	}
 
 	/// <summary>The RPC target: the trust boundary where wire text meets the catalog.</summary>
-	private sealed class Target(ISender sender, ILogger logger)
+	private sealed class Target(Router router, ILogger logger)
 	{
 		[JsonRpcMethod(RpcContract.SendMethod)]
 		public async Task<JsonElement> Send(string message, JsonElement body)
 		{
-			if (!MessageCatalog.TryGetRequest(message, out var request))
-				throw new LocalRpcException($"Unknown message '{Clean(message)}'.")
-					{ ErrorCode = RpcContract.UnknownMessage };
+			if (!MessageCatalog.Requests.TryGetValue(message, out var types))
+				throw Refused(RpcContract.UnknownMessage,
+					new PlainProblem("Protocol.UnknownMessage", $"Unknown message '{Clean(message)}'."));
 
-			object? value;
+			Func<Task<object>> work;
 			try
 			{
-				value = body.Deserialize(request.Message, ProtocolJson.Options);
+				if (HasNull(body)) throw new ArgumentException("A body and the items of its lists cannot be null.");
+				work = router.Translate(message, body.Deserialize(types.Request, ProtocolJson.Options)!);
 			}
+			// A missing discriminator is a NotSupportedException.
 			catch (Exception exception) when (exception is JsonException or NotSupportedException or ArgumentException)
 			{
-				throw new LocalRpcException($"Invalid body for '{message}': {Clean(exception.Message)}")
-					{ ErrorCode = RpcContract.InvalidBody };
+				throw Refused(RpcContract.InvalidBody, new PlainProblem("Protocol.InvalidBody",
+					$"Invalid body for '{message}': {Clean(exception.Message)}"));
 			}
-
-			if (value is null)
-				throw new LocalRpcException($"Invalid body for '{message}': it is empty.")
-					{ ErrorCode = RpcContract.InvalidBody };
 
 			try
 			{
-				var result = await sender.Send(value, CancellationToken.None).ConfigureAwait(false);
-				return JsonSerializer.SerializeToElement(result, request.Result, ProtocolJson.Options);
+				var result = await work().ConfigureAwait(false);
+				return JsonSerializer.SerializeToElement(result, types.Reply, ProtocolJson.Options);
+			}
+			catch (ProblemException exception)
+			{
+				throw Refused(RpcContract.HandlerFailed, ProblemNames.ToWire(exception.Problem));
 			}
 			catch (Exception exception)
 			{
 				logger.LogError(exception, "The handler of {Message} failed.", message);
-				throw new LocalRpcException(Clean(exception.Message)) { ErrorCode = RpcContract.HandlerFailed };
+				throw Refused(RpcContract.HandlerFailed, new PlainProblem("Daemon.Failed", Clean(exception.Message)));
 			}
+		}
+
+		private static LocalRpcException Refused(int code, Protocol.Contract.Problem problem)
+		{
+			return new LocalRpcException(problem.Message)
+			{
+				ErrorCode = code,
+				ErrorData = JsonSerializer.SerializeToElement(problem, ProtocolJson.Options)
+			};
+		}
+
+		// The serializer checks a property that may not be null, but not the items of a list.
+		private static bool HasNull(JsonElement body)
+		{
+			return body.ValueKind == JsonValueKind.Null || HasNullItem(body);
+		}
+
+		private static bool HasNullItem(JsonElement value)
+		{
+			return value.ValueKind switch
+			{
+				JsonValueKind.Object => value.EnumerateObject().Any(property => HasNullItem(property.Value)),
+				JsonValueKind.Array => value.EnumerateArray()
+					.Any(item => item.ValueKind == JsonValueKind.Null || HasNullItem(item)),
+				_ => false
+			};
 		}
 
 		private static string Clean(string text)

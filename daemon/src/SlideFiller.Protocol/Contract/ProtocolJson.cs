@@ -3,7 +3,7 @@
  *
  * Solution: SlideFiller
  * Project: SlideFiller.Protocol
- * File: WireJson.cs
+ * File: ProtocolJson.cs
  *
  * This file is part of this solution.
  * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
@@ -21,7 +21,7 @@ using SlideFiller.Domain.Settings;
 namespace SlideFiller.Protocol.Contract;
 
 /// <summary>How the types of the contract are written and read.</summary>
-public static class WireJson
+public static class ProtocolJson
 {
 	/// <summary>
 	///	 camelCase names, enums as PascalCase strings, a required field or a non-null one must be there. Text is
@@ -74,8 +74,8 @@ public static class WireJson
 
 			var name = type.GetString()!;
 			var content = typeof(T) == typeof(LogContent);
-			if (!WireNames.Problems.TryGetValue(name, out var shape) &&
-				!(content && WireNames.Contents.TryGetValue(name, out shape)))
+			if (!ProblemNames.Problems.TryGetValue(name, out var shape) &&
+				!(content && ProblemNames.Contents.TryGetValue(name, out shape)))
 				shape = !content || root.TryGetProperty("message", out _)
 					? typeof(PlainProblem)
 					: typeof(PlainContent);

@@ -24,6 +24,5 @@
 		<InternalsVisibleTo Include="SlideFiller.Domain.Generation"/>
 		<InternalsVisibleTo Include="SlideFiller.Domain.Generation.Tests"/>
 		<InternalsVisibleTo Include="SlideFiller.Infrastructure.Generation.Tests"/>
-		<InternalsVisibleTo Include="SlideFiller.Protocol"/>
 	</ItemGroup>
 </Project>

@@ -28,7 +28,11 @@ internal sealed class RunLogFactory(ContentWriter content, TimeProvider time) : 
 		var file = new LineFile(path, (writer, number, exception) => Fields(writer,
 			new LogLine(0, time.GetLocalNow(), LogLevel.Error, [], 1, null,
 				$"Could not announce entry {number}", exception.ToString())));
-		return new RunLog(this, file, written, [], 1);
+		// The log of a run is named after it, and every line of it belongs to it.
+		var name = Path.GetFileNameWithoutExtension(path);
+		IReadOnlyList<KeyValuePair<string, object>> at =
+			Guid.TryParse(name, out _) ? [new KeyValuePair<string, object>("workflow", name)] : [];
+		return new RunLog(this, file, written, at, 1);
 	}
 
 	private void Fields(Utf8JsonWriter writer, LogLine line)
@@ -48,6 +52,15 @@ internal sealed class RunLogFactory(ContentWriter content, TimeProvider time) : 
 				default:
 					writer.WriteString(level, id.ToString());
 					break;
+			}
+
+		// A line of a run names every level, so a reader of the file finds the shape of the wire.
+		if (line.At.Any(level => level.Key == "workflow"))
+			foreach (var level in (ReadOnlySpan<string>)["workbook", "job", "slide"])
+			{
+				var named = false;
+				foreach (var written in line.At) named |= written.Key == level;
+				if (!named) writer.WriteNull(level);
 			}
 
 		writer.WriteEndObject();

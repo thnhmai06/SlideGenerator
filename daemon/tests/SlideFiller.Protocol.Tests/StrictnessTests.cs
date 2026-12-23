@@ -43,7 +43,7 @@ public sealed class StrictnessTests
 		"""{"name": "n", "saveFolder": "/o", "outputType": "Pptx", "allowLocalPaths": true, "recipe": {"mappings": []}}""")]
 	public void Request_Broken_IsRefused(string message, string body)
 	{
-		var read = () => JsonSerializer.Deserialize(body, WireCatalog.Requests[message].Request, WireJson.Options);
+		var read = () => JsonSerializer.Deserialize(body, MessageCatalog.Requests[message].Request, ProtocolJson.Options);
 
 		read.Should().Throw<Exception>().Which.Should().Match(e => e is JsonException || e is NotSupportedException);
 	}
@@ -54,7 +54,7 @@ public sealed class StrictnessTests
 	[InlineData("""{"network": {"proxy": {"port": 1}}}""")]
 	public void SettingsUpdate_UnknownField_IsRefused(string body)
 	{
-		var read = () => JsonSerializer.Deserialize<SettingPatch>(body, WireJson.Options);
+		var read = () => JsonSerializer.Deserialize<SettingPatch>(body, ProtocolJson.Options);
 
 		read.Should().Throw<JsonException>();
 	}
@@ -63,7 +63,7 @@ public sealed class StrictnessTests
 	[Fact]
 	public void Request_UnknownField_IsIgnored()
 	{
-		var read = JsonSerializer.Deserialize<PresentationPath>("""{"path": "/a", "extra": 1}""", WireJson.Options);
+		var read = JsonSerializer.Deserialize<PresentationPath>("""{"path": "/a", "extra": 1}""", ProtocolJson.Options);
 
 		read.Should().Be(new PresentationPath("/a"));
 	}
@@ -73,7 +73,7 @@ public sealed class StrictnessTests
 	public void RowFilter_ModeLast_IsRead()
 	{
 		var read = JsonSerializer.Deserialize<RowFilter>("""{"start": 2, "end": 3, "mode": "IndexRange"}""",
-			WireJson.Options);
+			ProtocolJson.Options);
 
 		read.Should().Be(new IndexRangeFilter(2, 3));
 	}
@@ -83,7 +83,7 @@ public sealed class StrictnessTests
 	public void Problem_OfUnknownType_KeepsTypeAndMessage()
 	{
 		var read = JsonSerializer.Deserialize<Problem>("""{"type": "Disk.Full", "message": "Full.", "free": 0}""",
-			WireJson.Options);
+			ProtocolJson.Options);
 
 		read.Should().Be(new PlainProblem("Disk.Full", "Full."));
 	}

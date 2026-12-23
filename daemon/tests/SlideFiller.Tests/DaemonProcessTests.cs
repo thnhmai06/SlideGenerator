@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using System.ComponentModel;
 using System.Diagnostics;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
@@ -157,7 +158,7 @@ public sealed class DaemonProcessTests : IAsyncLifetime
 
 	/// <summary>
 	///     The real process writes its log in the user folder, keeps only the newest twenty files, says why it stopped,
-	///     writes nothing below Information, and a client can read the log of the run it is connected to.
+	///     writes nothing below Information, and a client learns where the log of the run it is connected to is.
 	/// </summary>
 	[Fact]
 	public async Task Log_ProcessRun_IsNumberedPrunedAndServedToClients()
@@ -168,10 +169,10 @@ public sealed class DaemonProcessTests : IAsyncLifetime
 			await File.WriteAllTextAsync(Path.Combine(folder, $"2001-01-{i:00}_00-00-00.log"), "");
 		var daemon = await StartListeningDaemonAsync();
 
-		IReadOnlyList<SystemLine> served;
+		string logPath;
 		await using (var client = await DaemonClient.ConnectAsync(_pipe, Timeout))
 		{
-			served = await client.SendAsync(new GetDaemonLogs(0)).WaitAsync(Timeout);
+			logPath = (await client.GetInfoAsync().WaitAsync(Timeout)).LogPath;
 			await client.ShutdownAsync().WaitAsync(Timeout);
 		}
 
@@ -180,14 +181,54 @@ public sealed class DaemonProcessTests : IAsyncLifetime
 
 		var files = Directory.GetFiles(folder, "*.log");
 		files.Should().HaveCount(SystemLogs.Kept);
-		var file = new SystemLogReader().ReadAll(files.OrderDescending().First()).ToList();
+		logPath.Should().Be(files.OrderDescending().First());
+		var file = new SystemLogReader().ReadAll(logPath).ToList();
 		file.Select(e => e.Number).Should().Equal(Enumerable.Range(1, file.Count).Select(n => (long)n));
 		file.Should().NotContain(e => e.Level < LogLevel.Information);
 		file.Select(e => e.Message).Should().Contain(m => m.StartsWith("Ready on pipe", StringComparison.Ordinal))
 			.And.Contain(m =>
 				m.StartsWith("Stopping: ", StringComparison.Ordinal) &&
 				m.Contains("a client asked for it", StringComparison.Ordinal));
-		served.Should().Equal(file.Take(served.Count)).And
-			.Contain(e => e.Message.StartsWith("Ready on pipe", StringComparison.Ordinal));
+	}
+
+	/// <summary>The example of <c>PROTOCOL.md</c> lists the runs of a real daemon and follows it until it stops.</summary>
+	[Fact]
+	public async Task ProtocolExample_RunsAgainstARealDaemon()
+	{
+		Assert.SkipWhen(OperatingSystem.IsWindows(), "The example connects to a Unix socket.");
+		var root = new DirectoryInfo(AppContext.BaseDirectory);
+		while (root!.GetFiles("PROTOCOL.md").Length == 0) root = root.Parent;
+		var document = await File.ReadAllTextAsync(Path.Combine(root.FullName, "PROTOCOL.md"));
+		var code = document.Split("```python\n")[1].Split("\n```")[0];
+		Directory.CreateDirectory(_user);
+		var script = Path.Combine(_user, "example.py");
+		await File.WriteAllTextAsync(script, code);
+		await StartListeningDaemonAsync();
+
+		var start = new ProcessStartInfo("python3", [script]) { RedirectStandardOutput = true };
+		start.Environment["SLIDEFILLER_PIPE"] = _pipe;
+		Process example;
+		try
+		{
+			example = Process.Start(start)!;
+		}
+		catch (Win32Exception)
+		{
+			Assert.Skip("python3 is not installed.");
+			return;
+		}
+
+		using (example)
+		{
+			(await example.StandardOutput.ReadLineAsync().WaitAsync(Timeout)).Should().Be("revision 0");
+			await using (var client = await DaemonClient.ConnectAsync(_pipe, Timeout))
+			{
+				await client.ShutdownAsync().WaitAsync(Timeout);
+			}
+
+			(await example.StandardOutput.ReadToEndAsync().WaitAsync(Timeout)).Should().EndWith("closed\n");
+			await example.WaitForExitAsync().WaitAsync(Timeout);
+			example.ExitCode.Should().Be(0);
+		}
 	}
 }

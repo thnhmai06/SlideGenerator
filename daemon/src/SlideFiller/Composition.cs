@@ -12,6 +12,10 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using System.Globalization;
+using System.Reflection;
+using SlideFiller.Protocol.Contract;
+using SlideFiller.Infrastructure.Storage.Services;
 using System.Text.Json;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -68,17 +72,29 @@ internal static class Composition
 		services.AddUpdateApplication();
 
 		Log.Information("Registering Daemon services...");
+		services.AddSingleton(About(log?.Path ?? ""));
 		services.AddDaemon(options, log);
 	}
 
 	private static void WriteContent(Utf8JsonWriter writer, object content)
 	{
-		var type = content.GetType();
-		writer.WriteStartObject();
-		writer.WriteString("type", type.Name);
-		foreach (var property in JsonSerializer.SerializeToElement(content, type, ProtocolJson.Options)
-			         .EnumerateObject())
-			property.WriteTo(writer);
-		writer.WriteEndObject();
+		if (WireModels.Content(content) is { } wire) JsonSerializer.Serialize(writer, wire, ProtocolJson.Options);
+		else writer.WriteNullValue();
+	}
+
+	// The release workflow gives the build the date of the release; another build has the date of its own file.
+	private static DaemonInfo About(string logPath)
+	{
+		var assembly = typeof(Composition).Assembly;
+		var version = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
+		              ?? assembly.GetName().Version?.ToString() ?? "unknown";
+		var released = assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+			.FirstOrDefault(data => data.Key == "ReleaseDate")?.Value;
+		return new DaemonInfo(version,
+			DateTimeOffset.TryParse(released, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var date)
+				? date
+				: File.GetLastWriteTimeUtc(Environment.ProcessPath!),
+			logPath, new DaemonFolders(NameAndPaths.DataFolder.FolderPath, NameAndPaths.BasePath,
+				Path.GetDirectoryName(NameAndPaths.LogsFolder.SystemPath)!));
 	}
 }

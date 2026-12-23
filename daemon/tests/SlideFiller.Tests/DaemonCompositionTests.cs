@@ -29,7 +29,6 @@ using SlideFiller.Application.Generation.Models;
 using SlideFiller.Application.Settings.Messages;
 using SlideFiller.Application.Updates.Messages;
 using SlideFiller.Domain.Updates;
-using SlideFiller.Application.Workflows.Messages;
 using SlideFiller.Application.Workflows.Models;
 using SlideFiller.Client;
 using SlideFiller.Domain.Documents.Presentations;
@@ -86,23 +85,23 @@ public sealed class DaemonCompositionTests : IDisposable
 		(await sender.Send(new GetSettings())).Should().NotBeNull();
 		await sender.Send(new CheckUpdate());
 		(await sender.Send(new GetUpdate())).Status.Should().Be(UpdateStatus.Idle);
-		(await sender.Send(new ListWorkflows())).Should().BeEmpty();
 	}
 
-	/// <summary>The run log writes content through the host's writer: its type, message and camel-cased data.</summary>
+	/// <summary>The run log writes content through the host's writer, in its wire form.</summary>
 	[Fact]
 	public async Task RunLog_Content_IsWrittenWithTypeAndData()
 	{
 		await using var provider = Compose();
-		var path = Path.Combine(_userPath, "run.log");
+		var run = Guid.NewGuid().ToString();
+		var path = Path.Combine(_userPath, $"{run}.log");
 		using (var log = provider.GetRequiredService<IRunLogFactory>().Open(path, _ => { }))
 		{
-			log.Write(LogLevel.Information, new Opened("a.xlsx"));
+			log.At("job", "j").Write(LogLevel.Information, new WorkflowStarted(3));
 		}
 
 		(await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken)).Should()
-			.Contain("""
-				"content":{"type":"Opened","fileName":"a.xlsx","message":"Opened a.xlsx"}
+			.Contain($"\"workflow\":\"{run}\"").And.Contain("""
+				"job":"j","workbook":null,"slide":null},"attempt":1,"content":{"type":"Workflow.Started","files":3}
 				""");
 	}
 
@@ -148,8 +147,12 @@ public sealed class DaemonCompositionTests : IDisposable
 
 		await using (var client = await DaemonClient.ConnectAsync(pipe, TimeSpan.FromSeconds(10)))
 		{
-			(await client.SendAsync(new ListWorkflows())).Should().BeEmpty();
-			(await client.SendAsync(new GetSettings())).Should().NotBeNull();
+			(await client.ListWorkflowsAsync()).Workflows.Should().BeEmpty();
+			(await client.GetSettingsAsync()).Settings.Should().NotBeNull();
+			(await client.GetUpdateAsync()).Update.Status.Should().Be(UpdateStatus.Idle);
+			var info = await client.GetInfoAsync();
+			info.Folders.Logs.Should().Be(Path.Combine(_userPath, "Logs"));
+			info.Version.Should().NotBeEmpty();
 		}
 
 		await stop.CancelAsync();
@@ -165,10 +168,5 @@ public sealed class DaemonCompositionTests : IDisposable
 
 		await Daemon.RunAsync(provider, TimeSpan.FromMilliseconds(300), CancellationToken.None)
 			.WaitAsync(TimeSpan.FromSeconds(10));
-	}
-
-	private sealed record Opened(string FileName) : LogContent
-	{
-		public override string Message => $"Opened {FileName}";
 	}
 }

@@ -13,15 +13,11 @@
  */
 
 using Mediator;
-using SlideFiller.Application.Workflows.Models;
 using SlideFiller.Domain.Workflows.Control;
 using SlideFiller.Domain.Workflows.Jobs;
 using SlideFiller.Domain.Workflows.Workflows;
 
 namespace SlideFiller.Application.Workflows.Messages;
-
-/// <summary>Gets every run with its jobs.</summary>
-public sealed record ListWorkflows : IRequest<IReadOnlyList<WorkflowView>>;
 
 /// <summary>Pauses runs; answers in request order.</summary>
 public sealed record PauseWorkflows(IReadOnlyList<WorkflowId> Ids) : IRequest<IReadOnlyList<Outcome>>;

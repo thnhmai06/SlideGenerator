@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Thành Mai (thnhmai06)
  *
  * Solution: SlideFiller
- * Project: SlideFiller.Application.Generation
+ * Project: SlideFiller.Domain.Generation
  * File: CompiledJob.cs
  *
  * This file is part of this solution.
@@ -12,10 +12,9 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideFiller.Domain.Workflows.Workflows;
 using SlideFiller.Shared;
 
-namespace SlideFiller.Application.Generation.Models;
+namespace SlideFiller.Domain.Generation.Jobs;
 
 /// <summary>The file one chosen worksheet would give, and what is in its way.</summary>
 /// <param name="Workbook">The path of the workbook.</param>
@@ -39,7 +38,3 @@ public sealed record CompileFailed(IReadOnlyList<CompiledJob> Jobs) : Problem
 	/// <inheritdoc />
 	public override string Message => "The run was not started: the request has problems.";
 }
-
-/// <summary>A run that was started.</summary>
-/// <param name="Workflow">The id of its workflow.</param>
-public sealed record GenerationRun(WorkflowId Workflow);

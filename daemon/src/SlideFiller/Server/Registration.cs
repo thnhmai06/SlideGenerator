@@ -18,6 +18,14 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using SlideFiller.Application.Workflows.Ports;
 using SlideFiller.Application.Workflows.Services;
+using SlideFiller.Application.Settings.Ports;
+using SlideFiller.Application.Storage.Ports;
+using SlideFiller.Application.Updates.Services;
+using SlideFiller.Domain.Workflows.Workflows;
+using SlideFiller.Protocol.Contract;
+using SlideFiller.Server.Routes;
+using Settings = SlideFiller.Protocol.Contract.Settings;
+using UpdateState = SlideFiller.Protocol.Contract.UpdateState;
 
 namespace SlideFiller.Server;
 
@@ -48,9 +56,33 @@ internal static class Registration
 		services.AddSingleton(log ?? new DaemonLog(""));
 		services.AddSingleton<ClientSessions>();
 		services.AddSingleton<ShutdownSignal>();
+		services.TryAddSingleton(new DaemonInfo("", default, "", new DaemonFolders("", "", "")));
+		services.TryAddSingleton<Func<WorkflowId, RunShape>>(provider => id => GenerationShapes.Of(
+			provider.GetRequiredService<Runtime>(), provider.GetRequiredService<IWorkspace>(), id));
+		services.AddSingleton(provider => new RunBoard(provider.GetRequiredService<Func<WorkflowId, RunShape>>(),
+			provider.GetRequiredService<ClientSessions>().Send));
+		services.AddSingleton(provider => new Latest<Settings>(() =>
+			WireModels.Of(provider.GetRequiredService<ISettingManager>().Current)));
+		services.AddSingleton(provider => new Latest<UpdateState>(() =>
+			WireModels.Of(provider.GetRequiredService<Updater>().State)));
+		services.AddSingleton<EventRelay>();
+		services.AddSingleton(Route);
 		services.AddSingleton(provider => new DaemonServer(provider.GetRequiredService<DaemonOptions>(),
-			provider.GetRequiredService<ISender>(), provider.GetRequiredService<ClientSessions>(),
+			provider.GetRequiredService<Router>(), provider.GetRequiredService<ClientSessions>(),
 			provider.GetRequiredService<ILogger<DaemonServer>>()));
 		return services;
+	}
+
+	private static Router Route(IServiceProvider services)
+	{
+		var router = new Router();
+		var sender = services.GetRequiredService<ISender>();
+		WorkflowRoutes.Add(router, sender, services.GetRequiredService<RunBoard>());
+		GenerationRoutes.Add(router, sender);
+		DocumentRoutes.Add(router, sender);
+		AppRoutes.Add(router, sender, services.GetRequiredService<Latest<Settings>>(),
+			services.GetRequiredService<Latest<UpdateState>>(), services.GetRequiredService<DaemonInfo>(),
+			services.GetRequiredService<ShutdownSignal>());
+		return router;
 	}
 }

@@ -12,18 +12,16 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideFiller.Application.Workflows.Messages;
-
 namespace SlideFiller.Client;
 
 /// <summary>A minimal hot observable of the daemon's events.</summary>
-internal sealed class EventStream : IObservable<Event>
+internal sealed class EventStream : IObservable<object>
 {
 	private readonly Lock _lock = new();
 	private Subscription[] _subscriptions = [];
 
 	/// <inheritdoc />
-	public IDisposable Subscribe(IObserver<Event> observer)
+	public IDisposable Subscribe(IObserver<object> observer)
 	{
 		var subscription = new Subscription(this, observer);
 		lock (_lock)
@@ -36,7 +34,7 @@ internal sealed class EventStream : IObservable<Event>
 
 	/// <summary>Sends an event to every subscriber; a failing subscriber never blocks the others.</summary>
 	/// <param name="@event">The event.</param>
-	public void Publish(Event @event)
+	public void Publish(object @event)
 	{
 		foreach (var subscription in Volatile.Read(ref _subscriptions))
 			try
@@ -49,9 +47,9 @@ internal sealed class EventStream : IObservable<Event>
 			}
 	}
 
-	private sealed class Subscription(EventStream stream, IObserver<Event> observer) : IDisposable
+	private sealed class Subscription(EventStream stream, IObserver<object> observer) : IDisposable
 	{
-		public IObserver<Event> Observer { get; } = observer;
+		public IObserver<object> Observer { get; } = observer;
 
 		public void Dispose()
 		{

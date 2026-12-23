@@ -3,7 +3,7 @@
  *
  * Solution: SlideFiller
  * Project: SlideFiller.Protocol
- * File: WireNames.cs
+ * File: ProblemNames.cs
  *
  * This file is part of this solution.
  * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
@@ -25,14 +25,14 @@ using Failure = SlideFiller.Shared.Problem;
 namespace SlideFiller.Protocol.Contract;
 
 /// <summary>The names of the problems and of the log content on the wire, each with the shape it has there.</summary>
-public static class WireNames
+public static class ProblemNames
 {
 	private const string Unforeseen = "Daemon.Failed";
 
 	private static readonly Dictionary<string, Type> ProblemShapes = [];
 	private static readonly Dictionary<Type, Func<Failure, Problem>> Raised = [];
 
-	static WireNames()
+	static ProblemNames()
 	{
 		Add("Workbook.NotFound", (string n, WorkbookProblem.NotFound p) => new PathProblem(n, p.Message, p.Path));
 		Add("Workbook.Locked", (string n, WorkbookProblem.Locked p) => new PathProblem(n, p.Message, p.Path));
@@ -78,7 +78,9 @@ public static class WireNames
 		Add("Update.DownloadFailed", (string n, UpdateProblem.DownloadFailed p) => new PlainProblem(n, p.Message));
 		Add(Unforeseen, (string n, UnexpectedProblem p) => new PlainProblem(n, p.Message));
 
-		ProblemShapes.Add("Generation.CompileFailed", typeof(CompileProblem));
+		Add("Generation.CompileFailed", (string n, CompileFailed p) => new CompileProblem(n, p.Message,
+			p.Jobs.Select(job => new CompiledJob(job.Workbook, job.Worksheet, job.Output, job.Records,
+				job.Problems.Select(ToWire).ToList(), job.Warnings.Select(ToWire).ToList())).ToList()));
 		ProblemShapes.Add("Protocol.UnknownMessage", typeof(PlainProblem));
 		ProblemShapes.Add("Protocol.InvalidBody", typeof(PlainProblem));
 	}

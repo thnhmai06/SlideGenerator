@@ -15,6 +15,7 @@
 using System.Text.Json;
 using FluentAssertions;
 using SlideFiller.Domain.Documents.Workbooks;
+using SlideFiller.Domain.Generation.Jobs;
 using SlideFiller.Domain.Generation.Pictures;
 using SlideFiller.Infrastructure.Generation.Serialization;
 using SlideFiller.Shared;
@@ -49,13 +50,16 @@ public sealed class ProblemJsonConverterTests
 		{
 			var constructor = type.GetConstructors().Single();
 			var problem = (Problem)constructor.Invoke([
-				.. constructor.GetParameters().Select(p => p.ParameterType == typeof(string) ? "x" : (object)7)
+				.. constructor.GetParameters().Select(p => p.ParameterType == typeof(string) ? "x" :
+					p.ParameterType == typeof(IReadOnlyList<CompiledJob>) ? new CompiledJob[]
+						{ new("w", "s", "o", 1, [new UnexpectedProblem("p")], []) } : (object)7)
 			]);
 
 			var json = JsonSerializer.Serialize(problem, Options);
 
 			JsonDocument.Parse(json).RootElement.GetProperty("type").GetString().Should().Be(name);
-			JsonSerializer.Deserialize<Problem>(json, Options).Should().Be(problem);
+			JsonSerializer.Deserialize<Problem>(json, Options).Should().BeOfType(type).And
+				.BeEquivalentTo<object>(problem, options => options.PreferringRuntimeMemberTypes());
 		}
 	}
 

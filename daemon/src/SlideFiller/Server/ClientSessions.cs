@@ -13,6 +13,8 @@
  */
 
 using System.Collections.Concurrent;
+using System.Text.Json;
+using SlideFiller.Protocol.Contract;
 
 namespace SlideFiller.Server;
 
@@ -47,5 +49,14 @@ internal sealed class ClientSessions
 	{
 		foreach (var session in _sessions.Keys)
 			session.Enqueue(wire);
+	}
+
+	/// <summary>Writes an event in its wire form and copies it to every session.</summary>
+	/// <param name="name">The catalog name.</param>
+	/// <param name="event">The event of the contract.</param>
+	public void Send(string name, object @event)
+	{
+		Broadcast(new WireEvent(name,
+			JsonSerializer.SerializeToElement(@event, @event.GetType(), ProtocolJson.Options)));
 	}
 }

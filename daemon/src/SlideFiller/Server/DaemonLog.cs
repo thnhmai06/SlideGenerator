@@ -13,16 +13,13 @@
  */
 
 using SlideFiller.Application.Logging.Models;
-using SlideFiller.Application.Workflows.Ports;
-using SlideFiller.Protocol;
 
 namespace SlideFiller.Server;
 
 /// <summary>
 ///     The daemon's own log of this run: where its file is, and the bridge that turns each entry the file takes into an
 ///     event. The log file exists before the container does, so the events start flowing once the daemon
-///     <see cref="Attach" />es the publisher; what was written before is only available through
-///     <see cref="GetDaemonLogs" />.
+///     <see cref="Attach" />es the clients; what was written before is only in the file.
 /// </summary>
 /// <param name="path">The log file of this run; empty when the daemon has none.</param>
 internal sealed class DaemonLog(string path)
@@ -39,9 +36,9 @@ internal sealed class DaemonLog(string path)
 		_announce?.Invoke(line);
 	}
 
-	public void Attach(IEventPublisher events)
+	public void Attach(Action<SystemLine> announce)
 	{
-		_announce = line => events.Publish(new DaemonLogWritten(line));
+		_announce = announce;
 	}
 
 	/// <summary>Stops publishing, before the container that owns the publisher goes away.</summary>

@@ -115,20 +115,39 @@ public sealed class LayerRuleTests
 		found.Should().BeEmpty();
 	}
 
-	/// <summary>The client reaches the daemon only through the protocol and the Application message projects.</summary>
+	/// <summary>The client library uses nothing of the daemon but the protocol.</summary>
 	[Fact]
-	public void Client_ReferencesOnlyProtocolAndMessages()
+	public void Client_ReferencesOnlyProtocol()
 	{
-		OnlyReferences("SlideFiller.Client", "SlideFiller.Protocol", "SlideFiller.Application.",
-			"SlideFiller.Domain.", "SlideFiller.Shared").Should().BeEmpty();
+		OnlyReferences("SlideFiller.Client", "SlideFiller.Protocol").Should().BeEmpty();
 	}
 
-	/// <summary>The protocol knows the messages and, for their JSON converters, Infrastructure.Generation.</summary>
+	/// <summary>The protocol is made of the domain's own types.</summary>
 	[Fact]
-	public void Protocol_ReferencesOnlyMessagesAndRecipeConverters()
+	public void Protocol_ReferencesOnlyDomainAndShared()
 	{
-		OnlyReferences("SlideFiller.Protocol", "SlideFiller.Application.", "SlideFiller.Domain.",
-			"SlideFiller.Shared", "SlideFiller.Infrastructure.Generation").Should().BeEmpty();
+		OnlyReferences("SlideFiller.Protocol", "SlideFiller.Domain.", "SlideFiller.Shared").Should().BeEmpty();
+	}
+
+	/// <summary>Inside the daemon only the host knows what goes over the wire.</summary>
+	[Fact]
+	public void Protocol_IsReferencedOnlyByTheHostAndTheClient()
+	{
+		Projects.Where(p => p.References.Contains("SlideFiller.Protocol")).Select(p => p.Name)
+			.Should().BeEquivalentTo("SlideFiller", "SlideFiller.Client");
+	}
+
+	/// <summary>A workflow knows nothing about the business it runs.</summary>
+	[Fact]
+	public void Workflows_DoNotReferenceDocumentsImagesOrGeneration()
+	{
+		var workflows = Projects.Where(p => p.Name.EndsWith(".Workflows", StringComparison.Ordinal)).ToList();
+
+		workflows.Should().NotBeEmpty();
+		workflows.SelectMany(p => p.References.Where(r => r.EndsWith(".Documents", StringComparison.Ordinal) ||
+		                                                  r.EndsWith(".Images", StringComparison.Ordinal) ||
+		                                                  r.EndsWith(".Generation", StringComparison.Ordinal))
+			.Select(r => $"{p.Name} -> {r}")).Should().BeEmpty();
 	}
 
 	/// <summary>

@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideFiller.Domain.Generation.Jobs;
 using Mediator;
 using SlideFiller.Application.Generation.Models;
 using SlideFiller.Application.Workflows.Messages;

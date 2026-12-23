@@ -34,6 +34,7 @@ using SlideFiller.Application.Workflows.Ports;
 using SlideFiller.Application.Workflows.Services;
 using SlideFiller.Client;
 using SlideFiller.Domain.Workflows.Workflows;
+using Workflow = SlideFiller.Application.Workflows.Services.Workflow;
 using SlideFiller.Infrastructure.Logging.Adapters;
 using SlideFiller.Infrastructure.Logging.Services;
 using SlideFiller.Server;
@@ -77,10 +78,12 @@ internal sealed class DaemonHarness : IAsyncDisposable
 			services.AddSingleton<ISystemLogReader>(new SystemLogReader());
 		}
 
+		services.AddSingleton<Func<WorkflowId, RunShape>>(provider => id =>
+			Shape(provider.GetRequiredService<Runtime>().All.First(workflow => workflow.Id == id)));
 		services.AddDaemon(new DaemonOptions { PipeName = PipeName, ChannelCapacity = capacity }, daemonLog);
 		_services = services.BuildServiceProvider();
 		// Daemon.RunAsync attaches the publisher itself; the server alone does not.
-		if (!daemon) daemonLog?.Attach(_services.GetRequiredService<IEventPublisher>());
+		if (!daemon) daemonLog?.Attach(_services.GetRequiredService<EventRelay>().Announce);
 		Server = _services.GetRequiredService<DaemonServer>();
 		Run = daemon ? Daemon.RunAsync(_services, idle, _stop.Token) : Server.RunAsync(_stop.Token);
 	}
@@ -122,6 +125,13 @@ internal sealed class DaemonHarness : IAsyncDisposable
 	public Task StopAsync()
 	{
 		return _stop.CancelAsync();
+	}
+
+	// The test runs have one workbook each, named after the run.
+	private static RunShape Shape(Workflow run)
+	{
+		return new RunShape("/out", $"/logs/{run.Id}.log", run.Jobs.ToDictionary(job => job.Id,
+			job => new FileShape(run.Id.ToString(), "/in/a.xlsx", "S", $"/out/{job.Id}.pptx")));
 	}
 
 	// Mediator creates every handler up front, so each port a handler asks for needs some registration.
@@ -168,7 +178,7 @@ internal sealed class DaemonHarness : IAsyncDisposable
 	{
 		var client = await DaemonClient.ConnectAsync(PipeName, TimeSpan.FromSeconds(10)).WaitAsync(Timeout);
 		var seen = new TestClient(client);
-		await client.SendAsync(new ListWorkflows()).WaitAsync(Timeout);
+		await client.ListWorkflowsAsync().WaitAsync(Timeout);
 		return seen;
 	}
 
@@ -182,11 +192,11 @@ internal sealed class DaemonHarness : IAsyncDisposable
 }
 
 /// <summary>A connected client that records the events it receives.</summary>
-public sealed class TestClient : IAsyncDisposable, IObserver<Event>
+public sealed class TestClient : IAsyncDisposable, IObserver<object>
 {
-	private readonly List<Event> _seen = [];
+	private readonly List<object> _seen = [];
 	private readonly IDisposable _subscription;
-	private readonly List<(Func<Event, bool> Match, TaskCompletionSource<Event> Done)> _waiting = [];
+	private readonly List<(Func<object, bool> Match, TaskCompletionSource<object> Done)> _waiting = [];
 
 	/// <summary>Wraps a client.</summary>
 	public TestClient(DaemonClient client)
@@ -200,7 +210,7 @@ public sealed class TestClient : IAsyncDisposable, IObserver<Event>
 	public DaemonClient Client { get; }
 
 	/// <summary>The events received so far, in order.</summary>
-	public IReadOnlyList<Event> Seen
+	public IReadOnlyList<object> Seen
 	{
 		get
 		{
@@ -222,7 +232,7 @@ public sealed class TestClient : IAsyncDisposable, IObserver<Event>
 	}
 
 	/// <inheritdoc />
-	public void OnNext(Event value)
+	public void OnNext(object value)
 	{
 		lock (_seen)
 		{
@@ -247,7 +257,7 @@ public sealed class TestClient : IAsyncDisposable, IObserver<Event>
 
 	/// <summary>Waits for an event, including one that already arrived.</summary>
 	/// <param name="match">Picks the event.</param>
-	public Task<Event> WaitForAsync(Func<Event, bool> match)
+	public Task<object> WaitForAsync(Func<object, bool> match)
 	{
 		lock (_seen)
 		{
@@ -255,7 +265,7 @@ public sealed class TestClient : IAsyncDisposable, IObserver<Event>
 			if (found is not null)
 				return Task.FromResult(found);
 
-			var done = new TaskCompletionSource<Event>(TaskCreationOptions.RunContinuationsAsynchronously);
+			var done = new TaskCompletionSource<object>(TaskCreationOptions.RunContinuationsAsynchronously);
 			_waiting.Add((match, done));
 			return done.Task.WaitAsync(DaemonHarness.Timeout);
 		}

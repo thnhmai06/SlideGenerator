@@ -14,21 +14,10 @@
 
 using Mediator;
 using SlideFiller.Application.Workflows.Messages;
-using SlideFiller.Application.Workflows.Models;
 using SlideFiller.Application.Workflows.Services;
 using SlideFiller.Domain.Workflows.Control;
 
 namespace SlideFiller.Application.Workflows.Handlers;
-
-/// <summary>Handles <see cref="ListWorkflows" />.</summary>
-public sealed class ListWorkflowsHandler(Runtime runtime) : IRequestHandler<ListWorkflows, IReadOnlyList<WorkflowView>>
-{
-	/// <inheritdoc />
-	public ValueTask<IReadOnlyList<WorkflowView>> Handle(ListWorkflows request, CancellationToken ct)
-	{
-		return ValueTask.FromResult(runtime.List());
-	}
-}
 
 /// <summary>Handles <see cref="PauseWorkflows" />.</summary>
 public sealed class PauseWorkflowsHandler(Runtime runtime) : IRequestHandler<PauseWorkflows, IReadOnlyList<Outcome>>

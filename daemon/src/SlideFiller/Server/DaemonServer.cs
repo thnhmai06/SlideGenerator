@@ -13,7 +13,6 @@
  */
 
 using System.IO.Pipes;
-using Mediator;
 using Microsoft.Extensions.Logging;
 
 namespace SlideFiller.Server;
@@ -23,13 +22,13 @@ internal sealed class DaemonServer
 {
 	private readonly ILogger<DaemonServer> _logger;
 	private readonly DaemonOptions _options;
-	private readonly ISender _sender;
+	private readonly Router _router;
 	private readonly ClientSessions _sessions;
 
-	internal DaemonServer(DaemonOptions options, ISender sender, ClientSessions sessions, ILogger<DaemonServer> logger)
+	internal DaemonServer(DaemonOptions options, Router router, ClientSessions sessions, ILogger<DaemonServer> logger)
 	{
 		_options = options;
-		_sender = sender;
+		_router = router;
 		_sessions = sessions;
 		_logger = logger;
 	}
@@ -86,7 +85,7 @@ internal sealed class DaemonServer
 
 	private void Serve(Stream pipe)
 	{
-		var session = new ClientSession(pipe, _sender, _options.ChannelCapacity, _logger);
+		var session = new ClientSession(pipe, _router, _options.ChannelCapacity, _logger);
 		_sessions.Add(session);
 		session.Start();
 		_logger.LogInformation("A client connected ({Count} connected).", _sessions.Count);

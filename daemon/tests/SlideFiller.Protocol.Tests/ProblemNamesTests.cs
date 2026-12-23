@@ -3,7 +3,7 @@
  *
  * Solution: SlideFiller
  * Project: SlideFiller.Protocol.Tests
- * File: WireNamesTests.cs
+ * File: ProblemNamesTests.cs
  *
  * This file is part of this solution.
  * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
@@ -28,7 +28,7 @@ using Failure = SlideFiller.Shared.Problem;
 namespace SlideFiller.Protocol.Tests;
 
 /// <summary>The table that names the problems of the daemon on the wire.</summary>
-public sealed class WireNamesTests
+public sealed class ProblemNamesTests
 {
 	/// <summary>Every problem type of the daemon has a name of its own.</summary>
 	[Fact]
@@ -41,7 +41,7 @@ public sealed class WireNamesTests
 			.Where(type => !type.IsAbstract && type.IsAssignableTo(typeof(Failure)))
 			.ToList();
 
-		types.Where(type => !WireNames.Lists(type)).Should().BeEmpty();
+		types.Where(type => !ProblemNames.Lists(type)).Should().BeEmpty();
 		types.Should().HaveCountGreaterThan(30);
 	}
 
@@ -65,14 +65,14 @@ public sealed class WireNamesTests
 		];
 
 		foreach (var (given, expected) in cases)
-			WireNames.ToWire(given).Should().Be(expected with { Message = given.Message });
+			ProblemNames.ToWire(given).Should().Be(expected with { Message = given.Message });
 	}
 
 	/// <summary>The fields of refused settings are paths in the names of the wire.</summary>
 	[Fact]
 	public void ToWire_SettingsOutOfRange_NamesFieldsInCamelCase()
 	{
-		var wire = WireNames.ToWire(new SettingProblem.OutOfRange(["Performance.MaxConcurrentJobs"]));
+		var wire = ProblemNames.ToWire(new SettingProblem.OutOfRange(["Performance.MaxConcurrentJobs"]));
 
 		wire.Should().BeOfType<FieldsProblem>().Which.Fields.Should().Equal("performance.maxConcurrentJobs");
 	}
@@ -81,7 +81,7 @@ public sealed class WireNamesTests
 	[Fact]
 	public void ToWire_UnlistedProblem_IsDaemonFailed()
 	{
-		WireNames.ToWire(new Unlisted()).Should().Be(new PlainProblem("Daemon.Failed", "Odd."));
+		ProblemNames.ToWire(new Unlisted()).Should().Be(new PlainProblem("Daemon.Failed", "Odd."));
 	}
 
 	private sealed record Unlisted : Failure

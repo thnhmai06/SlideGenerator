@@ -3,7 +3,7 @@
  *
  * Solution: SlideFiller
  * Project: SlideFiller.Protocol
- * File: WireCatalog.cs
+ * File: MessageCatalog.cs
  *
  * This file is part of this solution.
  * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
@@ -23,7 +23,7 @@ namespace SlideFiller.Protocol.Contract;
 public sealed record RequestTypes(Type Request, Type Reply);
 
 /// <summary>Every message of the contract by its wire name.</summary>
-public static class WireCatalog
+public static class MessageCatalog
 {
 	/// <summary>The requests.</summary>
 	public static IReadOnlyDictionary<string, RequestTypes> Requests { get; } = new Dictionary<string, RequestTypes>

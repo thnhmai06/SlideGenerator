@@ -38,6 +38,8 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\Application\SlideFiller.Application.Settings\SlideFiller.Application.Settings.csproj"/>
+		<ProjectReference Include="..\Application\SlideFiller.Application.Storage\SlideFiller.Application.Storage.csproj"/>
+		<ProjectReference Include="..\Domain\SlideFiller.Domain.Images\SlideFiller.Domain.Images.csproj"/>
 		<ProjectReference Include="..\Application\SlideFiller.Application.Updates\SlideFiller.Application.Updates.csproj"/>
 		<ProjectReference Include="..\Domain\SlideFiller.Domain.Updates\SlideFiller.Domain.Updates.csproj"/>
 		<ProjectReference Include="..\Infrastructure\SlideFiller.Infrastructure.Updates\SlideFiller.Infrastructure.Updates.csproj"/>
@@ -64,5 +66,6 @@
 	</ItemGroup>
 	<ItemGroup>
 		<InternalsVisibleTo Include="SlideFiller.Tests"/>
+		<AssemblyMetadata Include="ReleaseDate" Value="$(RELEASE_DATE)" Condition="'$(RELEASE_DATE)' != ''"/>
 	</ItemGroup>
 </Project>

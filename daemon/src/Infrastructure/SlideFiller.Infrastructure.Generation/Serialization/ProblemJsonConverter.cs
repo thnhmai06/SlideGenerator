@@ -28,6 +28,7 @@ internal sealed class ProblemJsonConverter : JsonConverter<Problem>
 	/// <summary>Every problem that can be stored, by name.</summary>
 	public static IReadOnlyDictionary<string, Type> Types { get; } = new Dictionary<string, Type>
 	{
+		["Generation.CompileFailed"] = typeof(CompileFailed),
 		["Workbook.NotFound"] = typeof(WorkbookProblem.NotFound),
 		["Workbook.Locked"] = typeof(WorkbookProblem.Locked),
 		["Workbook.Corrupt"] = typeof(WorkbookProblem.Corrupt),
