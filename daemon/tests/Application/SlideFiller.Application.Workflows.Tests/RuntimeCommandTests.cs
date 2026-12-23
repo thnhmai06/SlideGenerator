@@ -298,19 +298,23 @@ public sealed class RuntimeCommandTests
 		var run = await host.Start("A", "B");
 		var a = run["A"];
 		await a.Started();
-		Outcome? outcome = null;
+		var told = false;
+		var outcome = new TaskCompletionSource<Outcome>(TaskCreationOptions.RunContinuationsAsynchronously);
 		host.Events.Published = @event =>
 		{
-			if (outcome is null && @event is JobChanged changed && changed.Job.Id == a.Id &&
-			    changed.Job.Status == status)
-				outcome = host.Resume(run, "A");
+			if (told || @event is not JobChanged changed || changed.Job.Id != a.Id || changed.Job.Status != status)
+				return;
+			told = true;
+			var answer = host.Resume(run, "A");
+			outcome.SetResult(answer);
 		};
 
 		if (status == Status.Failed) a.Fail(Broken);
 		else host.Pause(run, "A");
 
 		await a.Started();
-		outcome.Should().Be(Outcome.Accepted);
+		// The job can run again before Resume has returned to the publisher.
+		(await outcome.Task.WaitAsync(TimeSpan.FromSeconds(10))).Should().Be(Outcome.Accepted);
 		a.Status.Should().Be(Status.Running);
 		a.Runs.Should().Be(2);
 		Letters(run).Should().Be("RR");
