@@ -51,6 +51,14 @@ public sealed partial class TextComposer(ITemplateEngine templateEngine)
 {
 	#region Public API
 
+	/// <summary>Replaces the bound placeholders of a plain text; the others stay.</summary>
+	/// <param name="text">The text.</param>
+	/// <param name="resolvedValue">The value of each bound placeholder.</param>
+	public string Fill(string text, IReadOnlyDictionary<string, string> resolvedValue)
+	{
+		return templateEngine.Render(text, resolvedValue);
+	}
+
 	/// <summary>
 	///     Renders all template placeholders in the given shape, replacing them with values
 	///     from <paramref name="resolvedValue" /> while preserving the formatting of each text part.

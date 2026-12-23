@@ -20,7 +20,6 @@ using SlideFiller.Application.Workflows.Services;
 using SlideFiller.Domain.Documents.Workbooks;
 using SlideFiller.Domain.Generation.Jobs;
 using SlideFiller.Domain.Generation.Recipes;
-using SlideFiller.Domain.Generation.Rows;
 using SlideFiller.Domain.Workflows.Control;
 using SlideFiller.Domain.Workflows.Jobs;
 using SlideFiller.Domain.Workflows.Workflows;
@@ -100,18 +99,16 @@ public sealed class JobOutputIntegrationTests
 	{
 		await using var harness = new WorkflowTestHarness();
 		var outputPath = Path.Combine(harness.TempRoot, "result.pptx");
+		harness.PauseAfter(1);
 		var workflow = await harness.StartAsync([harness.BuildSpec(outputPath: outputPath)]);
-		await WorkflowTestHarness.WaitUntilAsync(() => workflow.Slides[0].State.CurrentRow >= 1, TestTimeout,
-			"the job saved a row", Ct);
-
-		await harness.PauseAsync(workflow);
+		await harness.IdleAsync();
 		await harness.Store.FlushAsync();
 
 		var persisted = harness.Codec.Read<SlideJobState>(
 			(await harness.Store.LoadAllAsync()).Single().Jobs.Single().State);
-		persisted.CurrentRow.Should().BeGreaterThanOrEqualTo(1);
+		persisted.Saved.Should().BeGreaterThanOrEqualTo(1);
 		using var partial = await harness.OpenPresentationReadOnlyAsync(PartialOf(outputPath), Ct);
-		partial.SlideCount.Should().BeGreaterThanOrEqualTo(persisted.CurrentRow,
+		partial.SlideCount.Should().BeGreaterThanOrEqualTo(persisted.Saved,
 			"the database must never be ahead of the working file");
 	}
 
@@ -160,11 +157,12 @@ public sealed class JobOutputIntegrationTests
 		await using var harness = new WorkflowTestHarness();
 		var outputPath = Path.Combine(harness.TempRoot, "result.pptx");
 		var uninterrupted = harness.BuildSpec();
-		// The job waits in its fourth row, so a slow machine cannot let it reach the save at ten rows first.
+		// The job waits after its fourth slide, and no save is due before the pause.
 		using var hold = new ManualResetEventSlim();
 		var spec = harness.BuildSpec(outputPath: outputPath);
+		harness.Events.SavesAfter = _ => false;
 		var rows = 0;
-		harness.Events.Holding = e => e is RowProgressed { Status: RowStatus.Done } row && row.Job.Value == spec.JobId &&
+		harness.Events.Holding = e => e is SlideProgressed { Status: SlideStatus.Done } slide && slide.Job.Value == spec.JobId &&
 		                              Interlocked.Increment(ref rows) == 4
 			? hold
 			: null;
@@ -181,10 +179,10 @@ public sealed class JobOutputIntegrationTests
 		await harness.Store.FlushAsync();
 		var persisted = harness.Codec.Read<SlideJobState>(
 			(await harness.Store.LoadAllAsync()).Single().Jobs.Single(row => row.Id == job.Job).State);
-		persisted.CurrentRow.Should().BeInRange(3, 9, "they were not saved by the cadence of ten rows yet");
+		persisted.Saved.Should().Be(4, "only the pause saved them");
 		using (var partial = await harness.OpenPresentationReadOnlyAsync(PartialOf(outputPath), Ct))
 		{
-			partial.SlideCount.Should().Be(persisted.CurrentRow);
+			partial.SlideCount.Should().Be(persisted.Saved);
 		}
 
 		harness.Runtime.ResumeJobs([job]).Should().Equal(Outcome.Accepted);
@@ -211,6 +209,6 @@ public sealed class JobOutputIntegrationTests
 		workflow.Status.Should().Be(Status.Complete, harness.ReadLog(workflow.Id));
 		(await File.ReadAllBytesAsync(outputPath, Ct)).Should().Equal(PreviousResult);
 		File.Exists(PartialOf(outputPath)).Should().BeFalse();
-		harness.ReadLog(workflow.Id).Should().Contain("no file is written");
+		harness.ReadLog(workflow.Id).Should().Contain("nothing to make");
 	}
 }

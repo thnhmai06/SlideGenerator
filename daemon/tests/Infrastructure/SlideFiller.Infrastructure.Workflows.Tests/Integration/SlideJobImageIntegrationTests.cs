@@ -23,7 +23,6 @@ using SlideFiller.Domain.Documents.Presentations;
 using SlideFiller.Domain.Documents.Workbooks;
 using SlideFiller.Domain.Generation.Jobs;
 using SlideFiller.Domain.Generation.Recipes;
-using SlideFiller.Domain.Generation.Rows;
 using SlideFiller.Domain.Images.Cropping;
 using SlideFiller.Domain.Workflows.Control;
 using SlideFiller.Domain.Workflows.Workflows;
@@ -57,7 +56,7 @@ public sealed class SlideJobImageIntegrationTests
 		using var template =
 			await harness.OpenPresentationReadOnlyAsync(TemplatePath, TestContext.Current.CancellationToken);
 		pictures.Should().ContainSingle().Which.Image.Should().Equal(ReadPictures(template).Single().Image);
-		Notes(harness).Should().ContainSingle().Which.Should().Contain("broken.png");
+		workflow.Slides[0].Warnings.Should().Be(1);
 		harness.ReadLog(workflow.Id).Should().Contain("broken.png");
 	}
 
@@ -68,12 +67,13 @@ public sealed class SlideJobImageIntegrationTests
 		SkipWithoutFixtures();
 		await using var harness = new WorkflowTestHarness();
 
-		var (_, pictures) = await RunAsync(harness, TemplatePath, [new ColumnIdentifier("Provider")], PhotoPath);
+		var (workflow, pictures) = await RunAsync(harness, TemplatePath, [new ColumnIdentifier("Provider")], PhotoPath);
 
 		using var template =
 			await harness.OpenPresentationReadOnlyAsync(TemplatePath, TestContext.Current.CancellationToken);
 		pictures.Should().ContainSingle().Which.Image.Should().NotEqual(ReadPictures(template).Single().Image);
-		Notes(harness).Should().BeEmpty();
+		// The cell was not blank, so the fallback taking its place is still told.
+		workflow.Slides[0].Warnings.Should().Be(1);
 	}
 
 	/// <summary>Every shape with the instruction's name gets the image, in the proportions of its own frame.</summary>
@@ -152,11 +152,5 @@ public sealed class SlideJobImageIntegrationTests
 		}
 
 		return pictures;
-	}
-
-	private static IEnumerable<string> Notes(WorkflowTestHarness harness)
-	{
-		return harness.Events.All.OfType<RowProgressed>()
-			.Where(e => e.Status == RowStatus.Done && e.Note != null).Select(e => e.Note!);
 	}
 }

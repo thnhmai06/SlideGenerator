@@ -12,10 +12,8 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideFiller.Application.Generation.Messages;
 using SlideFiller.Application.Settings.Messages;
 using SlideFiller.Application.Updates.Messages;
-using SlideFiller.Domain.Generation.Rows;
 using SlideFiller.Protocol.Contract;
 using Told = SlideFiller.Application.Workflows.Messages;
 using Settings = SlideFiller.Protocol.Contract.Settings;
@@ -43,9 +41,9 @@ internal sealed class EventRelay
 		// Log lines and slide progress carry no revision and stay clear of the board's lock: logging must not wait for it.
 		On<Told.WorkflowLogWritten>(e => sessions.Send("workflow.logWritten", new WorkflowLogWritten(
 			e.Id.ToString(), WireModels.Line(e.Line, e.Id.ToString(), board.WorkbookOf), e.Timestamp)));
-		On<RowProgressed>(e => sessions.Send("workflow.slide.progressed", new SlideProgressed(e.Id.ToString(),
-			board.WorkbookOf(e.Job.ToString()) ?? "", e.Job.ToString(), e.Row,
-			e.Status == RowStatus.Processing ? SlideStatus.Processing : SlideStatus.Done, e.Stage, e.Timestamp)));
+		On<Application.Generation.Messages.SlideProgressed>(e => sessions.Send("workflow.slide.progressed",
+			new Protocol.Contract.SlideProgressed(e.Id.ToString(), e.Workbook.ToString(), e.Job.ToString(), e.Slide,
+				e.Status, e.Stage, e.Timestamp)));
 		On<Application.Settings.Messages.SettingsChanged>(e =>
 		{
 			var next = WireModels.Of(e.Setting);

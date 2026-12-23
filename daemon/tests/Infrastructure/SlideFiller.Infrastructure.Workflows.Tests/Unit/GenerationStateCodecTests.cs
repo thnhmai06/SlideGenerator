@@ -92,16 +92,14 @@ public sealed class GenerationStateCodecTests
 		output.ImageInstructions.Single().FallbackImagePath.Should().Be(FallbackPath);
 	}
 
-	/// <summary>A slide job state keeps its phase as text and its optional total.</summary>
+	/// <summary>A slide job state keeps its position and the slide of each warning.</summary>
 	[Fact]
 	public void Read_AfterWriteOfSlideJobState_ReturnsTheSameState()
 	{
 		var codec = CreateCodec();
-		var state = new SlideJobState(GenerationPhase.Generating, 10, 18);
 
-		var json = codec.Write(state);
+		var back = codec.Read<SlideJobState>(codec.Write(new SlideJobState(10, 18, "AB", [0, 3, 3])));
 
-		json.Should().Contain("\"Generating\"");
-		codec.Read<SlideJobState>(json).Should().Be(state);
+		back.Should().BeEquivalentTo(new SlideJobState(10, 18, "AB", [0, 3, 3]));
 	}
 }

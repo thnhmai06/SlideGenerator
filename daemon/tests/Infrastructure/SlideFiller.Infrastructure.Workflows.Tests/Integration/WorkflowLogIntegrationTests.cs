@@ -38,12 +38,10 @@ public sealed class WorkflowLogIntegrationTests
 	public async Task Log_AcrossPauseAndResume_IsContiguousAndAnnounced()
 	{
 		await using var harness = new WorkflowTestHarness();
+		harness.PauseAfter(10);
 		var workflow = await harness.StartAsync([harness.BuildSpec()], "log");
 
-		// The job saves every 10 rows, so after the first save it still has rows to do.
-		await WorkflowTestHarness.WaitUntilAsync(() => workflow.Slides[0].State.CurrentRow >= 10, TestTimeout,
-			"the job saved ten rows", Ct);
-		await harness.PauseAsync(workflow);
+		await harness.IdleAsync();
 
 		harness.Runtime.Resume([workflow.Id]);
 		await harness.IdleAsync();
@@ -54,9 +52,9 @@ public sealed class WorkflowLogIntegrationTests
 		var messages = file.Select(e => e.Message).ToList();
 		messages.Should().Contain(m => m.StartsWith("Started", StringComparison.Ordinal)).And.Contain("Paused.")
 			.And.Contain("Resumed.").And.Contain(m => m.StartsWith("Read ", StringComparison.Ordinal))
-			.And.Contain(m => m.Contains("Row 2 done")).And.Contain(m => m.Contains("complete"));
-		file.Where(e => e.Message.StartsWith("Row ", StringComparison.Ordinal)).Should()
-			.OnlyContain(e => e.At.Any(at => at.Key == "job") && e.At.Any(at => at.Key == "row"));
+			.And.Contain(m => m == "Slide done.").And.Contain(m => m.StartsWith("Saved ", StringComparison.Ordinal));
+		file.Where(e => e.Message == "Slide done.").Should()
+			.OnlyContain(e => e.At.Any(at => at.Key == "job") && e.At.Any(at => at.Key == "slide"));
 	}
 
 	/// <summary>The line that tells why a job failed belongs to that job and carries the exception.</summary>
@@ -71,7 +69,7 @@ public sealed class WorkflowLogIntegrationTests
 		var failure = harness.Announced(workflow.Id).Single(e => e.Level == LogLevel.Error);
 		failure.At.Should().ContainSingle(at => at.Key == "job")
 			.Which.Value.ToString().Should().Contain(workflow.Jobs[1].Id.Value.ToString());
-		failure.Error.Should().Contain("NonExistent");
+		failure.Message.Should().Contain("NonExistent");
 	}
 
 	/// <summary>Deleting a workflow leaves no log file behind, and nothing writes it again.</summary>
@@ -79,10 +77,9 @@ public sealed class WorkflowLogIntegrationTests
 	public async Task Delete_AfterPause_LeavesNoLogFile()
 	{
 		await using var harness = new WorkflowTestHarness();
+		harness.PauseAfter(1);
 		var workflow = await harness.StartAsync([harness.BuildSpec()], "delete");
-		await WorkflowTestHarness.WaitUntilAsync(() => workflow.Slides[0].State.CurrentRow >= 1, TestTimeout,
-			"the job saved a row", Ct);
-		await harness.PauseAsync(workflow);
+		await harness.IdleAsync();
 
 		await harness.Runtime.DeleteAsync([workflow.Id]);
 		await harness.IdleAsync();

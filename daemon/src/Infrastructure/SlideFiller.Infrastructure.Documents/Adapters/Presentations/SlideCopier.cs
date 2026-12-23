@@ -46,6 +46,14 @@ internal sealed class SlideCopier(PresentationDocument target)
 
 	/// <summary>Names what <see cref="Copy" /> leaves out of a slide.</summary>
 	/// <param name="slide">The slide to copy.</param>
+	/// <summary>Whether the target has the layout, and the notes master, that the slide needs.</summary>
+	public bool CanCopy(SlidePart source)
+	{
+		return source.SlideLayoutPart is { } layout && Layout(layout.Uri) is not null
+		                                            && (source.NotesSlidePart?.NotesMasterPart is null
+		                                                || Presentation.NotesMasterPart is not null);
+	}
+
 	public static IReadOnlyList<string> FindUncopyable(SlidePart slide)
 	{
 		var names = new List<string>();
@@ -103,9 +111,13 @@ internal sealed class SlideCopier(PresentationDocument target)
 
 	private SlideLayoutPart FindLayout(Uri uri)
 	{
+		return Layout(uri) ?? throw new InvalidOperationException($"The presentation has no layout '{uri}'.");
+	}
+
+	private SlideLayoutPart? Layout(Uri uri)
+	{
 		return Presentation.SlideMasterParts.SelectMany(master => master.SlideLayoutParts)
-			       .FirstOrDefault(layout => layout.Uri == uri)
-		       ?? throw new InvalidOperationException($"The presentation has no layout '{uri}'.");
+			.FirstOrDefault(layout => layout.Uri == uri);
 	}
 
 	private void CopyImage(ImagePart source, OpenXmlPart copy, string id)

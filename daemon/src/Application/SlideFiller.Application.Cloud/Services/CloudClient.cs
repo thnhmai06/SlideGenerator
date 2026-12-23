@@ -18,6 +18,8 @@ using SlideFiller.Application.Cloud.Ports;
 using SlideFiller.Application.Storage.Ports;
 using SlideFiller.Domain.Cloud;
 
+using SlideFiller.Shared;
+
 namespace SlideFiller.Application.Cloud.Services;
 
 /// <summary>
@@ -132,7 +134,7 @@ internal sealed class CloudClient(
 		httpClient ??= DefaultClient();
 		try
 		{
-			logger?.LogDebug("Download start (streamed) | Uri: {Uri}, Path: {Path}", uri, savePath);
+			logger?.LogDebug("Download start (streamed) | Path: {Path}", savePath);
 
 			using var response = await httpClient
 				.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
@@ -147,7 +149,8 @@ internal sealed class CloudClient(
 				await using var source = await response.Content
 					.ReadAsStreamAsync(cancellationToken)
 					.ConfigureAwait(false);
-				await using var target = files.CreateFile(savePath);
+				await using var target = await OnDisk(() => Task.FromResult(files.CreateFile(savePath)))
+					.ConfigureAwait(false);
 
 				var buffer = new byte[81920];
 				long total = 0;
@@ -168,8 +171,19 @@ internal sealed class CloudClient(
 					if (maxBytes > 0 && total > maxBytes)
 						throw new InvalidDataException($"Download exceeds the {maxBytes} byte limit: {uri}");
 
-					await target.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
+					var count = read;
+					await OnDisk(async () =>
+					{
+						await target.WriteAsync(buffer.AsMemory(0, count), cancellationToken).ConfigureAwait(false);
+						return count;
+					}).ConfigureAwait(false);
 				}
+
+				await OnDisk(async () =>
+				{
+					await target.FlushAsync(cancellationToken).ConfigureAwait(false);
+					return 0;
+				}).ConfigureAwait(false);
 			}
 			catch
 			{
@@ -177,7 +191,7 @@ internal sealed class CloudClient(
 				throw;
 			}
 
-			logger?.LogDebug("Download completed (streamed) | Uri: {Uri}, Path: {Path}", uri, savePath);
+			logger?.LogDebug("Download completed (streamed) | Path: {Path}", savePath);
 		}
 		finally
 		{
@@ -186,6 +200,19 @@ internal sealed class CloudClient(
 	}
 
 	#region Private helpers
+
+	// A disk that cannot be written is no fault of the server, so it must not pass for one.
+	private static async Task<T> OnDisk<T>(Func<Task<T>> write)
+	{
+		try
+		{
+			return await write().ConfigureAwait(false);
+		}
+		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+		{
+			throw new ProblemException(new UnexpectedProblem($"A picture cannot be written to disk. {ex.Message}"));
+		}
+	}
 
 	/// <summary>
 	///     Reads the next part of a body. <see cref="HttpClient.Timeout" /> stops counting once the headers are in, so

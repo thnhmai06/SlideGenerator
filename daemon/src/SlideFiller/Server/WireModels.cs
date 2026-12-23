@@ -12,8 +12,10 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideFiller.Application.Generation.Models;
 using SlideFiller.Application.Logging.Models;
 using SlideFiller.Application.Workflows.Models;
+using SlideFiller.Domain.Images.Cropping;
 using SlideFiller.Domain.Settings;
 using SlideFiller.Protocol.Contract;
 using LogLine = SlideFiller.Application.Logging.Models.LogLine;
@@ -41,6 +43,18 @@ internal static class WireModels
 		Add<JobResumed>(_ => new PlainContent("Job.Resumed"));
 		Add<JobPaused>(_ => new PlainContent("Job.Paused"));
 		Add<JobStopped>(_ => new PlainContent("Job.Stopped"));
+		Add<WorkbookOpened>(_ => new PlainContent("Workbook.Opened"));
+		Add<JobRead>(c => new RecordsContent("Job.Read", c.Records));
+		Add<JobRecordsChanged>(c => new ChangeContent("Job.RecordsChanged", c.Before, c.After));
+		Add<JobStartedOver>(_ => new PlainContent("Job.StartedOver"));
+		Add<JobSlideLinksRemoved>(_ => new PlainContent("Job.SlideLinksRemoved"));
+		Add<JobSaved>(c => new SavedContent("Job.Saved", c.Path));
+		Add<JobNothingToCreate>(_ => new PlainContent("Job.NothingToCreate"));
+		Add<SlideTextsFilled>(c => new CountContent("Slide.TextsFilled", c.Count));
+		Add<PicturePlaced>(c => new PlacedContent("Picture.Placed", c.Shape, c.Column, CropOf(c.Crop)));
+		Add<PictureMissing>(c => new MissingContent("Picture.Missing", c.Shape, c.UsedFallback,
+			[.. c.Causes.Select(ProblemNames.ToWire)]));
+		Add<SlideDone>(_ => new PlainContent("Slide.Done"));
 	}
 
 	/// <summary>Checks whether a type of log content has a wire form.</summary>
@@ -97,6 +111,17 @@ internal static class WireModels
 	{
 		return new UpdateState(state.Status, state.LastChecked, state.Release, state.Downloaded,
 			state.Error is null ? null : ProblemNames.ToWire(state.Error));
+	}
+
+	private static Crop CropOf(RoiOption crop)
+	{
+		return crop switch
+		{
+			AnchorOption anchor => new AnchorCrop(new Point(anchor.Ratio.X, anchor.Ratio.Y),
+				new Point(anchor.Pivot.X, anchor.Pivot.Y), anchor.Type),
+			InterestOption interest => new InterestCrop(interest.Type),
+			_ => throw new ArgumentException("Unknown kind of crop.")
+		};
 	}
 
 	private static void Add<T>(Func<T, Protocol.Contract.LogContent> convert) where T : Application.Logging.Models.LogContent

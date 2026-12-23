@@ -21,6 +21,7 @@ using Microsoft.Extensions.Time.Testing;
 using SlideFiller.Application.Cloud.Services;
 using SlideFiller.Infrastructure.Cloud.Services;
 using SlideFiller.Infrastructure.Cloud.Tests.Helpers;
+using SlideFiller.Shared;
 using Xunit;
 
 namespace SlideFiller.Infrastructure.Cloud.Tests.Unit;
@@ -604,6 +605,26 @@ public sealed class CloudClientTests : IDisposable
 
 		await download.WaitAsync(TimeSpan.FromSeconds(30), ct);
 		new FileInfo(savePath).Length.Should().Be(8);
+	}
+
+	#endregion
+
+	#region DownloadToFileAsync
+
+	/// <summary>A file that cannot be written is not taken for a server that cannot be reached.</summary>
+	[Fact]
+	public async Task DownloadToFileAsync_FileCannotBeWritten_ThrowsAProblem()
+	{
+		var handler = new FakeHttpHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+		{
+			Content = new StringContent("image-bytes")
+		});
+		using var client = new HttpClient(handler);
+
+		var download = () => _sut.DownloadToFileAsync(TestUri,
+			Path.Combine(_tempDirectory, "missing", "picture"), 0, client, TestContext.Current.CancellationToken);
+
+		await download.Should().ThrowAsync<ProblemException>();
 	}
 
 	#endregion

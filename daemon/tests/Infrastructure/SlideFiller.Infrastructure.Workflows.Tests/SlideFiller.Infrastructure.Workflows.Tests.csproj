@@ -67,6 +67,7 @@
 	</ItemGroup>
 	<ItemGroup>
 		<ProjectReference Include="..\..\..\src\Application\SlideFiller.Application.Cloud\SlideFiller.Application.Cloud.csproj"/>
+		<ProjectReference Include="..\..\..\src\Domain\SlideFiller.Domain.Cloud\SlideFiller.Domain.Cloud.csproj"/>
 		<ProjectReference Include="..\..\..\src\Application\SlideFiller.Application.Documents\SlideFiller.Application.Documents.csproj"/>
 		<ProjectReference Include="..\..\..\src\Application\SlideFiller.Application.Logging\SlideFiller.Application.Logging.csproj"/>
 		<ProjectReference Include="..\..\..\src\Application\SlideFiller.Application.Images\SlideFiller.Application.Images.csproj"/>

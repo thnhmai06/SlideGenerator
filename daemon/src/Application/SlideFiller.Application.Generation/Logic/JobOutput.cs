@@ -13,6 +13,7 @@
  */
 
 using Microsoft.Extensions.Logging;
+using SlideFiller.Application.Logging.Ports;
 using SlideFiller.Application.Storage.Ports;
 using SlideFiller.Domain.Documents.Presentations;
 
@@ -61,7 +62,7 @@ internal static class JobOutput
 	/// <param name="outputPath">The job's final output path.</param>
 	/// <param name="logger">Logger for the cleanup outcome.</param>
 	/// <param name="files">The file system the working file lives on.</param>
-	public static void DiscardPartial(IFileStore files, string outputPath, ILogger logger)
+	public static void DiscardPartial(IFileStore files, string outputPath, ILog log)
 	{
 		foreach (var path in (string[])[GetPartialPath(outputPath), GetSavingPath(outputPath)])
 			try
@@ -69,11 +70,11 @@ internal static class JobOutput
 				if (!files.FileExists(path)) continue;
 
 				files.DeleteFile(path);
-				logger.LogInformation("Removed working file '{Path}'", path);
+				log.Write(LogLevel.Debug, $"Removed the working file '{path}'.");
 			}
 			catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
 			{
-				logger.LogWarning(ex, "Failed to clean up working file at '{Path}'", path);
+				log.Write(LogLevel.Warning, $"The working file '{path}' could not be removed.", ex);
 			}
 	}
 

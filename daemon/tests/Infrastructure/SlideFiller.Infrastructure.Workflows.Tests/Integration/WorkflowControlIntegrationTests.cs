@@ -41,30 +41,29 @@ public sealed class WorkflowControlIntegrationTests
 	{
 		await using var harness = new WorkflowTestHarness();
 		harness.Settings.MaxConcurrentJobs = 1;
+		harness.PauseAfter(1);
 		var workflow = await harness.StartAsync([harness.BuildSpec(), harness.BuildSpec()], "pause");
 		var first = workflow.Slides[0];
 		var second = workflow.Slides[1];
 
-		await WorkflowTestHarness.WaitUntilAsync(() => first.State.CurrentRow >= 1, TestTimeout,
-			"the first job saved a row", Ct);
-		await harness.PauseAsync(workflow);
+		await harness.IdleAsync();
 
 		workflow.Status.Should().Be(Status.Paused);
 		first.Status.Should().Be(Status.Paused);
-		(second.Status, second.State.CurrentRow).Should()
+		(second.Status, second.State.Saved).Should()
 			.Be((Status.Paused, 0), "a queued job must not start while the workflow is paused");
 
-		var parkedAt = first.State;
+		var parkedAt = first.State.Saved;
 		var eventCount = harness.Events.All.Count;
 		await Task.Delay(600, Ct);
-		first.State.Should().Be(parkedAt);
+		first.State.Saved.Should().Be(parkedAt);
 		harness.Events.All.Count.Should().Be(eventCount, "nothing happens while paused");
 
 		harness.Runtime.Resume([workflow.Id]).Should().Equal(Outcome.Accepted);
 		await WorkflowTestHarness.WaitForStatusAsync(workflow, Status.Complete, TestTimeout, Ct);
 
 		workflow.Jobs.Should().OnlyContain(job => job.Status == Status.Complete);
-		workflow.Slides.Should().OnlyContain(job => job.State.Phase == GenerationPhase.Done);
+		workflow.Slides.Should().OnlyContain(job => job.State.Saved == 18);
 	}
 
 	/// <summary>
@@ -76,12 +75,11 @@ public sealed class WorkflowControlIntegrationTests
 	{
 		await using var harness = new WorkflowTestHarness();
 		harness.Settings.MaxConcurrentJobs = 1;
+		harness.PauseAfter(1);
 		var workflow = await harness.StartAsync([harness.BuildSpec(), harness.BuildSpec()], "stop");
 		var firstOutput = workflow.Slides[0].Output.OutputPath;
 
-		await WorkflowTestHarness.WaitUntilAsync(() => workflow.Slides[0].State.CurrentRow >= 1, TestTimeout,
-			"the first job saved a row", Ct);
-		await harness.PauseAsync(workflow);
+		await harness.IdleAsync();
 
 		harness.Runtime.Stop([workflow.Id]).Should().Equal(Outcome.Accepted);
 		await harness.IdleAsync();

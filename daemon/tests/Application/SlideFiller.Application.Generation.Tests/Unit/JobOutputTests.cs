@@ -13,7 +13,7 @@
  */
 
 using FluentAssertions;
-using Microsoft.Extensions.Logging;
+using SlideFiller.Application.Logging.Ports;
 using NSubstitute;
 using SlideFiller.Application.Generation.Logic;
 using SlideFiller.Domain.Documents.Presentations;
@@ -28,7 +28,7 @@ namespace SlideFiller.Application.Generation.Tests.Unit;
 /// </summary>
 public sealed class JobOutputTests
 {
-	private static readonly ILogger Logger = Substitute.For<ILogger>();
+	private static readonly ILog Logger = Substitute.For<ILog>();
 
 	/// <summary>Verifies the working path keeps the presentation extension and sits next to the final output.</summary>
 	/// <param name="outputPath">The final output path.</param>
@@ -42,6 +42,30 @@ public sealed class JobOutputTests
 	public void GetPartialPath_GivenOutputPath_ReturnsWorkingPathBesideIt(string outputPath, string expected)
 	{
 		JobOutput.GetPartialPath(outputPath).Should().Be(Path.GetFullPath(expected));
+	}
+
+	/// <summary>The working file is a copy of the template, and a read-only template must not make it unwritable.</summary>
+	[Fact]
+	public void CopyFile_ReadOnlySource_MakesAWritableCopy()
+	{
+		var dir = CreateTempDir();
+		var template = Path.Combine(dir, "template.pptx");
+		var copy = Path.Combine(dir, "copy.pptx");
+		File.WriteAllText(template, "slides");
+		File.SetAttributes(template, FileAttributes.ReadOnly);
+
+		try
+		{
+			new LocalFileStore().CopyFile(template, copy, true);
+
+			File.GetAttributes(copy).Should().NotHaveFlag(FileAttributes.ReadOnly);
+			File.GetAttributes(template).Should().HaveFlag(FileAttributes.ReadOnly);
+		}
+		finally
+		{
+			File.SetAttributes(template, FileAttributes.Normal);
+			Directory.Delete(dir, true);
+		}
 	}
 
 	/// <summary>Verifies <see cref="JobOutput.DiscardPartial" /> deletes an existing working file.</summary>

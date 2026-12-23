@@ -49,9 +49,9 @@ public sealed class WorkflowFailureIntegrationTests
 
 		workflow.Jobs.Select(job => job.Status).Should()
 			.Equal(Status.Complete, Status.Failed, Status.Complete);
-		workflow.Slides[0].State.Phase.Should().Be(GenerationPhase.Done);
-		workflow.Slides[1].State.Phase.Should().Be(GenerationPhase.CreatingOutput,
-			"the failing job threw before any phase advance");
+		workflow.Slides[0].State.Saved.Should().Be(3);
+		workflow.Slides[1].State.Should().Be(default(SlideJobState),
+			"the failing job saved nothing");
 		workflow.Status.Should().Be(Status.Failed);
 
 		await harness.Store.FlushAsync();

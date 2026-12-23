@@ -13,12 +13,14 @@
  */
 
 using System.Collections.Concurrent;
+using System.Net;
 using Microsoft.Extensions.Logging;
 using Polly;
 using Polly.Retry;
 using SlideFiller.Application.Cloud.Ports;
 using SlideFiller.Application.Generation.Logic;
 using SlideFiller.Application.Images.Ports;
+using SlideFiller.Application.Logging.Ports;
 using SlideFiller.Application.Settings.Ports;
 using SlideFiller.Application.Storage.Ports;
 using SlideFiller.Domain.Cloud;
@@ -53,7 +55,7 @@ internal sealed class ImageCache(
 	IImageLoader imageLoader,
 	IHttpClientFactory httpClientFactory,
 	ISettingProvider settingProvider,
-	ILogger logger) : IDisposable
+	ILog log) : IDisposable
 {
 	private const int MaxParallelDownloads = 4;
 	private readonly CancellationTokenSource _cts = new();
@@ -221,8 +223,9 @@ internal sealed class ImageCache(
 	/// </summary>
 	private static bool IsPermanent(Exception exception)
 	{
-		return exception is HttpRequestException { StatusCode: { } status } &&
-		       (int)status is >= 300 and < 500 and not (408 or 429);
+		return exception is ProblemException
+			or HttpRequestException { StatusCode: >= (HttpStatusCode)300 and < (HttpStatusCode)500
+				and not (HttpStatusCode.RequestTimeout or HttpStatusCode.TooManyRequests) };
 	}
 
 	/// <summary>
@@ -254,7 +257,7 @@ internal sealed class ImageCache(
 		}
 		catch (Exception ex)
 		{
-			logger.LogWarning(ex, "Inspect failed for {Source}.", source);
+			log.Write(LogLevel.Debug, $"'{source}' could not be inspected: {ex.GetType().Name}.");
 			return new Inspection(null, Status(ex));
 		}
 	}
@@ -314,12 +317,19 @@ internal sealed class ImageCache(
 				TryDelete(tmp);
 				throw;
 			}
+			catch (ProblemException)
+			{
+				// Not kept, so that the next one asking tries again.
+				TryDelete(tmp);
+				_downloads.TryRemove(target, out _);
+				throw;
+			}
 			catch (Exception ex)
 			{
 				TryDelete(tmp);
 				// A resolved address can carry a temporary token, so only its server is told.
-				logger.LogWarning(ex, "Download failed from {Server}.",
-					information.Uri.GetComponents(UriComponents.SchemeAndServer, UriFormat.UriEscaped));
+				var server = information.Uri.GetComponents(UriComponents.SchemeAndServer, UriFormat.UriEscaped);
+				log.Write(LogLevel.Debug, $"Download failed from {server}: {ex.GetType().Name}.");
 				return new PictureProblem.LinkUnreachable(null, information.Uri.OriginalString, Status(ex));
 			}
 
@@ -353,7 +363,7 @@ internal sealed class ImageCache(
 		}
 		catch (Exception ex)
 		{
-			logger.LogDebug(ex, "Prefetch failed for {Source}.", source);
+			log.Write(LogLevel.Debug, $"Prefetch of '{source}' failed: {ex.GetType().Name}.");
 		}
 	}
 
@@ -399,7 +409,7 @@ internal sealed class ImageCacheFactory(
 	/// <summary>Creates a new cache rooted at <c>%TEMP%\SlideFiller\{workflowId}</c>.</summary>
 	/// <param name="workflowId">The workflow the cache serves.</param>
 	/// <param name="logger">The log of the workflow's run; the cache is shared by its jobs, so it writes at workflow level.</param>
-	public ImageCache Create(WorkflowId workflowId, ILogger logger)
+	public ImageCache Create(WorkflowId workflowId, ILog log)
 	{
 		var folder = Path.Combine(workspace.TempRoot, workflowId.ToString());
 		return new ImageCache(
@@ -409,13 +419,13 @@ internal sealed class ImageCacheFactory(
 			imageLoader,
 			httpClientFactory,
 			settingProvider,
-			logger);
+			log);
 	}
 
 	/// <summary>Deletes the downloads of a workflow that has finished, best-effort.</summary>
 	/// <param name="workflowId">The finished workflow.</param>
 	/// <param name="logger">The log of the workflow, told when the folder cannot be removed.</param>
-	public void DeleteFolder(WorkflowId workflowId, ILogger logger)
+	public void DeleteFolder(WorkflowId workflowId, ILog log)
 	{
 		var folder = Path.Combine(workspace.TempRoot, workflowId.ToString());
 		try
@@ -424,7 +434,7 @@ internal sealed class ImageCacheFactory(
 		}
 		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
 		{
-			logger.LogWarning(ex, "Failed to remove image cache folder '{Folder}'.", folder);
+			log.Write(LogLevel.Warning, $"Failed to remove image cache folder '{folder}'.", ex);
 		}
 	}
 

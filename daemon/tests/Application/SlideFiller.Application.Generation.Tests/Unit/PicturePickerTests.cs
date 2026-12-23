@@ -13,10 +13,10 @@
  */
 
 
+using SlideFiller.Application.Logging.Ports;
 using System.Drawing;
 using System.Net;
 using FluentAssertions;
-using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using SlideFiller.Application.Cloud.Ports;
@@ -60,7 +60,7 @@ public sealed class PicturePickerTests : IDisposable
 		var clients = Substitute.For<IHttpClientFactory>();
 		clients.CreateClient(Arg.Any<string>()).Returns(_ => new HttpClient());
 		_cache = new ImageCache(new LocalFileStore(), Path.Combine(_folder, "cache"), _cloud, _loader, clients,
-			settings, NullLogger.Instance);
+			settings, Substitute.For<ILog>());
 
 		_loader.Open(Arg.Any<string>()).Returns(_ => Substitute.For<Image>());
 		_cropper.CropAsync(Arg.Any<Image>(), Arg.Any<Size>(), Arg.Any<RoiOption[]>())

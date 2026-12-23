@@ -3,7 +3,7 @@
  *
  * Solution: SlideFiller
  * Project: SlideFiller.Domain.Generation
- * File: RowStage.cs
+ * File: SlideStage.cs
  *
  * This file is part of this solution.
  * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
@@ -12,13 +12,20 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-namespace SlideFiller.Domain.Generation.Rows;
+namespace SlideFiller.Domain.Generation.Jobs;
 
-/// <summary>Identifies a granular sub-action reported mid-execution via <c>RowProgressed.Stage</c>.</summary>
-public enum RowStage
+/// <summary>The step under way while a slide is made.</summary>
+public enum SlideStage
 {
+	/// <summary>No step worth naming.</summary>
 	None,
+
+	/// <summary>A picture is being downloaded.</summary>
 	Downloading,
+
+	/// <summary>A picture is being cropped.</summary>
 	CroppingImage,
+
+	/// <summary>The working file is being saved.</summary>
 	SavingOutput
 }

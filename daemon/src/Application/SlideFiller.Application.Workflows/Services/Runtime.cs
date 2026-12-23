@@ -624,6 +624,11 @@ public sealed class Runtime(
 			{
 				interrupted = true;
 			}
+			catch (ProblemException ex)
+			{
+				problem = ex.Problem;
+				error = ex;
+			}
 			catch (Exception ex)
 			{
 				problem = new UnexpectedProblem(ex.Message);

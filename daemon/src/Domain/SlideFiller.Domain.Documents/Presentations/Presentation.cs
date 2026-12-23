@@ -60,6 +60,10 @@ public abstract class Presentation : ReadOnlyPresentation
 	/// <summary>Appends a copy of <paramref name="slide" />.</summary>
 	public abstract void AddSlide(ReadOnlySlide slide);
 
+	/// <summary>Whether this presentation has everything a copy of the slide needs, such as its layout.</summary>
+	/// <param name="slide">A slide of another presentation.</param>
+	public abstract bool Accepts(ReadOnlySlide slide);
+
 	/// <summary>Removes the write protection of the document.</summary>
 	public abstract void RemoveWriteProtection();
 

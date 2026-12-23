@@ -77,6 +77,11 @@ internal sealed class OpenXmlPresentation(
 			?.Append(new P14.SectionSlideIdListEntry { Id = id });
 	}
 
+	public override bool Accepts(ReadOnlySlide slide)
+	{
+		return _copier.CanCopy(((OpenXmlSlide)slide).Core);
+	}
+
 	public override void RemoveSlideAt(int index)
 	{
 		var id = SlideIds.Elements<P.SlideId>().ElementAt(index);

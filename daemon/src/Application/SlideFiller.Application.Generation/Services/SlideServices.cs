@@ -36,4 +36,5 @@ internal sealed record SlideServices(
 	TextComposer Text,
 	ICropper Cropper,
 	IImageLoader ImageLoader,
-	IEventPublisher Events);
+	IEventPublisher Events,
+	TimeProvider Time);

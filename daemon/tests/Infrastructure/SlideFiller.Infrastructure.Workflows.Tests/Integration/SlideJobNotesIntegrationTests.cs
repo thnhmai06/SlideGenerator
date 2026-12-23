@@ -53,7 +53,7 @@ public sealed class SlideJobNotesIntegrationTests
 
 		var (id, _) = await RunAsync(harness, 2);
 
-		harness.ReadLog(id).Split("links to slides").Should().HaveCount(2);
+		harness.ReadLog(id).Split('\n').Count(line => line.Contains("links to other slides are left out")).Should().Be(1);
 	}
 
 	private static async Task<(WorkflowId Id, string Output)> RunAsync(WorkflowTestHarness harness, int slide)

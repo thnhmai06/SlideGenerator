@@ -54,7 +54,7 @@ public sealed class GenerationWorkflowLogTests
 			Substitute.For<IHttpClientFactory>(), Substitute.For<ISettingProvider>(), workspace);
 		var services = new SlideServices(Substitute.For<IWorkbookService>(), Substitute.For<IPresentationService>(),
 			files, new TextComposer(Substitute.For<ITemplateEngine>()), Substitute.For<ICropper>(),
-			Substitute.For<IImageLoader>(), Substitute.For<IEventPublisher>());
+			Substitute.For<IImageLoader>(), Substitute.For<IEventPublisher>(), TimeProvider.System);
 		var codec = Substitute.For<IStateCodec>();
 		codec.Write(Arg.Any<GenerationInput>()).Returns("{}");
 		var factory = new GenerationWorkflowFactory(codec, services, caches);

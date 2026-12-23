@@ -85,6 +85,8 @@ internal sealed class LocalFileStore : IFileStore
 	public void CopyFile(string source, string destination, bool overwrite)
 	{
 		File.Copy(source, destination, overwrite);
+		// The copy inherits the read-only flag, and Windows does not replace such a file.
+		File.SetAttributes(destination, File.GetAttributes(destination) & ~FileAttributes.ReadOnly);
 	}
 
 	/// <inheritdoc />

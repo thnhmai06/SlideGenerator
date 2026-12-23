@@ -12,333 +12,365 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using System.Diagnostics;
 using System.Drawing;
+using System.Security.Cryptography;
 using Microsoft.Extensions.Logging;
 using SlideFiller.Application.Documents.Logic;
 using SlideFiller.Application.Generation.Logic;
-using SlideFiller.Application.Generation.Ports;
+using SlideFiller.Application.Generation.Messages;
+using SlideFiller.Application.Generation.Models;
+using SlideFiller.Application.Logging.Ports;
 using SlideFiller.Application.Workflows.Services;
 using SlideFiller.Domain.Documents.Presentations;
 using SlideFiller.Domain.Documents.Workbooks;
 using SlideFiller.Domain.Generation.Jobs;
-using SlideFiller.Domain.Generation.Pictures;
 using SlideFiller.Domain.Generation.Recipes;
-using SlideFiller.Domain.Generation.Rows;
 using SlideFiller.Domain.Workflows.Jobs;
 using SlideFiller.Shared;
+using Records = System.Collections.Generic.List<System.Collections.Generic.IReadOnlyDictionary<
+	SlideFiller.Domain.Documents.Workbooks.ColumnIdentifier, string>>;
 
 namespace SlideFiller.Application.Generation.Services;
 
 /// <summary>
-///     Produces one output presentation: one slide per selected row of one worksheet, written to a
-///     <c>.partial</c> working file that replaces the final file only once every row succeeded.
+///     Turns the records of one worksheet into the slides of one presentation. Each run compares what was saved with
+///     what exists and does what is missing.
 /// </summary>
 public sealed class SlideJob : Workflows.Services.Job<SlideJobState>
 {
-	// The working file is saved after at most this many generated rows …
-	private const int SaveEveryRows = 10;
-
 	private const int PrefetchRows = 3;
-
-	// … or after at most this long, whichever comes first.
-	private static readonly TimeSpan SaveEveryInterval = TimeSpan.FromSeconds(5);
 
 	private readonly SlideServices _services;
 
 	internal SlideJob(OutputPlan output, SlideServices services)
 		: base(new JobId(output.JobId), "generation.slides",
-			state => new JobProgress(state.CurrentRow, state.TotalRows))
+			state => new JobProgress(state.Saved, state.Total))
 	{
 		Output = output;
 		_services = services;
 	}
 
-	/// <summary>What this job produces.</summary>
+	/// <summary>The output this job produces.</summary>
 	public OutputPlan Output { get; }
-
-	/// <summary>Publishes the live progress of this job's rows; created on first use, once the job has a run.</summary>
-	private IRowReporter Rows => field ??= new RowReporter(Workflow.Id, Id, _services.Events);
 
 	/// <inheritdoc />
 	public override Task DiscardAsync()
 	{
-		JobOutput.DiscardPartial(_services.Files, Output.OutputPath, new RunLogger(Log));
+		JobOutput.DiscardPartial(_services.Files, Output.OutputPath, Log);
 		return Task.CompletedTask;
 	}
 
 	/// <inheritdoc />
 	public override async Task<Problem?> RunAsync(CancellationToken ct)
 	{
-		var logger = new RunLogger(Log);
 		var files = _services.Files;
-		var state = State;
-
-		// The job works on its own .partial file and only moves it onto OutputPath once every row has been
-		// generated, so a failed/cancelled run leaves the previous result in place. A fresh run clears a stale
-		// working file.
-		var partialPath = JobOutput.GetPartialPath(Output.OutputPath);
 
 		// Held until the result replaces this file, so a program that has it open is noticed before any work is done
 		// and none can open it meanwhile.
-		using var outputLock = files.FileExists(Output.OutputPath) ? files.LockFile(Output.OutputPath) : null;
-		if (state == default) PreflightCleanup.Run(files, partialPath, logger);
+		string? older = null;
+		IDisposable? held = null;
+		if (files.FileExists(Output.OutputPath))
+			try
+			{
+				older = Hash(Output.OutputPath);
+				held = files.LockFile(Output.OutputPath);
+			}
+			catch (Exception ex) when (IsRefusal(ex))
+			{
+				return new OutputProblem.Locked(Output.OutputPath);
+			}
 
-		// A job that stopped while committing resumes by finishing the move, never by adopting an old output file.
-		if (state.Phase == GenerationPhase.Committing)
-		{
-			if (files.FileExists(partialPath))
-				await CommitAsync(state.TotalRows ?? 0, outputLock, logger).ConfigureAwait(false);
-			else if (files.FileExists(Output.OutputPath))
-				await FinishAsync(state.TotalRows ?? 0, logger).ConfigureAwait(false);
-			else
-				throw new InvalidOperationException($"Working file '{partialPath}' is missing; the job cannot resume.");
-			return null;
-		}
+		using var lockOfOlder = held;
 
-		// The workbook is read once up front and released before any output/image work starts: every row the
-		// pipeline needs is already in memory, so the source file is not held open for the whole job.
-		List<int> dataRows;
-		IReadOnlyList<IReadOnlyDictionary<ColumnIdentifier, string>> rows;
-		using (var workbook = (await _services.Workbooks.OpenWorkbookAsync(
-			       Output.Source.Workbook, ct).ConfigureAwait(false)).Require())
-		{
-			var worksheet = workbook.GetWorksheet(Output.Source.Worksheet)
-			                ?? throw new InvalidOperationException(
-				                $"Sheet '{Output.Source.Worksheet.Name}' not found in '{Output.Source.Workbook.Path}'.");
+		if (!(await ReadRecordsAsync(ct).ConfigureAwait(false)).TryGet(out var records, out var problem))
+			return problem;
+		Log.Write(LogLevel.Information, new JobRead(records.Count));
 
-			var headerToIndex = WorksheetRows.FilterColumns(WorksheetRows.BuildHeaderToIndexMap(worksheet),
-				Output.Source.UsedColumns);
-			var dataCount = Math.Max(0, worksheet.RowCount - 1);
-			dataRows = (Output.Source.RowFilter?.GetIndices(dataCount) ?? Enumerable.Range(1, dataCount)).ToList();
-			rows = WorksheetRows.ReadRows(worksheet, headerToIndex, dataRows);
-		}
-
-		if (state.Phase == GenerationPhase.Generating && state.TotalRows is { } expected && expected != dataRows.Count)
-			throw new InvalidOperationException(
-				$"The source has {dataRows.Count} rows but the job started with {expected}; stop this job and start the recipe again.");
-
-		logger.LogInformation("Read {Count} rows of '{Sheet}'", dataRows.Count, Output.Source.Worksheet.Name);
-		if (dataRows.Count == 0)
-		{
-			logger.LogWarning("No row of '{Sheet}' is selected, so no file is written", Output.Source.Worksheet.Name);
-			await SaveAsync(new SlideJobState(GenerationPhase.Done, 0, 0), Warnings).ConfigureAwait(false);
-			return null;
-		}
-
-		// Phase A — create/open output (always the working file). At CreatingOutput a leftover working file may
-		// be a template copy whose slides were not yet removed, so it is recreated; from Generating on it holds
-		// the job's progress and is reopened.
 		var templateId = Output.Template.Presentation;
-		Presentation presentation;
-		if (state.Phase != GenerationPhase.CreatingOutput && files.FileExists(partialPath))
-			presentation = await OpenOutputAsync(new PresentationIdentifier(partialPath), logger, ct)
-				.ConfigureAwait(false);
-		else if (state.Phase == GenerationPhase.CreatingOutput)
-			presentation = await CreateOutputAsync(partialPath, templateId, logger, ct).ConfigureAwait(false);
-		else
-			throw new InvalidOperationException($"Working file '{partialPath}' is missing; the job cannot resume.");
+		var loaded = await _services.Presentations.OpenPresentationReadOnlyAsync(templateId, ct)
+			.ConfigureAwait(false);
+		if (!loaded.TryGet(out var template, out problem)) return problem;
 
-		var outputDisposed = false;
+		// Kept open for the rest of the run: every slide is copied out of it.
+		using var templateHandle = template;
+		var index = Output.Template.Slide.Index;
+		if (index > template.SlideCount) return new TemplateProblem.InvalidSlide(templateId.Path, index);
+		var source = template.Slides.ElementAt(index - 1);
+
+		var partial = JobOutput.GetPartialPath(Output.OutputPath);
+		Presentation? working = null;
 		try
 		{
-			var (templatePresentation, templateSlide) = await LoadTemplateSlideAsync(
-					templateId, Output.Template.Slide.Index, logger, ct)
-				.ConfigureAwait(false);
-			// Kept open for the rest of this method: every row copies the slide out of it.
-			using var templatePresentationHandle = templatePresentation;
-			if (templateSlide is null)
-				throw new InvalidOperationException(
-					$"Template slide #{Output.Template.Slide.Index} not found in '{Output.Template.Presentation.Path}'.");
-
-			// CurrentRow is the number of rows whose slide is already saved in the working file, so it is exactly
-			// where the per-row pipeline continues.
-			var startIndex = 0;
-			if (state.Phase == GenerationPhase.CreatingOutput)
+			if (files.FileExists(partial))
 			{
-				if (templateSlide.Uncopyable is { Count: > 0 } uncopyable)
-					logger.LogWarning("The template slide has {Parts}, which the generated slides will not have",
-						string.Join(", ", uncopyable));
-				await SaveAsync(new SlideJobState(GenerationPhase.Generating, 0, dataRows.Count), Warnings)
-					.ConfigureAwait(false);
-			}
-			else if (state.Phase == GenerationPhase.Generating)
-			{
-				startIndex = state.CurrentRow;
+				var opened = await OpenWorkingAsync(partial, ct).ConfigureAwait(false);
+				// A file another program holds is still good; any other that cannot be read counts as gone.
+				if (!opened.TryGet(out working, out problem) && problem is TemplateProblem.Locked)
+					return new OutputProblem.Locked(partial);
 			}
 
-			startIndex = Math.Clamp(startIndex, 0, dataRows.Count);
+			var state = State;
+			var next = Continuation.Of(state.Saved, records.Count, working?.SlideCount,
+				state.Replacing is { } replaced && older is not null && older != replaced);
 
-			await GenerateAsync(logger, rows, templateSlide, presentation, startIndex, dataRows, ct)
+			if (state.Total is { } before && before != records.Count)
+				Log.Write(LogLevel.Information, new JobRecordsChanged(before, records.Count));
+
+			switch (next)
+			{
+				case Continuation.Done:
+					Log.Write(LogLevel.Information, new JobSaved(Output.OutputPath));
+					JobOutput.DiscardPartial(files, Output.OutputPath, Log);
+					return null;
+				case Continuation.NothingToCreate:
+					working?.Dispose();
+					working = null;
+					JobOutput.DiscardPartial(files, Output.OutputPath, Log);
+					Log.Write(LogLevel.Information, new JobNothingToCreate());
+					await SaveAsync(new SlideJobState(0, 0), 0).ConfigureAwait(false);
+					return null;
+			}
+
+			var kept = next switch
+			{
+				Continuation.GoOn goOn => goOn.Kept,
+				Continuation.Move move => move.Kept,
+				_ => 0
+			};
+			if (next is Continuation.GoOn && !working!.Accepts(source))
+				return new TemplateProblem.Changed(templateId.Path, index);
+			if (next is Continuation.NewFile { StartedOver: true })
+				Log.Write(LogLevel.Information, new JobStartedOver());
+
+			// The warnings of the slides that are made again go with them.
+			var warned = (state.Warned ?? []).Where(slide => slide <= kept).ToList();
+			if (next is not Continuation.Move && source.Uncopyable.Count > 0 && !warned.Contains(0))
+			{
+				Log.Write(LogLevel.Warning, new JobSlideLinksRemoved());
+				warned.Add(0);
+			}
+
+			// Before the working file is touched, so that the state is never ahead of it.
+			var total = Math.Max(records.Count, kept);
+			await SaveAsync(new SlideJobState(kept, total, null, [.. warned]), warned.Count).ConfigureAwait(false);
+
+			if (next is Continuation.NewFile)
+			{
+				working?.Dispose();
+				working = null;
+				var created = await CreateWorkingAsync(partial, templateId.Path, ct).ConfigureAwait(false);
+				if (!created.TryGet(out working, out problem)) return problem;
+			}
+
+			var dropped = working!.SlideCount > kept;
+			while (working.SlideCount > kept) working.RemoveSlideAt(working.SlideCount - 1);
+
+			if (next is not Continuation.Move)
+				await MakeSlidesAsync(working, source, records, kept, warned, ct).ConfigureAwait(false);
+			else if (dropped)
+				JobOutput.SavePartial(files, working, Output.OutputPath);
+
+			working.Dispose();
+			working = null;
+
+			// Saved first: should the process die around the move, this tells the older result from the new one.
+			await SaveAsync(new SlideJobState(total, total, older ?? "", [.. warned]), warned.Count)
 				.ConfigureAwait(false);
 
-			// Commit: release the working file, then rename it onto the final output path (same directory, so
-			// this is an atomic replace). Only now does the new result replace the previous one.
-			JobOutput.SavePartial(files, presentation, Output.OutputPath);
-			presentation.Dispose();
-			outputDisposed = true;
-			await SaveAsync(new SlideJobState(GenerationPhase.Committing, dataRows.Count, dataRows.Count), Warnings)
-				.ConfigureAwait(false);
-			await CommitAsync(dataRows.Count, outputLock, logger).ConfigureAwait(false);
+			// Windows does not replace a file that is open, so the lock is given up for the move. When another program
+			// gets in between, the move fails and the next run only has to do it again.
+			held?.Dispose();
+			try
+			{
+				files.MoveFile(partial, Output.OutputPath, true);
+			}
+			catch (Exception ex) when (IsRefusal(ex))
+			{
+				return new OutputProblem.Locked(Output.OutputPath);
+			}
+
+			Log.Write(LogLevel.Information, new JobSaved(Output.OutputPath));
+			JobOutput.DiscardPartial(files, Output.OutputPath, Log);
 			return null;
 		}
 		finally
 		{
-			if (!outputDisposed) presentation.Dispose();
+			working?.Dispose();
 		}
 	}
 
-	#region Commit
-
-	private async Task CommitAsync(int total, IDisposable? outputLock, ILogger logger)
+	private static bool IsRefusal(Exception exception)
 	{
-		// Windows does not replace a file that is open, so the lock is given up for the move. When another program
-		// gets in between, the move fails and resuming the job only has to do it again.
-		outputLock?.Dispose();
-		_services.Files.MoveFile(JobOutput.GetPartialPath(Output.OutputPath), Output.OutputPath, true);
-		await FinishAsync(total, logger).ConfigureAwait(false);
+		return exception is IOException or UnauthorizedAccessException;
 	}
 
-	private async Task FinishAsync(int total, ILogger logger)
+	private string Hash(string path)
 	{
-		logger.LogInformation("Job complete: {OutputPath}", Output.OutputPath);
-		await SaveAsync(new SlideJobState(GenerationPhase.Done, total, total), Warnings).ConfigureAwait(false);
+		using var stream = _services.Files.OpenRead(path);
+		return Convert.ToHexString(SHA256.HashData(stream));
+	}
+
+	#region Files
+
+	// The records are read at once and the workbook closed, so the user can edit it while the slides are made.
+	private async Task<Result<Records>> ReadRecordsAsync(CancellationToken ct)
+	{
+		var (book, sheet, columns, filter) = Output.Source;
+		var opened = await _services.Workbooks.OpenWorkbookAsync(book, ct).ConfigureAwait(false);
+		if (!opened.TryGet(out var workbook, out var problem)) return problem;
+
+		using (workbook)
+		{
+			((GenerationWorkflow)Workflow).TellOpened(this);
+			if (workbook.GetWorksheet(sheet) is not { } worksheet)
+				return new WorksheetProblem.NotFound(book.Path, sheet.Name);
+			if (filter is { IsValid: false }) return new WorksheetProblem.InvalidRowFilter(book.Path, sheet.Name);
+
+			var headers = WorksheetRows.FilterColumns(WorksheetRows.BuildHeaderToIndexMap(worksheet), columns);
+			var count = Math.Max(0, worksheet.RowCount - 1);
+			var rows = (filter?.GetIndices(count) ?? Enumerable.Range(1, count)).ToList();
+			return WorksheetRows.ReadRows(worksheet, headers, rows).ToList();
+		}
+	}
+
+	private async Task<Result<Presentation>> OpenWorkingAsync(string path, CancellationToken ct)
+	{
+		var opened = await _services.Presentations
+			.OpenPresentationAsync(new PresentationIdentifier(path), ct).ConfigureAwait(false);
+		if (opened.Value is { IsWriteProtected: true } protectedFile) protectedFile.RemoveWriteProtection();
+		return opened;
+	}
+
+	// A copy of the template without its slides.
+	private async Task<Result<Presentation>> CreateWorkingAsync(string partial, string template, CancellationToken ct)
+	{
+		if (Path.GetDirectoryName(partial) is { } folder) _services.Files.CreateDirectory(folder);
+		_services.Files.CopyFile(template, partial, true);
+
+		var opened = await OpenWorkingAsync(partial, ct).ConfigureAwait(false);
+		if (opened.Value is { } presentation)
+			while (presentation.SlideCount > 0)
+				presentation.RemoveSlideAt(presentation.SlideCount - 1);
+		return opened;
 	}
 
 	#endregion
 
-	#region Phase A — output
+	#region Slides
 
-	private async Task<Presentation> OpenOutputAsync(PresentationIdentifier id, ILogger logger, CancellationToken ct)
+	private async Task MakeSlidesAsync(Presentation working, ReadOnlySlide source, Records records, int kept,
+		List<int> warned, CancellationToken ct)
 	{
-		logger.LogInformation("Opening output: {OutputPath}", id.Path);
-		var presentation = (await _services.Presentations.OpenPresentationAsync(id, ct).ConfigureAwait(false)).Require();
-		if (presentation.IsWriteProtected) presentation.RemoveWriteProtection();
-		return presentation;
-	}
-
-	private async Task<Presentation> CreateOutputAsync(
-		string partialPath, PresentationIdentifier templateId, ILogger logger, CancellationToken ct)
-	{
-		logger.LogInformation("Creating output: {OutputPath}", partialPath);
-		var dir = Path.GetDirectoryName(partialPath);
-		if (dir != null) _services.Files.CreateDirectory(dir);
-		_services.Files.CopyFile(templateId.Path, partialPath, true);
-
-		var presentation = await OpenOutputAsync(new PresentationIdentifier(partialPath), logger, ct)
-			.ConfigureAwait(false);
-		for (var i = presentation.SlideCount - 1; i >= 0; i--) presentation.RemoveSlideAt(i);
-		return presentation;
-	}
-
-	private async Task<(ReadOnlyPresentation Template, ReadOnlySlide? Slide)> LoadTemplateSlideAsync(
-		PresentationIdentifier templateId, int slideIndex, ILogger logger, CancellationToken ct)
-	{
-		logger.LogInformation("Loading template slide: {Ppt} #{Index}", templateId.Path, slideIndex);
-		var template = (await _services.Presentations.OpenPresentationReadOnlyAsync(templateId, ct)
-			.ConfigureAwait(false)).Require();
-		var index = slideIndex - 1;
-		var slide = index < 0 || index >= template.SlideCount ? null : template.Slides.ElementAt(index);
-		return (template, slide);
-	}
-
-	#endregion
-
-	#region Generating — one pipeline per row
-
-	private async Task GenerateAsync(
-		ILogger logger, IReadOnlyList<IReadOnlyDictionary<ColumnIdentifier, string>> rows, ReadOnlySlide templateSlide,
-		Presentation presentation, int startIndex, IReadOnlyList<int> dataRows, CancellationToken ct)
-	{
+		var total = records.Count;
 		var images = ((GenerationWorkflow)Workflow).Images;
 		var picker = new PicturePicker(_services.Files, _services.ImageLoader, _services.Cropper, images,
 			Output.AllowLocalPaths);
-		var lastSavedIndex = startIndex;
-		var sinceSave = Stopwatch.StartNew();
-		var done = startIndex;
+		var placeholders = source.Placeholders
+			.Concat(Output.FillComments ? source.CommentPlaceholders : [])
+			.ToHashSet(StringComparer.Ordinal);
+		var clock = new SaveClock(_services.Time);
+		var saved = kept;
+		var done = kept;
+
+		async Task SaveWorkingAsync()
+		{
+			clock.Time(() => JobOutput.SavePartial(_services.Files, working, Output.OutputPath));
+			saved = done;
+			await SaveAsync(new SlideJobState(saved, total, null, [.. warned]), warned.Count).ConfigureAwait(false);
+		}
+
 		try
 		{
-			for (var i = startIndex; i < dataRows.Count; i++)
+			for (var i = kept; i < total; i++)
 			{
-				// Pausing is cancelling: the job stops between rows and continues from its last saved state.
+				// Pausing is cancelling: the job stops between slides and goes on from what it saved.
 				ct.ThrowIfCancellationRequested();
 
-				PrefetchAhead(rows, i, images);
+				var number = i + 1;
+				var log = Log.At("slide", number);
+				Report(number, SlideStatus.Processing);
+				PrefetchAhead(records, i, images);
 
-				var row = dataRows[i] + 1;
-				var rowLog = new RunLogger(Log.At("row", row));
-				Rows.Report(row, RowStatus.Processing);
+				working.AddSlide(source);
+				var slide = working.Slides.ElementAt(i);
 
-				// 1. Slide — one per row, in order. On a resume the working file may already hold it: the persisted
-				// row only advances on a save, so the file can be ahead of it.
-				if (presentation.SlideCount < i)
-					throw new InvalidOperationException(
-						$"Working file has {presentation.SlideCount} slides but row {i} needs slide {i}.");
-				if (presentation.SlideCount == i) presentation.AddSlide(templateSlide);
-				var slide = presentation.Slides.ElementAt(i);
+				var values = BuildRowTextValues(records[i], Output.TextInstructions);
+				foreach (var shape in slide.Shapes) _services.Text.Compose(shape, values);
+				if (slide.Notes is { } notes) _services.Text.Compose(notes, values);
+				if (Output.FillComments) slide.FillComments(text => _services.Text.Fill(text, values));
+				log.Write(LogLevel.Information, new SlideTextsFilled(placeholders.Count(values.ContainsKey)));
 
-				// 2. Text.
-				var rowValues = rows[i];
-				var textValues = BuildRowTextValues(rowValues, Output.TextInstructions);
-				foreach (var shape in slide.Shapes) _services.Text.Compose(shape, textValues);
-				if (slide.Notes is { } notes) _services.Text.Compose(notes, textValues);
+				var missing = await PlacePicturesAsync(picker, slide, records[i], number, log, ct)
+					.ConfigureAwait(false);
+				warned.AddRange(Enumerable.Repeat(number, missing));
+				done = number;
+				// Live progress only: the saved position must never run ahead of the working file.
+				Show(new SlideJobState(done, total), warned.Count);
+				log.Write(LogLevel.Information, new SlideDone());
 
-				// 3. Images. Several shapes may carry the same name: each gets the image, cropped to its own frame.
-				var problems = new HashSet<string>();
-				foreach (var instruction in Output.ImageInstructions)
+				if (done == total || clock.IsDue)
 				{
-					foreach (var shape in slide.Shapes.Where(s => instruction.Shapes.Contains(s.Identifier)))
-					{
-						var targetSize = new Size(
-							Math.Max(1, (int)Math.Round(shape.Bounds.Width, MidpointRounding.AwayFromZero)),
-							Math.Max(1, (int)Math.Round(shape.Bounds.Height, MidpointRounding.AwayFromZero)));
-
-						var picked = await picker.PickAsync(instruction, rowValues, targetSize,
-							u => Rows.Report(row, RowStatus.Processing, RowStage.Downloading, u.ToString()), ct)
-							.ConfigureAwait(false);
-						await using var _ = picked.Image;
-						var note = LogProblems(picked, rowLog);
-						if (picked.Image != null) shape.SetImage(picked.Image);
-						else if (note != null) problems.Add(note);
-					}
+					Report(number, SlideStatus.Processing, SlideStage.SavingOutput);
+					await SaveWorkingAsync().ConfigureAwait(false);
 				}
 
-				// Live progress only: the saved row must never run ahead of the working file.
-				Show(new SlideJobState(GenerationPhase.Generating, i + 1, dataRows.Count), Warnings);
-
-				var isLast = i == dataRows.Count - 1;
-				if (isLast || i + 1 - lastSavedIndex >= SaveEveryRows || sinceSave.Elapsed >= SaveEveryInterval)
-				{
-					Rows.Report(row, RowStatus.Processing, RowStage.SavingOutput);
-					JobOutput.SavePartial(_services.Files, presentation, Output.OutputPath);
-					lastSavedIndex = i + 1;
-					sinceSave.Restart();
-					await SaveAsync(new SlideJobState(GenerationPhase.Generating, lastSavedIndex, dataRows.Count), Warnings)
-						.ConfigureAwait(false);
-				}
-
-				done = i + 1;
-				rowLog.LogInformation("Row {Row} done", row);
-				Rows.Report(row, RowStatus.Done, note: problems.Count == 0 ? null : string.Join("; ", problems));
+				Report(number, SlideStatus.Done);
 			}
 		}
-		catch (OperationCanceledException) when (ct.IsCancellationRequested && done > lastSavedIndex)
+		catch (OperationCanceledException) when (ct.IsCancellationRequested && done > saved)
 		{
-			// Paused: keep every finished row. The slide of the interrupted one may be half filled, so it goes.
+			// Keep every finished slide. The interrupted one may be half filled, so it goes.
 			try
 			{
-				while (presentation.SlideCount > done) presentation.RemoveSlideAt(presentation.SlideCount - 1);
-				JobOutput.SavePartial(_services.Files, presentation, Output.OutputPath);
-				await SaveAsync(new SlideJobState(GenerationPhase.Generating, done, dataRows.Count), Warnings)
-					.ConfigureAwait(false);
+				while (working.SlideCount > done) working.RemoveSlideAt(working.SlideCount - 1);
+				await SaveWorkingAsync().ConfigureAwait(false);
 			}
 			catch (Exception ex)
 			{
-				logger.LogWarning(ex, "Could not save on pause; the rows since the last save will be redone");
+				Log.Write(LogLevel.Warning, "Could not save on pause; the slides since the last save will be remade.",
+					ex);
 			}
 
 			throw;
 		}
+	}
+
+	// The number of pictures that could not be had.
+	private async Task<int> PlacePicturesAsync(PicturePicker picker, Slide slide,
+		IReadOnlyDictionary<ColumnIdentifier, string> record, int number, ILog log, CancellationToken ct)
+	{
+		var missing = 0;
+		// Several shapes may carry the same name: each gets the picture, cropped to its own frame.
+		foreach (var instruction in Output.ImageInstructions)
+		foreach (var shape in slide.Shapes.Where(s => instruction.Shapes.Contains(s.Identifier)))
+		{
+			var size = new Size(
+				Math.Max(1, (int)Math.Round(shape.Bounds.Width, MidpointRounding.AwayFromZero)),
+				Math.Max(1, (int)Math.Round(shape.Bounds.Height, MidpointRounding.AwayFromZero)));
+			var picked = await picker.PickAsync(instruction, record, size,
+					_ => Report(number, SlideStatus.Processing, SlideStage.Downloading), ct)
+				.ConfigureAwait(false);
+			await using var image = picked.Image;
+			if (image is not null) shape.SetImage(image);
+
+			if (picked.Column is null && picked.Problems.Count > 0)
+			{
+				log.Write(LogLevel.Warning, new PictureMissing(shape.Name, picked.IsFallback, picked.Problems));
+				missing++;
+				continue;
+			}
+
+			foreach (var cause in picked.Problems) log.Write(LogLevel.Debug, cause);
+			if (picked.Column is { } column)
+				log.Write(LogLevel.Information, new PicturePlaced(shape.Name, column, picked.Crop!));
+		}
+
+		return missing;
+	}
+
+	private void Report(int slide, SlideStatus status, SlideStage stage = SlideStage.None)
+	{
+		_services.Events.Publish(new SlideProgressed(Workflow.Id, Output.WorkbookId, Id, slide, status, stage));
 	}
 
 	internal static IReadOnlyDictionary<string, string> BuildRowTextValues(
@@ -354,42 +386,18 @@ public sealed class SlideJob : Workflows.Services.Job<SlideJobState>
 		return result;
 	}
 
-	#endregion
-
-	#region Image helpers
-
-	/// <summary>Logs why sources gave no picture, and returns it in one line.</summary>
-	private static string? LogProblems(PickedPicture picked, ILogger logger)
-	{
-		var messages = new List<string>();
-		foreach (var problem in picked.Problems)
-		{
-			// A cell or a path must not forge lines in the log.
-			var message = problem.Message.ReplaceLineEndings(" ");
-			var fallback = problem is FallbackNotFound or PictureProblem { Column: null };
-			logger.LogWarning(fallback ? "No image from the fallback {Problem}" : "No image from {Problem}", message);
-			messages.Add(message);
-		}
-
-		return messages.Count == 0 ? null : string.Join("; ", messages);
-	}
-
-	private void PrefetchAhead(
-		IReadOnlyList<IReadOnlyDictionary<ColumnIdentifier, string>> rows, int currentIndex, ImageCache images)
+	private void PrefetchAhead(Records records, int currentIndex, ImageCache images)
 	{
 		if (Output.ImageInstructions.Count == 0) return;
 
-		var last = Math.Min(currentIndex + PrefetchRows, rows.Count - 1);
+		var last = Math.Min(currentIndex + PrefetchRows, records.Count - 1);
 		for (var r = currentIndex + 1; r <= last; r++)
-		{
-			var rowValues = rows[r];
 			foreach (var instruction in Output.ImageInstructions)
 				if (ImageSourcePolicy.Classify(
-					    RowValues.GetSource(rowValues, instruction.Columns),
+					    RowValues.GetSource(records[r], instruction.Columns),
 					    Output.AllowLocalPaths,
 					    out var url) == ImageSourceKind.Url)
 					images.Prefetch(url!);
-		}
 	}
 
 	#endregion

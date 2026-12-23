@@ -39,7 +39,10 @@ public interface IFileStore
 	/// <summary>Returns the full paths of the immediate sub-directories of <paramref name="path" />.</summary>
 	string[] GetDirectories(string path);
 
-	/// <summary>Copies a file, replacing the destination only when <paramref name="overwrite" /> is set.</summary>
+	/// <summary>
+	///     Copies a file, replacing the destination only when <paramref name="overwrite" /> is set. The copy can be
+	///     written to, also when the source is read-only.
+	/// </summary>
 	void CopyFile(string source, string destination, bool overwrite);
 
 	/// <summary>Moves a file, replacing the destination only when <paramref name="overwrite" /> is set.</summary>

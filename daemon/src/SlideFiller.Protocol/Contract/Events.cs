@@ -12,7 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideFiller.Domain.Generation.Rows;
+using SlideFiller.Domain.Generation.Jobs;
 
 namespace SlideFiller.Protocol.Contract;
 
@@ -52,16 +52,6 @@ public sealed record JobsReordered(long Revision, string Workflow, IReadOnlyList
 
 #region Slides
 
-/// <summary>Whether a slide is still being made.</summary>
-public enum SlideStatus
-{
-	/// <summary>It is being made.</summary>
-	Processing,
-
-	/// <summary>It is made.</summary>
-	Done
-}
-
 /// <summary>Where the slide being made stands.</summary>
 public sealed record SlideProgressed(
 	string Workflow,
@@ -69,7 +59,7 @@ public sealed record SlideProgressed(
 	string Job,
 	int Slide,
 	SlideStatus Status,
-	RowStage Stage,
+	SlideStage Stage,
 	DateTimeOffset Timestamp);
 
 #endregion

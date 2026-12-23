@@ -288,6 +288,25 @@ public sealed class RuntimeCommandTests
 		host.Logs.Lines.Should().Contain(line => line.EndsWith("Error broken"));
 	}
 
+	/// <summary>A problem thrown from deep inside a job stays that problem.</summary>
+	[Fact]
+	public async Task Run_ThrowsAProblem_FailsWithThatProblem()
+	{
+		var host = new Host();
+		var run = await host.Start("A");
+		await run["A"].Started();
+
+		run["A"].Throw(new ProblemException(new TestProblem()));
+
+		await host.Becomes(run["A"], Status.Failed);
+		run["A"].Error.Should().Be(new TestProblem());
+	}
+
+	private sealed record TestProblem : Problem
+	{
+		public override string Message => "told";
+	}
+
 	/// <summary>Whoever is told that a job failed or was paused can resume it at once, and it runs once more.</summary>
 	[Theory]
 	[InlineData(Status.Failed)]
@@ -314,7 +333,7 @@ public sealed class RuntimeCommandTests
 
 		await a.Started();
 		// The job can run again before Resume has returned to the publisher.
-		(await outcome.Task.WaitAsync(TimeSpan.FromSeconds(10))).Should().Be(Outcome.Accepted);
+		(await outcome.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken)).Should().Be(Outcome.Accepted);
 		a.Status.Should().Be(Status.Running);
 		a.Runs.Should().Be(2);
 		Letters(run).Should().Be("RR");

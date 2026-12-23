@@ -12,11 +12,10 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideFiller.Domain.Generation.Jobs;
 using Mediator;
 using SlideFiller.Application.Generation.Models;
 using SlideFiller.Application.Workflows.Messages;
-using SlideFiller.Domain.Generation.Rows;
+using SlideFiller.Domain.Generation.Jobs;
 using SlideFiller.Domain.Workflows.Jobs;
 using SlideFiller.Domain.Workflows.Workflows;
 
@@ -30,12 +29,17 @@ public sealed record CompileGeneration(GenerationRequest Request) : IRequest<IRe
 /// <param name="Request">What the user asks for.</param>
 public sealed record RunGeneration(GenerationRequest Request) : IRequest<GenerationRun>;
 
-/// <summary>Live progress of one row of a job: not persisted, only published.</summary>
+/// <summary>Live progress of the slide being made: not persisted, only published.</summary>
 /// <param name="Id">The workflow id.</param>
+/// <param name="Workbook">The workbook id within the run.</param>
 /// <param name="Job">The job id.</param>
-/// <param name="Row">The 1-based row number in the source sheet.</param>
-/// <param name="Status">What happens to the row.</param>
-/// <param name="Stage">The sub-action in progress, if any.</param>
-/// <param name="Note">A detail such as the URL being downloaded.</param>
-public sealed record RowProgressed(WorkflowId Id, JobId Job, int Row, RowStatus Status, RowStage Stage, string? Note)
-	: Event;
+/// <param name="Slide">The 1-based number of the slide in the file.</param>
+/// <param name="Status">What happens to the slide.</param>
+/// <param name="Stage">The step under way, if any.</param>
+public sealed record SlideProgressed(
+	WorkflowId Id,
+	Guid Workbook,
+	JobId Job,
+	int Slide,
+	SlideStatus Status,
+	SlideStage Stage) : Event;

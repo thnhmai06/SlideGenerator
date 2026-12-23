@@ -14,8 +14,15 @@
 
 namespace SlideFiller.Domain.Generation.Jobs;
 
-/// <summary>What a <see cref="SlideJob" /> saves: enough to continue from the last saved slide.</summary>
-/// <param name="Phase">Where the job is in producing its output.</param>
-/// <param name="CurrentRow">The number of rows whose slide is already saved in the working file.</param>
-/// <param name="TotalRows">The number of rows to generate; <see langword="null" /> until the job has started.</param>
-public readonly record struct SlideJobState(GenerationPhase Phase, int CurrentRow, int? TotalRows);
+/// <summary>The persisted progress of a job: what its working file holds.</summary>
+/// <param name="Saved">Slides saved in the working file.</param>
+/// <param name="Total">Records to make, as last counted.</param>
+/// <param name="Replacing">
+///     Set before the working file moves into place: a hash of the older result, empty when there was none. A result
+///     with another hash is then the one this job moved. <see langword="null" /> while no move is under way.
+/// </param>
+/// <param name="Warned">
+///     The slide of each warning, 0 for one about the whole file. A slide that is made again takes its warnings with
+///     it.
+/// </param>
+public readonly record struct SlideJobState(int Saved, int? Total, string? Replacing = null, int[]? Warned = null);

@@ -12,10 +12,15 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using DocumentFormat.OpenXml;
+using DocumentFormat.OpenXml.Packaging;
 using FluentAssertions;
 using SlideFiller.Application.Generation.Models;
 using SlideFiller.Application.Generation.Services;
+using SlideFiller.Domain.Documents.Workbooks;
 using SlideFiller.Domain.Generation.Jobs;
+using SlideFiller.Domain.Generation.Recipes;
+using SlideFiller.Infrastructure.Documents.Tests.Integration;
 using SlideFiller.Shared;
 using Xunit;
 
@@ -53,6 +58,44 @@ public sealed class GeneratorTests : IAsyncDisposable
 			.Which.Should().NotBeEmpty();
 		File.Exists(Path.Combine(_files.Output, "book", "A.pptx")).Should().BeTrue();
 		File.Exists(Path.Combine(_files.Output, "book", "B.pptx")).Should().BeFalse();
+	}
+
+	/// <summary>
+	///     The comments of the template are on every slide of a slide show, each with the data of its own record when that
+	///     is asked for and as written when not.
+	/// </summary>
+	[Theory]
+	[InlineData(false, true)]
+	[InlineData(true, true)]
+	[InlineData(false, false)]
+	public async Task RunAsync_CommentedTemplate_CopiesTheCommentsToEverySlide(bool modern, bool fill)
+	{
+		using (var template = PresentationDocument.Open(_files.Template, true))
+		{
+			if (modern) CommentedTemplate.AddModern(template);
+			else CommentedTemplate.AddClassic(template);
+		}
+
+		var book = _files.Workbook("book.xlsx", ("A", 2));
+		var request = _files.Request(_files.Map(CompileFiles.Source(book, "A")) with
+		{
+			Texts = [new TextInstruction(new HashSet<string> { "name" }, [new ColumnIdentifier("Provider")])]
+		});
+		if (!fill) request = _files.Request(_files.Map(CompileFiles.Source(book, "A")));
+
+		(await Generator.RunAsync(request with { OutputType = OutputType.Ppsx, FillComments = fill })).Require();
+		await _harness.IdleAsync();
+
+		_harness.Runtime.All.Single().Jobs.Single().Error.Should().BeNull();
+		using var made = PresentationDocument.Open(Path.Combine(_files.Output, "book", "A.ppsx"), false);
+		made.DocumentType.Should().Be(PresentationDocumentType.Slideshow);
+		var comments = CommentedTemplate.Slides(made)
+			.Select(slide => modern
+				? slide.Part.GetPartsOfType<PowerPointCommentPart>().Single().CommentList!.InnerText
+				: slide.Part.SlideCommentsPart!.CommentList!.InnerText).ToList();
+		comments.Should().HaveCount(2);
+		for (var i = 0; i < 2; i++)
+			comments[i].Should().Contain(fill ? $"Check P{i + 2}," : "Check {{name}},").And.Contain("keep {{unbound}}");
 	}
 
 	/// <summary>A request with a problem starts nothing and answers with every item.</summary>

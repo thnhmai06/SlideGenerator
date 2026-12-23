@@ -12,9 +12,13 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideFiller.Application.Generation.Logic;
+using Microsoft.Extensions.Logging;
 using SlideFiller.Application.Generation.Models;
+using SlideFiller.Application.Logging.Ports;
+using SlideFiller.Domain.Documents.Workbooks;
 using SlideFiller.Domain.Workflows.Workflows;
+using SlideFiller.Shared;
+using Job = SlideFiller.Application.Workflows.Services.Job;
 using Workflow = SlideFiller.Application.Workflows.Services.Workflow;
 
 namespace SlideFiller.Application.Generation.Services;
@@ -26,7 +30,8 @@ public sealed class GenerationWorkflow : Workflow
 	public const string KindName = "generation";
 
 	private readonly ImageCacheFactory _caches;
-	private readonly Lock _imagesLock = new();
+	private readonly Lock _lock = new();
+	private readonly HashSet<(Guid, int, object)> _told = [];
 	private ImageCache? _images;
 
 	internal GenerationWorkflow(WorkflowId id, GenerationInput input, SlideServices services, ImageCacheFactory caches)
@@ -48,9 +53,9 @@ public sealed class GenerationWorkflow : Workflow
 	{
 		get
 		{
-			lock (_imagesLock)
+			lock (_lock)
 			{
-				return _images ??= _caches.Create(Id, new RunLogger(Log));
+				return _images ??= _caches.Create(Id, Log);
 			}
 		}
 	}
@@ -58,13 +63,60 @@ public sealed class GenerationWorkflow : Workflow
 	/// <inheritdoc />
 	public override ValueTask OnIdleAsync(bool over)
 	{
-		lock (_imagesLock)
+		lock (_lock)
 		{
 			_images?.Dispose();
 			_images = null;
 		}
 
-		if (over) _caches.DeleteFolder(Id, new RunLogger(Log));
+		if (over) _caches.DeleteFolder(Id, Log);
 		return default;
+	}
+
+	/// <inheritdoc />
+	public override ILog LogOf(Job job)
+	{
+		return WorkbookLog((SlideJob)job).At("job", job.Id, job.Attempt);
+	}
+
+	/// <inheritdoc />
+	public override void LogFailure(Job job, Problem problem, Exception? error)
+	{
+		if (problem is not WorkbookProblem)
+			base.LogFailure(job, problem, error);
+		// A workbook several files share is told of once, on its own level.
+		else if (Untold((SlideJob)job, problem))
+			WorkbookLog((SlideJob)job).Write(LogLevel.Error, problem, error);
+	}
+
+	// Tells that the workbook of a job was read, once for each attempt at it.
+	internal void TellOpened(SlideJob job)
+	{
+		var opened = new WorkbookOpened();
+		if (Untold(job, opened)) WorkbookLog(job).Write(LogLevel.Information, opened);
+	}
+
+	private bool Untold(SlideJob job, object what)
+	{
+		var key = (job.Output.WorkbookId, AttemptAt(job), what);
+		lock (_lock)
+		{
+			return _told.Add(key);
+		}
+	}
+
+	private ILog WorkbookLog(SlideJob job)
+	{
+		return Log.At("workbook", job.Output.WorkbookId, AttemptAt(job));
+	}
+
+	// The attempt at a workbook is the highest one of its files.
+	private int AttemptAt(SlideJob job)
+	{
+		return Jobs.Cast<SlideJob>()
+			.Where(other => other.Output.WorkbookId == job.Output.WorkbookId)
+			.Select(other => other.Attempt)
+			.Append(job.Attempt)
+			.Max();
 	}
 }

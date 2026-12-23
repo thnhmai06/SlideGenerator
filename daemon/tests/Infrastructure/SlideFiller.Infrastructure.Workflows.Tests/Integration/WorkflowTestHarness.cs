@@ -15,7 +15,6 @@
 using Xunit;
 using SlideFiller.Infrastructure.Logging.Adapters;
 using SlideFiller.Domain.Workflows.Control;
-using SlideFiller.Domain.Generation.Rows;
 using SlideFiller.Application.Generation.Messages;
 using FluentAssertions;
 using System.Text.Json;
@@ -88,17 +87,17 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 	private bool _disposed;
 
 	/// <summary>Builds a fresh harness with its own temp SQLite file under the OS temp directory.</summary>
-	public WorkflowTestHarness()
-		: this(CreateFreshTempRoot(), true)
+	public WorkflowTestHarness(Action<IServiceCollection>? configure = null)
+		: this(CreateFreshTempRoot(), true, configure)
 	{
 	}
 
 	private WorkflowTestHarness(string existingDbPath)
-		: this(Path.GetDirectoryName(existingDbPath)!, false)
+		: this(Path.GetDirectoryName(existingDbPath)!, false, null)
 	{
 	}
 
-	private WorkflowTestHarness(string tempRoot, bool ownsTempRoot)
+	private WorkflowTestHarness(string tempRoot, bool ownsTempRoot, Action<IServiceCollection>? configure)
 	{
 		TempRoot = tempRoot;
 		DbPath = Path.Combine(tempRoot, "Data.db");
@@ -114,10 +113,11 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 
 		Registration.MigrateDatabase(builder);
 
-		Events = new RecordingEvents();
+		Events = new RecordingEvents(Time);
 		Settings = new FakeSettingProvider();
 
 		var services = new ServiceCollection();
+		services.AddSingleton<TimeProvider>(Time);
 		services.AddLoggingServices();
 		services.AddSingleton<ContentWriter>((writer, content) =>
 			JsonSerializer.Serialize(writer, content, content.GetType()));
@@ -144,6 +144,7 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 		services.AddSingleton<IEventPublisher>(Events);
 		services.AddWorkflowRuntime();
 
+		configure?.Invoke(services);
 		_provider = services.BuildServiceProvider();
 	}
 
@@ -170,6 +171,9 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 
 	/// <summary>Every event the runtime published.</summary>
 	public RecordingEvents Events { get; }
+
+	/// <summary>The clock of the daemon; its timestamps stand still unless advanced.</summary>
+	public StepTime Time { get; } = new();
 
 	/// <summary>Fake settings, so tests can flip <c>MaxConcurrentJobs</c> between calls.</summary>
 	public FakeSettingProvider Settings { get; }
@@ -219,6 +223,13 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 	}
 
 	/// <summary>The text of every slide of a presentation, in order: one string per slide.</summary>
+	public async Task<Presentation> OpenForEditAsync(string path)
+	{
+		var opened = await _provider.GetRequiredService<IPresentationService>()
+			.OpenPresentationAsync(new PresentationIdentifier(path));
+		return opened.Require();
+	}
+
 	public async Task<List<string>> TextsOfAsync(string path, CancellationToken ct = default)
 	{
 		using var presentation = await OpenPresentationReadOnlyAsync(path, ct);
@@ -305,11 +316,18 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 		return Runtime.WaitIdleAsync().WaitAsync(TimeSpan.FromSeconds(120), TestContext.Current.CancellationToken);
 	}
 
-	/// <summary>Pauses a workflow and waits until its jobs have saved and ended.</summary>
-	public async Task PauseAsync(Workflow workflow)
+	/// <summary>
+	///     Has the next workflow paused from inside the job that finishes this slide, so that it still has slides to
+	///     make however slow the machine is. Wait with <see cref="IdleAsync" />.
+	/// </summary>
+	public void PauseAfter(int slide)
 	{
-		Runtime.Pause([workflow.Id]).Should().Equal(Outcome.Accepted);
-		await IdleAsync().ConfigureAwait(false);
+		Events.On = @event =>
+		{
+			if (@event is not SlideProgressed { Status: SlideStatus.Done } done || done.Slide != slide) return;
+			Events.On = null;
+			Runtime.Pause([done.Id]).Should().Equal(Outcome.Accepted);
+		};
 	}
 
 	/// <summary>The live workflow of an identifier, or <see langword="null" />.</summary>
@@ -403,27 +421,56 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 	/// <summary>
 	///     Records every event in publish order. It also paces the row loop: the fixture has only 18 rows and a
 	///     fast runner would finish a job before a test could pause it, so each live row report of the generating
-	///     phase takes at least <c>RowPace</c> regardless of machine speed.
+	///     phase takes at least <c>SlidePace</c> regardless of machine speed.
 	/// </summary>
-	internal sealed class RecordingEvents : IEventPublisher
+	internal sealed class RecordingEvents(StepTime time) : IEventPublisher
 	{
-		private static readonly TimeSpan RowPace = TimeSpan.FromMilliseconds(150);
+		/// <summary>The pace of the slide loop, so that a pause or stop can be issued while a job is underway.</summary>
+		private static readonly TimeSpan SlidePace = TimeSpan.FromMilliseconds(150);
 
 		private readonly ConcurrentQueue<Event> _events = [];
 
-		/// <summary>Picks the events whose publisher waits, and what it waits for; none by default.</summary>
 		public Func<Event, ManualResetEventSlim?>? Holding { get; set; }
 
-		/// <summary>Every event, in publish order (the timestamp is not an ordering: writers race).</summary>
+		/// <summary>Whether the working file is saved after the slide of this number; after every slide by default.</summary>
+		public Func<int, bool> SavesAfter { get; set; } = _ => true;
+
+		/// <summary>Whether a finished slide takes a moment.</summary>
+		public bool Paced { get; set; } = true;
+
+		/// <summary>Runs inside the job as it tells of something.</summary>
+		public Action<Event>? On { get; set; }
+
 		public IReadOnlyCollection<Event> All => _events;
 
-		/// <inheritdoc />
 		public void Publish(Event @event)
 		{
 			_events.Enqueue(@event);
-			// Row reports are published outside the runtime's lock, so pacing them blocks only their own job.
-			if (@event is RowProgressed { Status: RowStatus.Done }) Thread.Sleep(RowPace);
+			// Told before the slide is made, so the save that follows it is due.
+			if (@event is SlideProgressed { Status: SlideStatus.Processing, Stage: SlideStage.None } started &&
+			    SavesAfter(started.Slide))
+				time.Advance(TimeSpan.FromMinutes(5));
+			// Slide reports are published outside the runtime's lock, so pacing them blocks only their own job.
+			if (Paced && @event is SlideProgressed { Status: SlideStatus.Done }) Thread.Sleep(SlidePace);
+			On?.Invoke(@event);
 			Holding?.Invoke(@event)?.Wait(TimeSpan.FromSeconds(30));
+		}
+	}
+
+	internal sealed class StepTime : TimeProvider
+	{
+		private long _now;
+
+		public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+
+		public override long GetTimestamp()
+		{
+			return Interlocked.Read(ref _now);
+		}
+
+		public void Advance(TimeSpan by)
+		{
+			Interlocked.Add(ref _now, by.Ticks);
 		}
 	}
 

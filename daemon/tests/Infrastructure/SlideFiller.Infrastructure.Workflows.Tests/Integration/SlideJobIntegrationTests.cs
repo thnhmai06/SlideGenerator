@@ -20,7 +20,6 @@ using SlideFiller.Domain.Documents.Presentations;
 using SlideFiller.Domain.Documents.Workbooks;
 using SlideFiller.Domain.Generation.Jobs;
 using SlideFiller.Domain.Generation.Recipes;
-using SlideFiller.Domain.Generation.Rows;
 using SlideFiller.Domain.Images.Cropping;
 using SlideFiller.Domain.Workflows.Jobs;
 using SlideFiller.Domain.Workflows.Control;
@@ -83,8 +82,7 @@ public sealed class SlideJobIntegrationTests
 		workflow.Status.Should().Be(Status.Complete, harness.ReadLog(workflow.Id));
 		var job = workflow.Slides.Single();
 		job.Status.Should().Be(Status.Complete);
-		job.State.Phase.Should().Be(GenerationPhase.Done);
-		job.State.CurrentRow.Should().Be(3);
+		job.State.Saved.Should().Be(3);
 		File.Exists(outputPath).Should().BeTrue();
 
 		using var output =
@@ -107,8 +105,8 @@ public sealed class SlideJobIntegrationTests
 	///     Every row of a job is reported as <c>Processing</c> and later as <c>Done</c>, under the workflow id and the
 	///     index of the job that generated it.
 	/// </summary>
-	[Fact(DisplayName = "INTEGRATION: every generated row is reported Processing before Done")]
-	public async Task Run_RealFixtures_ReportsEachRowProcessingBeforeDone()
+	[Fact(DisplayName = "INTEGRATION: every generated slide is reported Processing before Done")]
+	public async Task Run_RealFixtures_ReportsEachSlideProcessingBeforeDone()
 	{
 		if (!File.Exists(FallbackImagePath))
 			Assert.Skip("faces fixtures not downloaded: run the SlideFiller.Image.Tests integration tests first");
@@ -127,15 +125,16 @@ public sealed class SlideJobIntegrationTests
 
 		workflow.Status.Should().Be(Status.Complete, harness.ReadLog(workflow.Id));
 		var job = workflow.Slides.Single();
-		var events = harness.Events.All.OfType<RowProgressed>().ToList();
+		var events = harness.Events.All.OfType<SlideProgressed>().ToList();
 		events.Should().OnlyContain(e => e.Id == workflow.Id && e.Job == job.Id);
-		var rows = events.Select(e => e.Row).Distinct().ToList();
-		rows.Should().HaveCount(3);
-		foreach (var row in rows)
+
+		events.Select(e => e.Slide).Distinct().Should().Equal(1, 2, 3);
+		foreach (var slide in new[] { 1, 2, 3 })
 		{
-			var statuses = events.Where(e => e.Row == row && e.Stage == RowStage.None).Select(e => e.Status).ToList();
-			statuses.Should().Equal(RowStatus.Processing, RowStatus.Done);
-			events.Last(e => e.Row == row).Status.Should().Be(RowStatus.Done, "nothing follows a finished row");
+			var statuses = events.Where(e => e.Slide == slide && e.Stage == SlideStage.None).Select(e => e.Status)
+				.ToList();
+			statuses.Should().Equal(SlideStatus.Processing, SlideStatus.Done);
+			events.Last(e => e.Slide == slide).Status.Should().Be(SlideStatus.Done, "nothing follows a finished slide");
 		}
 	}
 }

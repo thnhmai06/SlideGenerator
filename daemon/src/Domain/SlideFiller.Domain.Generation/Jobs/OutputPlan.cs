@@ -42,6 +42,9 @@ public sealed record OutputPlan(
 	string OutputPath,
 	bool AllowLocalPaths = false)
 {
+	/// <summary>Whether placeholders in the comments of the slides are filled.</summary>
+	public bool FillComments { get; init; }
+
 	/// <summary>Identifier of the job that makes this output.</summary>
 	public Guid JobId { get; init; } = Guid.CreateVersion7();
 
