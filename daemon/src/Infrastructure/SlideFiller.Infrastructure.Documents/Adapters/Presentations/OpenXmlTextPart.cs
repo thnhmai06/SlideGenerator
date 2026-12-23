@@ -17,10 +17,14 @@ using System.Xml;
 using DocumentFormat.OpenXml;
 using SlideFiller.Domain.Documents.Presentations;
 using A = DocumentFormat.OpenXml.Drawing;
+using A14 = DocumentFormat.OpenXml.Office2010.Drawing;
 
 namespace SlideFiller.Infrastructure.Documents.Adapters.Presentations;
 
-/// <summary>A run, a line break (read as a vertical tab) or a field such as the slide number.</summary>
+/// <summary>
+///     A run, a line break (read as a vertical tab), a field such as the slide number, or an equation (read as one object
+///     character, so that it keeps its place between the texts).
+/// </summary>
 internal sealed partial class OpenXmlTextPart(OpenXmlElement element) : TextPart
 {
 	private List<OpenXmlElement> _elements = [element];
@@ -57,12 +61,17 @@ internal sealed partial class OpenXmlTextPart(OpenXmlElement element) : TextPart
 
 	internal static bool IsTextPart(OpenXmlElement element)
 	{
-		return element is A.Run or A.Break or A.Field;
+		return element is A.Run or A.Break or A.Field or AlternateContent or A14.TextMath;
 	}
 
 	internal static string TextOf(OpenXmlElement element)
 	{
-		return element is A.Break ? "\v" : element.GetFirstChild<A.Text>()?.Text ?? string.Empty;
+		return element switch
+		{
+			A.Break => "\v",
+			AlternateContent or A14.TextMath => "\uFFFC",
+			_ => element.GetFirstChild<A.Text>()?.Text ?? string.Empty
+		};
 	}
 
 	/// <summary>Drops the control characters that a cell can hold but XML cannot; one would make every save fail.</summary>

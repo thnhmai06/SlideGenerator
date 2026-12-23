@@ -79,7 +79,7 @@ public sealed class GenerationStateCodecTests
 		codec.Write(back).Should().Be(json);
 		back.Request.Name.Should().Be(input.Request.Name);
 		back.Request.OutputType.Should().Be(OutputType.Ppsx);
-		back.Request.FillComments.Should().BeTrue();
+		back.Request.FillNotes.Should().BeTrue();
 		back.Request.Recipe.Mappings.Should().ContainSingle();
 		var output = back.Outputs.Should().ContainSingle().Subject;
 		output.OutputPath.Should().Be(plan.OutputPath);

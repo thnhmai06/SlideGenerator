@@ -235,23 +235,19 @@ public sealed class CompilerTests : IAsyncDisposable
 		(await CompileAsync(mapping)).Single().Problems.Should().BeEmpty();
 	}
 
-	/// <summary>A placeholder found only in comments counts when comments are filled.</summary>
+	/// <summary>A placeholder found only in the speaker notes counts when they are filled.</summary>
 	[Fact]
-	public async Task CompileAsync_OnlyACommentBound_CountsWhenCommentsAreFilled()
+	public async Task CompileAsync_OnlyANoteBound_CountsWhenNotesAreFilled()
 	{
-		using (var presentation = PresentationDocument.Open(_files.Template, true))
-		{
-			CommentedTemplate.AddClassic(presentation);
-		}
-
+		File.Copy(Path.Combine("fixtures", "data", "Layouts.pptx"), _files.Template, true);
 		var request = _files.Request(_files.Map(CompileFiles.Source(_files.Workbook("book.xlsx", ("A", 1)), "A")) with
 		{
-			Texts = [new TextInstruction(new HashSet<string> { "name" }, [new ColumnIdentifier("Provider")])]
+			Texts = [new TextInstruction(new HashSet<string> { "speech" }, [new ColumnIdentifier("Provider")])]
 		});
 
 		(await CompileAsync(request)).Single().Problems.Should()
 			.Equal(new TemplateProblem.NothingToReplace(_files.Template, 1));
-		(await CompileAsync(request with { FillComments = true })).Single().Problems.Should().BeEmpty();
+		(await CompileAsync(request with { FillNotes = true })).Single().Problems.Should().BeEmpty();
 	}
 
 	/// <summary>An output that exists warns; one that is also an input of any item blocks.</summary>

@@ -88,7 +88,7 @@ internal sealed class Compiler(
 			}
 
 			var template = await templates[mapping.Template.Presentation].ConfigureAwait(false);
-			if (CheckTemplate(mapping, template, request.FillComments) is { } unusable) problems.Add(unusable);
+			if (CheckTemplate(mapping, template, request.FillNotes) is { } unusable) problems.Add(unusable);
 
 			// A worksheet without records makes no file, so nothing can be in the way of one.
 			if (records != 0)
@@ -150,7 +150,7 @@ internal sealed class Compiler(
 		return (records, problems);
 	}
 
-	private static Problem? CheckTemplate(Mapping mapping, Result<PresentationSummary> template, bool fillComments)
+	private static Problem? CheckTemplate(Mapping mapping, Result<PresentationSummary> template, bool fillNotes)
 	{
 		if (!template.TryGet(out var summary, out var problem)) return problem;
 
@@ -162,7 +162,7 @@ internal sealed class Compiler(
 			.ToHashSet(StringComparer.OrdinalIgnoreCase);
 		var shapes = mapping.Images.SelectMany(image => image.Shapes).Select(shape => shape.Name).ToHashSet();
 		var replaces = slide.Placeholders.Any(placeholders.Contains)
-		               || (fillComments && slide.CommentPlaceholders.Any(placeholders.Contains))
+		               || (fillNotes && slide.NotePlaceholders.Any(placeholders.Contains))
 		               || slide.Shapes.Any(shape => shapes.Contains(shape.Name));
 
 		return replaces ? null : new TemplateProblem.NothingToReplace(path, index);

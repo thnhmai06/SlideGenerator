@@ -38,7 +38,7 @@ public sealed class SlideJobNotesIntegrationTests
 		using var presentation =
 			await harness.OpenPresentationReadOnlyAsync(output, TestContext.Current.CancellationToken);
 		var rows = presentation.Slides
-			.Select(slide => (Title: slide.Shapes.Single(shape => shape.Name == "Title 1").DisplayText, slide.Notes))
+			.Select(slide => (Title: slide.TextBoxes.First(box => box.DisplayText.StartsWith("Hello ")).DisplayText, slide.Notes))
 			.ToList();
 		rows.Should().HaveCount(2);
 		rows.Select(row => row.Notes!.DisplayText).Should().OnlyHaveUniqueItems()
@@ -67,7 +67,8 @@ public sealed class SlideJobNotesIntegrationTests
 			TextInstructions =
 			[
 				new TextInstruction(new HashSet<string> { "name" }, [new ColumnIdentifier("Url")])
-			]
+			],
+			FillNotes = true
 		};
 		var workflow = await harness.StartAsync([spec]);
 		await harness.IdleAsync();

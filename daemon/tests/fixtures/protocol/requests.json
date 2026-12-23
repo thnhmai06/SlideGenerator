@@ -81,7 +81,7 @@
     "saveFolder": "/out",
     "outputType": "Pptx",
     "allowLocalPaths": true,
-    "fillComments": false,
+    "fillNotes": false,
     "recipe": {
       "mappings": [
         {
@@ -142,7 +142,7 @@
     "saveFolder": "/out",
     "outputType": "Ppsx",
     "allowLocalPaths": false,
-    "fillComments": true,
+    "fillNotes": true,
     "recipe": {
       "mappings": [
         {
@@ -175,7 +175,7 @@
     "saveFolder": "/out",
     "outputType": "Pptx",
     "allowLocalPaths": false,
-    "fillComments": false,
+    "fillNotes": false,
     "recipe": {
       "mappings": []
     }

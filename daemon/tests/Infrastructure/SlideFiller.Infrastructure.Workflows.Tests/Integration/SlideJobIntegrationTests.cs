@@ -89,12 +89,12 @@ public sealed class SlideJobIntegrationTests
 			await harness.OpenPresentationReadOnlyAsync(outputPath, TestContext.Current.CancellationToken);
 		output.SlideCount.Should().Be(3);
 
-		var shapes = output.Slides.First().Shapes.ToList();
-		var allText = string.Concat(shapes.Select(s => s.DisplayText));
+		var boxes = output.Slides.First().TextBoxes;
+		var allText = string.Concat(boxes.Select(box => box.DisplayText));
 		allText.Should().NotContain("{{", "every Mustache placeholder must have been resolved");
 		allText.Should().Contain("Google Drive", "row 1's Provider column must have been composed in");
 
-		var pictureShape = shapes.FirstOrDefault(s => s.Identifier == new ShapeIdentifier("Picture 7"));
+		var pictureShape = output.Slides.First().Shapes.FirstOrDefault(s => s.Identifier == new ShapeIdentifier("Picture 7"));
 		pictureShape.Should().NotBeNull("the grouped image shape must be reachable by identifier");
 		using var pictureImage = pictureShape.OpenImage();
 		pictureImage.Should().NotBeNull("the fallback image must have been cropped and assigned");

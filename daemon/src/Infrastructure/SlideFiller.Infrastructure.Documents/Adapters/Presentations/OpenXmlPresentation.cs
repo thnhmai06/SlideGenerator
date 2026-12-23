@@ -76,7 +76,7 @@ internal sealed class OpenXmlPresentation(
 		_nextId++;
 		if (SlideIds.LastChild is P.SlideId last) Store((SlidePart)Part.GetPartById(last.RelationshipId!));
 		var count = SlideCount + 1;
-		var copy = _copier.Copy(((OpenXmlSlide)slide).Core, id);
+		var copy = _copier.Copy(((OpenXmlSlide)slide).Core);
 		SlideIds.Append(new P.SlideId { Id = id, RelationshipId = Part.GetIdOfPart(copy) });
 
 		// Once a presentation has sections, every slide belongs to one.
@@ -90,7 +90,7 @@ internal sealed class OpenXmlPresentation(
 	private static void Store(SlidePart slide)
 	{
 		foreach (var part in slide.Parts.Select(pair => pair.OpenXmlPart).Where(part => part is not SlideLayoutPart)
-			         .Append(slide).Where(part => part.IsRootElementLoaded))
+			         .Union(OpenXmlSlide.WrittenParts(slide)).Append(slide).Where(part => part.IsRootElementLoaded))
 		{
 			part.RootElement!.Save();
 			part.UnloadRootElement();
@@ -118,6 +118,11 @@ internal sealed class OpenXmlPresentation(
 		// The notes point back to the slide, which would keep both in the file.
 		slide.DeleteParts(slide.Parts.Select(part => part.OpenXmlPart).ToList());
 		Part.DeletePart(slide);
+
+		// Without slides there are no comments, and so no names to keep of those who wrote them.
+		if (SlideCount == 0)
+			Part.DeleteParts(Part.Parts.Select(pair => pair.OpenXmlPart)
+				.Where(part => part is CommentAuthorsPart or PowerPointAuthorsPart).ToList());
 
 		// Unlike other parts, media stays in the file when nothing refers to it any more.
 		foreach (var unused in media.Where(part => !part.GetDataPartReferenceRelationships().Any()))

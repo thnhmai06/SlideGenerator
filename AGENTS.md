@@ -475,8 +475,8 @@ than a rule that fits in one sentence.
   position are made again after a crash.
 - **When it saves.** A save writes the whole file, so its cost grows with the file. `SaveClock` waits 20 times as long as
   the last save took, at least 30 seconds and at most 5 minutes. A pause, giving the place up and the end save at once.
-- **One slide at a time**: copy the template slide, fill the text (`TextComposer`, on shapes and notes, and on comments
-  when `fillComments` is on), then place the pictures. `ct.ThrowIfCancellationRequested()` is called before each slide.
+- **One slide at a time**: copy the template slide, fill the text (`TextComposer`, on every `TextBox` of the slide, and on
+  the speaker notes when `fillNotes` is on), then place the pictures. `ct.ThrowIfCancellationRequested()` is called before each slide.
   A slide interrupted in the middle is dropped.
 - **Text.** For each `TextInstruction` the first column with a non-blank cell wins. All blank gives empty text. A
   placeholder no column is bound to stays as it is written, so a forgotten one is visible.
@@ -511,12 +511,17 @@ template:
 - The copy uses the output's own layout and notes master, found by URI.
 - Template pictures and media are stored once and shared by all copies. `Shape.SetImage` therefore adds a new part and
   never writes into the shared one.
-- Charts, diagrams, embedded objects, notes and comments (classic and modern) are copied for each slide.
+- Charts, diagrams, embedded objects and notes are copied for each slide. Comments, classic and modern, are left out
+  without a word, together with the list of their authors.
 - Links to other slides are left out and count as one warning per file.
 
 **A run can have 50,000 slides**, so nothing done per slide may walk all slides or all parts. `AddSlide` returns the new
 slide (never look it up by index), remembers the count and the next id, and writes the slide before it into the package and
 lets its XML tree go. The trees took ten times the memory of the file. `Part.GetParentParts()` walks the whole package.
+
+A `TextBox` is any element that holds paragraphs, so `OpenXmlTextBox.In` finds shapes, table cells and both forms of an
+`mc:AlternateContent` alike. `OpenXmlSlide.WrittenParts` adds the parts beside the slide: charts (titles, labels and the
+boxes drawn on them) and SmartArt, whose text is stored twice, as data and as the drawing PowerPoint shows.
 
 `ShapeFrame` computes `Bounds`, which decides how an image is cropped. It applies the transform of every parent group
 and takes a missing frame from the layout, then the master. `tests/fixtures/golden/*-shapes.json` pins the result.
@@ -730,7 +735,13 @@ for this; replicate the pattern in any new service that logs file paths from ext
 - A slide counts as made when it is in the working file. After a crash, the slides since the last save are made again, up to
   5 minutes of work with a very large file.
 - A formula saved without its result (some tools write such files) reads as an empty cell; nothing is calculated.
-- Placeholders inside a table, a chart or a SmartArt graphic are not found and not filled; they are copied as they are.
+- The names of the series and categories of a chart come from its data sheet and are not filled. The newer chart types
+  (waterfall, treemap, funnel and the like) are copied as they are, titles included.
+- A filled SmartArt graphic keeps the text sizes and the layout of the template until someone edits it in PowerPoint.
+- The slide preview does not draw a SmartArt graphic of a file the daemon made: the Open XML SDK writes absolute part names,
+  and Syncfusion looks for relative ones. Both are allowed by the format, and templates from PowerPoint are drawn.
+- A dot in the name of a placeholder reads a property: `{{S.T.T}}` is offered as `S`. A column header with dots needs a
+  placeholder without them.
 - The password of a workbook is stored in plain text in the database, as part of the input of the run.
 - An image URL that points to a private network or the local machine is allowed: `ImageSourcePolicy` checks only the
   scheme and the host shape.

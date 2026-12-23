@@ -26,26 +26,25 @@ namespace SlideFiller.Infrastructure.Documents.Adapters.Presentations;
 /// <param name="target">The presentation the slides are copied into.</param>
 internal sealed class SlideCopier(PresentationDocument target)
 {
+	private const string CommentsExtension = "{6950BFC3-D8DA-4A85-94F7-54DA5524770B}";
 	private readonly Dictionary<Uri, ImagePart> _images = [];
 	private readonly Dictionary<Uri, MediaDataPart> _media = [];
 
 	private PresentationPart Presentation => target.PresentationPart!;
 
-	/// <summary>Copies a slide. The copy is not yet listed in the presentation.</summary>
+	/// <summary>Copies a slide without its comments. The copy is not yet listed in the presentation.</summary>
 	/// <param name="source">The slide to copy.</param>
-	/// <summary>Copies <paramref name="source" /> into a slide that will have the id <paramref name="slideId" />.</summary>
-	public SlidePart Copy(SlidePart source, uint slideId)
+	public SlidePart Copy(SlidePart source)
 	{
 		var copy = Presentation.AddNewPart<SlidePart>();
 		CopyRelationships(source, copy, copy);
 		copy.Slide = (P.Slide)source.Slide!.CloneNode(true);
 		foreach (var link in FindSlideLinks(source, copy.Slide)) link.Remove();
-		new CommentCopier(Presentation).Copy(source, copy, slideId);
+		foreach (var comments in copy.Slide.Descendants<P.SlideExtension>()
+			         .Where(extension => extension.Uri?.Value == CommentsExtension).ToList()) comments.Remove();
 		return copy;
 	}
 
-	/// <summary>Names what <see cref="Copy" /> leaves out of a slide.</summary>
-	/// <param name="slide">The slide to copy.</param>
 	/// <summary>Whether the target has the layout, and the notes master, that the slide needs.</summary>
 	public bool CanCopy(SlidePart source)
 	{
@@ -54,6 +53,8 @@ internal sealed class SlideCopier(PresentationDocument target)
 		                                                || Presentation.NotesMasterPart is not null);
 	}
 
+	/// <summary>Names what <see cref="Copy" /> leaves out of a slide and its reader would miss.</summary>
+	/// <param name="slide">The slide to copy.</param>
 	public static IReadOnlyList<string> FindUncopyable(SlidePart slide)
 	{
 		var names = new List<string>();
@@ -89,7 +90,7 @@ internal sealed class SlideCopier(PresentationDocument target)
 					// The notes point back to their slide; a slide that points to another one only links to it.
 					if (source is NotesSlidePart) copy.AddPart(slide, id);
 					break;
-				// Written anew for each copy, under the same id.
+				// Notes among the authors of the template, not a part of the slide.
 				case SlideCommentsPart or PowerPointCommentPart:
 					break;
 				case ImagePart image:

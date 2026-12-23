@@ -25,20 +25,8 @@ public abstract class ReadOnlyShape
 	/// <summary>Gets the identifier of the shape.</summary>
 	public abstract ShapeIdentifier Identifier { get; }
 
-	/// <summary>Gets all the text of the shape.</summary>
-	public abstract string DisplayText { get; }
-
 	/// <summary>Gets the position and size of the shape.</summary>
 	public abstract RectangleF Bounds { get; }
-
-	/// <summary>Gets the paragraphs of the shape.</summary>
-	public IEnumerable<ReadOnlyParagraph> Paragraphs => ReadOnlyParagraphs;
-
-	/// <summary>Gets the number of paragraphs.</summary>
-	public abstract int ParagraphCount { get; }
-
-	/// <summary>Gets the paragraphs to expose through <see cref="Paragraphs" />.</summary>
-	protected abstract IEnumerable<ReadOnlyParagraph> ReadOnlyParagraphs { get; }
 
 	/// <summary>Gets whether the shape holds a picture, without reading its bytes.</summary>
 	public virtual bool HasImage
@@ -58,25 +46,12 @@ public abstract class ReadOnlyShape
 	public abstract Stream? OpenImage();
 }
 
-/// <summary>A shape of a slide whose picture and paragraphs can be changed.</summary>
+/// <summary>A shape of a slide whose picture can be changed.</summary>
 public abstract class Shape : ReadOnlyShape
 {
-	/// <summary>Gets the paragraphs of the shape.</summary>
-	public new abstract IEnumerable<Paragraph> Paragraphs { get; }
-
-	/// <inheritdoc />
-	protected sealed override IEnumerable<ReadOnlyParagraph> ReadOnlyParagraphs => Paragraphs;
-
 	/// <summary>Replaces the picture of the shape.</summary>
 	/// <param name="image">The encoded picture, read from its current position to the end.</param>
 	public abstract void SetImage(Stream image);
-
-	/// <summary>Appends an empty paragraph formatted like another one and returns it.</summary>
-	/// <param name="source">The paragraph whose format is copied. It may have been removed from the shape.</param>
-	public abstract Paragraph AddParagraph(Paragraph source);
-
-	/// <summary>Removes every paragraph.</summary>
-	public abstract void ClearParagraph();
 }
 
 /// <summary>

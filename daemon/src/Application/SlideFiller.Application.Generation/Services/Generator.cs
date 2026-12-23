@@ -78,7 +78,7 @@ internal sealed class Generator(
 				if (!workbooks.TryGetValue(key, out var workbook)) workbooks[key] = workbook = Guid.CreateVersion7();
 
 				return new OutputPlan(source, mapping.Template, mapping.Texts, mapping.Images, job.Output,
-					request.AllowLocalPaths) { WorkbookId = workbook, FillComments = request.FillComments };
+					request.AllowLocalPaths) { WorkbookId = workbook, FillNotes = request.FillNotes };
 			})
 		];
 	}

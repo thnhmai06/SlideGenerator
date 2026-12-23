@@ -35,7 +35,7 @@ public sealed record GenerationRequest(
 	string SaveFolder,
 	OutputType OutputType,
 	bool AllowLocalPaths,
-	bool FillComments,
+	bool FillNotes,
 	Recipe Recipe);
 
 /// <summary>What the presentations are made of.</summary>

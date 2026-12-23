@@ -1,356 +1,340 @@
 [
-	[
-		{
-			"Name": "TextBox 4",
-			"X": 413.99988,
-			"Y": 17.419844,
-			"Width": 500.00012,
-			"Height": 38.775017,
-			"HasImage": false,
-			"Text": "SlideGenerator Test | Template 1",
-			"Paragraphs": [
-				[
-					"SlideGenerator",
-					" Test | Template 1"
-				]
-			]
-		},
-		{
-			"Name": "Rectangle 3",
-			"X": 44.000107,
-			"Y": 94.14288,
-			"Width": 370.00314,
-			"Height": 498.99988,
-			"HasImage": true,
-			"Text": "",
-			"Paragraphs": [
-				[]
-			]
-		},
-		{
-			"Name": "TextBox 5",
-			"X": 99.831604,
-			"Y": 625.71436,
-			"Width": 258.33997,
-			"Height": 38.775017,
-			"HasImage": false,
-			"Text": "Filled Shape",
-			"Paragraphs": [
-				[
-					"Filled Shape"
-				]
-			]
-		},
-		{
-			"Name": "Picture 7",
-			"X": 474,
-			"Y": 94.489456,
-			"Width": 370.00314,
-			"Height": 499.1428,
-			"HasImage": true,
-			"Text": "",
-			"Paragraphs": []
-		},
-		{
-			"Name": "TextBox 9",
-			"X": 529.8316,
-			"Y": 625.85724,
-			"Width": 258.33997,
-			"Height": 38.775017,
-			"HasImage": false,
-			"Text": "Picture",
-			"Paragraphs": [
-				[
-					"Picture"
-				]
-			]
-		},
-		{
-			"Name": "TextBox 12",
-			"X": 925,
-			"Y": 56.194855,
-			"Width": 310.9999,
-			"Height": 38.775017,
-			"HasImage": false,
-			"Text": "Test Info",
-			"Paragraphs": [
-				[
-					"Test Info"
-				]
-			]
-		},
-		{
-			"Name": "TextBox 13",
-			"X": 880,
-			"Y": 94.96987,
-			"Width": 400,
-			"Height": 122.787506,
-			"HasImage": false,
-			"Text": "Provider: {{{Provider}}}\rType: {{{Type}}}\rShouldDownload: {{{ShouldDownload}}}\rURL: {{{Url}}}",
-			"Paragraphs": [
-				[
-					"Provider: {{{Provider}}}"
-				],
-				[
-					"Type: {{{Type}}}"
-				],
-				[
-					"ShouldDownload",
-					": {{{",
-					"ShouldDownload",
-					"}}}"
-				],
-				[
-					"URL: {{{",
-					"Url",
-					"}}}"
-				]
-			]
-		},
-		{
-			"Name": "Straight Connector 21",
-			"X": 868,
-			"Y": 343.64282,
-			"Width": 389,
-			"Height": 0,
-			"HasImage": false,
-			"Text": "",
-			"Paragraphs": []
-		},
-		{
-			"Name": "TextBox 19",
-			"X": 942.83124,
-			"Y": 625.71436,
-			"Width": 258.33752,
-			"Height": 38.775017,
-			"HasImage": false,
-			"Text": "Text",
-			"Paragraphs": [
-				[
-					"Text"
-				]
-			]
-		},
-		{
-			"Name": "TextBox 23",
-			"X": 871.99994,
-			"Y": 360,
-			"Width": 400,
-			"Height": 137.3281,
-			"HasImage": false,
-			"Text": "Source: {{Provider}} – {{Type}}\r{{Provider}}\r{{#DataJson.ShouldDownload}}URL: {{DataJson.Url}} {{/DataJson.ShouldDownload}}{{^DataJson.ShouldDownload}}N/A{{/DataJson.ShouldDownload}}\rTags: {{#DataList}}[{{.}}]{{/DataList}}",
-			"Paragraphs": [
-				[
-					"Source: ",
-					"{{Provider}} ",
-					"–",
-					" ",
-					"{{Type}}"
-				],
-				[
-					"{{",
-					"Pro",
-					"vider",
-					"}}"
-				],
-				[
-					"{{#DataJson.ShouldDownload}}URL: ",
-					"{{",
-					"DataJson.Url",
-					"}}",
-					" {{/",
-					"DataJson.ShouldDownload",
-					"}}",
-					"{{^",
-					"DataJson.ShouldDownload",
-					"}}N/A{{/",
-					"DataJson.ShouldDownload",
-					"}}"
-				],
-				[
-					"Tags",
-					": {{#DataList}}[",
-					"{{.}}",
-					"]{{/DataList}}"
-				]
-			]
-		}
-	],
-	[
-		{
-			"Name": "TextBox 4",
-			"X": 413.99988,
-			"Y": 17.419844,
-			"Width": 500.00012,
-			"Height": 38.775017,
-			"HasImage": false,
-			"Text": "SlideGenerator Test | Template 2",
-			"Paragraphs": [
-				[
-					"SlideGenerator",
-					" Test | Template 2"
-				]
-			]
-		},
-		{
-			"Name": "Rectangle 3",
-			"X": 80.02132,
-			"Y": 489.01462,
-			"Width": 845.0075,
-			"Height": 174.79056,
-			"HasImage": true,
-			"Text": "",
-			"Paragraphs": [
-				[]
-			]
-		},
-		{
-			"Name": "TextBox 5",
-			"X": 977.5307,
-			"Y": 557.0224,
-			"Width": 205.00682,
-			"Height": 38.775017,
-			"HasImage": false,
-			"Text": "Filled Shape",
-			"Paragraphs": [
-				[
-					"Filled Shape"
-				]
-			]
-		},
-		{
-			"Name": "Picture 7",
-			"X": 80.02132,
-			"Y": 272.60474,
-			"Width": 844.9971,
-			"Height": 174.79979,
-			"HasImage": true,
-			"Text": "",
-			"Paragraphs": []
-		},
-		{
-			"Name": "TextBox 9",
-			"X": 977.4711,
-			"Y": 340.6161,
-			"Width": 130.9957,
-			"Height": 38.777008,
-			"HasImage": false,
-			"Text": "Picture",
-			"Paragraphs": [
-				[
-					"Picture"
-				]
-			]
-		},
-		{
-			"Name": "TextBox 2",
-			"X": 925,
-			"Y": 94.14288,
-			"Width": 310.9999,
-			"Height": 38.775017,
-			"HasImage": false,
-			"Text": "Test Info",
-			"Paragraphs": [
-				[
-					"Test Info"
-				]
-			]
-		},
-		{
-			"Name": "TextBox 6",
-			"X": 880,
-			"Y": 132.91791,
-			"Width": 400,
-			"Height": 122.787506,
-			"HasImage": false,
-			"Text": "Provider: {{{Provider}}}\rType: {{{Type}}}\rShouldDownload: {{{ShouldDownload}}}\rURL: {{{Url}}}",
-			"Paragraphs": [
-				[
-					"Provider: {{{Provider}}}"
-				],
-				[
-					"Type: {{{Type}}}"
-				],
-				[
-					"ShouldDownload",
-					": {{{",
-					"ShouldDownload",
-					"}}}"
-				],
-				[
-					"URL: {{{",
-					"Url",
-					"}}}"
-				]
-			]
-		},
-		{
-			"Name": "Straight Connector 16",
-			"X": 873.83124,
-			"Y": 94.14288,
-			"Width": 0,
-			"Height": 161,
-			"HasImage": false,
-			"Text": "",
-			"Paragraphs": []
-		},
-		{
-			"Name": "TextBox 19",
-			"X": 695.83124,
-			"Y": 159.39119,
-			"Width": 178,
-			"Height": 38.775017,
-			"HasImage": false,
-			"Text": "Text",
-			"Paragraphs": [
-				[
-					"Text"
-				]
-			]
-		},
-		{
-			"Name": "TextBox 22",
-			"X": 80.02132,
-			"Y": 99.61302,
-			"Width": 672.9787,
-			"Height": 119.55623,
-			"HasImage": false,
-			"Text": "Source: {{Provider}} – {{Type}}\r{{Provider}}\r{{#DataJson.ShouldDownload}}URL: {{DataJson.Url}} {{/DataJson.ShouldDownload}}{{^DataJson.ShouldDownload}}N/A{{/DataJson.ShouldDownload}}\rTags: {{#DataList}}[{{.}}]{{/DataList}}",
-			"Paragraphs": [
-				[
-					"Source: ",
-					"{{Provider}} ",
-					"–",
-					" ",
-					"{{Type}}"
-				],
-				[
-					"{{",
-					"Pro",
-					"vider",
-					"}}"
-				],
-				[
-					"{{#DataJson.ShouldDownload}}URL: ",
-					"{{",
-					"DataJson.Url",
-					"}}",
-					" {{/",
-					"DataJson.ShouldDownload",
-					"}}",
-					"{{^",
-					"DataJson.ShouldDownload",
-					"}}N/A{{/",
-					"DataJson.ShouldDownload",
-					"}}"
-				],
-				[
-					"Tags",
-					": {{#DataList}}[",
-					"{{.}}",
-					"]{{/DataList}}"
-				]
-			]
-		}
-	]
+  {
+    "Shapes": [
+      {
+        "Name": "TextBox 4",
+        "X": 413.9999,
+        "Y": 17.419842,
+        "Width": 500.0001,
+        "Height": 38.775013,
+        "HasImage": false
+      },
+      {
+        "Name": "Rectangle 3",
+        "X": 44.000107,
+        "Y": 94.14289,
+        "Width": 369.9998,
+        "Height": 498.9999,
+        "HasImage": true
+      },
+      {
+        "Name": "TextBox 5",
+        "X": 99.83109,
+        "Y": 625.71436,
+        "Width": 258.33752,
+        "Height": 38.775013,
+        "HasImage": false
+      },
+      {
+        "Name": "Picture 7",
+        "X": 474,
+        "Y": 94.48945,
+        "Width": 369.9998,
+        "Height": 499.1428,
+        "HasImage": true
+      },
+      {
+        "Name": "TextBox 9",
+        "X": 529.8311,
+        "Y": 625.85724,
+        "Width": 258.33752,
+        "Height": 38.775013,
+        "HasImage": false
+      },
+      {
+        "Name": "TextBox 12",
+        "X": 925,
+        "Y": 56.194855,
+        "Width": 310.9999,
+        "Height": 38.775013,
+        "HasImage": false
+      },
+      {
+        "Name": "TextBox 13",
+        "X": 880,
+        "Y": 94.96987,
+        "Width": 400,
+        "Height": 122.787506,
+        "HasImage": false
+      },
+      {
+        "Name": "Straight Connector 21",
+        "X": 868,
+        "Y": 343.64282,
+        "Width": 389,
+        "Height": 0,
+        "HasImage": false
+      },
+      {
+        "Name": "TextBox 19",
+        "X": 942.8312,
+        "Y": 625.71436,
+        "Width": 258.33752,
+        "Height": 38.775013,
+        "HasImage": false
+      },
+      {
+        "Name": "TextBox 23",
+        "X": 871.9999,
+        "Y": 360,
+        "Width": 400,
+        "Height": 137.32808,
+        "HasImage": false
+      }
+    ],
+    "TextBoxes": [
+      [
+        [
+          "SlideGenerator",
+          " Test | Template 1"
+        ]
+      ],
+      [
+        []
+      ],
+      [
+        [
+          "Filled Shape"
+        ]
+      ],
+      [
+        [
+          "Picture"
+        ]
+      ],
+      [
+        [
+          "Test Info"
+        ]
+      ],
+      [
+        [
+          "Provider: {{{Provider}}}"
+        ],
+        [
+          "Type: {{{Type}}}"
+        ],
+        [
+          "ShouldDownload",
+          ": {{{",
+          "ShouldDownload",
+          "}}}"
+        ],
+        [
+          "URL: {{{",
+          "Url",
+          "}}}"
+        ]
+      ],
+      [
+        [
+          "Text"
+        ]
+      ],
+      [
+        [
+          "Source: ",
+          "{{Provider}} ",
+          "–",
+          " ",
+          "{{Type}}"
+        ],
+        [
+          "{{",
+          "Pro",
+          "vider",
+          "}}"
+        ],
+        [
+          "{{#DataJson.ShouldDownload}}URL: ",
+          "{{",
+          "DataJson.Url",
+          "}}",
+          " {{/",
+          "DataJson.ShouldDownload",
+          "}}",
+          "{{^",
+          "DataJson.ShouldDownload",
+          "}}N/A{{/",
+          "DataJson.ShouldDownload",
+          "}}"
+        ],
+        [
+          "Tags",
+          ": {{#DataList}}[",
+          "{{.}}",
+          "]{{/DataList}}"
+        ]
+      ]
+    ]
+  },
+  {
+    "Shapes": [
+      {
+        "Name": "TextBox 4",
+        "X": 413.9999,
+        "Y": 17.419842,
+        "Width": 500.0001,
+        "Height": 38.775013,
+        "HasImage": false
+      },
+      {
+        "Name": "Rectangle 3",
+        "X": 80.02131,
+        "Y": 489.0146,
+        "Width": 844.97864,
+        "Height": 174.79056,
+        "HasImage": true
+      },
+      {
+        "Name": "TextBox 5",
+        "X": 977.50006,
+        "Y": 557.02234,
+        "Width": 204.9998,
+        "Height": 38.775013,
+        "HasImage": false
+      },
+      {
+        "Name": "Picture 7",
+        "X": 80.02131,
+        "Y": 272.60474,
+        "Width": 845.0245,
+        "Height": 174.79056,
+        "HasImage": true
+      },
+      {
+        "Name": "TextBox 9",
+        "X": 977.5001,
+        "Y": 340.6125,
+        "Width": 130.99991,
+        "Height": 38.774998,
+        "HasImage": false
+      },
+      {
+        "Name": "TextBox 2",
+        "X": 925,
+        "Y": 94.14289,
+        "Width": 310.9999,
+        "Height": 38.775013,
+        "HasImage": false
+      },
+      {
+        "Name": "TextBox 6",
+        "X": 880,
+        "Y": 132.91791,
+        "Width": 400,
+        "Height": 122.787506,
+        "HasImage": false
+      },
+      {
+        "Name": "Straight Connector 16",
+        "X": 873.8312,
+        "Y": 94.14289,
+        "Width": 0,
+        "Height": 161,
+        "HasImage": false
+      },
+      {
+        "Name": "TextBox 19",
+        "X": 695.8312,
+        "Y": 159.39117,
+        "Width": 178,
+        "Height": 38.775013,
+        "HasImage": false
+      },
+      {
+        "Name": "TextBox 22",
+        "X": 80.02131,
+        "Y": 99.61302,
+        "Width": 672.9787,
+        "Height": 119.55622,
+        "HasImage": false
+      }
+    ],
+    "TextBoxes": [
+      [
+        [
+          "SlideGenerator",
+          " Test | Template 2"
+        ]
+      ],
+      [
+        []
+      ],
+      [
+        [
+          "Filled Shape"
+        ]
+      ],
+      [
+        [
+          "Picture"
+        ]
+      ],
+      [
+        [
+          "Test Info"
+        ]
+      ],
+      [
+        [
+          "Provider: {{{Provider}}}"
+        ],
+        [
+          "Type: {{{Type}}}"
+        ],
+        [
+          "ShouldDownload",
+          ": {{{",
+          "ShouldDownload",
+          "}}}"
+        ],
+        [
+          "URL: {{{",
+          "Url",
+          "}}}"
+        ]
+      ],
+      [
+        [
+          "Text"
+        ]
+      ],
+      [
+        [
+          "Source: ",
+          "{{Provider}} ",
+          "–",
+          " ",
+          "{{Type}}"
+        ],
+        [
+          "{{",
+          "Pro",
+          "vider",
+          "}}"
+        ],
+        [
+          "{{#DataJson.ShouldDownload}}URL: ",
+          "{{",
+          "DataJson.Url",
+          "}}",
+          " {{/",
+          "DataJson.ShouldDownload",
+          "}}",
+          "{{^",
+          "DataJson.ShouldDownload",
+          "}}N/A{{/",
+          "DataJson.ShouldDownload",
+          "}}"
+        ],
+        [
+          "Tags",
+          ": {{#DataList}}[",
+          "{{.}}",
+          "]{{/DataList}}"
+        ]
+      ]
+    ]
+  }
 ]

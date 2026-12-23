@@ -104,7 +104,7 @@ public sealed class SlideCopyIntegrationTests : IDisposable
 	public async Task Notes_ChangedOnOneCopy_LeavesTheOther()
 	{
 		var template = Template("Layouts.pptx");
-		First(template).Placeholders.Should().Contain("speech");
+		First(template).NotePlaceholders.Should().Contain("speech");
 		var output = await Generate(template, presentation =>
 		{
 			AddAll(presentation, template);
@@ -296,8 +296,8 @@ public sealed class SlideCopyIntegrationTests : IDisposable
 		foreach (var slide in saved.Slides)
 		{
 			Bytes(Picture(slide)).Should().Equal(Bytes(Picture(original)));
-			slide.Shapes.Select(shape => shape.DisplayText).Should()
-				.Equal(original.Shapes.Select(shape => shape.DisplayText));
+			slide.TextBoxes.Select(box => box.DisplayText).Should()
+				.Equal(original.TextBoxes.Select(box => box.DisplayText));
 			slide.Notes!.DisplayText.Should().Be(original.Notes!.DisplayText);
 		}
 	}

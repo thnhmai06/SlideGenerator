@@ -78,16 +78,16 @@ public sealed class TextComposerIntegrationTests : IDisposable
 	/// </summary>
 	private static void AssertSlideComposition(Slide slide, DataRow row)
 	{
-		var allShapes = slide.Shapes.ToList();
+		var boxes = slide.TextBoxes;
 
 		// No unreplaced Mustache tokens
-		foreach (var shape in allShapes)
-			shape.DisplayText.Should().NotContain("{{",
+		foreach (var box in boxes)
+			box.DisplayText.Should().NotContain("{{",
 				"all Mustache tokens must be resolved");
 
 		// Locate the two composed shapes by their resulting text content
-		var infoShape = allShapes.FirstOrDefault(s => s.DisplayText.Contains("Provider: "));
-		var textShape = allShapes.FirstOrDefault(s => s.DisplayText.Contains("Source: "));
+		var infoShape = boxes.FirstOrDefault(s => s.DisplayText.Contains("Provider: "));
+		var textShape = boxes.FirstOrDefault(s => s.DisplayText.Contains("Source: "));
 
 		infoShape.Should().NotBeNull("Test Info data shape must be present on the slide");
 		textShape.Should().NotBeNull("Text data shape must be present on the slide");
@@ -131,8 +131,8 @@ public sealed class TextComposerIntegrationTests : IDisposable
 		var values = row.ToResolvedValues();
 
 		foreach (var slide in _presentation.Slides)
-		foreach (var shape in slide.Shapes)
-			_composer.Compose(shape, values);
+		foreach (var box in slide.TextBoxes)
+			_composer.Compose(box, values);
 
 		foreach (var slide in _presentation.Slides)
 			AssertSlideComposition(slide, row);
@@ -144,11 +144,11 @@ public sealed class TextComposerIntegrationTests : IDisposable
 
 	#region Helpers
 
-	private static List<string> ParagraphTexts(Shape shape)
+	private static List<string> ParagraphTexts(TextBox box)
 	{
 		return
 		[
-			.. shape.Paragraphs
+			.. box.Paragraphs
 				.Select(p => string.Concat(p.TextParts.Select(part => part.Text)))
 				.Where(t => !string.IsNullOrEmpty(t))
 		];

@@ -233,7 +233,7 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 	public async Task<List<string>> TextsOfAsync(string path, CancellationToken ct = default)
 	{
 		using var presentation = await OpenPresentationReadOnlyAsync(path, ct);
-		return presentation.Slides.Select(slide => string.Join('|', slide.Shapes.Select(shape => shape.DisplayText)))
+		return presentation.Slides.Select(slide => string.Join('|', slide.TextBoxes.Select(box => box.DisplayText)))
 			.ToList();
 	}
 

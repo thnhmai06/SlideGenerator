@@ -197,12 +197,12 @@ public sealed class DaemonTests
 		var id = WorkflowId.New();
 		daemon.Port<IGenerator>().RunAsync(Arg.Is<AppRequest>(r => r.Recipe.Mappings.Count == 0 &&
 		                                                          r.SaveFolder == folder &&
-		                                                          r.AllowLocalPaths && r.FillComments))
+		                                                          r.AllowLocalPaths && r.FillNotes))
 			.Returns(new GenerationRun(id));
 		var body = JsonSerializer.SerializeToElement(new
 		{
 			recipe = new { mappings = Array.Empty<object>() }, name = "x", outputType = "Ppsx", saveFolder = folder,
-			allowLocalPaths = true, fillComments = true
+			allowLocalPaths = true, fillNotes = true
 		});
 
 		var answer = await raw.InvokeAsync<JsonElement>(RpcContract.SendMethod, "generation.run", body);

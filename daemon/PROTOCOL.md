@@ -214,7 +214,7 @@ Reordering:
 ```ts
 type GenerationRequest = {
   name: string, saveFolder: string, outputType: "Pptx" | "Ppsx",
-  allowLocalPaths: boolean, fillComments: boolean,
+  allowLocalPaths: boolean, fillNotes: boolean,
   recipe: { mappings: Mapping[] }
 }
 type Mapping = {
@@ -268,7 +268,7 @@ document.workbook.previewRows    { workbook: WorkbookFile, worksheet: string, ro
 
 document.presentation.summarize  { path: string }
   -> { slides: { slide: number, width: number, height: number,
-                 placeholders: string[], commentPlaceholders: string[],
+                 placeholders: string[], notePlaceholders: string[],
                  shapes: { name: string, x: number, y: number, width: number, height: number }[] }[] }
 
 document.presentation.previewSlides  { path: string, slides: number[] }
@@ -278,8 +278,10 @@ document.presentation.previewSlides  { path: string, slides: number[] }
 - `previewRows` returns at most 20 rows, those the filter keeps. `total` is how many it keeps. `record` is the number in
   the worksheet, not in the filtered list. `values` follow the order of `headers`.
 - `shapes` are those that can take a picture, listed from back to front. Sizes and positions are pixels at 96 dpi.
-- `placeholders` come from the shapes and the speaker notes, `commentPlaceholders` from the comments. Both are names
-  without braces. Text inside a table, a chart or a SmartArt graphic is not read and not filled.
+- `placeholders` come from every text box of the slide: shapes, cells of tables, SmartArt graphics, and the titles, labels
+  and text boxes of charts. `notePlaceholders` come from the speaker notes and are filled only with `fillNotes`. Both are
+  names without braces. The names of the series and categories of a chart are data, and are not read or filled.
+- The made slides keep the speaker notes, filled or as written. They have no comments.
 - `previewSlides` answers with the path of a PNG for each slide. One slide that cannot be drawn does not spoil the others.
 - A file that cannot be read fails the whole request with a `Workbook.*` or `Template.*` problem.
 
@@ -556,8 +558,8 @@ def read():
     return json.loads(stream.read(int.from_bytes(header, "big")))
 
 
-def send(name, **body):
-    request = {"jsonrpc": "2.0", "id": next(ids), "method": "send", "params": [name, body]}
+def send(message, /, **body):
+    request = {"jsonrpc": "2.0", "id": next(ids), "method": "send", "params": [message, body]}
     data = json.dumps(request).encode()
     pipe.sendall(len(data).to_bytes(4, "big") + data)
     while True:

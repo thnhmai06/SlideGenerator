@@ -9,7 +9,8 @@ What users notice in each version. The format follows [Keep a Changelog](https:/
 - One run can use several workbooks and several template slides.
 - Workbooks can also be `.xls`, `.xlsb`, `.xltx`, `.csv` and `.tsv`, and workbooks with a password can be opened.
 - Results can be saved as `.ppsx`, which opens as a slide show.
-- Placeholders in the speaker notes are filled, and those in comments too when you ask for it.
+- Placeholders are filled wherever you can type on a slide: also in tables, SmartArt graphics and the titles of charts.
+- The speaker notes are kept on every slide, and their placeholders are filled when you ask for it.
 - You can choose which rows of a worksheet to use: all of them, a range, or one of several equal parts.
 - When no picture link of a row works, a picture you choose for all rows is used.
 - A picture can be cropped around the eyes, the nose or the mouth, besides the whole face.

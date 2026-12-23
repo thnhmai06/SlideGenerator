@@ -38,7 +38,7 @@ public sealed class StrictnessTests
 	[InlineData("document.workbook.previewRows",
 		"""{"workbook": {"path": "/a"}, "worksheet": "a", "rowFilter": {}}""")]
 	[InlineData("generation.run",
-		"""{"name": "n", "saveFolder": "/o", "outputType": 1, "allowLocalPaths": true, "fillComments": true, "recipe": {"mappings": []}}""")]
+		"""{"name": "n", "saveFolder": "/o", "outputType": 1, "allowLocalPaths": true, "fillNotes": true, "recipe": {"mappings": []}}""")]
 	[InlineData("generation.run",
 		"""{"name": "n", "saveFolder": "/o", "outputType": "Pptx", "allowLocalPaths": true, "recipe": {"mappings": []}}""")]
 	public void Request_Broken_IsRefused(string message, string body)

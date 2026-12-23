@@ -61,19 +61,18 @@ public sealed class GeneratorTests : IAsyncDisposable
 	}
 
 	/// <summary>
-	///     The comments of the template are on every slide of a slide show, each with the data of its own record when that
-	///     is asked for and as written when not.
+	///     The notes of the template are on every slide, each with the data of its own record when that is asked for and as
+	///     written when not. Its comments are on none.
 	/// </summary>
 	[Theory]
-	[InlineData(false, true)]
-	[InlineData(true, true)]
-	[InlineData(false, false)]
-	public async Task RunAsync_CommentedTemplate_CopiesTheCommentsToEverySlide(bool modern, bool fill)
+	[InlineData(true)]
+	[InlineData(false)]
+	public async Task RunAsync_Notes_AreFilledOnlyWhenAskedFor(bool fill)
 	{
+		File.Copy(Path.Combine("fixtures", "data", "Layouts.pptx"), _files.Template, true);
 		using (var template = PresentationDocument.Open(_files.Template, true))
 		{
-			if (modern) CommentedTemplate.AddModern(template);
-			else CommentedTemplate.AddClassic(template);
+			CommentedTemplate.AddModern(template);
 		}
 
 		var book = _files.Workbook("book.xlsx", ("A", 2));
@@ -81,21 +80,22 @@ public sealed class GeneratorTests : IAsyncDisposable
 		{
 			Texts = [new TextInstruction(new HashSet<string> { "name" }, [new ColumnIdentifier("Provider")])]
 		});
-		if (!fill) request = _files.Request(_files.Map(CompileFiles.Source(book, "A")));
 
-		(await Generator.RunAsync(request with { OutputType = OutputType.Ppsx, FillComments = fill })).Require();
+		(await Generator.RunAsync(request with { OutputType = OutputType.Ppsx, FillNotes = fill })).Require();
 		await _harness.IdleAsync();
 
 		_harness.Runtime.All.Single().Jobs.Single().Error.Should().BeNull();
 		using var made = PresentationDocument.Open(Path.Combine(_files.Output, "book", "A.ppsx"), false);
 		made.DocumentType.Should().Be(PresentationDocumentType.Slideshow);
-		var comments = CommentedTemplate.Slides(made)
-			.Select(slide => modern
-				? slide.Part.GetPartsOfType<PowerPointCommentPart>().Single().CommentList!.InnerText
-				: slide.Part.SlideCommentsPart!.CommentList!.InnerText).ToList();
-		comments.Should().HaveCount(2);
+		var slides = CommentedTemplate.Slides(made).Select(slide => slide.Part).ToList();
+		slides.Should().HaveCount(2);
 		for (var i = 0; i < 2; i++)
-			comments[i].Should().Contain(fill ? $"Check P{i + 2}," : "Check {{name}},").And.Contain("keep {{unbound}}");
+		{
+			slides[i].NotesSlidePart!.NotesSlide!.InnerText.Should()
+				.Contain(fill ? $"Say {{{{speech}}}} to P{i + 2}" : "Say {{speech}} to {{name}}");
+			slides[i].Slide!.InnerText.Should().Contain($"P{i + 2}").And.NotContain("{{name}}");
+			slides[i].GetPartsOfType<PowerPointCommentPart>().Should().BeEmpty();
+		}
 	}
 
 	/// <summary>A request with a problem starts nothing and answers with every item.</summary>

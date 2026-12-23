@@ -67,7 +67,7 @@ internal static class GenerationRoutes
 	private static AppRequest Translate(GenerationRequest request)
 	{
 		return new AppRequest(request.Name, Paths.Full(request.SaveFolder), (AppOutput)request.OutputType,
-			request.AllowLocalPaths, request.FillComments,
+			request.AllowLocalPaths, request.FillNotes,
 			new Recipes.Recipe([.. request.Recipe.Mappings.Select(Translate)]));
 	}
 

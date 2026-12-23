@@ -266,7 +266,7 @@ public sealed class SlideJob : Workflows.Services.Job<SlideJobState>
 		var picker = new PicturePicker(_services.Files, _services.ImageLoader, _services.Cropper, images,
 			Output.AllowLocalPaths);
 		var placeholders = source.Placeholders
-			.Concat(Output.FillComments ? source.CommentPlaceholders : [])
+			.Concat(Output.FillNotes ? source.NotePlaceholders : [])
 			.ToHashSet(StringComparer.Ordinal);
 		var clock = new SaveClock(_services.Time);
 		var saved = kept;
@@ -294,9 +294,8 @@ public sealed class SlideJob : Workflows.Services.Job<SlideJobState>
 				var slide = working.AddSlide(source);
 
 				var values = BuildRowTextValues(records[i], Output.TextInstructions);
-				foreach (var shape in slide.Shapes) _services.Text.Compose(shape, values);
-				if (slide.Notes is { } notes) _services.Text.Compose(notes, values);
-				if (Output.FillComments) slide.FillComments(text => _services.Text.Fill(text, values));
+				foreach (var box in slide.TextBoxes) _services.Text.Compose(box, values);
+				if (Output.FillNotes && slide.Notes is { } notes) _services.Text.Compose(notes, values);
 				log.Write(LogLevel.Information, new SlideTextsFilled(placeholders.Count(values.ContainsKey)));
 
 				var missing = await PlacePicturesAsync(picker, slide, records[i], number, log, ct)

@@ -57,16 +57,15 @@ public sealed class SummarizeTests
 	[Fact]
 	public void Summarize_Slide_ListsOnlyPictureShapes()
 	{
-		var withImage = new FakeShape();
-		withImage.SetImage(new MemoryStream([1, 2, 3]));
-		var withoutImage = new FakeShape();
+		var withImage = new FakeShape(true);
+		var withoutImage = new FakeShape(false);
 		var slide = new FakeSlide([withoutImage, withImage]);
 
 		var summary = slide.Summarize();
 
 		summary.Shapes.Should().ContainSingle();
 		summary.Placeholders.Should().Equal("name");
-		summary.CommentPlaceholders.Should().Equal("note");
+		summary.NotePlaceholders.Should().Equal("note");
 		(summary.Width, summary.Height).Should().Be((100, 50));
 	}
 
@@ -90,19 +89,32 @@ public sealed class SummarizeTests
 		}
 	}
 
+	private sealed class FakeShape(bool hasImage) : Shape
+	{
+		public override string Name => "FakeShape";
+		public override ShapeIdentifier Identifier => new(Name);
+		public override RectangleF Bounds => RectangleF.Empty;
+
+		public override Stream? OpenImage()
+		{
+			return hasImage ? new MemoryStream([1, 2, 3], false) : null;
+		}
+
+		public override void SetImage(Stream image)
+		{
+			throw new NotSupportedException();
+		}
+	}
+
 	private sealed class FakeSlide(IReadOnlyList<Shape> shapes) : Slide
 	{
 		public override IEnumerable<Shape> Shapes => shapes;
 		public override SlideIdentifier Identifier => new(1);
 		public override SizeF Size => new(100, 50);
 		public override IReadOnlyList<string> Placeholders => ["name"];
-		public override IReadOnlyList<string> CommentPlaceholders => ["note"];
-
-		public override void FillComments(Func<string, string> fill)
-		{
-		}
-
-		public override Shape? Notes => null;
+		public override IReadOnlyList<string> NotePlaceholders => ["note"];
+		public override IReadOnlyList<TextBox> TextBoxes => [];
+		public override TextBox? Notes => null;
 
 		public override IReadOnlyList<string> Uncopyable => [];
 
