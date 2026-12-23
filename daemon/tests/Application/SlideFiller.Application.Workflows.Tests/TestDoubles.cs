@@ -49,6 +49,9 @@ internal sealed class FakeJob(Guid id, string name, TestWorkflow owner) : Servic
 
 	public bool Running { get; private set; }
 
+	/// <summary>It runs, and the host has compared the number of running jobs with the places.</summary>
+	public bool Counted { get; set; }
+
 	public int Runs { get; private set; }
 
 	public int Discards { get; private set; }
@@ -80,6 +83,7 @@ internal sealed class FakeJob(Guid id, string name, TestWorkflow owner) : Servic
 		{
 			await registration.DisposeAsync();
 			_finish = Unfinished();
+			Counted = false;
 			Running = false;
 		}
 	}
@@ -430,6 +434,7 @@ internal sealed class Host
 	{
 		var running = Started.SelectMany(run => run.Jobs.Cast<FakeJob>()).Count(j => j.Running);
 		if (running > Places) Overruns.Enqueue($"{running} running with {Places} places");
+		job.Counted = true;
 		Events.Wake();
 	}
 
