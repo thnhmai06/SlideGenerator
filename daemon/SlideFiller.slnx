@@ -6,6 +6,7 @@
 		<Project Path="src/Domain/SlideFiller.Domain.Cloud/SlideFiller.Domain.Cloud.csproj"/>
 		<Project Path="src/Domain/SlideFiller.Domain.Generation/SlideFiller.Domain.Generation.csproj"/>
 		<Project Path="src/Domain/SlideFiller.Domain.Settings/SlideFiller.Domain.Settings.csproj"/>
+		<Project Path="src/Domain/SlideFiller.Domain.Updates/SlideFiller.Domain.Updates.csproj"/>
 	</Folder>
 	<Folder Name="/Sources/">
 		<Project Path="src/SlideFiller.Shared/SlideFiller.Shared.csproj"/>
@@ -24,6 +25,7 @@
 		<Project Path="src/Application/SlideFiller.Application.Settings/SlideFiller.Application.Settings.csproj"/>
 		<Project
 			Path="src/Application/SlideFiller.Application.Workflows/SlideFiller.Application.Workflows.csproj"/>
+		<Project Path="src/Application/SlideFiller.Application.Updates/SlideFiller.Application.Updates.csproj"/>
 	</Folder>
 	<Folder Name="/Sources/Infrastructure/">
 		<Project
@@ -44,11 +46,13 @@
 			Path="src/Infrastructure/SlideFiller.Infrastructure.Settings/SlideFiller.Infrastructure.Settings.csproj"/>
 		<Project
 			Path="src/Infrastructure/SlideFiller.Infrastructure.Storage/SlideFiller.Infrastructure.Storage.csproj"/>
+		<Project Path="src/Infrastructure/SlideFiller.Infrastructure.Updates/SlideFiller.Infrastructure.Updates.csproj"/>
 	</Folder>
 	<Folder Name="/Tests/Domain/">
 		<Project
 			Path="tests/Domain/SlideFiller.Domain.Workflows.Tests/SlideFiller.Domain.Workflows.Tests.csproj"/>
 		<Project Path="tests/Domain/SlideFiller.Domain.Generation.Tests/SlideFiller.Domain.Generation.Tests.csproj"/>
+		<Project Path="tests/Domain/SlideFiller.Domain.Updates.Tests/SlideFiller.Domain.Updates.Tests.csproj"/>
 	</Folder>
 	<Folder Name="/Tests/">
 		<Project Path="tests/SlideFiller.Architecture.Tests/SlideFiller.Architecture.Tests.csproj"/>
@@ -66,6 +70,7 @@
 			Path="tests/Application/SlideFiller.Application.Settings.Tests/SlideFiller.Application.Settings.Tests.csproj"/>
 		<Project
 			Path="tests/Application/SlideFiller.Application.Documents.Tests/SlideFiller.Application.Documents.Tests.csproj"/>
+		<Project Path="tests/Application/SlideFiller.Application.Updates.Tests/SlideFiller.Application.Updates.Tests.csproj"/>
 	</Folder>
 	<Folder Name="/Tests/Infrastructure/">
 		<Project

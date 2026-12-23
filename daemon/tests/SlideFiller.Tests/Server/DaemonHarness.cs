@@ -24,6 +24,9 @@ using SlideFiller.Application.Logging.Models;
 using SlideFiller.Application.Logging.Ports;
 using SlideFiller.Application.Settings.Messages;
 using SlideFiller.Application.Storage.Ports;
+using SlideFiller.Application.Updates;
+using SlideFiller.Application.Updates.Messages;
+using SlideFiller.Application.Updates.Ports;
 using SlideFiller.Application.Workflows;
 using SlideFiller.Application.Workflows.Messages;
 using SlideFiller.Application.Workflows.Models;
@@ -62,6 +65,8 @@ internal sealed class DaemonHarness : IAsyncDisposable
 		services.AddSingleton<IWorkflowFactory, GatedFactory>();
 		services.AddSingleton(new JobGate(() => 5));
 		services.AddWorkflowRuntime();
+		services.AddSingleton(Substitute.For<IUpdateSource>());
+		services.AddUpdateApplication();
 		FakeHandlerPorts(services);
 		DaemonLog? daemonLog = null;
 		if (log)
@@ -127,7 +132,10 @@ internal sealed class DaemonHarness : IAsyncDisposable
 	{
 		var registered = services.Select(d => d.ServiceType).ToHashSet();
 		var ports = new[]
-				{ typeof(PauseWorkflow), typeof(StartGeneration), typeof(GetSettings), typeof(SummarizeWorkbook) }
+			{
+				typeof(PauseWorkflow), typeof(StartGeneration), typeof(GetSettings), typeof(SummarizeWorkbook),
+				typeof(GetUpdate)
+			}
 			.SelectMany(t => t.Assembly.GetExportedTypes())
 			.Where(t => t.Name.EndsWith("Handler", StringComparison.Ordinal))
 			.SelectMany(t => t.GetConstructors().SelectMany(c => c.GetParameters()))

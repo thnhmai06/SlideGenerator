@@ -45,6 +45,7 @@ public sealed class LayerRuleTests
 		["Logging"] = [],
 		["Settings"] = ["Workflows"],
 		["Storage"] = [],
+		["Updates"] = ["Settings", "Workflows"],
 		["Workflows"] = ["Logging", "Storage"],
 		["Generation"] = ["Cloud", "Documents", "Images", "Logging", "Settings", "Storage", "Workflows"]
 	};

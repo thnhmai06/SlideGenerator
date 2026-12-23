@@ -27,6 +27,8 @@ using SlideFiller.Application.Generation.Logic;
 using SlideFiller.Application.Generation.Messages;
 using SlideFiller.Application.Generation.Models;
 using SlideFiller.Application.Settings.Messages;
+using SlideFiller.Application.Updates.Messages;
+using SlideFiller.Domain.Updates;
 using SlideFiller.Application.Workflows.Messages;
 using SlideFiller.Application.Workflows.Models;
 using SlideFiller.Client;
@@ -82,6 +84,8 @@ public sealed class DaemonCompositionTests : IDisposable
 		(await sender.Send(new PreviewGeneration(new Request(new Recipe([]), "x", PresentationType.Pptx,
 			Path.GetTempPath())))).Should().BeEmpty();
 		(await sender.Send(new GetSettings())).Should().NotBeNull();
+		await sender.Send(new CheckUpdate());
+		(await sender.Send(new GetUpdate())).Status.Should().Be(UpdateStatus.Idle);
 		(await sender.Send(new ListWorkflows(WorkflowFilter.Active))).Should().BeEmpty();
 	}
 

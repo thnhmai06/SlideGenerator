@@ -14,6 +14,10 @@
 	</PropertyGroup>
 
 
+	<ItemGroup Condition="'$(RELEASE_DATE)' != ''">
+		<AssemblyMetadata Include="ReleaseDate" Value="$(RELEASE_DATE)"/>
+	</ItemGroup>
+
 	<ItemGroup>
 		<EmbeddedResource Include="appsettings.json">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
@@ -34,6 +38,9 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\Application\SlideFiller.Application.Settings\SlideFiller.Application.Settings.csproj"/>
+		<ProjectReference Include="..\Application\SlideFiller.Application.Updates\SlideFiller.Application.Updates.csproj"/>
+		<ProjectReference Include="..\Domain\SlideFiller.Domain.Updates\SlideFiller.Domain.Updates.csproj"/>
+		<ProjectReference Include="..\Infrastructure\SlideFiller.Infrastructure.Updates\SlideFiller.Infrastructure.Updates.csproj"/>
 		<ProjectReference Include="..\Domain\SlideFiller.Domain.Workflows\SlideFiller.Domain.Workflows.csproj"/>
 		<ProjectReference Include="..\Domain\SlideFiller.Domain.Documents\SlideFiller.Domain.Documents.csproj"/>
 		<ProjectReference Include="..\Domain\SlideFiller.Domain.Generation\SlideFiller.Domain.Generation.csproj"/>

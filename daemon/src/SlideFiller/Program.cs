@@ -62,7 +62,7 @@ internal static partial class Program
 	{
 		// Must run before anything else — handles Velopack's install/uninstall/update hooks and may exit the
 		// process immediately without returning.
-		VelopackApp.Build().Run();
+		VelopackApp.Build().SetAutoApplyOnStartup(false).Run();
 
 		ConfigureEncoding();
 

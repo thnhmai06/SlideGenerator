@@ -19,10 +19,12 @@ using SlideFiller.Application.Generation.Messages;
 using SlideFiller.Application.Generation.Models;
 using SlideFiller.Application.Logging.Models;
 using SlideFiller.Application.Settings.Messages;
+using SlideFiller.Application.Updates.Messages;
 using SlideFiller.Application.Workflows.Messages;
 using SlideFiller.Application.Workflows.Models;
 using SlideFiller.Domain.Documents.Presentations;
 using SlideFiller.Domain.Documents.Workbooks;
+using SlideFiller.Domain.Updates;
 using SlideFiller.Domain.Settings;
 using SlideFiller.Shared;
 using SlideFiller.Domain.Workflows.Control;
@@ -52,6 +54,9 @@ public static class MessageCatalog
 		.Request<GetSettings, Setting>("settings.get")
 		.Request<UpdateSettings, Result<Setting>>("settings.update")
 		.Request<GetDefaultSettings, Setting>("settings.getDefaults")
+		.Request<GetUpdate, UpdateState>("update.get")
+		.Request<CheckUpdate, Unit>("update.check")
+		.Request<DownloadUpdate, Unit>("update.download")
 		.Request<ShutdownDaemon, Unit>("daemon.shutdown")
 		.Request<GetDaemonLogs, IReadOnlyList<LogEntry>>("daemon.getLogs")
 		.Request<SummarizeWorkbook, WorkbookSummary>("document.summarizeWorkbook")
@@ -65,7 +70,8 @@ public static class MessageCatalog
 		.Event<JobProgressed>("job.progressed")
 		.Event<RowProgressed>("generation.rowProgressed")
 		.Event<SettingsChanged>("settings.changed")
-		.Event<DaemonLogWritten>("daemon.logWritten");
+		.Event<DaemonLogWritten>("daemon.logWritten")
+		.Event<UpdateChanged>("update.changed");
 
 	/// <summary>Every listed request and event type.</summary>
 	public static IReadOnlyCollection<Type> Types => Table.Names.Keys;

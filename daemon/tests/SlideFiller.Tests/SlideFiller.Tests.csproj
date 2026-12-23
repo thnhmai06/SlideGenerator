@@ -40,6 +40,9 @@
 		<ProjectReference Include="..\..\src\Domain\SlideFiller.Domain.Images\SlideFiller.Domain.Images.csproj"/>
 		<ProjectReference Include="..\..\src\Application\SlideFiller.Application.Generation\SlideFiller.Application.Generation.csproj"/>
 		<ProjectReference Include="..\..\src\Application\SlideFiller.Application.Settings\SlideFiller.Application.Settings.csproj"/>
+		<ProjectReference Include="..\..\src\Application\SlideFiller.Application.Updates\SlideFiller.Application.Updates.csproj"/>
+		<ProjectReference Include="..\..\src\Domain\SlideFiller.Domain.Updates\SlideFiller.Domain.Updates.csproj"/>
+		<ProjectReference Include="..\..\src\SlideFiller.Shared\SlideFiller.Shared.csproj"/>
 		<ProjectReference Include="..\..\src\Application\SlideFiller.Application.Workflows\SlideFiller.Application.Workflows.csproj"/>
 		<ProjectReference Include="..\..\src\Domain\SlideFiller.Domain.Settings\SlideFiller.Domain.Settings.csproj"/>
 		<ProjectReference Include="..\..\src\Domain\SlideFiller.Domain.Workflows\SlideFiller.Domain.Workflows.csproj"/>

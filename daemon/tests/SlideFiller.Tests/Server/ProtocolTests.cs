@@ -21,6 +21,8 @@ using SlideFiller.Application.Documents.Messages;
 using SlideFiller.Application.Generation.Messages;
 using SlideFiller.Application.Generation.Models;
 using SlideFiller.Application.Settings.Messages;
+using SlideFiller.Application.Updates.Messages;
+using SlideFiller.Domain.Updates;
 using SlideFiller.Application.Workflows.Messages;
 using SlideFiller.Domain.Documents.Presentations;
 using SlideFiller.Domain.Documents.Workbooks;
@@ -41,7 +43,7 @@ public sealed class ProtocolTests
 	private static readonly Assembly[] MessageAssemblies =
 	[
 		typeof(PauseWorkflow).Assembly, typeof(StartGeneration).Assembly, typeof(GetSettings).Assembly,
-		typeof(SummarizeWorkbook).Assembly, typeof(MessageCatalog).Assembly
+		typeof(SummarizeWorkbook).Assembly, typeof(MessageCatalog).Assembly, typeof(GetUpdate).Assembly
 	];
 
 	/// <summary>Every request and event type of the Application modules is in the catalog.</summary>
@@ -114,6 +116,18 @@ public sealed class ProtocolTests
 			ProtocolJson.Options).Should().BeEquivalentTo(setting);
 	}
 
+	/// <summary>A failed update keeps the type of its problem through the protocol JSON.</summary>
+	[Fact]
+	public void ProtocolJson_FailedUpdate_RoundTrips()
+	{
+		var state = new UpdateState(UpdateStatus.Failed, Error: new UpdateProblem.DownloadFailed("disk full"));
+
+		var json = JsonSerializer.Serialize(state, ProtocolJson.Options);
+
+		json.Should().Contain("\"Update.DownloadFailed\"");
+		JsonSerializer.Deserialize<UpdateState>(json, ProtocolJson.Options).Should().Be(state);
+	}
+
 	/// <summary>A started generation keeps its case and its workflow id through the protocol JSON.</summary>
 	[Fact]
 	public void ProtocolJson_StartedResult_RoundTripsAsStarted()
@@ -162,6 +176,7 @@ public sealed class ProtocolTests
 			"generation.preview", "generation.rowProgressed", "generation.start",
 			"job.pause", "job.progressed", "job.resume", "job.statusChanged", "job.stop",
 			"settings.changed", "settings.get", "settings.getDefaults", "settings.update",
+			"update.changed", "update.check", "update.download", "update.get",
 			"workflow.added", "workflow.delete", "workflow.deleted", "workflow.get",
 			"workflow.getLogs", "workflow.list", "workflow.logWritten", "workflow.pause",
 			"workflow.resume", "workflow.statusChanged",

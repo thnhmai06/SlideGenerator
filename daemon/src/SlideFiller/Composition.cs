@@ -21,6 +21,7 @@ using Serilog.Exceptions;
 using SlideFiller.Application.Cloud;
 using SlideFiller.Application.Generation;
 using SlideFiller.Application.Images;
+using SlideFiller.Application.Updates;
 using SlideFiller.Application.Workflows;
 using SlideFiller.Infrastructure.Cloud;
 using SlideFiller.Infrastructure.Documents;
@@ -30,6 +31,7 @@ using SlideFiller.Infrastructure.Logging;
 using SlideFiller.Infrastructure.Logging.Adapters;
 using SlideFiller.Infrastructure.Settings;
 using SlideFiller.Infrastructure.Storage;
+using SlideFiller.Infrastructure.Updates;
 using SlideFiller.Infrastructure.Workflows;
 using SlideFiller.Protocol;
 using SlideFiller.Server;
@@ -67,12 +69,14 @@ internal static class Composition
 		services.AddImageServices();
 		services.AddGenerationServices();
 		services.AddWorkflowServices();
+		services.AddUpdateServices();
 
 		Log.Information("Registering Application services...");
 		services.AddCloudApplication();
 		services.AddGenerationApplication();
 		services.AddImageApplication();
 		services.AddWorkflowRuntime();
+		services.AddUpdateApplication();
 
 		Log.Information("Registering Daemon services...");
 		services.AddDaemon(options, log);

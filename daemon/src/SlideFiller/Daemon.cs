@@ -15,6 +15,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using SlideFiller.Application.Settings.Ports;
+using SlideFiller.Application.Updates.Services;
 using SlideFiller.Application.Workflows.Ports;
 using SlideFiller.Application.Workflows.Services;
 using SlideFiller.Domain.Workflows.Workflows;
@@ -50,6 +51,7 @@ internal static class Daemon
 
 		using var stopServer = CancellationTokenSource.CreateLinkedTokenSource(stop);
 		var serving = server.RunAsync(stopServer.Token);
+		var updating = services.GetRequiredService<Updater>().RunAsync(stopServer.Token);
 		var reason = "the server ended";
 		try
 		{
@@ -88,6 +90,7 @@ internal static class Daemon
 			finally
 			{
 				await runtime.ShutdownAsync().ConfigureAwait(false);
+				await updating.ConfigureAwait(false);
 				log.Detach();
 			}
 		}
