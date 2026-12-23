@@ -160,7 +160,16 @@ then `Pending`, then `Paused`, then `Failed`; then `Cancelled` when some file is
 workflow.list  {}  ->  { revision: number, workflows: Workflow[] }
 ```
 
-Every run with its whole tree. There is no filter.
+Every run with its whole tree. There is no filter. Slides are not in the tree: the finished ones are lines of the log file.
+
+```mermaid
+flowchart LR
+    R["run: Bảng điểm HK2"] --> W["workbook: DiemHK2.xlsx"]
+    W --> A["file: Lop10A, Complete"]
+    W --> B["file: Lop10B, Running"]
+    W --> C["file: Lop10C, Pending, 9 of 32"]
+    C -.-> S["slides 1 to 9: log file"]
+```
 
 ## Commands on runs and files
 
@@ -395,6 +404,20 @@ When you connect, for the first time or again:
 4. Read again the log files you have open.
 5. Repeat the compile you are showing.
 6. Never send again a command whose answer you did not get.
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant D as Daemon
+    C->>D: connect
+    D-->>C: event, revision 41 (kept)
+    C->>D: workflow.list
+    D-->>C: event, revision 42 (kept)
+    D->>C: the whole tree, revision 42
+    Note over C: draws the tree, drops 41 and 42
+    D-->>C: event, revision 43
+    Note over C: applies 43
+```
 
 ## Errors and problems
 
