@@ -291,8 +291,7 @@ public sealed class SlideJob : Workflows.Services.Job<SlideJobState>
 				Report(number, SlideStatus.Processing);
 				PrefetchAhead(records, i, images);
 
-				working.AddSlide(source);
-				var slide = working.Slides.ElementAt(i);
+				var slide = working.AddSlide(source);
 
 				var values = BuildRowTextValues(records[i], Output.TextInstructions);
 				foreach (var shape in slide.Shapes) _services.Text.Compose(shape, values);

@@ -144,7 +144,9 @@ internal sealed class SlideCopier(PresentationDocument target)
 	{
 		try
 		{
-			return part.GetParentParts().Any();
+			// Not GetParentParts, which walks the whole file.
+			_ = part.OpenXmlPackage;
+			return true;
 		}
 		catch (InvalidOperationException)
 		{

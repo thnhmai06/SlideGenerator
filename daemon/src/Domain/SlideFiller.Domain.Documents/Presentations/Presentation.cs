@@ -57,8 +57,11 @@ public abstract class Presentation : ReadOnlyPresentation
 	/// <summary>Removes the slide at <paramref name="index" />.</summary>
 	public abstract void RemoveSlideAt(int index);
 
-	/// <summary>Appends a copy of <paramref name="slide" />.</summary>
-	public abstract void AddSlide(ReadOnlySlide slide);
+	/// <summary>
+	///     Appends a copy of <paramref name="slide" /> and returns it. The slides before it are taken as finished: a
+	///     <see cref="Slide" /> obtained for one of them earlier can no longer change it.
+	/// </summary>
+	public abstract Slide AddSlide(ReadOnlySlide slide);
 
 	/// <summary>Whether this presentation has everything a copy of the slide needs, such as its layout.</summary>
 	/// <param name="slide">A slide of another presentation.</param>

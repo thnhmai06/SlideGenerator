@@ -36,6 +36,8 @@ internal sealed class OpenXmlPresentation(
 	private const float EmuPerPixel = 9525;
 	private const uint FirstSlideId = 256;
 	private readonly SlideCopier _copier = new(document);
+	private int? _count;
+	private uint? _nextId;
 
 	public override PresentationIdentifier Identifier { get; } = identifier;
 
@@ -44,6 +46,7 @@ internal sealed class OpenXmlPresentation(
 
 	private P.Presentation Root => Part.Presentation!;
 
+	private SizeF Size => new((Root.SlideSize?.Cx ?? 0) / EmuPerPixel, (Root.SlideSize?.Cy ?? 0) / EmuPerPixel);
 	private P.SlideIdList SlideIds => Root.SlideIdList ??= new P.SlideIdList();
 
 	public override void Dispose()
@@ -54,27 +57,44 @@ internal sealed class OpenXmlPresentation(
 
 	#region Slides
 
-	public override int SlideCount => SlideIds.Elements<P.SlideId>().Count();
+	public override int SlideCount => _count ??= SlideIds.Elements<P.SlideId>().Count();
 
 	public override IEnumerable<Slide> Slides
 	{
 		get
 		{
-			var size = new SizeF((Root.SlideSize?.Cx ?? 0) / EmuPerPixel, (Root.SlideSize?.Cy ?? 0) / EmuPerPixel);
+			var size = Size;
 			return SlideIds.Elements<P.SlideId>().Select((id, index) =>
 				new OpenXmlSlide((SlidePart)Part.GetPartById(id.RelationshipId!), index + 1, size, templateEngine));
 		}
 	}
 
-	public override void AddSlide(ReadOnlySlide slide)
+	public override Slide AddSlide(ReadOnlySlide slide)
 	{
-		var id = SlideIds.Elements<P.SlideId>().Select(other => other.Id!.Value + 1).Append(FirstSlideId).Max();
+		_nextId ??= SlideIds.Elements<P.SlideId>().Select(other => other.Id!.Value + 1).Append(FirstSlideId).Max();
+		var id = _nextId.Value;
+		_nextId++;
+		if (SlideIds.LastChild is P.SlideId last) Store((SlidePart)Part.GetPartById(last.RelationshipId!));
+		var count = SlideCount + 1;
 		var copy = _copier.Copy(((OpenXmlSlide)slide).Core, id);
 		SlideIds.Append(new P.SlideId { Id = id, RelationshipId = Part.GetIdOfPart(copy) });
 
 		// Once a presentation has sections, every slide belongs to one.
-		Root.Descendants<P14.Section>().LastOrDefault()?.SectionSlideIdList
+		Root.PresentationExtensionList?.Descendants<P14.Section>().LastOrDefault()?.SectionSlideIdList
 			?.Append(new P14.SectionSlideIdListEntry { Id = id });
+		_count = count;
+		return new OpenXmlSlide(copy, count, Size, templateEngine);
+	}
+
+	// The XML tree of a slide takes many times the memory of its text, and a presentation can have thousands of slides.
+	private static void Store(SlidePart slide)
+	{
+		foreach (var part in slide.Parts.Select(pair => pair.OpenXmlPart).Where(part => part is not SlideLayoutPart)
+			         .Append(slide).Where(part => part.IsRootElementLoaded))
+		{
+			part.RootElement!.Save();
+			part.UnloadRootElement();
+		}
 	}
 
 	public override bool Accepts(ReadOnlySlide slide)
@@ -93,6 +113,7 @@ internal sealed class OpenXmlPresentation(
 		foreach (var entry in Root.Descendants<P.SlideListEntry>().Where(e => e.Id! == id.RelationshipId!).ToList())
 			entry.Remove();
 		id.Remove();
+		_count = null;
 
 		// The notes point back to the slide, which would keep both in the file.
 		slide.DeleteParts(slide.Parts.Select(part => part.OpenXmlPart).ToList());
