@@ -111,6 +111,20 @@ public sealed class SlideJobImageIntegrationTests
 		}
 	}
 
+	/// <summary>A shape that shows no picture cannot take one, so nothing is fetched for it and nothing is told.</summary>
+	[Fact]
+	public async Task Run_ShapeCannotTakeAPicture_TellsNothing()
+	{
+		await using var harness = new WorkflowTestHarness();
+		var broken = Path.Combine(harness.TempRoot, "broken.png");
+		await File.WriteAllTextAsync(broken, "not an image", TestContext.Current.CancellationToken);
+
+		var (workflow, _) = await RunAsync(harness, TemplatePath, [], broken, new ShapeIdentifier("TextBox 4"));
+
+		workflow.Slides[0].Warnings.Should().Be(0);
+		harness.ReadLog(workflow.Id).Should().NotContain("broken.png");
+	}
+
 	private static void SkipWithoutFixtures()
 	{
 		if (!File.Exists(PhotoPath))
@@ -118,7 +132,8 @@ public sealed class SlideJobImageIntegrationTests
 	}
 
 	private static async Task<(GenerationWorkflow Workflow, List<(byte[] Image, SizeF Frame)> Pictures)> RunAsync(
-		WorkflowTestHarness harness, string template, IReadOnlyList<ColumnIdentifier> columns, string fallback)
+		WorkflowTestHarness harness, string template, IReadOnlyList<ColumnIdentifier> columns, string fallback,
+		ShapeIdentifier? shape = null)
 	{
 		var outputPath = Path.Combine(harness.TempRoot, "output.pptx");
 		var workflow = await harness.StartAsync([
@@ -127,7 +142,7 @@ public sealed class SlideJobImageIntegrationTests
 					new IndexRangeFilter(1, 1)),
 				new PresentationSource(new PresentationIdentifier(template), new SlideIdentifier(1)), [],
 				[
-					new ImageInstruction(new HashSet<ShapeIdentifier> { Picture }, columns,
+					new ImageInstruction(new HashSet<ShapeIdentifier> { shape ?? Picture }, columns,
 						new ImageEditInstruction([new AnchorOption { Type = AnchorType.Image }]), fallback)
 				],
 				outputPath)

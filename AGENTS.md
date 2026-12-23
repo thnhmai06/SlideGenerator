@@ -730,6 +730,7 @@ for this; replicate the pattern in any new service that logs file paths from ext
 - A slide counts as made when it is in the working file. After a crash, the slides since the last save are made again, up to
   5 minutes of work with a very large file.
 - A formula saved without its result (some tools write such files) reads as an empty cell; nothing is calculated.
+- Placeholders inside a table, a chart or a SmartArt graphic are not found and not filled; they are copied as they are.
 - The password of a workbook is stored in plain text in the database, as part of the input of the run.
 - An image URL that points to a private network or the local machine is allowed: `ImageSourcePolicy` checks only the
   scheme and the host shape.

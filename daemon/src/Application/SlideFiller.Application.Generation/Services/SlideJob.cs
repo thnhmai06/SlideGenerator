@@ -341,7 +341,7 @@ public sealed class SlideJob : Workflows.Services.Job<SlideJobState>
 		var missing = 0;
 		// Several shapes may carry the same name: each gets the picture, cropped to its own frame.
 		foreach (var instruction in Output.ImageInstructions)
-		foreach (var shape in slide.Shapes.Where(s => instruction.Shapes.Contains(s.Identifier)))
+		foreach (var shape in slide.Shapes.Where(s => s.HasImage && instruction.Shapes.Contains(s.Identifier)))
 		{
 			var size = new Size(
 				Math.Max(1, (int)Math.Round(shape.Bounds.Width, MidpointRounding.AwayFromZero)),

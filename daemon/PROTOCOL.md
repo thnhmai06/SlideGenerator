@@ -279,7 +279,7 @@ document.presentation.previewSlides  { path: string, slides: number[] }
   the worksheet, not in the filtered list. `values` follow the order of `headers`.
 - `shapes` are those that can take a picture, listed from back to front. Sizes and positions are pixels at 96 dpi.
 - `placeholders` come from the shapes and the speaker notes, `commentPlaceholders` from the comments. Both are names
-  without braces.
+  without braces. Text inside a table, a chart or a SmartArt graphic is not read and not filled.
 - `previewSlides` answers with the path of a PNG for each slide. One slide that cannot be drawn does not spoil the others.
 - A file that cannot be read fails the whole request with a `Workbook.*` or `Template.*` problem.
 
