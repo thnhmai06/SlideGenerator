@@ -60,7 +60,7 @@ internal sealed class SfSlideRenderer(ISettingProvider settings, ILogger<SfSlide
 						if (Open(identifier.Path, font, out presentation) is { } problem) return problem;
 					}
 
-					error = Render(presentation, slide, path, identifier.Path);
+					error = Render(presentation!, slide, path, identifier.Path);
 				}
 
 				previews.Add(new SlidePreview(slide.Index, error is null ? path : null, error));
