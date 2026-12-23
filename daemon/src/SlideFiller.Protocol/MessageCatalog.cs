@@ -24,6 +24,7 @@ using SlideFiller.Application.Workflows.Models;
 using SlideFiller.Domain.Documents.Presentations;
 using SlideFiller.Domain.Documents.Workbooks;
 using SlideFiller.Domain.Settings;
+using SlideFiller.Shared;
 using SlideFiller.Domain.Workflows.Control;
 
 namespace SlideFiller.Protocol;
@@ -49,8 +50,8 @@ public static class MessageCatalog
 		.Request<PreviewGeneration, IReadOnlyList<PlannedJob>>("generation.preview")
 		.Request<StartGeneration, StartResult>("generation.start")
 		.Request<GetSettings, Setting>("settings.get")
-		.Request<UpdateSettings, Unit>("settings.update")
-		.Request<ResetSettings, Setting>("settings.reset")
+		.Request<UpdateSettings, Result<Setting>>("settings.update")
+		.Request<GetDefaultSettings, Setting>("settings.getDefaults")
 		.Request<ShutdownDaemon, Unit>("daemon.shutdown")
 		.Request<GetDaemonLogs, IReadOnlyList<LogEntry>>("daemon.getLogs")
 		.Request<SummarizeWorkbook, WorkbookSummary>("document.summarizeWorkbook")

@@ -17,6 +17,7 @@ using Microsoft.Extensions.Logging;
 using SlideFiller.Application.Settings.Ports;
 using SlideFiller.Domain.Settings;
 using SlideFiller.Infrastructure.Storage.Services;
+using SlideFiller.Shared;
 
 namespace SlideFiller.Infrastructure.Settings.Services;
 
@@ -34,6 +35,7 @@ internal sealed class SettingManager(ILogger<SettingManager>? logger = null, str
 	: ISettingManager
 {
 	private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
+	private readonly SemaphoreSlim _gate = new(1, 1);
 
 	/// <summary>
 	///     Gets the full file path where settings are stored.
@@ -53,7 +55,7 @@ internal sealed class SettingManager(ILogger<SettingManager>? logger = null, str
 		if (!File.Exists(FilePath))
 		{
 			logger?.LogWarning("Setting file not found at {Path}. Creating with default settings.", L(FilePath));
-			await ResetToDefaults().ConfigureAwait(false);
+			await StoreDefaults().ConfigureAwait(false);
 			return false;
 		}
 
@@ -68,18 +70,55 @@ internal sealed class SettingManager(ILogger<SettingManager>? logger = null, str
 		catch (Exception e)
 		{
 			logger?.LogError(e, "Error loading settings from {Path}. Resetting to defaults.", L(FilePath));
-			await ResetToDefaults().ConfigureAwait(false);
+			await StoreDefaults().ConfigureAwait(false);
 			return false;
 		}
 
 		return true;
 	}
 
-	/// <summary>
-	///     Asynchronously saves the current settings to disk.
-	/// </summary>
-	/// <returns>True if the operation completed successfully.</returns>
+	/// <inheritdoc />
 	public async Task Save()
+	{
+		await _gate.WaitAsync().ConfigureAwait(false);
+		try
+		{
+			await Write(Current).ConfigureAwait(false);
+		}
+		finally
+		{
+			_gate.Release();
+		}
+	}
+
+	/// <inheritdoc />
+	public async Task<Result<Setting>> Update(SettingPatch patch, Action<Setting>? stored = null)
+	{
+		await _gate.WaitAsync().ConfigureAwait(false);
+		try
+		{
+			var result = Current.Apply(patch);
+			if (result.Value is not { } setting || setting == Current) return result;
+
+			await Write(setting).ConfigureAwait(false);
+			Current = setting;
+			stored?.Invoke(setting);
+			return result;
+		}
+		finally
+		{
+			_gate.Release();
+		}
+	}
+
+	private async Task StoreDefaults()
+	{
+		Current = new Setting();
+		await Save().ConfigureAwait(false);
+	}
+
+	/// <summary>Replaces the file in one step, so a crash leaves either the old content or the new one.</summary>
+	private async Task Write(Setting setting)
 	{
 		try
 		{
@@ -87,8 +126,15 @@ internal sealed class SettingManager(ILogger<SettingManager>? logger = null, str
 			var folderName = Path.GetDirectoryName(FilePath);
 			if (!string.IsNullOrEmpty(folderName)) Directory.CreateDirectory(folderName);
 
-			var content = JsonSerializer.Serialize(new AppSettingsRoot(Current), JsonOptions);
-			await File.WriteAllTextAsync(FilePath, content).ConfigureAwait(false);
+			var temp = FilePath + ".tmp";
+			await using (var stream = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None))
+			{
+				await JsonSerializer.SerializeAsync(stream, new AppSettingsRoot(setting), JsonOptions)
+					.ConfigureAwait(false);
+				stream.Flush(true);
+			}
+
+			File.Move(temp, FilePath, true);
 			logger?.LogInformation("Successfully saved settings to {Path}", L(FilePath));
 		}
 		catch (Exception e)
@@ -96,27 +142,6 @@ internal sealed class SettingManager(ILogger<SettingManager>? logger = null, str
 			logger?.LogError(e, "Error saving settings to {Path}", L(FilePath));
 			throw;
 		}
-	}
-
-	/// <summary>
-	///     Resets the settings to their default values and persists them to disk.
-	/// </summary>
-	/// <returns>A task representing the reset and save operation.</returns>
-	public async Task ResetToDefaults()
-	{
-		var defaultSetting = new Setting();
-		await Update(defaultSetting).ConfigureAwait(false);
-	}
-
-	/// <summary>
-	///     Updates the current settings state and persists it to disk.
-	/// </summary>
-	/// <param name="newSetting">The new settings object to apply.</param>
-	/// <returns>A task representing the save operation.</returns>
-	public async Task Update(Setting newSetting)
-	{
-		Current = newSetting;
-		await Save().ConfigureAwait(false);
 	}
 
 	private static string L(string? s)

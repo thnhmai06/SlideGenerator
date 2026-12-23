@@ -97,6 +97,58 @@ public sealed class AnchorCropperTests
 
 	#endregion
 
+	#region Single points
+
+	/// <summary>Each single-point anchor crops around that point of the face, not around another one.</summary>
+	[Theory]
+	[InlineData(AnchorType.RightEye, 40)]
+	[InlineData(AnchorType.LeftEye, 80)]
+	[InlineData(AnchorType.RightMouth, 120)]
+	[InlineData(AnchorType.LeftMouth, 160)]
+	public async Task CropAsync_PointAnchor_CropsAroundThatPoint(AnchorType type, int x)
+	{
+		SetFaces(new Face(new Rectangle(20, 20, 160, 160), new Point(40, 100), new Point(80, 100), null,
+			new Point(120, 100), new Point(160, 100)));
+		var source = FakeSource(Substitute.For<Image>(), Substitute.For<Image>(), 1000, 200, 100, 100);
+
+		await _cropper.CropAsync(source, new Size(10, 200), new AnchorOption { Type = type });
+
+		// window = largest 1:20 area of 1000x200 = 10x200, centered on x
+		source.Received(1).Crop(new Rectangle(x - 5, 0, 10, 200));
+	}
+
+	/// <summary>A single eye moves by the eye distance, a single mouth corner by the mouth width.</summary>
+	[Theory]
+	[InlineData(AnchorType.LeftEye, 100)]
+	[InlineData(AnchorType.RightMouth, 180)]
+	public async Task CropAsync_PointAnchorWithRatio_MovesBySpanOfThePair(AnchorType type, int x)
+	{
+		SetFaces(new Face(new Rectangle(20, 20, 160, 160), new Point(40, 100), new Point(80, 100), null,
+			new Point(120, 100), new Point(240, 100)));
+		var source = FakeSource(Substitute.For<Image>(), Substitute.For<Image>(), 1000, 200, 100, 100);
+
+		await _cropper.CropAsync(source, new Size(10, 200),
+			new AnchorOption { Type = type, Ratio = new Vector2(0.5f, 0) });
+
+		source.Received(1).Crop(new Rectangle(x - 5, 0, 10, 200));
+	}
+
+	/// <summary>A face without the wanted point does not fit.</summary>
+	[Theory]
+	[InlineData(AnchorType.RightEye)]
+	[InlineData(AnchorType.LeftEye)]
+	[InlineData(AnchorType.RightMouth)]
+	[InlineData(AnchorType.LeftMouth)]
+	public async Task CropAsync_PointAnchorFaceWithoutPoint_ReturnsNull(AnchorType type)
+	{
+		SetFaces(new Face(new Rectangle(20, 20, 160, 160)));
+		var source = FakeSource(Substitute.For<Image>(), Substitute.For<Image>());
+
+		(await _cropper.CropAsync(source, new Size(100, 100), new AnchorOption { Type = type })).Should().BeNull();
+	}
+
+	#endregion
+
 	#region AnchorType.Nose
 
 	/// <summary>

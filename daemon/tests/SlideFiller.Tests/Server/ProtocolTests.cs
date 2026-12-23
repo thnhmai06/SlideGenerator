@@ -161,7 +161,7 @@ public sealed class ProtocolTests
 			"document.summarizePresentation", "document.summarizeWorkbook",
 			"generation.preview", "generation.rowProgressed", "generation.start",
 			"job.pause", "job.progressed", "job.resume", "job.statusChanged", "job.stop",
-			"settings.changed", "settings.get", "settings.reset", "settings.update",
+			"settings.changed", "settings.get", "settings.getDefaults", "settings.update",
 			"workflow.added", "workflow.delete", "workflow.deleted", "workflow.get",
 			"workflow.getLogs", "workflow.list", "workflow.logWritten", "workflow.pause",
 			"workflow.resume", "workflow.statusChanged",

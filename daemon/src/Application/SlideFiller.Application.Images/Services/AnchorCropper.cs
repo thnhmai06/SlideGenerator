@@ -106,9 +106,13 @@ internal sealed class AnchorCropper(IFaceDetector faceDetector) : IAnchorCropper
 		return option.Type switch
 		{
 			AnchorType.Face => ResolveFaceAnchor(option.Ratio, faces),
-			AnchorType.Eyes => ResolveEyesAnchor(option.Ratio, faces),
+			AnchorType.Eyes => ResolveEyeAnchor(option.Ratio, faces, f => f.EyesCenter),
+			AnchorType.LeftEye => ResolveEyeAnchor(option.Ratio, faces, f => f.LeftEye),
+			AnchorType.RightEye => ResolveEyeAnchor(option.Ratio, faces, f => f.RightEye),
 			AnchorType.Nose => ResolveNoseAnchor(option.Ratio, faces),
-			AnchorType.Mouth => ResolveMouthAnchor(option.Ratio, faces),
+			AnchorType.Mouth => ResolveMouthAnchor(option.Ratio, faces, f => f.MouthCenter),
+			AnchorType.LeftMouth => ResolveMouthAnchor(option.Ratio, faces, f => f.LeftMouth),
+			AnchorType.RightMouth => ResolveMouthAnchor(option.Ratio, faces, f => f.RightMouth),
 			_ => null
 		};
 	}
@@ -128,11 +132,11 @@ internal sealed class AnchorCropper(IFaceDetector faceDetector) : IAnchorCropper
 	}
 
 	/// <summary>
-	///     Resolves the anchor point based in the center and average distance between detected eyes.
+	///     Resolves the anchor point at an eye position, offset in average distances between the eyes.
 	/// </summary>
-	private static Point? ResolveEyesAnchor(Vector2 ratio, IReadOnlyList<Face> faces)
+	private static Point? ResolveEyeAnchor(Vector2 ratio, IReadOnlyList<Face> faces, Func<Face, Point?> select)
 	{
-		var origin = faces.Centroid(f => f.EyesCenter);
+		var origin = faces.Centroid(select);
 		if (!origin.HasValue) return null;
 		var dist = faces
 			.Where(f => f is { RightEye: not null, LeftEye: not null })
@@ -158,11 +162,11 @@ internal sealed class AnchorCropper(IFaceDetector faceDetector) : IAnchorCropper
 	}
 
 	/// <summary>
-	///     Resolves the anchor point based in the center and average width of detected mouths.
+	///     Resolves the anchor point at a mouth position, offset in average mouth widths.
 	/// </summary>
-	private static Point? ResolveMouthAnchor(Vector2 ratio, IReadOnlyList<Face> faces)
+	private static Point? ResolveMouthAnchor(Vector2 ratio, IReadOnlyList<Face> faces, Func<Face, Point?> select)
 	{
-		var origin = faces.Centroid(f => f.MouthCenter);
+		var origin = faces.Centroid(select);
 		if (!origin.HasValue) return null;
 		var dist = faces
 			.Where(f => f is { RightMouth: not null, LeftMouth: not null })

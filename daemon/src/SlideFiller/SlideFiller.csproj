@@ -53,6 +53,7 @@
 		<ProjectReference Include="..\Infrastructure\SlideFiller.Infrastructure.Settings\SlideFiller.Infrastructure.Settings.csproj"/>
 		<ProjectReference Include="..\Infrastructure\SlideFiller.Infrastructure.Storage\SlideFiller.Infrastructure.Storage.csproj"/>
 		<ProjectReference Include="..\Infrastructure\SlideFiller.Infrastructure.Logging\SlideFiller.Infrastructure.Logging.csproj"/>
+		<ProjectReference Include="..\SlideFiller.Shared\SlideFiller.Shared.csproj"/>
 	</ItemGroup>
 	<ItemGroup>
 		<InternalsVisibleTo Include="SlideFiller.Tests"/>
