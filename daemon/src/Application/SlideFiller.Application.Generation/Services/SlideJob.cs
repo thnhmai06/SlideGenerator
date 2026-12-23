@@ -22,6 +22,7 @@ using SlideFiller.Application.Workflows.Services;
 using SlideFiller.Domain.Documents.Presentations;
 using SlideFiller.Domain.Documents.Workbooks;
 using SlideFiller.Domain.Generation.Jobs;
+using SlideFiller.Domain.Generation.Pictures;
 using SlideFiller.Domain.Generation.Recipes;
 using SlideFiller.Domain.Generation.Rows;
 using SlideFiller.Domain.Workflows.Jobs;
@@ -250,6 +251,8 @@ public sealed class SlideJob : Workflows.Services.Job<SlideJobState>
 		Presentation presentation, int startIndex, IReadOnlyList<int> dataRows, CancellationToken ct)
 	{
 		var images = ((GenerationWorkflow)Workflow).Images;
+		var picker = new PicturePicker(_services.Files, _services.ImageLoader, _services.Cropper, images,
+			Output.AllowLocalPaths);
 		var lastSavedIndex = startIndex;
 		var sinceSave = Stopwatch.StartNew();
 		var done = startIndex;
@@ -284,18 +287,19 @@ public sealed class SlideJob : Workflows.Services.Job<SlideJobState>
 				var problems = new HashSet<string>();
 				foreach (var instruction in Output.ImageInstructions)
 				{
-					var source = RowValues.GetSource(rowValues, instruction.Columns);
 					foreach (var shape in slide.Shapes.Where(s => instruction.Shapes.Contains(s.Identifier)))
 					{
 						var targetSize = new Size(
 							Math.Max(1, (int)Math.Round(shape.Bounds.Width, MidpointRounding.AwayFromZero)),
 							Math.Max(1, (int)Math.Round(shape.Bounds.Height, MidpointRounding.AwayFromZero)));
 
-						var (image, problem) = await ResolveShapeImageAsync(source, instruction, targetSize, images,
-							row, rowLog, ct).ConfigureAwait(false);
-						await using var _ = image;
-						if (image != null) shape.SetImage(image);
-						else if (problem != null) problems.Add(problem);
+						var picked = await picker.PickAsync(instruction, rowValues, targetSize,
+							u => Rows.Report(row, RowStatus.Processing, RowStage.Downloading, u.ToString()), ct)
+							.ConfigureAwait(false);
+						await using var _ = picked.Image;
+						var note = LogProblems(picked, rowLog);
+						if (picked.Image != null) shape.SetImage(picked.Image);
+						else if (note != null) problems.Add(note);
 					}
 				}
 
@@ -354,60 +358,20 @@ public sealed class SlideJob : Workflows.Services.Job<SlideJobState>
 
 	#region Image helpers
 
-	/// <summary>
-	///     Returns the image a shape gets, from the cell or else from the fallback. Without one, returns why, or
-	///     nothing when the row simply names no image.
-	/// </summary>
-	private async Task<(MemoryStream? Image, string? Problem)> ResolveShapeImageAsync(
-		string source, ImageInstruction instruction, Size targetSize, ImageCache images, int row, ILogger logger,
-		CancellationToken ct)
+	/// <summary>Logs why sources gave no picture, and returns it in one line.</summary>
+	private static string? LogProblems(PickedPicture picked, ILogger logger)
 	{
-		string? path = null;
-		string? problem = null;
-		switch (ImageSourcePolicy.Classify(_services.Files, source, Output.AllowLocalPaths, out var url))
+		var messages = new List<string>();
+		foreach (var problem in picked.Problems)
 		{
-			case ImageSourceKind.LocalFile:
-				path = source;
-				break;
-
-			case ImageSourceKind.Url:
-				(path, problem) = await images.FetchAsync(url!, u => Rows.Report(row, RowStatus.Processing,
-					RowStage.Downloading, u.ToString()), ct).ConfigureAwait(false);
-				break;
-
-			default:
-				if (source.Length > 0) problem = "not an image link or an allowed file";
-				break;
+			// A cell or a path must not forge lines in the log.
+			var message = problem.Message.ReplaceLineEndings(" ");
+			var fallback = problem is FallbackNotFound or PictureProblem { Column: null };
+			logger.LogWarning(fallback ? "No image from the fallback {Problem}" : "No image from {Problem}", message);
+			messages.Add(message);
 		}
 
-		if (path != null)
-		{
-			(var image, problem) = await EditImageAsync(path, targetSize, instruction.Edit).ConfigureAwait(false);
-			if (image != null) return (image, null);
-		}
-
-		if (problem != null)
-		{
-			problem = $"{SingleLine(source)}: {SingleLine(problem)}";
-			logger.LogWarning("No image from {Problem}", problem);
-		}
-
-		if (instruction.FallbackImagePath is not { } fallback) return (null, problem);
-
-		var (fallbackImage, fallbackProblem) = _services.Files.FileExists(fallback)
-			? await EditImageAsync(fallback, targetSize, instruction.Edit).ConfigureAwait(false)
-			: (null, "the file does not exist");
-		if (fallbackImage != null) return (fallbackImage, null);
-
-		fallbackProblem = $"{SingleLine(fallback)}: {SingleLine(fallbackProblem!)}";
-		logger.LogWarning("No image from the fallback {Problem}", fallbackProblem);
-		return (null, problem is null ? fallbackProblem : $"{problem}; {fallbackProblem}");
-	}
-
-	/// <summary>Strips line endings, so a cell or a message cannot forge lines in the log.</summary>
-	private static string SingleLine(string value)
-	{
-		return value.ReplaceLineEndings(" ");
+		return messages.Count == 0 ? null : string.Join("; ", messages);
 	}
 
 	private void PrefetchAhead(
@@ -421,32 +385,10 @@ public sealed class SlideJob : Workflows.Services.Job<SlideJobState>
 			var rowValues = rows[r];
 			foreach (var instruction in Output.ImageInstructions)
 				if (ImageSourcePolicy.Classify(
-					    _services.Files,
 					    RowValues.GetSource(rowValues, instruction.Columns),
 					    Output.AllowLocalPaths,
 					    out var url) == ImageSourceKind.Url)
 					images.Prefetch(url!);
-		}
-	}
-
-	/// <summary>Opens an image file and crops it to a frame. Returns why when the file gives no image.</summary>
-	private async Task<(MemoryStream? Image, string? Problem)> EditImageAsync(
-		string path, Size targetSize, ImageEditInstruction edit)
-	{
-		try
-		{
-			using var image = _services.ImageLoader.Open(path);
-			using var cropped = await _services.Cropper.CropAsync(image, targetSize, [.. edit.RoiOptions])
-				.ConfigureAwait(false);
-			if (cropped == null) return (null, "no area of the image fits the crop options");
-			var png = new MemoryStream();
-			cropped.ToPng(png);
-			png.Position = 0;
-			return (png, null);
-		}
-		catch (Exception ex) when (ex is not OperationCanceledException)
-		{
-			return (null, ex.Message);
 		}
 	}
 
