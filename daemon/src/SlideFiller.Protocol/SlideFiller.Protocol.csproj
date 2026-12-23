@@ -18,6 +18,7 @@
 		<ProjectReference Include="..\Domain\SlideFiller.Domain.Updates\SlideFiller.Domain.Updates.csproj"/>
 		<ProjectReference Include="..\Domain\SlideFiller.Domain.Documents\SlideFiller.Domain.Documents.csproj"/>
 		<ProjectReference Include="..\Domain\SlideFiller.Domain.Generation\SlideFiller.Domain.Generation.csproj"/>
+		<ProjectReference Include="..\Domain\SlideFiller.Domain.Images\SlideFiller.Domain.Images.csproj"/>
 		<ProjectReference Include="..\Domain\SlideFiller.Domain.Settings\SlideFiller.Domain.Settings.csproj"/>
 		<ProjectReference Include="..\Domain\SlideFiller.Domain.Workflows\SlideFiller.Domain.Workflows.csproj"/>
 		<ProjectReference Include="..\Infrastructure\SlideFiller.Infrastructure.Generation\SlideFiller.Infrastructure.Generation.csproj"/>

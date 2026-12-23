@@ -1,0 +1,15 @@
+{
+  "All": {
+    "mode": "All"
+  },
+  "IndexRange": {
+    "mode": "IndexRange",
+    "start": 1,
+    "end": 20
+  },
+  "PartitionBlock": {
+    "mode": "PartitionBlock",
+    "partitionIndex": 0,
+    "partitionCount": 4
+  }
+}

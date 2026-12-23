@@ -1,0 +1,98 @@
+{
+  "Workflow.Started": {
+    "type": "Workflow.Started",
+    "files": 2
+  },
+  "Workflow.Paused": {
+    "type": "Workflow.Paused"
+  },
+  "Workflow.Resumed": {
+    "type": "Workflow.Resumed"
+  },
+  "Workflow.Stopped": {
+    "type": "Workflow.Stopped"
+  },
+  "Workflow.Finished": {
+    "type": "Workflow.Finished",
+    "files": 2,
+    "warnings": 1,
+    "failed": 0
+  },
+  "Workbook.Opened": {
+    "type": "Workbook.Opened"
+  },
+  "Job.Waiting": {
+    "type": "Job.Waiting"
+  },
+  "Job.Started": {
+    "type": "Job.Started"
+  },
+  "Job.Resumed": {
+    "type": "Job.Resumed"
+  },
+  "Job.Paused": {
+    "type": "Job.Paused"
+  },
+  "Job.Stopped": {
+    "type": "Job.Stopped"
+  },
+  "Job.Read": {
+    "type": "Job.Read",
+    "records": 32
+  },
+  "Job.RecordsChanged": {
+    "type": "Job.RecordsChanged",
+    "before": 32,
+    "after": 30
+  },
+  "Job.StartedOver": {
+    "type": "Job.StartedOver"
+  },
+  "Job.SlideLinksRemoved": {
+    "type": "Job.SlideLinksRemoved"
+  },
+  "Job.Saved": {
+    "type": "Job.Saved",
+    "path": "/out/a.pptx"
+  },
+  "Job.NothingToCreate": {
+    "type": "Job.NothingToCreate"
+  },
+  "Slide.TextsFilled": {
+    "type": "Slide.TextsFilled",
+    "count": 4
+  },
+  "Picture.Placed": {
+    "type": "Picture.Placed",
+    "shape": "Picture 1",
+    "column": "Photo",
+    "crop": {
+      "type": "Anchor",
+      "anchorRatio": {
+        "x": 0.5,
+        "y": 0.25
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "anchorType": "Face"
+    }
+  },
+  "Picture.Missing": {
+    "type": "Picture.Missing",
+    "shape": "Picture 1",
+    "usedFallback": true,
+    "causes": [
+      {
+        "type": "Picture.NotAPicture",
+        "message": "m",
+        "column": "Photo",
+        "source": "a.png"
+      }
+    ]
+  },
+  "Slide.Done": {
+    "type": "Slide.Done"
+  }
+}

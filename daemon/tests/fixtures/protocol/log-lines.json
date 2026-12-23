@@ -1,0 +1,69 @@
+{
+  "LogLine (of a run)": {
+    "number": 1,
+    "timestamp": "2026-12-24T09:15:00+07:00",
+    "level": "Information",
+    "at": {
+      "workflow": "w1",
+      "workbook": null,
+      "job": null,
+      "slide": null
+    },
+    "attempt": 1,
+    "content": {
+      "type": "Workflow.Started",
+      "files": 2
+    },
+    "message": "Started with 2 files.",
+    "error": null
+  },
+  "LogLine (a problem on a slide)": {
+    "number": 9,
+    "timestamp": "2026-12-24T09:16:00+07:00",
+    "level": "Warning",
+    "at": {
+      "workflow": "w1",
+      "workbook": "b1",
+      "job": "j1",
+      "slide": 3
+    },
+    "attempt": 2,
+    "content": {
+      "type": "Picture.TooLarge",
+      "message": "m",
+      "column": "Photo",
+      "source": "a.png"
+    },
+    "message": "m",
+    "error": null
+  },
+  "LogLine (technical)": {
+    "number": 10,
+    "timestamp": "2026-12-24T09:16:00+07:00",
+    "level": "Trace",
+    "at": {
+      "workflow": "w1",
+      "workbook": "b1",
+      "job": null,
+      "slide": null
+    },
+    "attempt": 1,
+    "content": null,
+    "message": "m",
+    "error": "stack"
+  },
+  "SystemLine": {
+    "number": 4,
+    "timestamp": "2026-12-24T09:15:00+07:00",
+    "level": "Error",
+    "message": "Failed.",
+    "error": "stack"
+  },
+  "SystemLine (no error)": {
+    "number": 5,
+    "timestamp": "2026-12-24T09:15:00+07:00",
+    "level": "Debug",
+    "message": "m",
+    "error": null
+  }
+}
