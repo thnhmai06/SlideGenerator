@@ -56,6 +56,40 @@ public sealed class MustacheEngineTests
 		result.Should().ContainSingle().Which.Should().Be("name");
 	}
 
+	/// <summary>A name is what stands between the braces, as the header of a column does: spaces and signs belong to it.</summary>
+	[Theory]
+	[InlineData("{{Họ và tên}}", "Họ và tên")]
+	[InlineData("{{ Điểm (HK2) }}", "Điểm (HK2)")]
+	[InlineData("{{{Ngày/tháng}}}", "Ngày/tháng")]
+	[InlineData("{{Tỉ lệ %}}", "Tỉ lệ %")]
+	public void ScanAndRender_NameLikeAColumnHeader_FindsAndFillsIt(string text, string name)
+	{
+		_engine.ScanPlaceholders(text).Should().Equal(name);
+		_engine.Render($"a {text} b", new Dictionary<string, string> { [name] = "1, 2" }).Should().Be("a 1, 2 b");
+	}
+
+	/// <summary>A section can have such a name too.</summary>
+	[Fact]
+	public void ScanAndRender_SectionWithASpace_RepeatsIt()
+	{
+		const string text = "{{#Môn học}}[{{.}}]{{/Môn học}}{{^Môn học}}none{{/Môn học}}";
+
+		_engine.ScanPlaceholders(text).Should().Equal("Môn học");
+		_engine.Render(text, new Dictionary<string, string> { ["Môn học"] = "Toán,Lý" }).Should().Be("[Toán][Lý]");
+	}
+
+	/// <summary>Braces around a line break, a comment or nothing name nothing.</summary>
+	[Theory]
+	[InlineData("{{a\rb}}")]
+	[InlineData("{{a\vb}}")]
+	[InlineData("{{! a note }}")]
+	[InlineData("{{ }}")]
+	[InlineData("{{.}}")]
+	public void ScanPlaceholders_NotAName_FindsNothing(string text)
+	{
+		_engine.ScanPlaceholders(text).Should().BeEmpty();
+	}
+
 	/// <summary>
 	///     Verifies that <see cref="MustacheEngine.ScanPlaceholders" /> extracts the key from
 	///     a triple-brace (unescaped) tag.

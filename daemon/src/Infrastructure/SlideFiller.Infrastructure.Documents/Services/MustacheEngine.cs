@@ -48,9 +48,6 @@ internal sealed partial class MustacheEngine(ILogger<MustacheEngine>? logger = n
 		.Configure(settings => settings.SetEncodingFunction(value => value))
 		.Build();
 
-	// Regex to find mustache tags: {{key}}, {{{key}}}, {{#key}}, {{^key}}, {{/key}}, {{>key}}
-	private static readonly Regex TagRegex = TagPattern();
-
 	/// <inheritdoc />
 	public IReadOnlySet<string> ScanPlaceholders(string templateText)
 	{
@@ -58,17 +55,14 @@ internal sealed partial class MustacheEngine(ILogger<MustacheEngine>? logger = n
 
 		logger?.LogDebug("Scanning template text for mustache placeholders");
 
-		var matches = TagRegex.Matches(templateText);
 		var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-		foreach (Match match in matches)
+		foreach (Match tag in AnyTag().Matches(templateText))
 		{
-			var rawKey = match.Groups[1].Value.Trim();
-			if (rawKey.StartsWith('!') || rawKey.StartsWith('/')) continue;
+			if (tag.Groups["kind"].Value is "!" or "/" or "=") continue;
 
-			// Normalize key: handles #, ^, &, >, and nested property access like key.prop
-			var key = rawKey.TrimStart('#', '^', '&', '>', ' ').Split('.')[0];
-			if (!string.IsNullOrWhiteSpace(key)) keys.Add(key);
+			// The value of a nested property comes from its first part. A name cannot span lines, as no column has such a one.
+			var key = tag.Groups["name"].Value.Split('.')[0].Trim();
+			if (key.Length > 0 && !key.Any(char.IsControl)) keys.Add(key);
 		}
 
 		if (keys.Count > 0)
@@ -148,14 +142,11 @@ internal sealed partial class MustacheEngine(ILogger<MustacheEngine>? logger = n
 	private static HashSet<string> GetComplexKeys(string template)
 	{
 		var complexKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-		var matches = TagRegex.Matches(template);
-		foreach (Match match in matches)
+		foreach (Match tag in AnyTag().Matches(template))
 		{
-			var raw = match.Groups[1].Value.Trim();
-			if (raw.StartsWith('#') || raw.StartsWith('^'))
-				complexKeys.Add(raw.TrimStart('#', '^', ' ').Split('.')[0]);
-			else if (raw.Contains('.'))
-				complexKeys.Add(raw.Split('.')[0]);
+			var kind = tag.Groups["kind"].Value;
+			var name = tag.Groups["name"].Value;
+			if (kind is "#" or "^" || (kind is "" or "&" && name.Contains('.'))) complexKeys.Add(name.Split('.')[0]);
 		}
 
 		return complexKeys;
@@ -235,7 +226,4 @@ internal sealed partial class MustacheEngine(ILogger<MustacheEngine>? logger = n
 
 	[GeneratedRegex(@"\{\{(?<raw>\{)?\s*(?<kind>[#^/&!>=]?)\s*(?<name>[^{}]*?)\s*(?(raw)\})\}\}")]
 	private static partial Regex AnyTag();
-
-	[GeneratedRegex(@"\{\{\{?([#\^/&!>]?\s*[\w\.\-]+)\s*\}?\}\}", RegexOptions.Compiled)]
-	private static partial Regex TagPattern();
 }
