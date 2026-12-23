@@ -33,6 +33,7 @@ public static class Registration
 	{
 		// Picked up by the workflow state codec, so a generation's input and job state are stored in the same shape
 		// as a recipe.
+		services.AddSingleton<JsonConverter, ProblemJsonConverter>();
 		services.AddSingleton<JsonConverter, ReadOnlySetJsonConverterFactory>();
 		services.AddSingleton<JsonConverter, RoiOptionJsonConverter>();
 		services.AddSingleton<JsonConverter, RowFilterJsonConverter>();

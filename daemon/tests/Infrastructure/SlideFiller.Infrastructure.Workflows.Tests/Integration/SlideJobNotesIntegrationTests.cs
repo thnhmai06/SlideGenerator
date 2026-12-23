@@ -17,6 +17,7 @@ using SlideFiller.Application.Workflows.Services;
 using SlideFiller.Domain.Documents.Presentations;
 using SlideFiller.Domain.Documents.Workbooks;
 using SlideFiller.Domain.Generation.Recipes;
+using SlideFiller.Domain.Workflows.Control;
 using SlideFiller.Domain.Workflows.Workflows;
 using Xunit;
 
@@ -69,8 +70,8 @@ public sealed class SlideJobNotesIntegrationTests
 			]
 		};
 		var workflow = await harness.StartAsync([spec]);
-		await workflow.WaitIdleAsync().WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
-		workflow.Status.Should().Be(WorkflowStatus.Complete, harness.ReadLog(workflow.Id));
+		await harness.IdleAsync();
+		workflow.Status.Should().Be(Status.Complete, harness.ReadLog(workflow.Id));
 		return (workflow.Id, output);
 	}
 }

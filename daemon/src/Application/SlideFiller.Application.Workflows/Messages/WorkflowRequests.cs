@@ -13,57 +13,42 @@
  */
 
 using Mediator;
-using SlideFiller.Application.Logging.Models;
 using SlideFiller.Application.Workflows.Models;
 using SlideFiller.Domain.Workflows.Control;
+using SlideFiller.Domain.Workflows.Jobs;
 using SlideFiller.Domain.Workflows.Workflows;
 
 namespace SlideFiller.Application.Workflows.Messages;
 
-/// <summary>Pauses a running workflow.</summary>
-/// <param name="Id">The workflow.</param>
-public sealed record PauseWorkflow(WorkflowId Id) : IRequest<ControlOutcome>;
+/// <summary>Gets every run with its jobs.</summary>
+public sealed record ListWorkflows : IRequest<IReadOnlyList<WorkflowView>>;
 
-/// <summary>Resumes every job of a workflow that is paused, failed or not started.</summary>
-/// <param name="Id">The workflow.</param>
-public sealed record ResumeWorkflow(WorkflowId Id) : IRequest<ControlOutcome>;
+/// <summary>Pauses runs; answers in request order.</summary>
+public sealed record PauseWorkflows(IReadOnlyList<WorkflowId> Ids) : IRequest<IReadOnlyList<Outcome>>;
 
-/// <summary>Stops a workflow that has not finished.</summary>
-/// <param name="Id">The workflow.</param>
-public sealed record StopWorkflow(WorkflowId Id) : IRequest<ControlOutcome>;
+/// <summary>Resumes runs; answers in request order.</summary>
+public sealed record ResumeWorkflows(IReadOnlyList<WorkflowId> Ids) : IRequest<IReadOnlyList<Outcome>>;
 
-/// <summary>Pauses one running or waiting job; the other jobs go on.</summary>
-/// <param name="Id">The workflow.</param>
-/// <param name="Job">The job index.</param>
-public sealed record PauseJob(WorkflowId Id, int Job) : IRequest<ControlOutcome>;
+/// <summary>Stops runs; answers in request order.</summary>
+public sealed record StopWorkflows(IReadOnlyList<WorkflowId> Ids) : IRequest<IReadOnlyList<Outcome>>;
 
-/// <summary>Resumes one job that is paused, failed or not started, from its saved state.</summary>
-/// <param name="Id">The workflow.</param>
-/// <param name="Job">The job index.</param>
-public sealed record ResumeJob(WorkflowId Id, int Job) : IRequest<ControlOutcome>;
+/// <summary>Deletes runs; answers in request order.</summary>
+public sealed record DeleteWorkflows(IReadOnlyList<WorkflowId> Ids) : IRequest<IReadOnlyList<Outcome>>;
 
-/// <summary>Stops one job that has not finished and discards its partial work; the other jobs go on.</summary>
-/// <param name="Id">The workflow.</param>
-/// <param name="Job">The job index.</param>
-public sealed record StopJob(WorkflowId Id, int Job) : IRequest<ControlOutcome>;
+/// <summary>Moves runs to just before another one; <see langword="null" /> for the end.</summary>
+public sealed record ReorderWorkflows(IReadOnlyList<WorkflowId> Ids, WorkflowId? Before) : IRequest<Outcome>;
 
-/// <summary>Deletes a workflow with its rows and log; the result is <see langword="false" /> when it is unknown.</summary>
-/// <param name="Id">The workflow.</param>
-public sealed record DeleteWorkflow(WorkflowId Id) : IRequest<bool>;
+/// <summary>Pauses jobs; answers in request order.</summary>
+public sealed record PauseJobs(IReadOnlyList<JobRef> Jobs) : IRequest<IReadOnlyList<Outcome>>;
 
-/// <summary>Lists workflows.</summary>
-/// <param name="Filter">Which ones.</param>
-public sealed record ListWorkflows(WorkflowFilter Filter) : IRequest<IReadOnlyList<WorkflowView>>;
+/// <summary>Resumes jobs; answers in request order.</summary>
+public sealed record ResumeJobs(IReadOnlyList<JobRef> Jobs) : IRequest<IReadOnlyList<Outcome>>;
 
-/// <summary>Gets one workflow; the result is <see langword="null" /> when it is unknown.</summary>
-/// <param name="Id">The workflow.</param>
-public sealed record GetWorkflow(WorkflowId Id) : IRequest<WorkflowView?>;
+/// <summary>Stops jobs; answers in request order.</summary>
+public sealed record StopJobs(IReadOnlyList<JobRef> Jobs) : IRequest<IReadOnlyList<Outcome>>;
 
-/// <summary>
-///     Gets the entries of a workflow's log that come after the one a client already has, in file order. The result is
-///     <see langword="null" /> when the workflow is unknown and empty when there is nothing newer. A client listens
-///     to <see cref="WorkflowLogWritten" />, asks for the log, then drops the entries whose number it already has.
-/// </summary>
-/// <param name="Id">The workflow.</param>
-/// <param name="After">The number of the last entry the client has; 0 asks for the whole log.</param>
-public sealed record GetWorkflowLogs(WorkflowId Id, int After) : IRequest<IReadOnlyList<LogEntry>?>;
+/// <summary>Deletes jobs; answers in request order.</summary>
+public sealed record DeleteJobs(IReadOnlyList<JobRef> Jobs) : IRequest<IReadOnlyList<Outcome>>;
+
+/// <summary>Moves jobs of a run to just before another one; <see langword="null" /> for the end.</summary>
+public sealed record ReorderJobs(WorkflowId Workflow, IReadOnlyList<JobId> Ids, JobId? Before) : IRequest<Outcome>;

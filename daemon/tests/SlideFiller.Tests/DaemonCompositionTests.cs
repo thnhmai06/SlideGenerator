@@ -86,7 +86,7 @@ public sealed class DaemonCompositionTests : IDisposable
 		(await sender.Send(new GetSettings())).Should().NotBeNull();
 		await sender.Send(new CheckUpdate());
 		(await sender.Send(new GetUpdate())).Status.Should().Be(UpdateStatus.Idle);
-		(await sender.Send(new ListWorkflows(WorkflowFilter.Active))).Should().BeEmpty();
+		(await sender.Send(new ListWorkflows())).Should().BeEmpty();
 	}
 
 	/// <summary>The run log writes content through the host's writer: its type, message and camel-cased data.</summary>
@@ -148,7 +148,7 @@ public sealed class DaemonCompositionTests : IDisposable
 
 		await using (var client = await DaemonClient.ConnectAsync(pipe, TimeSpan.FromSeconds(10)))
 		{
-			(await client.SendAsync(new ListWorkflows(WorkflowFilter.Active))).Should().BeEmpty();
+			(await client.SendAsync(new ListWorkflows())).Should().BeEmpty();
 			(await client.SendAsync(new GetSettings())).Should().NotBeNull();
 		}
 

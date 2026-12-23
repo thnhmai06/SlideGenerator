@@ -17,7 +17,6 @@ using SlideFiller.Application.Generation.Logic;
 using SlideFiller.Application.Generation.Services;
 using SlideFiller.Application.Settings.Ports;
 using SlideFiller.Application.Workflows.Ports;
-using SlideFiller.Application.Workflows.Services;
 
 namespace SlideFiller.Application.Generation;
 
@@ -36,7 +35,7 @@ public static class Registration
 			services.AddSingleton(sp =>
 			{
 				var settings = sp.GetRequiredService<ISettingProvider>();
-				return new JobGate(() => (int)settings.Current.Performance.MaxConcurrentJobs);
+				return new PlaceLimit(() => (int)settings.Current.Performance.MaxConcurrentJobs);
 			});
 			services.AddSingleton<ImageCacheFactory>();
 			services.AddSingleton<SlideServices>();

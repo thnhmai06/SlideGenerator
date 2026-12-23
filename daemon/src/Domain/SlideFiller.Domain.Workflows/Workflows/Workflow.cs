@@ -12,133 +12,75 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideFiller.Domain.Workflows.Control;
 using SlideFiller.Domain.Workflows.Jobs;
 
 namespace SlideFiller.Domain.Workflows.Workflows;
 
-/// <summary>
-///     The business model of a workflow: a graph of <see cref="Job" />s with a status. It holds the definition, the
-///     statuses and the rules derived from them; it knows nothing of how or when it runs.
-/// </summary>
-/// <remarks>
-///     Only the workflow writes statuses (its own and its jobs'); only a job writes its state.
-/// </remarks>
-/// <param name="id">The workflow id.</param>
-/// <param name="name">The display name.</param>
-/// <param name="kind">
-///     The persisted discriminator that picks the factory restoring this workflow, for example
-///     <c>generation</c>.
-/// </param>
-/// <param name="input">The input the workflow was built from.</param>
+/// <summary>A run: jobs that do not depend on each other, in the order of their priority.</summary>
 public sealed class Workflow(WorkflowId id, string name, string kind, object input)
 {
 	private readonly List<Job> _jobs = [];
 
-	/// <summary>The workflow id.</summary>
+	/// <summary>Identifier.</summary>
 	public WorkflowId Id { get; } = id;
 
-	/// <summary>The display name.</summary>
+	/// <summary>Name.</summary>
 	public string Name { get; } = name;
 
-	/// <summary>The persisted discriminator that picks the factory restoring this workflow.</summary>
+	/// <summary>What kind of run it is.</summary>
 	public string Kind { get; } = kind;
 
-	/// <summary>The input the workflow was built from.</summary>
+	/// <summary>What the jobs are made from.</summary>
 	public object Input { get; } = input;
 
-	/// <summary>The workflow's status.</summary>
-	public WorkflowStatus Status { get; private set; }
+	/// <summary>Where it stands, from its jobs.</summary>
+	public Status Status => _jobs.Select(job => job.Status).Combine();
 
-	/// <summary>When the workflow was created.</summary>
-	public DateTimeOffset Created { get; private set; }
+	/// <summary>Position among the runs; <see langword="null" /> while it is not in the queue.</summary>
+	public long? Order { get; internal set; }
 
-	/// <summary>When the workflow reached a terminal status, if it has.</summary>
-	public DateTimeOffset? Finished { get; private set; }
+	/// <summary>1, plus one for every time it goes on after nothing of it was waiting or running.</summary>
+	public int Attempt { get; internal set; } = 1;
 
-	/// <summary>The jobs, by index.</summary>
+	/// <summary>When it was started.</summary>
+	public DateTimeOffset Created { get; internal set; }
+
+	/// <summary>When it ended; <see langword="null" /> while it has not.</summary>
+	public DateTimeOffset? Finished { get; internal set; }
+
+	/// <summary>Sum of the warnings of its jobs.</summary>
+	public int Warnings => _jobs.Sum(job => job.Warnings);
+
+	/// <summary>The jobs, in queue order.</summary>
 	public IReadOnlyList<Job> Jobs => _jobs;
 
-	/// <summary>Gets whether the workflow ended for good: complete or cancelled. A failed one can be resumed.</summary>
-	public bool IsFinished => Status is WorkflowStatus.Complete or WorkflowStatus.Cancelled;
-
-	/// <summary>
-	///     The status the workflow has when none of its jobs is at work: failed when any job failed, paused while any is
-	///     unfinished, cancelled when every job that could run was cancelled, otherwise complete.
-	/// </summary>
-	public WorkflowStatus Outcome =>
-		Has(JobStatus.Failed) ? WorkflowStatus.Failed :
-		Has(JobStatus.Pending) || Has(JobStatus.Running) || Has(JobStatus.Paused) ? WorkflowStatus.Paused :
-		Has(JobStatus.Cancelled) && !Has(JobStatus.Complete) ? WorkflowStatus.Cancelled : WorkflowStatus.Complete;
-
-	/// <summary>How many of the jobs are complete.</summary>
-	public WorkflowProgress Progress =>
-		new(_jobs.Count(job => job.Status == JobStatus.Complete), _jobs.Count);
-
-	#region Building
-
-	/// <summary>Adds a job. The job gets the next index.</summary>
-	/// <param name="job">The job to add.</param>
-	/// <returns>The job.</returns>
+	/// <summary>Adds a job as the last one.</summary>
 	public TJob Add<TJob>(TJob job) where TJob : Job
 	{
-		if (job.Index >= 0)
-			throw new InvalidOperationException("The job already belongs to a workflow.");
-
-		job.Index = _jobs.Count;
-		job.Workflow = this;
+		job.Order = _jobs.Count == 0 ? 1 : _jobs[^1].Order + 1;
 		_jobs.Add(job);
 		return job;
 	}
 
-	#endregion
-
-	#region Rules
-
-	private bool Has(JobStatus status)
+	internal void Remove(Job job)
 	{
-		return _jobs.Any(job => job.Status == status);
+		_jobs.Remove(job);
 	}
 
-	#endregion
-
-	#region State
-
-	/// <summary>Sets the workflow's status; a terminal one also stamps <see cref="Finished" />.</summary>
-	/// <param name="status">The new status.</param>
-	/// <param name="now">The current time.</param>
-	public void SetStatus(WorkflowStatus status, DateTimeOffset now)
+	// Stored jobs come back with their own positions.
+	internal void Sort()
 	{
-		Status = status;
-		if (IsFinished)
-			Finished ??= now;
+		_jobs.Sort((left, right) => left.Order.CompareTo(right.Order));
 	}
 
-	/// <summary>Sets the status of one of the workflow's jobs.</summary>
-	/// <param name="job">A job of this workflow.</param>
-	/// <param name="status">The new status.</param>
-	public void SetJobStatus(Job job, JobStatus status)
+	internal Outcome Move(IReadOnlyList<JobId> moved, JobId? before)
 	{
-		if (job.Workflow != this)
-			throw new ArgumentException("The job belongs to another workflow.", nameof(job));
+		var outcome = Queue.Move(_jobs, job => job.Id, moved, before, job => job.Status.IsQueued);
+		if (outcome == Outcome.Accepted)
+			for (var i = 0; i < _jobs.Count; i++)
+				_jobs[i].Order = i + 1;
 
-		job.Status = status;
+		return outcome;
 	}
-
-	/// <summary>Stamps the creation time of a new workflow; a restored one keeps its own.</summary>
-	/// <param name="now">The current time.</param>
-	public void MarkCreated(DateTimeOffset now)
-	{
-		if (Created == default)
-			Created = now;
-	}
-
-	/// <summary>Puts back what was stored about a workflow.</summary>
-	public void Restore(WorkflowStatus status, DateTimeOffset created, DateTimeOffset? finished)
-	{
-		Created = created;
-		Finished = finished;
-		SetStatus(status, default);
-	}
-
-	#endregion
 }

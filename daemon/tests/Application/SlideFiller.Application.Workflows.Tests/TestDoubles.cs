@@ -14,301 +14,469 @@
 
 using System.Collections.Concurrent;
 using System.Text.Json;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
+using SlideFiller.Application.Logging.Models;
+using SlideFiller.Application.Logging.Ports;
+using SlideFiller.Application.Storage.Ports;
 using SlideFiller.Application.Workflows.Messages;
-using SlideFiller.Application.Workflows.Models;
 using SlideFiller.Application.Workflows.Ports;
 using SlideFiller.Application.Workflows.Services;
+using SlideFiller.Domain.Workflows.Control;
 using SlideFiller.Domain.Workflows.Jobs;
 using SlideFiller.Domain.Workflows.Workflows;
-using Job = SlideFiller.Application.Workflows.Services.Job;
-using Workflow = SlideFiller.Application.Workflows.Services.Workflow;
+using SlideFiller.Shared;
 
 namespace SlideFiller.Application.Workflows.Tests;
 
-/// <summary>The saved state of a <see cref="TestJob" />.</summary>
-/// <param name="Value">A number the job saved.</param>
-public readonly record struct Counter(int Value);
+internal readonly record struct Step(int Done);
 
-/// <summary>A job whose work is a delegate, so each test scripts exactly what it needs.</summary>
-/// <param name="name">A label recorded in traces.</param>
-/// <param name="body">The work; by default the job completes at once.</param>
-public sealed class TestJob(string name, Func<TestJob, LoggedRun, CancellationToken, Task>? body = null)
-	: LoggedJob<Counter>("test.job")
+internal sealed record TestInput(Guid[] Ids, string[] Names);
+
+/// <summary>A job that does what the test tells it, when the test tells it.</summary>
+internal sealed class FakeJob(Guid id, string name, TestWorkflow owner) : Services.Job<Step>(new JobId(id), "test.job",
+	state => new JobProgress(state.Done, 10))
 {
-	/// <summary>Completes when the body calls <see cref="BlockAsync" />.</summary>
-	public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+	private readonly SemaphoreSlim _starts = new(0);
+	private TaskCompletionSource<Problem?> _finish = Unfinished();
+	private CancellationToken _token;
 
-	/// <summary>The <see cref="JobRun.IsRecovery" /> of every run, in order.</summary>
-	public ConcurrentQueue<bool> Runs { get; } = new();
+	public string Name { get; } = name;
 
-	/// <summary>Whether <see cref="Job.DiscardAsync" /> was called.</summary>
-	public bool Discarded { get; private set; }
+	/// <summary>Ignores its token: the test decides how and when it ends.</summary>
+	public bool Slow { get; set; }
 
-	/// <summary>The label.</summary>
-	public string Name => name;
+	public bool Running { get; private set; }
 
-	/// <summary>Saves a state through the protected API.</summary>
-	public Task Save(int value, bool durable = false)
+	public int Runs { get; private set; }
+
+	public int Discards { get; private set; }
+
+	public TaskCompletionSource? DiscardGate { get; set; }
+
+	public bool Cancelled => _token.IsCancellationRequested;
+
+	public Step Saved => State;
+
+	public override async Task<Problem?> RunAsync(CancellationToken ct)
 	{
-		return SaveAsync(new Counter(value), durable);
+		var finish = _finish;
+		_token = ct;
+		Runs++;
+		Running = true;
+		owner.Entered(this);
+		// Decided when the cancellation arrives, so a test can turn a running job slow.
+		var registration = ct.Register(() =>
+		{
+			if (!Slow) finish.TrySetCanceled(ct);
+		});
+		_starts.Release();
+		try
+		{
+			return await finish.Task;
+		}
+		finally
+		{
+			await registration.DisposeAsync();
+			_finish = Unfinished();
+			Running = false;
+		}
 	}
 
-	/// <summary>Signals <see cref="Started" /> and waits until the run is cancelled.</summary>
-	public async Task BlockAsync(CancellationToken ct)
+	// Ready before the run starts, so a test may end a job that is about to enter.
+	private static TaskCompletionSource<Problem?> Unfinished()
 	{
-		Started.TrySetResult();
-		await Task.Delay(Timeout.Infinite, ct);
+		return new TaskCompletionSource<Problem?>(TaskCreationOptions.RunContinuationsAsynchronously);
 	}
 
-	/// <inheritdoc />
-	protected override Task RunAsync(LoggedRun run, CancellationToken ct)
+	public override async Task DiscardAsync()
 	{
-		Runs.Enqueue(run.IsRecovery);
-		return body?.Invoke(this, run, ct) ?? Task.CompletedTask;
+		Discards++;
+		if (DiscardGate is { } gate) await gate.Task;
 	}
 
-	/// <inheritdoc />
-	protected override ValueTask DiscardAsync(LoggedRun run)
+	public Task Started()
 	{
-		Discarded = true;
-		return default;
+		return _starts.WaitAsync(TimeSpan.FromSeconds(10));
+	}
+
+	public void Complete()
+	{
+		_finish.TrySetResult(null);
+	}
+
+	public void Fail(Problem problem)
+	{
+		_finish.TrySetResult(problem);
+	}
+
+	public void Throw(Exception exception)
+	{
+		_finish.TrySetException(exception);
+	}
+
+	/// <summary>Lets a slow job that was cancelled end.</summary>
+	public void Unwind()
+	{
+		_finish.TrySetException(new OperationCanceledException(_token));
+	}
+
+	public Task Save(int done, int warnings = 0)
+	{
+		return SaveAsync(new Step(done), warnings);
+	}
+
+	public void Report(int done, int warnings = 0)
+	{
+		Show(new Step(done), warnings);
 	}
 }
 
-/// <summary>A workflow whose jobs the test adds by hand.</summary>
-public sealed class TestWorkflow(WorkflowId id, string name) : Workflow(id, name, "test", new object())
+internal sealed class TestWorkflow : Services.Workflow
 {
-	/// <summary>How many times <c>OnFinishedAsync</c> ran.</summary>
-	public int FinishedCalls;
+	public const string KindName = "test";
 
-	/// <summary>Creates a workflow with a new id.</summary>
-	public TestWorkflow(string name) : this(WorkflowId.New(), name)
+	public TestWorkflow(WorkflowId id, TestInput input, Action<FakeJob>? entered = null)
+		: base(id, "run", KindName, input)
 	{
+		OnEntered = entered;
+		foreach (var (jobId, name) in input.Ids.Zip(input.Names)) Add(new FakeJob(jobId, name, this));
 	}
 
-	/// <summary>Adds a job.</summary>
-	public TJob Put<TJob>(TJob job) where TJob : Job
+	private Action<FakeJob>? OnEntered { get; }
+
+	public ConcurrentQueue<bool> Idles { get; } = new();
+
+	public TaskCompletionSource? IdleGate { get; set; }
+
+	public FakeJob this[string name] => Jobs.Cast<FakeJob>().Single(job => job.Name == name);
+
+	public void Entered(FakeJob job)
 	{
-		return Add(job);
+		OnEntered?.Invoke(job);
 	}
 
-	/// <inheritdoc />
-	public override ValueTask OnFinishedAsync()
+	public override async ValueTask OnIdleAsync(bool over)
 	{
-		Interlocked.Increment(ref FinishedCalls);
-		return default;
+		Idles.Enqueue(over);
+		if (IdleGate is { } gate) await gate.Task;
 	}
 }
 
-/// <summary>A store that keeps everything in memory and counts flushes.</summary>
-public sealed class MemoryStore : IWorkflowStore
+internal sealed class MemoryStore : IWorkflowStore
 {
-	private readonly Dictionary<(WorkflowId, int), JobRecord> _jobs = [];
 	private readonly Lock _lock = new();
-	private readonly Dictionary<WorkflowId, WorkflowRecord> _workflows = [];
+	public Dictionary<WorkflowId, WorkflowRecord> Runs { get; } = [];
+	public Dictionary<JobId, JobRecord> Jobs { get; } = [];
+	public Exception? SaveFailure { get; set; }
+	public Exception? AddFailure { get; set; }
 
-	/// <summary>How many times <see cref="FlushAsync" /> ran.</summary>
-	public int Flushes { get; private set; }
-
-	/// <summary>When set, <see cref="SaveNowAsync" /> throws for the records it returns <see langword="true" /> for.</summary>
-	public Func<JobRecord, bool>? FailSaveNow { get; set; }
-
-	/// <summary>When set, <see cref="SaveNowAsync" /> awaits it before it writes, so a test can hold a write open.</summary>
-	public Func<JobRecord, Task>? BeforeSaveNow { get; set; }
-
-	/// <summary>When <see langword="true" />, <see cref="AddAsync" /> throws.</summary>
-	public bool FailAdd { get; set; }
-
-	/// <inheritdoc />
 	public Task AddAsync(WorkflowRecord workflow, IReadOnlyList<JobRecord> jobs)
 	{
-		if (FailAdd)
-			throw new IOException("The store is unavailable.");
-
+		if (AddFailure is { } failure) return Task.FromException(failure);
 		lock (_lock)
 		{
-			_workflows[workflow.Id] = workflow;
-			foreach (var job in jobs)
-				_jobs[(job.WorkflowId, job.Index)] = job;
+			Runs.Add(workflow.Id, workflow);
+			foreach (var job in jobs) Jobs.Add(job.Id, job);
 		}
 
 		return Task.CompletedTask;
 	}
 
-	/// <inheritdoc />
+	public void Save(WorkflowRecord workflow)
+	{
+		lock (_lock)
+		{
+			if (Runs.ContainsKey(workflow.Id)) Runs[workflow.Id] = workflow;
+		}
+	}
+
 	public void Save(JobRecord job)
 	{
 		lock (_lock)
 		{
-			_jobs[(job.WorkflowId, job.Index)] = job;
+			if (Jobs.ContainsKey(job.Id)) Jobs[job.Id] = job;
 		}
 	}
 
-	/// <inheritdoc />
-	public async Task SaveNowAsync(JobRecord job)
+	public Task SaveNowAsync(JobRecord job)
 	{
-		if (FailSaveNow?.Invoke(job) == true)
-			throw new IOException("The store is unavailable.");
-
-		if (BeforeSaveNow is { } gate)
-			await gate(job).ConfigureAwait(false);
-
+		if (SaveFailure is { } failure) return Task.FromException(failure);
 		Save(job);
-	}
-
-	/// <inheritdoc />
-	public Task SetStatusAsync(WorkflowId id, WorkflowStatus status, DateTimeOffset? finished)
-	{
-		lock (_lock)
-		{
-			_workflows[id] = _workflows[id] with { Status = status, Finished = finished };
-		}
-
 		return Task.CompletedTask;
 	}
 
-	/// <inheritdoc />
-	public Task<IReadOnlyList<(WorkflowRecord Workflow, IReadOnlyList<JobRecord> Jobs)>> LoadAllAsync()
-	{
-		lock (_lock)
-		{
-			return Task.FromResult<IReadOnlyList<(WorkflowRecord, IReadOnlyList<JobRecord>)>>([
-				.. _workflows.Values.Select(workflow => (workflow,
-					(IReadOnlyList<JobRecord>)[.. _jobs.Values.Where(job => job.WorkflowId == workflow.Id)]))
-			]);
-		}
-	}
-
-	/// <inheritdoc />
 	public Task DeleteAsync(WorkflowId id)
 	{
 		lock (_lock)
 		{
-			_workflows.Remove(id);
-			foreach (var key in _jobs.Keys.Where(key => key.Item1 == id).ToList())
-				_jobs.Remove(key);
+			Runs.Remove(id);
+			foreach (var job in Jobs.Values.Where(j => j.WorkflowId == id).ToList()) Jobs.Remove(job.Id);
 		}
 
 		return Task.CompletedTask;
 	}
 
-	/// <inheritdoc />
+	public Task DeleteJobsAsync(WorkflowId id, IReadOnlyList<JobId> jobs)
+	{
+		lock (_lock)
+		{
+			foreach (var job in jobs) Jobs.Remove(job);
+		}
+
+		return Task.CompletedTask;
+	}
+
+	public Task<IReadOnlyList<(WorkflowRecord Workflow, IReadOnlyList<JobRecord> Jobs)>> LoadAllAsync()
+	{
+		lock (_lock)
+		{
+			return Task.FromResult<IReadOnlyList<(WorkflowRecord, IReadOnlyList<JobRecord>)>>(
+			[
+				.. Runs.Values.Select(run =>
+					(run, (IReadOnlyList<JobRecord>)[.. Jobs.Values.Where(j => j.WorkflowId == run.Id)]))
+			]);
+		}
+	}
+
 	public Task FlushAsync()
 	{
-		lock (_lock)
-		{
-			Flushes++;
-		}
-
 		return Task.CompletedTask;
 	}
-
-	/// <summary>The stored workflow, or <see langword="null" />.</summary>
-	public WorkflowRecord? Workflow(WorkflowId id)
-	{
-		lock (_lock)
-		{
-			return _workflows.GetValueOrDefault(id);
-		}
-	}
-
-	/// <summary>The stored job, or <see langword="null" />.</summary>
-	public JobRecord? Job(WorkflowId id, int index)
-	{
-		lock (_lock)
-		{
-			return _jobs.GetValueOrDefault((id, index));
-		}
-	}
 }
 
-/// <summary>Collects published events.</summary>
-public sealed class RecordingEvents : IEventPublisher
+internal sealed class TestCodec : IStateCodec
 {
-	/// <summary>Every event, in publish order.</summary>
-	public ConcurrentQueue<Event> All { get; } = new();
-
-	/// <inheritdoc />
-	public void Publish(Event @event)
-	{
-		All.Enqueue(@event);
-	}
-}
-
-/// <summary>A codec on System.Text.Json.</summary>
-public sealed class JsonCodec : IStateCodec
-{
-	/// <inheritdoc />
 	public string Write<T>(T value)
 	{
-		return JsonSerializer.Serialize(value);
+		return value is Problem problem ? problem.Message : JsonSerializer.Serialize(value);
 	}
 
-	/// <inheritdoc />
 	public T Read<T>(string json)
 	{
-		return JsonSerializer.Deserialize<T>(json)!;
+		return typeof(T) == typeof(Problem)
+			? (T)(object)new UnexpectedProblem(json)
+			: JsonSerializer.Deserialize<T>(json)!;
 	}
 
-	/// <inheritdoc />
 	public string Write(object value, Type type)
 	{
 		return JsonSerializer.Serialize(value, type);
 	}
 
-	/// <inheritdoc />
 	public object Read(Type type, string json)
 	{
 		return JsonSerializer.Deserialize(json, type)!;
 	}
 }
 
-/// <summary>A factory that rebuilds <see cref="TestWorkflow" />s with the jobs a test supplies.</summary>
-public sealed class TestFactory(Action<TestWorkflow> build) : IWorkflowFactory
+internal sealed class RecordingEvents : IEventPublisher
 {
-	/// <inheritdoc />
-	public string Kind => "test";
+	private readonly List<Event> _all = [];
+	private TaskCompletionSource _next = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-	/// <inheritdoc />
-	public Workflow Restore(WorkflowRecord record)
+	public IReadOnlyList<Event> All
 	{
-		var workflow = new TestWorkflow(record.Id, record.Name);
-		build(workflow);
-		return workflow;
+		get
+		{
+			lock (_all)
+			{
+				return [.. _all];
+			}
+		}
+	}
+
+	/// <summary>Runs on the publishing thread, while the event goes out.</summary>
+	public Action<Event>? Published { get; set; }
+
+	public void Publish(Event @event)
+	{
+		Published?.Invoke(@event);
+		lock (_all)
+		{
+			_all.Add(@event);
+			_next.TrySetResult();
+			_next = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		}
+	}
+
+	public void Clear()
+	{
+		lock (_all)
+		{
+			_all.Clear();
+		}
+	}
+
+	public async Task Until(Func<bool> condition)
+	{
+		while (true)
+		{
+			Task next;
+			lock (_all)
+			{
+				next = _next.Task;
+			}
+
+			if (condition()) return;
+			await next.WaitAsync(TimeSpan.FromSeconds(10));
+		}
 	}
 }
 
-/// <summary>A runtime wired to in-memory fakes.</summary>
-public sealed class Rig
+internal sealed class FakeLogs : IRunLogFactory
 {
-	/// <summary>Creates the rig.</summary>
-	/// <param name="limit">The job gate limit.</param>
-	/// <param name="build">What the factory adds to a restored workflow.</param>
-	public Rig(int limit = 5, Action<TestWorkflow>? build = null)
+	public List<string> Lines { get; } = [];
+	public bool Broken { get; set; }
+	public int Open_ { get; private set; }
+
+	public IRunLog Open(string path, Action<LogLine> written)
 	{
-		Context = new WorkflowContext(TimeProvider.System, Store, new JsonCodec(), Events, new JobGate(() => limit),
-			_ => NullLoggerFactory.Instance, _ => { });
-		Runtime = new Runtime(Context, [new TestFactory(build ?? (_ => { }))], NullLogger<Runtime>.Instance);
+		if (Broken) throw new UnauthorizedAccessException("no log");
+		lock (Lines)
+		{
+			Open_++;
+		}
+
+		return new Log(this, "");
 	}
 
-	/// <summary>The store.</summary>
-	public MemoryStore Store { get; } = new();
-
-	/// <summary>The recorded events.</summary>
-	public RecordingEvents Events { get; } = new();
-
-	/// <summary>The context handed to workflows.</summary>
-	public WorkflowContext Context { get; }
-
-	/// <summary>The runtime under test.</summary>
-	public Runtime Runtime { get; }
-
-	/// <summary>Starts a workflow and waits for its run to unwind, failing instead of hanging.</summary>
-	public async Task<TestWorkflow> RunAsync(TestWorkflow workflow)
+	private sealed class Log(FakeLogs owner, string at) : IRunLog
 	{
-		await Runtime.StartAsync(workflow);
-		await workflow.WaitIdleAsync().WaitAsync(TimeSpan.FromSeconds(10));
-		return workflow;
+		public ILog At(string level, object id, int? attempt = null)
+		{
+			return new Log(owner, $"{at}{level} {id}#{attempt} ");
+		}
+
+		public void Write(LogLevel level, LogContent content)
+		{
+			Add(level, content.GetType().Name);
+		}
+
+		public void Write(LogLevel level, Problem problem, Exception? error = null)
+		{
+			Add(level, problem.Message);
+		}
+
+		public void Write(LogLevel level, string message, Exception? error = null)
+		{
+			Add(level, message);
+		}
+
+		public void Dispose()
+		{
+			lock (owner.Lines)
+			{
+				owner.Open_--;
+			}
+		}
+
+		private void Add(LogLevel level, string text)
+		{
+			lock (owner.Lines)
+			{
+				owner.Lines.Add($"{at}{level} {text}");
+			}
+		}
+	}
+}
+
+/// <summary>A runtime over doubles.</summary>
+internal sealed class Host
+{
+	public Host(int places = 2, MemoryStore? store = null)
+	{
+		Places = places;
+		Store = store ?? new MemoryStore();
+		var workspace = Substitute.For<IWorkspace>();
+		workspace.WorkflowLogFolder.Returns(Path.GetTempPath());
+		var factory = Substitute.For<IWorkflowFactory>();
+		factory.Kind.Returns(TestWorkflow.KindName);
+		factory.Restore(Arg.Any<WorkflowRecord>()).Returns(call =>
+		{
+			var record = call.Arg<WorkflowRecord>();
+			return new TestWorkflow(record.Id, Codec.Read<TestInput>(record.Input), Entered);
+		});
+		Files = Substitute.For<IFileStore>();
+		Runtime = new Runtime(Store, Codec, Events, Logs, workspace, Files, () => Places, TimeProvider.System,
+			[factory], NullLogger<Runtime>.Instance);
+	}
+
+	public Runtime Runtime { get; }
+	public MemoryStore Store { get; }
+	public TestCodec Codec { get; } = new();
+	public RecordingEvents Events { get; } = new();
+	public FakeLogs Logs { get; } = new();
+	public IFileStore Files { get; }
+	public int Places { get; set; }
+
+	/// <summary>Starts at which more jobs were running than there are places.</summary>
+	public ConcurrentQueue<string> Overruns { get; } = new();
+
+	private ConcurrentBag<TestWorkflow> Started { get; } = [];
+
+	private void Entered(FakeJob job)
+	{
+		var running = Started.SelectMany(run => run.Jobs.Cast<FakeJob>()).Count(j => j.Running);
+		if (running > Places) Overruns.Enqueue($"{running} running with {Places} places");
+	}
+
+	public async Task<TestWorkflow> Start(params string[] names)
+	{
+		var run = new TestWorkflow(WorkflowId.New(),
+			new TestInput([.. names.Select(_ => Guid.CreateVersion7())], names), Entered);
+		Started.Add(run);
+		await Runtime.StartAsync(run);
+		return run;
+	}
+
+	public Task Until(Func<bool> condition)
+	{
+		return Events.Until(condition);
+	}
+
+	public Task Becomes(FakeJob job, Status status)
+	{
+		return Events.Until(() => job.Status == status);
+	}
+
+	public JobRef Ref(TestWorkflow run, string name)
+	{
+		return new JobRef(run.Id, run[name].Id);
+	}
+
+	public Outcome Pause(TestWorkflow run, string name)
+	{
+		return Runtime.PauseJobs([Ref(run, name)])[0];
+	}
+
+	public Outcome Resume(TestWorkflow run, string name)
+	{
+		return Runtime.ResumeJobs([Ref(run, name)])[0];
+	}
+
+	public Outcome Stop(TestWorkflow run, string name)
+	{
+		return Runtime.StopJobs([Ref(run, name)])[0];
+	}
+
+	public async Task<Outcome> Delete(TestWorkflow run, string name)
+	{
+		return (await Runtime.DeleteJobsAsync([Ref(run, name)]))[0];
+	}
+
+	/// <summary>The statuses of the jobs of a run, one letter each: P, R, S (paused), C, F, X (cancelled).</summary>
+	public static string Letters(TestWorkflow run)
+	{
+		return string.Concat(run.Jobs.Cast<FakeJob>().Select(job => job.Status switch
+		{
+			Status.Pending => "P",
+			Status.Running => "R",
+			Status.Paused => "S",
+			Status.Complete => "C",
+			Status.Failed => "F",
+			_ => "X"
+		}));
 	}
 }

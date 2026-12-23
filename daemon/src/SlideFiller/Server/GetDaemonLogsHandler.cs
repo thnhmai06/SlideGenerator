@@ -21,12 +21,12 @@ namespace SlideFiller.Server;
 
 /// <summary>Reads the daemon's log file of this run, from the entry after the one the client has.</summary>
 internal sealed class GetDaemonLogsHandler(DaemonLog log, ISystemLogReader reader)
-	: IRequestHandler<GetDaemonLogs, IReadOnlyList<LogEntry>>
+	: IRequestHandler<GetDaemonLogs, IReadOnlyList<SystemLine>>
 {
 	/// <inheritdoc />
-	public ValueTask<IReadOnlyList<LogEntry>> Handle(GetDaemonLogs request, CancellationToken ct)
+	public ValueTask<IReadOnlyList<SystemLine>> Handle(GetDaemonLogs request, CancellationToken ct)
 	{
-		return ValueTask.FromResult<IReadOnlyList<LogEntry>>(
-			[.. reader.ReadAll(log.Path).Where(line => line.Number > request.After).Select(DaemonLog.Entry)]);
+		return ValueTask.FromResult<IReadOnlyList<SystemLine>>(
+			[.. reader.ReadAll(log.Path).Where(line => line.Number > request.After)]);
 	}
 }

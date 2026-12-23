@@ -27,7 +27,7 @@ namespace SlideFiller.Server;
 /// <param name="path">The log file of this run; empty when the daemon has none.</param>
 internal sealed class DaemonLog(string path)
 {
-	private volatile Action<LogEntry>? _announce;
+	private volatile Action<SystemLine>? _announce;
 
 	/// <summary>The log file of this run.</summary>
 	public string Path => path;
@@ -36,20 +36,12 @@ internal sealed class DaemonLog(string path)
 	/// <param name="line">The line.</param>
 	public void Write(SystemLine line)
 	{
-		_announce?.Invoke(Entry(line));
+		_announce?.Invoke(line);
 	}
 
-	/// <summary>The line in the shape clients get it.</summary>
-	public static LogEntry Entry(SystemLine line)
-	{
-		return new LogEntry((int)line.Number, line.Timestamp, line.Level, null, null, line.Message, line.Error);
-	}
-
-	/// <summary>Starts publishing the entries as <see cref="DaemonLogWritten" /> events.</summary>
-	/// <param name="events">Where the events go.</param>
 	public void Attach(IEventPublisher events)
 	{
-		_announce = entry => events.Publish(new DaemonLogWritten(entry));
+		_announce = line => events.Publish(new DaemonLogWritten(line));
 	}
 
 	/// <summary>Stops publishing, before the container that owns the publisher goes away.</summary>

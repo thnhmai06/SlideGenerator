@@ -16,8 +16,6 @@ using System.Text.Json;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Serilog;
-using Serilog.Events;
-using Serilog.Exceptions;
 using SlideFiller.Application.Cloud;
 using SlideFiller.Application.Generation;
 using SlideFiller.Application.Images;
@@ -51,15 +49,6 @@ internal static class Composition
 	{
 		services.AddSingleton(configuration);
 		Log.Information("Registering Infrastructure services...");
-		services.AddTransient(sp =>
-		{
-			var cfg = sp.GetRequiredService<IConfiguration>();
-			var level = cfg.GetValue("Logging:Workflow:MinimumLevel", LogEventLevel.Information);
-			return new LoggerConfiguration()
-				.MinimumLevel.Is(level)
-				.Enrich.FromLogContext()
-				.Enrich.WithExceptionDetails();
-		});
 		services.AddLoggingServices();
 		services.AddSingleton<ContentWriter>(WriteContent);
 		services.AddStorageServices();

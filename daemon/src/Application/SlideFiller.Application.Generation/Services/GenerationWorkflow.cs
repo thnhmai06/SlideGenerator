@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideFiller.Application.Generation.Logic;
 using SlideFiller.Application.Generation.Models;
 using SlideFiller.Domain.Workflows.Workflows;
 using Workflow = SlideFiller.Application.Workflows.Services.Workflow;
@@ -25,6 +26,7 @@ public sealed class GenerationWorkflow : Workflow
 	public const string KindName = "generation";
 
 	private readonly ImageCacheFactory _caches;
+	private readonly Lock _imagesLock = new();
 	private ImageCache? _images;
 
 	internal GenerationWorkflow(WorkflowId id, GenerationInput input, SlideServices services, ImageCacheFactory caches)
@@ -32,37 +34,37 @@ public sealed class GenerationWorkflow : Workflow
 	{
 		Input = input;
 		_caches = caches;
-		Slides = [.. input.Outputs.Select(output => Add(new SlideJob(output, services)))];
+		foreach (var output in input.Outputs) Add(new SlideJob(output, services));
 	}
 
 	/// <summary>What was requested.</summary>
 	public new GenerationInput Input { get; }
 
-	/// <summary>The jobs, one per output; none depends on another.</summary>
-	public IReadOnlyList<SlideJob> Slides { get; }
+	/// <summary>The jobs, one per output, in queue order.</summary>
+	public IReadOnlyList<SlideJob> Slides => [.. Jobs.Cast<SlideJob>()];
 
-	/// <summary>The downloads shared by the jobs of the current run.</summary>
-	internal ImageCache Images => _images ?? throw new InvalidOperationException("The workflow is not running.");
-
-	/// <inheritdoc />
-	public override ValueTask OnRunStartingAsync(CancellationToken ct)
+	/// <summary>The downloads shared by the jobs that are at work.</summary>
+	internal ImageCache Images
 	{
-		_images = _caches.Create(Id, Log);
-		return default;
+		get
+		{
+			lock (_imagesLock)
+			{
+				return _images ??= _caches.Create(Id, new RunLogger(Log));
+			}
+		}
 	}
 
 	/// <inheritdoc />
-	public override ValueTask OnRunEndedAsync()
+	public override ValueTask OnIdleAsync(bool over)
 	{
-		_images?.Dispose();
-		_images = null;
-		return default;
-	}
+		lock (_imagesLock)
+		{
+			_images?.Dispose();
+			_images = null;
+		}
 
-	/// <inheritdoc />
-	public override ValueTask OnFinishedAsync()
-	{
-		_caches.DeleteFolder(Id, Log);
+		if (over) _caches.DeleteFolder(Id, new RunLogger(Log));
 		return default;
 	}
 }

@@ -14,13 +14,9 @@
 
 namespace SlideFiller.Domain.Workflows.Jobs;
 
-/// <summary>What a client can show about a job's progress; derived from its state, never persisted on its own.</summary>
-/// <param name="Phase">The current phase, free text owned by the job kind.</param>
-/// <param name="Current">How many units are done.</param>
-/// <param name="Total">The total number of units, once known.</param>
-/// <param name="Output">The path of the product, once there is one.</param>
-public sealed record JobProgress(string Phase, int Current, int? Total, string? Output)
+/// <summary>How far a job is; <paramref name="Total" /> is <see langword="null" /> until it is known.</summary>
+public sealed record JobProgress(int Current, int? Total)
 {
-	/// <summary>A job that reports nothing.</summary>
-	public static JobProgress None { get; } = new("", 0, null, null);
+	/// <summary>Nothing is known.</summary>
+	public static JobProgress None { get; } = new(0, null);
 }

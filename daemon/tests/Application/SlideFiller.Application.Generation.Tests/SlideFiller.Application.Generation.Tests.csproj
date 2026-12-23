@@ -65,6 +65,5 @@
 		<ProjectReference Include="..\..\..\src\SlideFiller.Shared\SlideFiller.Shared.csproj"/>
 	</ItemGroup>
 	<ItemGroup>
-		<Compile Include="..\SlideFiller.Application.Workflows.Tests\WorkflowControl.cs" Link="WorkflowControl.cs"/>
 	</ItemGroup>
 </Project>

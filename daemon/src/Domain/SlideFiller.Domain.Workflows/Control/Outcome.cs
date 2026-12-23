@@ -3,7 +3,7 @@
  *
  * Solution: SlideFiller
  * Project: SlideFiller.Domain.Workflows
- * File: ControlOutcome.cs
+ * File: Outcome.cs
  *
  * This file is part of this solution.
  * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
@@ -14,15 +14,15 @@
 
 namespace SlideFiller.Domain.Workflows.Control;
 
-/// <summary>The outcome of asking a workflow to pause, resume or stop.</summary>
-public enum ControlOutcome : byte
+/// <summary>Answer to a command: whether it was taken, not whether the work already followed.</summary>
+public enum Outcome : byte
 {
-	/// <summary>The request was accepted and has taken effect.</summary>
-	Done,
+	/// <summary>The command was taken.</summary>
+	Accepted,
 
-	/// <summary>The workflow's current status does not allow the request.</summary>
+	/// <summary>The item does not accept the command in its current status.</summary>
 	NotAllowed,
 
-	/// <summary>There is no workflow with the given id.</summary>
+	/// <summary>No such item.</summary>
 	NotFound
 }

@@ -47,12 +47,12 @@ public sealed class WorkflowControlIntegrationTests
 
 		await WorkflowTestHarness.WaitUntilAsync(() => first.State.CurrentRow >= 1, TestTimeout,
 			"the first job saved a row", Ct);
-		(await workflow.PauseAsync()).Should().Be(ControlOutcome.Done);
+		await harness.PauseAsync(workflow);
 
-		workflow.Status.Should().Be(WorkflowStatus.Paused);
-		first.Status.Should().Be(JobStatus.Paused);
+		workflow.Status.Should().Be(Status.Paused);
+		first.Status.Should().Be(Status.Paused);
 		(second.Status, second.State.CurrentRow).Should()
-			.Be((JobStatus.Paused, 0), "a queued job must not start while the workflow is paused");
+			.Be((Status.Paused, 0), "a queued job must not start while the workflow is paused");
 
 		var parkedAt = first.State;
 		var eventCount = harness.Events.All.Count;
@@ -60,10 +60,10 @@ public sealed class WorkflowControlIntegrationTests
 		first.State.Should().Be(parkedAt);
 		harness.Events.All.Count.Should().Be(eventCount, "nothing happens while paused");
 
-		(await workflow.ResumeAsync()).Should().Be(ControlOutcome.Done);
-		await WorkflowTestHarness.WaitForStatusAsync(workflow, WorkflowStatus.Complete, TestTimeout, Ct);
+		harness.Runtime.Resume([workflow.Id]).Should().Equal(Outcome.Accepted);
+		await WorkflowTestHarness.WaitForStatusAsync(workflow, Status.Complete, TestTimeout, Ct);
 
-		workflow.Jobs.Should().OnlyContain(job => job.Status == JobStatus.Complete);
+		workflow.Jobs.Should().OnlyContain(job => job.Status == Status.Complete);
 		workflow.Slides.Should().OnlyContain(job => job.State.Phase == GenerationPhase.Done);
 	}
 
@@ -81,15 +81,17 @@ public sealed class WorkflowControlIntegrationTests
 
 		await WorkflowTestHarness.WaitUntilAsync(() => workflow.Slides[0].State.CurrentRow >= 1, TestTimeout,
 			"the first job saved a row", Ct);
-		(await workflow.PauseAsync()).Should().Be(ControlOutcome.Done);
+		await harness.PauseAsync(workflow);
 
-		(await workflow.StopAsync()).Should().Be(ControlOutcome.Done);
+		harness.Runtime.Stop([workflow.Id]).Should().Equal(Outcome.Accepted);
+		await harness.IdleAsync();
 
-		workflow.Status.Should().Be(WorkflowStatus.Cancelled);
-		workflow.Jobs.Should().OnlyContain(job => job.Status == JobStatus.Cancelled);
+		workflow.Status.Should().Be(Status.Cancelled);
+		workflow.Jobs.Should().OnlyContain(job => job.Status == Status.Cancelled);
 		File.Exists(Path.ChangeExtension(firstOutput, ".partial.pptx")).Should().BeFalse();
 		File.Exists(firstOutput).Should().BeFalse("a stopped job never commits its output");
-		(await harness.Store.LoadAllAsync()).Single().Workflow.Status.Should().Be(WorkflowStatus.Cancelled);
+		await harness.Store.FlushAsync();
+		(await harness.Store.LoadAllAsync()).Single().Jobs.Should().OnlyContain(job => job.Status == Status.Cancelled);
 	}
 
 	/// <summary>Deleting a running workflow stops it, waits for it to unwind, then removes its rows.</summary>
@@ -98,13 +100,15 @@ public sealed class WorkflowControlIntegrationTests
 	{
 		await using var harness = new WorkflowTestHarness();
 		var workflow = await harness.StartAsync([harness.BuildSpec()], "delete");
-		await WorkflowTestHarness.WaitUntilAsync(() => workflow.Slides[0].Status == JobStatus.Running, TestTimeout,
+		await WorkflowTestHarness.WaitUntilAsync(() => workflow.Slides[0].Status == Status.Running, TestTimeout,
 			"the job is running", Ct);
 
-		(await harness.Runtime.DeleteAsync(workflow.Id)).Should().BeTrue();
+		(await harness.Runtime.DeleteAsync([workflow.Id])).Should().Equal(Outcome.Accepted);
+		await harness.IdleAsync();
 
-		harness.Runtime.Find(workflow.Id).Should().BeNull();
+		harness.Find(workflow.Id).Should().BeNull();
 		(await harness.Store.LoadAllAsync()).Should().BeEmpty();
-		(await harness.Runtime.DeleteAsync(workflow.Id)).Should().BeFalse("it is no longer in the runtime");
+		(await harness.Runtime.DeleteAsync([workflow.Id])).Should().Equal([Outcome.NotFound],
+			"it is no longer in the runtime");
 	}
 }

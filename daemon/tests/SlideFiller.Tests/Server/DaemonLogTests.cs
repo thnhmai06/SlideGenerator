@@ -36,20 +36,19 @@ public sealed class DaemonLogTests
 		await using var client = await daemon.ConnectAsync();
 		for (var i = 0; i < 20; i++) daemon.SystemLog.Information("line {I}", i);
 
-		await client.WaitForAsync(e => e is DaemonLogWritten { Entry.Message: "line 19" });
+		await client.WaitForAsync(e => e is DaemonLogWritten { Line.Message: "line 19" });
 		var all = await client.Client.SendAsync(new GetDaemonLogs(0));
 		var fetched = await client.Client.SendAsync(new GetDaemonLogs(10));
 		var file = daemon.LogFile;
-		var announced = client.Seen.OfType<DaemonLogWritten>().Select(e => e.Entry).ToList();
+		var announced = client.Seen.OfType<DaemonLogWritten>().Select(e => e.Line).ToList();
 
-		file.Select(e => e.Number).Should().Equal(Enumerable.Range(1, file.Count));
+		file.Select(e => e.Number).Should().Equal(Enumerable.Range(1, file.Count).Select(n => (long)n));
 		all.Should().Equal(file);
 		fetched.Should().Equal(file.Where(e => e.Number > 10));
 		announced.Should().Equal(file.Where(e => announced.Any(a => a.Number == e.Number)),
 			"what is announced is what the file holds, in its order");
 		all.Concat(announced).Select(e => e.Number).Distinct().Order().Should()
-			.Equal(Enumerable.Range(1, file.Count), "asking for the log and listening leave no gap and no double");
-		file.Should().OnlyContain(e => e.Job == null && e.Row == null);
+			.Equal(Enumerable.Range(1, file.Count).Select(n => (long)n), "asking for the log and listening leave no gap and no double");
 	}
 
 	/// <summary>

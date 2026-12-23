@@ -14,19 +14,13 @@
 
 namespace SlideFiller.Domain.Workflows.Workflows;
 
-/// <summary>The persisted form of a workflow.</summary>
-/// <param name="Id">The workflow id.</param>
-/// <param name="Kind">The discriminator that picks the <c>IWorkflowFactory</c> to restore it.</param>
-/// <param name="Name">The display name.</param>
-/// <param name="Input">The workflow's input record, serialized by the state codec.</param>
-/// <param name="Status">The persisted status.</param>
-/// <param name="Created">When the workflow was created.</param>
-/// <param name="Finished">When the workflow reached a terminal status, if it has.</param>
+/// <summary>A run as it is stored; its status follows from its jobs.</summary>
 public sealed record WorkflowRecord(
 	WorkflowId Id,
 	string Kind,
 	string Name,
 	string Input,
-	WorkflowStatus Status,
+	long? Order,
+	int Attempt,
 	DateTimeOffset Created,
 	DateTimeOffset? Finished);

@@ -19,7 +19,7 @@ using SlideFiller.Application.Workflows.Services;
 using SlideFiller.Domain.Documents.Presentations;
 using SlideFiller.Domain.Generation.Jobs;
 using SlideFiller.Domain.Generation.Recipes;
-using SlideFiller.Domain.Workflows.Jobs;
+using SlideFiller.Domain.Workflows.Control;
 using SlideFiller.Shared;
 
 namespace SlideFiller.Application.Generation.Services;
@@ -89,6 +89,10 @@ internal sealed class GenerationPlanner(
 
 	private IReadOnlyList<OutputPlan> BuildOutputs(Request request)
 	{
+		var workbooks = request.Recipe.Mappings.SelectMany(mapping => mapping.Sources)
+			.Select(source => source.Workbook.Path)
+			.Distinct(StringComparer.OrdinalIgnoreCase)
+			.ToDictionary(path => path, _ => Guid.CreateVersion7(), StringComparer.OrdinalIgnoreCase);
 		return WithUniquePaths(
 		[
 			.. request.Recipe.Mappings.SelectMany(mapping => mapping.Sources.Select(source => new OutputPlan(
@@ -97,7 +101,7 @@ internal sealed class GenerationPlanner(
 				mapping.Texts,
 				mapping.Images,
 				BuildOutputPath(request, source.Workbook.Path, source.Worksheet.Name),
-				request.AllowLocalPaths)))
+				request.AllowLocalPaths) { WorkbookId = workbooks[source.Workbook.Path] }))
 		]);
 	}
 
@@ -167,8 +171,8 @@ internal sealed class GenerationPlanner(
 	{
 		return runtime.All
 			.OfType<GenerationWorkflow>()
-			.SelectMany(workflow => workflow.Slides)
-			.Where(job => job.Status is JobStatus.Pending or JobStatus.Running or JobStatus.Paused or JobStatus.Failed)
+			.SelectMany(workflow => workflow.Jobs.OfType<SlideJob>())
+			.Where(job => job.Status.CanStop)
 			.Select(job => job.Output.OutputPath)
 			.ToHashSet(StringComparer.OrdinalIgnoreCase);
 	}

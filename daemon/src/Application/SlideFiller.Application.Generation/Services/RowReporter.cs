@@ -16,12 +16,13 @@ using SlideFiller.Application.Generation.Messages;
 using SlideFiller.Application.Generation.Ports;
 using SlideFiller.Application.Workflows.Ports;
 using SlideFiller.Domain.Generation.Rows;
+using SlideFiller.Domain.Workflows.Jobs;
 using SlideFiller.Domain.Workflows.Workflows;
 
 namespace SlideFiller.Application.Generation.Services;
 
 /// <summary>Publishes the rows of one job as <see cref="RowProgressed" /> events.</summary>
-internal sealed class RowReporter(WorkflowId workflow, int job, IEventPublisher events) : IRowReporter
+internal sealed class RowReporter(WorkflowId workflow, JobId job, IEventPublisher events) : IRowReporter
 {
 	/// <inheritdoc />
 	public void Report(int row, RowStatus status, RowStage stage = RowStage.None, string? note = null)

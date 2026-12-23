@@ -19,6 +19,7 @@ using Mediator;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
+using SlideFiller.Domain.Workflows.Jobs;
 using SlideFiller.Application.Documents.Messages;
 using SlideFiller.Application.Documents.Ports;
 using SlideFiller.Application.Generation.Messages;
@@ -58,66 +59,37 @@ public sealed class DaemonTests
 		await workflow.Job.Started.Task.WaitAsync(DaemonHarness.Timeout);
 
 		await b.WaitForAsync(e => e is WorkflowAdded added && added.Workflow.Id == workflow.Id);
-		var progress = await b.WaitForAsync(e => e is JobProgressed p && p.Id == workflow.Id && p.Current == 1);
-		((JobProgressed)progress).Phase.Should().Be("Gated");
+		var progress = await b.WaitForAsync(e =>
+			e is JobChanged changed && changed.Id == workflow.Id && changed.Job.Current == 1);
+		((JobChanged)progress).Job.Total.Should().Be(2);
 
-		(await a.Client.SendAsync(new PauseWorkflow(workflow.Id))).Should().Be(ControlOutcome.Done);
-		await b.WaitForAsync(e => e is WorkflowStatusChanged s && s.Id == workflow.Id &&
-		                          s.Status == WorkflowStatus.Paused);
+		(await a.Client.SendAsync(new PauseWorkflows([workflow.Id]))).Should().Equal(Outcome.Accepted);
+		await b.WaitForAsync(e => e is WorkflowChanged c && c.Workflow.Id == workflow.Id &&
+		                          c.Workflow.Status == Status.Paused);
 
-		var listed = await a.Client.SendAsync(new ListWorkflows(WorkflowFilter.Active));
-		listed.Should().ContainSingle(view => view.Id == workflow.Id && view.Status == WorkflowStatus.Paused);
+		var listed = await a.Client.SendAsync(new ListWorkflows());
+		listed.Should().ContainSingle(view => view.Id == workflow.Id && view.Status == Status.Paused);
 	}
 
-	/// <summary>
-	///     A line the workflow log announces reaches every client as <c>workflow.logWritten</c>, and
-	///     <c>workflow.getLogs</c> answers with the entries after a number, <see langword="null" /> for an unknown workflow.
-	/// </summary>
+	/// <summary>A line the workflow log announces reaches every client as <c>workflow.logWritten</c>.</summary>
 	[Fact]
-	public async Task LogEntries_AnnouncedByTheLog_ReachClientsAndTheRequest()
+	public async Task LogLines_AnnouncedByTheLog_ReachClients()
 	{
 		await using var daemon = DaemonHarness.Start();
-		Action<LogEntry>? announce = null;
-		daemon.Port<IFileLoggerFactory>()
-			.When(logs => logs.CreateFile(Arg.Any<string>(), Arg.Any<IReadOnlyList<string>?>(),
-				Arg.Any<Action<LogEntry>?>()))
-			.Do(call => announce = call.ArgAt<Action<LogEntry>?>(2));
+		Action<LogLine>? announce = null;
+		daemon.Port<IRunLogFactory>().Open(Arg.Any<string>(), Arg.Do<Action<LogLine>>(written => announce = written))
+			.Returns(Substitute.For<IRunLog>());
 		await using var a = await daemon.ConnectAsync();
 		await using var b = await daemon.ConnectAsync();
-		var first = new LogEntry(1, DateTimeOffset.UtcNow, LogLevel.Information, null, null, "started", null);
-		var second = new LogEntry(2, DateTimeOffset.UtcNow, LogLevel.Error, 0, 12, "failed", "System.IOException: x");
-		daemon.Port<ILogFileReader>().ReadAll(Arg.Any<string>()).Returns([first, second]);
+		var line = new LogLine(2, DateTimeOffset.UtcNow, LogLevel.Error, [], 1, null, "failed", "System.IOException: x");
 
 		var workflow = await daemon.StartWorkflowAsync();
 		await workflow.Job.Started.Task.WaitAsync(DaemonHarness.Timeout);
-		announce!(second);
+		announce!(line);
 
 		var seen = (WorkflowLogWritten)await b.WaitForAsync(e =>
 			e is WorkflowLogWritten written && written.Id == workflow.Id);
-		seen.Entry.Should().Be(second);
-		(await a.Client.SendAsync(new GetWorkflowLogs(workflow.Id, 1))).Should().Equal(second);
-		(await a.Client.SendAsync(new GetWorkflowLogs(WorkflowId.New(), 0))).Should().BeNull();
-	}
-
-	/// <summary>The entry crosses the wire as flat camelCase properties with the level as a name.</summary>
-	[Fact]
-	public async Task Send_GetWorkflowLogs_AnswersFlatCamelCaseEntries()
-	{
-		await using var daemon = DaemonHarness.Start();
-		using var raw = await RawAsync(daemon);
-		var entry = new LogEntry(2, DateTimeOffset.UtcNow, LogLevel.Warning, 0, 12, "no image", null);
-		daemon.Port<ILogFileReader>().ReadAll(Arg.Any<string>()).Returns([entry]);
-		var workflow = await daemon.StartWorkflowAsync();
-
-		var answer = await raw.InvokeAsync<JsonElement>(RpcContract.SendMethod, "workflow.getLogs",
-			JsonSerializer.SerializeToElement(new { id = new { value = workflow.Id.Value }, after = 0 }));
-
-		var line = answer[0];
-		line.EnumerateObject().Select(p => p.Name).Should()
-			.BeEquivalentTo("number", "timestamp", "level", "job", "row", "message", "error");
-		(line.GetProperty("level").GetString(), line.GetProperty("job").GetInt32(), line.GetProperty("row").GetInt32())
-			.Should().Be(("Warning", 0, 12));
-		line.GetProperty("error").ValueKind.Should().Be(JsonValueKind.Null);
+		seen.Line.Should().BeEquivalentTo(line);
 	}
 
 	/// <summary>A value the message record rejects (whitespace save folder) is an invalid body, not a handler failure.</summary>
@@ -190,9 +162,9 @@ public sealed class DaemonTests
 				JsonSerializer.SerializeToElement(1)));
 		error.ErrorCode.Should().Be(RpcContract.UnknownMessage);
 
-		(await client.Client.SendAsync(new ListWorkflows(WorkflowFilter.Active))).Should().BeEmpty();
+		(await client.Client.SendAsync(new ListWorkflows())).Should().BeEmpty();
 		(await raw.InvokeAsync<JsonElement>(RpcContract.SendMethod, "workflow.list",
-			JsonSerializer.SerializeToElement(new ListWorkflows(WorkflowFilter.Active), ProtocolJson.Options)))
+			JsonSerializer.SerializeToElement(new ListWorkflows(), ProtocolJson.Options)))
 			.GetArrayLength().Should().Be(0);
 	}
 
@@ -205,7 +177,7 @@ public sealed class DaemonTests
 
 		var error = await Assert.ThrowsAsync<RemoteInvocationException>(() =>
 			raw.InvokeAsync<JsonElement>(RpcContract.SendMethod, "workflow.pause",
-				JsonSerializer.SerializeToElement(new { id = "not an id" })));
+				JsonSerializer.SerializeToElement(new { ids = "not an id" })));
 		error.ErrorCode.Should().Be(RpcContract.InvalidBody);
 
 		(await Assert.ThrowsAsync<RemoteInvocationException>(() =>
@@ -213,7 +185,7 @@ public sealed class DaemonTests
 				JsonSerializer.SerializeToElement<object?>(null)))).ErrorCode.Should().Be(RpcContract.InvalidBody);
 
 		(await raw.InvokeAsync<JsonElement>(RpcContract.SendMethod, "workflow.list",
-			JsonSerializer.SerializeToElement(new ListWorkflows(WorkflowFilter.Active), ProtocolJson.Options)))
+			JsonSerializer.SerializeToElement(new ListWorkflows(), ProtocolJson.Options)))
 			.GetArrayLength().Should().Be(0);
 	}
 
@@ -244,7 +216,7 @@ public sealed class DaemonTests
 		var error = (await act.Should().ThrowAsync<DaemonException>()).Which;
 		error.Code.Should().Be(RpcContract.HandlerFailed);
 		error.Message.Should().Contain("gone");
-		(await client.Client.SendAsync(new ListWorkflows(WorkflowFilter.Active))).Should().BeEmpty();
+		(await client.Client.SendAsync(new ListWorkflows())).Should().BeEmpty();
 	}
 
 	/// <summary>A client's shutdown request ends the daemon's run, and the running workflow is left paused and flushed.</summary>
@@ -259,9 +231,9 @@ public sealed class DaemonTests
 		await client.Client.ShutdownAsync().WaitAsync(DaemonHarness.Timeout);
 		await daemon.Run.WaitAsync(DaemonHarness.Timeout);
 
-		workflow.Status.Should().Be(WorkflowStatus.Paused);
+		workflow.Status.Should().Be(Status.Paused);
 		var store = daemon.Port<IWorkflowStore>();
-		await store.Received().SetStatusAsync(workflow.Id, WorkflowStatus.Paused, Arg.Any<DateTimeOffset?>());
+		store.Received().Save(Arg.Is<JobRecord>(row => row.WorkflowId == workflow.Id && row.Status == Status.Paused));
 		await store.Received().FlushAsync();
 	}
 
@@ -290,11 +262,11 @@ public sealed class DaemonTests
 		await a.DisposeAsync();
 		await Eventually(() => daemon.Server.ClientCount == 0);
 
-		workflow.Status.Should().Be(WorkflowStatus.Running);
+		workflow.Status.Should().Be(Status.Running);
 		workflow.Job.Cancelled.Should().BeFalse();
 		workflow.Job.Gate.TrySetResult();
-		await workflow.WaitIdleAsync().WaitAsync(DaemonHarness.Timeout);
-		workflow.Status.Should().Be(WorkflowStatus.Complete);
+		await daemon.Runtime.WaitIdleAsync().WaitAsync(DaemonHarness.Timeout);
+		workflow.Status.Should().Be(Status.Complete);
 	}
 
 	/// <summary>A client that falls too far behind is disconnected; the workflow and new clients carry on.</summary>
@@ -310,14 +282,14 @@ public sealed class DaemonTests
 		// A burst from one thread: the pump needs an asynchronous write per event, so a queue of one overflows.
 		var events = daemon.Port<IEventPublisher>();
 		for (var i = 0; i < 5_000 && !slow.DisconnectedSignal.Task.IsCompleted; i++)
-			events.Publish(new JobProgressed(workflow.Id, 0, "Burst", i, null));
+			events.Publish(new JobsReordered(workflow.Id, []));
 
 		await slow.DisconnectedSignal.Task.WaitAsync(DaemonHarness.Timeout);
 		await Eventually(() => daemon.Server.ClientCount == 0);
-		workflow.Status.Should().Be(WorkflowStatus.Running);
+		workflow.Status.Should().Be(Status.Running);
 		await using var fresh = await daemon.ConnectAsync();
 		// A request that causes no event: with a queue of one, a few events would disconnect this client as well.
-		(await fresh.Client.SendAsync(new ListWorkflows(WorkflowFilter.All))).Should().ContainSingle();
+		(await fresh.Client.SendAsync(new ListWorkflows())).Should().ContainSingle();
 	}
 
 	/// <summary>
@@ -370,7 +342,7 @@ public sealed class DaemonTests
 		}
 
 		await using var fresh = await daemon.ConnectAsync();
-		(await fresh.Client.SendAsync(new ListWorkflows(WorkflowFilter.All))).Should().NotBeNull();
+		(await fresh.Client.SendAsync(new ListWorkflows())).Should().NotBeNull();
 	}
 
 	/// <summary>
@@ -435,7 +407,7 @@ public sealed class DaemonTests
 			}
 
 		await using var client = await daemon.ConnectAsync();
-		(await client.Client.SendAsync(new ListWorkflows(WorkflowFilter.All))).Should().BeEmpty();
+		(await client.Client.SendAsync(new ListWorkflows())).Should().BeEmpty();
 	}
 
 	private static async Task<JsonRpc> RawAsync(DaemonHarness daemon)

@@ -12,12 +12,17 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using Xunit;
+using SlideFiller.Infrastructure.Logging.Adapters;
+using SlideFiller.Domain.Workflows.Control;
+using SlideFiller.Domain.Generation.Rows;
+using SlideFiller.Application.Generation.Messages;
+using FluentAssertions;
+using System.Text.Json;
 using System.Collections.Concurrent;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
-using Serilog;
-using Serilog.Events;
 using SlideFiller.Application.Cloud;
 using SlideFiller.Application.Documents.Ports;
 using SlideFiller.Application.Generation;
@@ -30,7 +35,6 @@ using SlideFiller.Application.Logging.Ports;
 using SlideFiller.Application.Settings.Ports;
 using SlideFiller.Application.Storage.Ports;
 using SlideFiller.Application.Workflows;
-using SlideFiller.Application.Workflows.Handlers;
 using SlideFiller.Application.Workflows.Messages;
 using SlideFiller.Application.Workflows.Ports;
 using SlideFiller.Application.Workflows.Services;
@@ -52,7 +56,7 @@ namespace SlideFiller.Infrastructure.Workflows.Tests.Integration;
 
 /// <summary>
 ///     Shared fixture of the generation integration tests. Wires the real <see cref="Runtime" />,
-///     <see cref="GenerationWorkflow" />, <see cref="SlideJob" />, <see cref="JobGate" />, the SQLite
+///     <see cref="GenerationWorkflow" />, <see cref="SlideJob" />, <see cref="PlaceLimit" />, the SQLite
 ///     <see cref="IWorkflowStore" /> and the state codec over a temp-file database; only the cloud client and the
 ///     face detector are stubbed (network and native models, see AGENTS.md "What NOT to unit test").
 /// </summary>
@@ -114,10 +118,9 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 		Settings = new FakeSettingProvider();
 
 		var services = new ServiceCollection();
-		services.AddTransient<LoggerConfiguration>(_ => new LoggerConfiguration()
-			.MinimumLevel.Is(LogEventLevel.Verbose)
-			.Enrich.FromLogContext());
 		services.AddLoggingServices();
+		services.AddSingleton<ContentWriter>((writer, content) =>
+			JsonSerializer.Serialize(writer, content, content.GetType()));
 		services.AddStorageServices();
 		services.AddCloudServices();
 		services.AddCloudApplication();
@@ -282,11 +285,30 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 	}
 
 	/// <summary>Waits until the workflow has the given status.</summary>
-	public static Task WaitForStatusAsync(Workflow workflow, WorkflowStatus status, TimeSpan timeout,
+	public static Task WaitForStatusAsync(Workflow workflow, Status status, TimeSpan timeout,
 		CancellationToken ct = default)
 	{
 		return WaitUntilAsync(() => workflow.Status == status, timeout,
 			$"workflow {workflow.Id} reaches {status} (now {workflow.Status})", ct);
+	}
+
+	/// <summary>Waits until no job is at work.</summary>
+	public Task IdleAsync()
+	{
+		return Runtime.WaitIdleAsync().WaitAsync(TimeSpan.FromSeconds(120), TestContext.Current.CancellationToken);
+	}
+
+	/// <summary>Pauses a workflow and waits until its jobs have saved and ended.</summary>
+	public async Task PauseAsync(Workflow workflow)
+	{
+		Runtime.Pause([workflow.Id]).Should().Equal(Outcome.Accepted);
+		await IdleAsync().ConfigureAwait(false);
+	}
+
+	/// <summary>The live workflow of an identifier, or <see langword="null" />.</summary>
+	public Workflow? Find(WorkflowId id)
+	{
+		return Runtime.All.SingleOrDefault(workflow => workflow.Id == id);
 	}
 
 	/// <summary>The contents of the workflow's <c>.log</c> file, or an empty text when there is none.</summary>
@@ -300,22 +322,14 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 		return reader.ReadToEnd();
 	}
 
-	/// <summary>The entries of the workflow's <c>.log</c> file, read back the way a client asks for them.</summary>
-	public async Task<IReadOnlyList<LogEntry>> GetLogsAsync(WorkflowId id, int after = 0)
+	/// <summary>The lines announced for the workflow's log, in publish order.</summary>
+	public IReadOnlyList<LogLine> Announced(WorkflowId id)
 	{
-		var handler = new GetWorkflowLogsHandler(Runtime, _provider.GetRequiredService<IWorkspace>(),
-			_provider.GetRequiredService<ILogFileReader>());
-		return await handler.Handle(new GetWorkflowLogs(id, after), CancellationToken.None).ConfigureAwait(false) ?? [];
-	}
-
-	/// <summary>The entries announced by <see cref="WorkflowLogWritten" /> events for the workflow, in publish order.</summary>
-	public IReadOnlyList<LogEntry> Announced(WorkflowId id)
-	{
-		return [.. Events.All.OfType<WorkflowLogWritten>().Where(e => e.Id == id).Select(e => e.Entry)];
+		return [.. Events.All.OfType<WorkflowLogWritten>().Where(e => e.Id == id).Select(e => e.Line)];
 	}
 
 	/// <summary>
-	///     Sets every job and workflow row to <paramref name="status" /> straight in SQLite, to reproduce what a
+	///     Sets every paused job row to <paramref name="status" /> straight in SQLite, to reproduce what a
 	///     crash leaves behind (a graceful shutdown would have written Paused).
 	/// </summary>
 	public async Task ForceRunningRowsAsync(CancellationToken ct = default)
@@ -325,8 +339,7 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 		await conn.OpenAsync(ct).ConfigureAwait(false);
 		await using var command = conn.CreateCommand();
 		command.CommandText =
-			"UPDATE Jobs SET Status = 'Running' WHERE Status = 'Paused'; " +
-			"UPDATE Workflows SET Status = 'Running' WHERE Status = 'Paused';";
+			"UPDATE Jobs SET Status = 'Running' WHERE Status = 'Paused';";
 		await command.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
 	}
 
@@ -354,7 +367,7 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 			}
 		}
 
-		/// <summary>The current cap used by <see cref="JobGate" /> — must be ≥ 1.</summary>
+		/// <summary>The current cap used by <see cref="PlaceLimit" /> — must be ≥ 1.</summary>
 		public int MaxConcurrentJobs
 		{
 			get
@@ -401,7 +414,8 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 		public void Publish(Event @event)
 		{
 			_events.Enqueue(@event);
-			if (@event is JobProgressed { Phase: nameof(GenerationPhase.Generating) }) Thread.Sleep(RowPace);
+			// Row reports are published outside the runtime's lock, so pacing them blocks only their own job.
+			if (@event is RowProgressed { Status: RowStatus.Done }) Thread.Sleep(RowPace);
 			Holding?.Invoke(@event)?.Wait(TimeSpan.FromSeconds(30));
 		}
 	}

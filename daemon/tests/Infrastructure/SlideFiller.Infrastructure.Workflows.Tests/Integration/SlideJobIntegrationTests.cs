@@ -23,6 +23,7 @@ using SlideFiller.Domain.Generation.Recipes;
 using SlideFiller.Domain.Generation.Rows;
 using SlideFiller.Domain.Images.Cropping;
 using SlideFiller.Domain.Workflows.Jobs;
+using SlideFiller.Domain.Workflows.Control;
 using SlideFiller.Domain.Workflows.Workflows;
 using Xunit;
 
@@ -77,11 +78,11 @@ public sealed class SlideJobIntegrationTests
 			outputPath);
 
 		var workflow = await harness.StartAsync([spec]);
-		await workflow.WaitIdleAsync().WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
+		await harness.IdleAsync();
 
-		workflow.Status.Should().Be(WorkflowStatus.Complete, harness.ReadLog(workflow.Id));
+		workflow.Status.Should().Be(Status.Complete, harness.ReadLog(workflow.Id));
 		var job = workflow.Slides.Single();
-		job.Status.Should().Be(JobStatus.Complete);
+		job.Status.Should().Be(Status.Complete);
 		job.State.Phase.Should().Be(GenerationPhase.Done);
 		job.State.CurrentRow.Should().Be(3);
 		File.Exists(outputPath).Should().BeTrue();
@@ -122,12 +123,12 @@ public sealed class SlideJobIntegrationTests
 			Path.Combine(harness.TempRoot, "rows.pptx"));
 
 		var workflow = await harness.StartAsync([spec]);
-		await workflow.WaitIdleAsync().WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
+		await harness.IdleAsync();
 
-		workflow.Status.Should().Be(WorkflowStatus.Complete, harness.ReadLog(workflow.Id));
+		workflow.Status.Should().Be(Status.Complete, harness.ReadLog(workflow.Id));
 		var job = workflow.Slides.Single();
 		var events = harness.Events.All.OfType<RowProgressed>().ToList();
-		events.Should().OnlyContain(e => e.Id == workflow.Id && e.Job == job.Index);
+		events.Should().OnlyContain(e => e.Id == workflow.Id && e.Job == job.Id);
 		var rows = events.Select(e => e.Row).Distinct().ToList();
 		rows.Should().HaveCount(3);
 		foreach (var row in rows)

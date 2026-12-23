@@ -168,7 +168,7 @@ public sealed class DaemonProcessTests : IAsyncLifetime
 			await File.WriteAllTextAsync(Path.Combine(folder, $"2001-01-{i:00}_00-00-00.log"), "");
 		var daemon = await StartListeningDaemonAsync();
 
-		IReadOnlyList<LogEntry> served;
+		IReadOnlyList<SystemLine> served;
 		await using (var client = await DaemonClient.ConnectAsync(_pipe, Timeout))
 		{
 			served = await client.SendAsync(new GetDaemonLogs(0)).WaitAsync(Timeout);
@@ -180,8 +180,8 @@ public sealed class DaemonProcessTests : IAsyncLifetime
 
 		var files = Directory.GetFiles(folder, "*.log");
 		files.Should().HaveCount(SystemLogs.Kept);
-		var file = new SystemLogReader().ReadAll(files.OrderDescending().First()).Select(DaemonLog.Entry).ToList();
-		file.Select(e => e.Number).Should().Equal(Enumerable.Range(1, file.Count));
+		var file = new SystemLogReader().ReadAll(files.OrderDescending().First()).ToList();
+		file.Select(e => e.Number).Should().Equal(Enumerable.Range(1, file.Count).Select(n => (long)n));
 		file.Should().NotContain(e => e.Level < LogLevel.Information);
 		file.Select(e => e.Message).Should().Contain(m => m.StartsWith("Ready on pipe", StringComparison.Ordinal))
 			.And.Contain(m =>

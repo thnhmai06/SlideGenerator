@@ -21,11 +21,12 @@ using SlideFiller.Application.Documents.Ports;
 using SlideFiller.Application.Generation.Logic;
 using SlideFiller.Application.Generation.Models;
 using SlideFiller.Application.Generation.Services;
+using SlideFiller.Application.Logging.Models;
+using SlideFiller.Application.Logging.Ports;
 using SlideFiller.Application.Images.Ports;
 using SlideFiller.Application.Images.Services;
 using SlideFiller.Application.Settings.Ports;
 using SlideFiller.Application.Storage.Ports;
-using SlideFiller.Application.Workflows.Models;
 using SlideFiller.Application.Workflows.Ports;
 using SlideFiller.Application.Workflows.Services;
 using SlideFiller.Domain.Generation.Recipes;
@@ -42,7 +43,7 @@ public sealed class GenerationWorkflowLogTests
 	///     the cache has no system logger to send it to.
 	/// </summary>
 	[Fact]
-	public async Task OnFinished_CacheFolderCannotBeRemoved_WarnsInTheWorkflowLog()
+	public async Task OnIdle_CacheFolderCannotBeRemoved_WarnsInTheWorkflowLog()
 	{
 		var files = Substitute.For<IFileStore>();
 		files.DirectoryExists(Arg.Any<string>()).Returns(true);
@@ -57,69 +58,19 @@ public sealed class GenerationWorkflowLogTests
 		var codec = Substitute.For<IStateCodec>();
 		codec.Write(Arg.Any<GenerationInput>()).Returns("{}");
 		var factory = new GenerationWorkflowFactory(codec, services, caches);
-		var log = new RecordingLoggerFactory();
-		var context = new WorkflowContext(TimeProvider.System, Substitute.For<IWorkflowStore>(), codec,
-			Substitute.For<IEventPublisher>(), new JobGate(() => 5), _ => log, _ => { });
-		var runtime = new Runtime(context, [factory], NullLogger<Runtime>.Instance);
+		var log = Substitute.For<IRunLog>();
+		var logs = Substitute.For<IRunLogFactory>();
+		logs.Open(Arg.Any<string>(), Arg.Any<Action<LogLine>>()).Returns(log);
+		var runtime = new Runtime(Substitute.For<IWorkflowStore>(), codec, Substitute.For<IEventPublisher>(), logs,
+			workspace, Substitute.For<IFileStore>(), () => 5, TimeProvider.System, [factory],
+			NullLogger<Runtime>.Instance);
 
-		var workflow = await runtime.StartAsync(
-			factory.Create(new GenerationInput(new Request(new Recipe([]), "t", PresentationType.Pptx, Path.GetTempPath()), [])));
-		await workflow.WaitIdleAsync().WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+		var workflow = await runtime.StartAsync(factory.Create(new GenerationInput(
+			new Request(new Recipe([]), "t", PresentationType.Pptx, Path.GetTempPath()), [])));
+		await runtime.DeleteAsync([workflow.Id]);
+		await runtime.WaitIdleAsync().WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 
-		log.Warnings.Should().ContainSingle().Which.Should().Contain("Failed to remove image cache folder");
-	}
-
-	/// <summary>A logger factory that keeps the warnings.</summary>
-	private sealed class RecordingLoggerFactory : ILoggerFactory
-	{
-		private readonly List<string> _warnings = [];
-
-		public IReadOnlyList<string> Warnings
-		{
-			get
-			{
-				lock (_warnings)
-				{
-					return [.. _warnings];
-				}
-			}
-		}
-
-		public void Dispose()
-		{
-		}
-
-		public void AddProvider(ILoggerProvider provider)
-		{
-		}
-
-		public ILogger CreateLogger(string categoryName)
-		{
-			return new Recorder(_warnings);
-		}
-
-		private sealed class Recorder(List<string> warnings) : ILogger
-		{
-			public IDisposable? BeginScope<TState>(TState state) where TState : notnull
-			{
-				return null;
-			}
-
-			public bool IsEnabled(LogLevel logLevel)
-			{
-				return true;
-			}
-
-			public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
-				Func<TState, Exception?, string> formatter)
-			{
-				if (logLevel != LogLevel.Warning) return;
-
-				lock (warnings)
-				{
-					warnings.Add(formatter(state, exception));
-				}
-			}
-		}
+		log.Received(1).Write(LogLevel.Warning,
+			Arg.Is<string>(message => message.Contains("Failed to remove image cache folder")), Arg.Any<Exception>());
 	}
 }

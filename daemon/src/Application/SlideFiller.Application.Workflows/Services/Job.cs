@@ -12,139 +12,143 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideFiller.Application.Logging.Ports;
 using SlideFiller.Application.Workflows.Models;
+using SlideFiller.Application.Workflows.Ports;
+using SlideFiller.Domain.Workflows.Control;
+using SlideFiller.Domain.Workflows.Jobs;
+using SlideFiller.Shared;
 using DomainJob = SlideFiller.Domain.Workflows.Jobs.Job;
-using DomainJobs = SlideFiller.Domain.Workflows.Jobs;
 
 namespace SlideFiller.Application.Workflows.Services;
 
 /// <summary>
-///     A job while the system runs: the live object around the Domain <see cref="DomainJob" /> that adds the work
-///     itself. Only the job writes its state; only its workflow writes its status. Derive from
-///     <see cref="Job{TState}" />.
+///     The live form of a domain job. It only does its work: the <see cref="Services.Runtime" /> decides when it runs and
+///     writes its status.
 /// </summary>
-/// <param name="model">The business state of the job.</param>
 public abstract class Job(DomainJob model)
 {
-	/// <summary>The business state of the job.</summary>
+	/// <summary>The domain job.</summary>
 	public DomainJob Model { get; } = model;
 
-	/// <summary>The workflow that owns the job.</summary>
+	/// <summary>The run the job belongs to.</summary>
 	public Workflow Workflow { get; internal set; } = null!;
 
-	/// <summary>The job's position in its workflow.</summary>
-	public int Index => Model.Index;
+	/// <summary>Identifier.</summary>
+	public JobId Id => Model.Id;
 
-	/// <summary>The persisted discriminator of the job type.</summary>
+	/// <summary>What kind of work it is.</summary>
 	public string Kind => Model.Kind;
 
-	/// <summary>The job's status. Set only by the owning workflow.</summary>
-	public DomainJobs.JobStatus Status => Workflow.StatusOf(this);
+	/// <summary>Where it stands.</summary>
+	public Status Status => Model.Status;
 
-	/// <summary>Why the job failed, when it did since the process started.</summary>
-	public string? Error { get; internal set; }
+	/// <summary>1, plus one for every resume.</summary>
+	public int Attempt => Model.Attempt;
 
-	/// <summary>The progress clients can show, derived from the current state.</summary>
-	public virtual DomainJobs.JobProgress Progress => Model.Progress;
+	/// <summary>How many things went wrong without failing it, as last saved.</summary>
+	public int Warnings => Model.Warnings;
 
-	/// <summary>The type of the saved state, or <see langword="null" /> when the job keeps none.</summary>
-	public virtual Type? StateType => null;
+	/// <summary>When it ended.</summary>
+	public DateTimeOffset? Finished => Model.Finished;
 
-	/// <summary>The saved state boxed, or <see langword="null" /> when the job keeps none.</summary>
-	public virtual object? BoxedState => null;
+	/// <summary>Why it is <see cref="Domain.Workflows.Control.Status.Failed" />.</summary>
+	public Problem? Error => Model.Error;
 
-	/// <summary>Puts back a state that was persisted; used only when a stored workflow is restored.</summary>
-	/// <param name="state">A boxed <see cref="StateType" />.</param>
-	public virtual void Restore(object state)
+	/// <summary>The log of the run, at this job.</summary>
+	protected internal ILog Log => Workflow.LogOf(this);
+
+	#region Run state
+
+	// Everything here is read and written under the lock of the runtime.
+
+	internal LiveRun? Run { get; set; }
+
+	internal Execution? Execution { get; set; }
+
+	internal bool Ran { get; set; }
+
+	internal bool Waiting { get; set; }
+
+	internal bool Deleting { get; set; }
+
+	internal JobProgress Shown { get; set; } = JobProgress.None;
+
+	internal int ShownWarnings { get; set; }
+
+	internal JobView? Published { get; set; }
+
+	// Puts what is shown back to what is saved.
+	internal void Reset()
+	{
+		Shown = Model.Progress;
+		ShownWarnings = Model.Warnings;
+	}
+
+	internal JobView ToView()
+	{
+		return new JobView(Id, Kind, Status, Status.IsQueued ? Model.Order : null, Finished, Attempt, ShownWarnings,
+			Error, Shown.Current, Shown.Total);
+	}
+
+	internal virtual string WriteState(IStateCodec codec)
+	{
+		return "{}";
+	}
+
+	internal virtual void ReadState(IStateCodec codec, string state)
 	{
 	}
 
-	/// <summary>The work. It resumes from its state when <see cref="JobRun.IsRecovery" /> is set.</summary>
-	/// <param name="run">What the job sees of its workflow.</param>
-	/// <param name="ct">Cancelled on pause and on stop; the job lets <see cref="OperationCanceledException" /> escape.</param>
-	public abstract Task RunAsync(JobRun run, CancellationToken ct);
+	#endregion
 
-	/// <summary>Called when the workflow is stopped: drops the partial work the job left behind.</summary>
-	/// <param name="run">What the job sees of its workflow.</param>
-	public virtual ValueTask DiscardAsync(JobRun run)
-	{
-		return default;
-	}
+	/// <summary>Does the work, going on from what was saved.</summary>
+	/// <returns><see langword="null" /> when the work is done, otherwise why it cannot go on.</returns>
+	public abstract Task<Problem?> RunAsync(CancellationToken ct);
 
-	/// <summary>Takes a snapshot of the job.</summary>
-	public JobView ToView()
+	/// <summary>Drops the unfinished work.</summary>
+	public virtual Task DiscardAsync()
 	{
-		var progress = Progress;
-		return new JobView(Index, Kind, Status, progress.Phase, progress.Current, progress.Total, progress.Output,
-			Error);
+		return Task.CompletedTask;
 	}
 }
 
-/// <summary>A job whose restart point is a small value saved as it makes progress.</summary>
-/// <typeparam name="TState">The state; it must serialize through the state codec.</typeparam>
+/// <summary>A job that goes on from a saved state of type <typeparamref name="TState" />.</summary>
 public abstract class Job<TState> : Job where TState : struct
 {
-	private readonly Lock _stateLock = new();
-
-	/// <summary>Creates the job around a new Domain model.</summary>
-	/// <param name="kind">The persisted discriminator of the job type.</param>
-	/// <param name="describe">Describes a state for clients; <see langword="null" /> reports nothing.</param>
-	protected Job(string kind, Func<TState, DomainJobs.JobProgress>? describe = null)
-		: base(new DomainJobs.Job<TState>(kind, describe))
+	/// <summary>Creates the job.</summary>
+	protected Job(JobId id, string kind, Func<TState, JobProgress>? describe = null)
+		: base(new Domain.Workflows.Jobs.Job<TState>(id, kind, describe))
 	{
 	}
 
-	/// <summary>The business state of the job.</summary>
-	public new DomainJobs.Job<TState> Model => (DomainJobs.Job<TState>)base.Model;
+	/// <summary>The domain job.</summary>
+	public new Domain.Workflows.Jobs.Job<TState> Model => (Domain.Workflows.Jobs.Job<TState>)base.Model;
 
-	/// <summary>The last saved state.</summary>
-	public TState State
+	/// <summary>What was last saved.</summary>
+	public TState State => Model.State;
+
+	internal override string WriteState(IStateCodec codec)
 	{
-		get
-		{
-			lock (_stateLock)
-			{
-				return Model.State;
-			}
-		}
+		return codec.Write(State);
 	}
 
-	/// <inheritdoc />
-	public override DomainJobs.JobProgress Progress => Model.Describe(State);
-
-	/// <inheritdoc />
-	public override Type? StateType => typeof(TState);
-
-	/// <inheritdoc />
-	public override object? BoxedState => State;
-
-	/// <inheritdoc />
-	public override void Restore(object state)
+	internal override void ReadState(IStateCodec codec, string state)
 	{
-		lock (_stateLock)
-		{
-			Model.State = (TState)state;
-		}
+		Model.State = codec.Read<TState>(state);
+		Ran = !EqualityComparer<TState>.Default.Equals(State, default);
 	}
 
-	/// <summary>Sets the state and has the runner persist it and publish the progress.</summary>
-	/// <param name="state">The new state.</param>
-	/// <param name="durable">Write it now instead of queueing it.</param>
-	protected async Task SaveAsync(TState state, bool durable = false)
+	/// <summary>Stores a new state, then tells it.</summary>
+	/// <exception cref="Exception">The store cannot write.</exception>
+	protected Task SaveAsync(TState state, int warnings)
 	{
-		lock (_stateLock)
-		{
-			Model.State = state;
-		}
-
-		if (Workflow.Runner is { } runner)
-			await runner.SavedAsync(this, Model.Describe(state), durable).ConfigureAwait(false);
+		return Workflow.Runtime!.SaveAsync(this, state, warnings);
 	}
 
-	/// <summary>Publishes a progress event for a state without saving it.</summary>
-	/// <param name="state">The state to show.</param>
-	protected void Show(TState state)
+	/// <summary>Tells a state without storing it.</summary>
+	protected void Show(TState state, int warnings)
 	{
-		Workflow.Runner?.Shown(this, Model.Describe(state));
+		Workflow.Runtime!.Show(this, Model.Describe(state), warnings);
 	}
 }

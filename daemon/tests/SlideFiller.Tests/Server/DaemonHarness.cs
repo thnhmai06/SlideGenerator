@@ -53,17 +53,14 @@ internal sealed class DaemonHarness : IAsyncDisposable
 	{
 		PipeName = $"SlideFiller-test-{Guid.NewGuid().ToString("N")[..8]}";
 		var services = new ServiceCollection();
-		var logs = Substitute.For<IFileLoggerFactory>();
-		logs.CreateFile(default!).ReturnsForAnyArgs(Substitute.For<ILoggerFactory>());
-		services.AddSingleton(logs);
+		services.AddSingleton(Substitute.For<IRunLogFactory>());
 		services.AddSingleton(Substitute.For<IWorkspace>());
 		services.AddSingleton(Substitute.For<IFileStore>());
-		services.AddSingleton(Substitute.For<ILogFileReader>());
 		services.AddSingleton(Substitute.For<ISystemLogReader>());
 		services.AddSingleton(Substitute.For<IWorkflowStore>());
 		services.AddSingleton<IStateCodec, JsonCodec>();
 		services.AddSingleton<IWorkflowFactory, GatedFactory>();
-		services.AddSingleton(new JobGate(() => 5));
+		services.AddSingleton<PlaceLimit>(() => 5);
 		services.AddWorkflowRuntime();
 		services.AddSingleton(Substitute.For<IUpdateSource>());
 		services.AddUpdateApplication();
@@ -107,8 +104,8 @@ internal sealed class DaemonHarness : IAsyncDisposable
 	public ILogger SystemLog => _system ?? throw new InvalidOperationException("Started without a log.");
 
 	/// <summary>The entries of the daemon's log file, read back.</summary>
-	public IReadOnlyList<LogEntry> LogFile =>
-		[.. new SystemLogReader().ReadAll(_logFile).Select(DaemonLog.Entry)];
+	public IReadOnlyList<SystemLine> LogFile =>
+		[.. new SystemLogReader().ReadAll(_logFile)];
 
 	/// <inheritdoc />
 	public async ValueTask DisposeAsync()
@@ -133,7 +130,7 @@ internal sealed class DaemonHarness : IAsyncDisposable
 		var registered = services.Select(d => d.ServiceType).ToHashSet();
 		var ports = new[]
 			{
-				typeof(PauseWorkflow), typeof(StartGeneration), typeof(GetSettings), typeof(SummarizeWorkbook),
+				typeof(PauseWorkflows), typeof(StartGeneration), typeof(GetSettings), typeof(SummarizeWorkbook),
 				typeof(GetUpdate)
 			}
 			.SelectMany(t => t.Assembly.GetExportedTypes())
@@ -171,7 +168,7 @@ internal sealed class DaemonHarness : IAsyncDisposable
 	{
 		var client = await DaemonClient.ConnectAsync(PipeName, TimeSpan.FromSeconds(10)).WaitAsync(Timeout);
 		var seen = new TestClient(client);
-		await client.SendAsync(new ListWorkflows(WorkflowFilter.All)).WaitAsync(Timeout);
+		await client.SendAsync(new ListWorkflows()).WaitAsync(Timeout);
 		return seen;
 	}
 

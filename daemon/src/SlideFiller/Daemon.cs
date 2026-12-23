@@ -18,7 +18,6 @@ using SlideFiller.Application.Settings.Ports;
 using SlideFiller.Application.Updates.Services;
 using SlideFiller.Application.Workflows.Ports;
 using SlideFiller.Application.Workflows.Services;
-using SlideFiller.Domain.Workflows.Workflows;
 using SlideFiller.Server;
 
 namespace SlideFiller;
@@ -61,9 +60,7 @@ internal static class Daemon
 			while (await timer.WaitForNextTickAsync(stop).ConfigureAwait(false))
 			{
 				if (serving.IsCompleted) break;
-				var busy = server.ClientCount > 0 ||
-				           runtime.All.Any(workflow =>
-					           workflow.Status is WorkflowStatus.Pending or WorkflowStatus.Running);
+				var busy = server.ClientCount > 0 || runtime.IsBusy;
 				if (busy)
 				{
 					idleSince = time.GetTimestamp();

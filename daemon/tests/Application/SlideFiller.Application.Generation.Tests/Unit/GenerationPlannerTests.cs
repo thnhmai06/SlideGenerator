@@ -20,6 +20,7 @@ using SlideFiller.Application.Documents.Ports;
 using SlideFiller.Application.Generation.Logic;
 using SlideFiller.Application.Generation.Models;
 using SlideFiller.Application.Generation.Services;
+using SlideFiller.Application.Logging.Ports;
 using SlideFiller.Application.Images.Ports;
 using SlideFiller.Application.Images.Services;
 using SlideFiller.Application.Settings.Ports;
@@ -31,7 +32,8 @@ using SlideFiller.Domain.Documents.Presentations;
 using SlideFiller.Domain.Documents.Workbooks;
 using SlideFiller.Domain.Generation.Jobs;
 using SlideFiller.Domain.Generation.Recipes;
-using SlideFiller.Domain.Workflows.Workflows;
+using SlideFiller.Domain.Workflows.Control;
+using SlideFiller.Domain.Workflows.Jobs;
 using SlideFiller.Infrastructure.Storage.Services;
 using Xunit;
 
@@ -78,9 +80,9 @@ public sealed class GenerationPlannerTests : IDisposable
 		codec.Write(Arg.Any<GenerationInput>()).Returns("{}");
 		codec.Write(Arg.Any<SlideJobState>()).Returns("{}");
 		var factory = new GenerationWorkflowFactory(codec, services, caches);
-		var context = new WorkflowContext(TimeProvider.System, Substitute.For<IWorkflowStore>(), codec,
-			Substitute.For<IEventPublisher>(), new JobGate(() => 5), _ => NullLoggerFactory.Instance, _ => { });
-		_runtime = new Runtime(context, [factory], NullLogger<Runtime>.Instance);
+		_runtime = new Runtime(Substitute.For<IWorkflowStore>(), codec, Substitute.For<IEventPublisher>(),
+			Substitute.For<IRunLogFactory>(), workspace, Substitute.For<IFileStore>(), () => 5, TimeProvider.System,
+			[factory], NullLogger<Runtime>.Instance);
 		_planner = new GenerationPlanner(_runtime, factory, files, NullLogger<GenerationPlanner>.Instance);
 	}
 
@@ -97,8 +99,8 @@ public sealed class GenerationPlannerTests : IDisposable
 	/// <summary>Stops what the tests started and deletes the temp folder.</summary>
 	public void Dispose()
 	{
-		foreach (var workflow in _runtime.All)
-			_runtime.DeleteAsync(workflow.Id).GetAwaiter().GetResult();
+		_runtime.DeleteAsync([.. _runtime.All.Select(workflow => workflow.Id)]).GetAwaiter().GetResult();
+		_runtime.WaitIdleAsync().GetAwaiter().GetResult();
 
 		if (Directory.Exists(_tempDir)) Directory.Delete(_tempDir, true);
 	}
@@ -346,7 +348,7 @@ public sealed class GenerationPlannerTests : IDisposable
 		var result = await _planner.StartAsync(RequestFor(), TestContext.Current.CancellationToken);
 
 		var started = result.Should().BeOfType<StartResult.Started>().Subject;
-		var workflow = _runtime.Find(started.WorkflowId).Should().BeOfType<GenerationWorkflow>().Subject;
+		var workflow = _runtime.All.Single(w => w.Id == started.WorkflowId).Should().BeOfType<GenerationWorkflow>().Subject;
 		workflow.Slides.Should().HaveCount(2);
 	}
 
@@ -374,12 +376,13 @@ public sealed class GenerationPlannerTests : IDisposable
 		_sourceInUse = true;
 		await _planner.StartAsync(RequestFor(), ct);
 		var first = _runtime.All.Single();
-		await first.WaitIdleAsync();
-		first.Status.Should().Be(WorkflowStatus.Failed);
+		await _runtime.WaitIdleAsync();
+		first.Status.Should().Be(Status.Failed);
 
 		(await _planner.StartAsync(RequestFor(), ct)).Should().BeOfType<StartResult.Blocked>();
 
-		await first.StopJobAsync(0);
+		_runtime.StopJobs([new JobRef(first.Id, first.Jobs[0].Id)]);
+		await _runtime.WaitIdleAsync();
 		(await _planner.StartAsync(RequestFor(), ct)).Should().BeOfType<StartResult.Started>();
 	}
 

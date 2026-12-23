@@ -15,7 +15,7 @@
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
-using SlideFiller.Application.Workflows.Ports;
+using SlideFiller.Domain.Workflows.Control;
 using SlideFiller.Domain.Workflows.Jobs;
 using SlideFiller.Domain.Workflows.Workflows;
 using SlideFiller.Infrastructure.Workflows.Persistence;
@@ -54,142 +54,68 @@ public sealed class WorkflowStoreTests : IAsyncLifetime
 			File.Delete(f);
 	}
 
-	private static WorkflowRecord NewWorkflow(DateTimeOffset? created = null)
+	private static WorkflowRecord Run()
 	{
-		return new WorkflowRecord(WorkflowId.New(), "generate", "name", "{\"a\":1}", WorkflowStatus.Pending,
-			created ?? Now, null);
+		return new WorkflowRecord(WorkflowId.New(), "generation", "name", "{\"a\":1}", 1, 1, Now, null);
 	}
 
-	private static JobRecord Job(WorkflowId id, int index, JobStatus status, string state = "{}")
+	private static JobRecord Job(WorkflowId id, long order, Status status = Status.Pending)
 	{
-		return new JobRecord(id, index, "row", status, state, Now);
+		return new JobRecord(id, JobId.New(), "row", status, order, 1, 0, null, null, "{}", Now);
 	}
 
-	/// <summary>Workflow and jobs written by AddAsync come back from LoadAllAsync with jobs ordered by Index.</summary>
+	/// <summary>What was added comes back whole, the jobs in queue order.</summary>
 	[Fact]
-	public async Task LoadAllAsync_AfterAdd_ReturnsWorkflowWithJobsOrderedByIndex()
+	public async Task Add_ThenLoad_ReturnsEveryField()
 	{
-		var wf = NewWorkflow();
-		await _store.AddAsync(wf, [
-			Job(wf.Id, 2, JobStatus.Pending), Job(wf.Id, 0, JobStatus.Pending),
-			Job(wf.Id, 1, JobStatus.Running, "{\"x\":1}")
-		]);
+		var run = Run() with { Finished = Now, Order = null, Attempt = 3 };
+		var second = Job(run.Id, 2);
+		var first = Job(run.Id, 1, Status.Failed) with
+		{
+			Attempt = 2, Warnings = 4, Finished = Now, Error = "{\"type\":\"x\"}", State = "{\"x\":1}"
+		};
 
-		var all = await _store.LoadAllAsync();
+		await _store.AddAsync(run, [second, first]);
+		var (stored, jobs) = (await _store.LoadAllAsync()).Should().ContainSingle().Subject;
 
-		all.Should().ContainSingle();
-		all[0].Workflow.Should().Be(wf);
-		all[0].Jobs.Select(j => j.Index).Should().Equal(0, 1, 2);
-		all[0].Jobs[1].Should().Be(Job(wf.Id, 1, JobStatus.Running, "{\"x\":1}"));
+		stored.Should().Be(run);
+		jobs.Should().Equal(first, second);
 	}
 
-	/// <summary>A queued write reaches the database on flush and keeps only the last value per job.</summary>
+	/// <summary>Saves take effect in the order of the calls, and a durable save is there when it completes.</summary>
 	[Fact]
-	public async Task Save_SameJobTwice_FlushWritesLastValue()
+	public async Task SaveNow_AfterBufferedSave_KeepsTheNewest()
 	{
-		var wf = NewWorkflow();
-		await _store.AddAsync(wf, [Job(wf.Id, 0, JobStatus.Pending)]);
-		_store.Save(Job(wf.Id, 0, JobStatus.Running, "1"));
-		_store.Save(Job(wf.Id, 0, JobStatus.Running, "2"));
+		var run = Run();
+		var job = Job(run.Id, 1);
+		await _store.AddAsync(run, [job]);
 
-		await ((IWorkflowStore)_store).FlushAsync();
+		_store.Save(run with { Order = 7, Attempt = 2, Finished = Now });
+		_store.Save(job with { State = "older" });
+		await _store.SaveNowAsync(job with { Status = Status.Running, State = "newer", Order = 5, Warnings = 2 });
+		var (stored, jobs) = (await _store.LoadAllAsync())[0];
 
-		(await _store.LoadAllAsync())[0].Jobs[0].State.Should().Be("2");
+		stored.Should().Be(run with { Order = 7, Attempt = 2, Finished = Now });
+		jobs[0].Should().Be(job with { Status = Status.Running, State = "newer", Order = 5, Warnings = 2 });
 	}
 
-	/// <summary>A job the store does not hold yet is added by a direct save.</summary>
+	/// <summary>A save that arrives after the row was deleted does not bring it back.</summary>
 	[Fact]
-	public async Task SaveNowAsync_UnknownJob_AddsIt()
+	public async Task Save_DeletedRow_StaysDeleted()
 	{
-		var wf = NewWorkflow();
-		await _store.AddAsync(wf, []);
+		var run = Run();
+		var gone = Job(run.Id, 1);
+		var kept = Job(run.Id, 2);
+		await _store.AddAsync(run, [gone, kept]);
 
-		await _store.SaveNowAsync(Job(wf.Id, 0, JobStatus.Running, "first"));
+		await _store.DeleteJobsAsync(run.Id, [gone.Id]);
+		_store.Save(gone with { Status = Status.Cancelled });
+		await _store.FlushAsync(TestContext.Current.CancellationToken);
+		(await _store.LoadAllAsync())[0].Jobs.Should().Equal(kept);
 
-		var job = (await _store.LoadAllAsync()).Single().Jobs.Single();
-		job.Status.Should().Be(JobStatus.Running);
-		job.State.Should().Be("first");
-	}
-
-	/// <summary>A late buffered write never demotes a job that already reached a terminal status.</summary>
-	[Theory]
-	[InlineData(JobStatus.Complete)]
-	[InlineData(JobStatus.Cancelled)]
-	public async Task Save_OverTerminalJob_DoesNotDemote(JobStatus terminal)
-	{
-		var wf = NewWorkflow();
-		await _store.AddAsync(wf, [Job(wf.Id, 0, terminal, "final")]);
-		_store.Save(Job(wf.Id, 0, JobStatus.Running, "late"));
-
-		await ((IWorkflowStore)_store).FlushAsync();
-
-		var job = (await _store.LoadAllAsync())[0].Jobs[0];
-		job.Status.Should().Be(terminal);
-		job.State.Should().Be("final");
-	}
-
-	/// <summary>SaveNowAsync writes at once, allows Paused and Failed to Running, and still refuses to demote a terminal job.</summary>
-	[Fact]
-	public async Task SaveNowAsync_ResumedJob_WritesButTerminalIsKept()
-	{
-		var wf = NewWorkflow();
-		await _store.AddAsync(wf,
-			[Job(wf.Id, 0, JobStatus.Paused), Job(wf.Id, 1, JobStatus.Complete), Job(wf.Id, 2, JobStatus.Failed)]);
-
-		await _store.SaveNowAsync(Job(wf.Id, 0, JobStatus.Running));
-		await _store.SaveNowAsync(Job(wf.Id, 1, JobStatus.Running));
-		await _store.SaveNowAsync(Job(wf.Id, 2, JobStatus.Running));
-
-		var jobs = (await _store.LoadAllAsync())[0].Jobs;
-		jobs[0].Status.Should().Be(JobStatus.Running);
-		jobs[1].Status.Should().Be(JobStatus.Complete);
-		jobs[2].Status.Should().Be(JobStatus.Running);
-	}
-
-	/// <summary>SetStatusAsync updates the status and finish time of the workflow.</summary>
-	[Fact]
-	public async Task SetStatusAsync_WithFinished_UpdatesWorkflow()
-	{
-		var wf = NewWorkflow();
-		await _store.AddAsync(wf, []);
-
-		await _store.SetStatusAsync(wf.Id, WorkflowStatus.Complete, Now.AddMinutes(1));
-
-		var stored = (await _store.LoadAllAsync())[0].Workflow;
-		stored.Status.Should().Be(WorkflowStatus.Complete);
-		stored.Finished.Should().Be(Now.AddMinutes(1));
-	}
-
-	/// <summary>DeleteAsync removes the workflow and its jobs but leaves other workflows alone.</summary>
-	[Fact]
-	public async Task DeleteAsync_RemovesWorkflowAndJobsOnly()
-	{
-		var a = NewWorkflow();
-		var b = NewWorkflow(Now.AddSeconds(1));
-		await _store.AddAsync(a, [Job(a.Id, 0, JobStatus.Pending)]);
-		await _store.AddAsync(b, [Job(b.Id, 0, JobStatus.Pending)]);
-
-		await _store.DeleteAsync(a.Id);
-
-		var all = await _store.LoadAllAsync();
-		all.Should().ContainSingle();
-		all[0].Workflow.Id.Should().Be(b.Id);
-		all[0].Jobs.Should().ContainSingle();
-	}
-
-	/// <summary>A buffered save queued before a delete does not bring the deleted workflow's job back.</summary>
-	[Fact]
-	public async Task DeleteAsync_WithBufferedSave_LeavesNoJobRows()
-	{
-		var wf = NewWorkflow();
-		await _store.AddAsync(wf, [Job(wf.Id, 0, JobStatus.Pending)]);
-		_store.Save(Job(wf.Id, 0, JobStatus.Running, "1"));
-
-		await _store.DeleteAsync(wf.Id);
-		await ((IWorkflowStore)_store).FlushAsync();
-
+		await _store.DeleteAsync(run.Id);
+		_store.Save(run);
+		await _store.SaveNowAsync(kept).WaitAsync(TestContext.Current.CancellationToken);
 		(await _store.LoadAllAsync()).Should().BeEmpty();
-		await using var db = await WorkflowsDbContext.CreateFactory(_builder).CreateDbContextAsync(TestContext.Current.CancellationToken);
-		db.Jobs.Where(j => j.WorkflowId == wf.Id.ToString()).Should().BeEmpty();
 	}
 }

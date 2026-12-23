@@ -54,7 +54,7 @@ public static class ProtocolJson
 		if (info.Type != typeof(Problem))
 			return;
 
-		info.PolymorphismOptions = new JsonPolymorphismOptions
+		var polymorphism = new JsonPolymorphismOptions
 		{
 			TypeDiscriminatorPropertyName = "type",
 			UnknownDerivedTypeHandling = JsonUnknownDerivedTypeHandling.FailSerialization,
@@ -64,6 +64,9 @@ public static class ProtocolJson
 				new JsonDerivedType(typeof(UpdateProblem.DownloadFailed), "Update.DownloadFailed")
 			}
 		};
+		foreach (var (name, type) in ProblemJsonConverter.Types)
+			polymorphism.DerivedTypes.Add(new JsonDerivedType(type, name));
+		info.PolymorphismOptions = polymorphism;
 	}
 
 	// Application stays free of JSON attributes, so the cases of StartResult are named here.

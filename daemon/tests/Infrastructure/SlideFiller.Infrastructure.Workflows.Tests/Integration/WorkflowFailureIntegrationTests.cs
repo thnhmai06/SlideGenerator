@@ -17,6 +17,7 @@ using SlideFiller.Application.Workflows.Services;
 using SlideFiller.Domain.Generation.Jobs;
 using SlideFiller.Domain.Generation.Recipes;
 using SlideFiller.Domain.Workflows.Jobs;
+using SlideFiller.Domain.Workflows.Control;
 using SlideFiller.Domain.Workflows.Workflows;
 using Xunit;
 
@@ -43,18 +44,18 @@ public sealed class WorkflowFailureIntegrationTests
 			harness.BuildSpec("NonExistent", new IndexRangeFilter(1, 3)),
 			harness.BuildSpec(rowRange: new IndexRangeFilter(1, 3))
 		], "one-fails");
-		await workflow.WaitIdleAsync().WaitAsync(TestTimeout, TestContext.Current.CancellationToken);
+		await harness.IdleAsync();
 
 		workflow.Jobs.Select(job => job.Status).Should()
-			.Equal(JobStatus.Complete, JobStatus.Failed, JobStatus.Complete);
+			.Equal(Status.Complete, Status.Failed, Status.Complete);
 		workflow.Slides[0].State.Phase.Should().Be(GenerationPhase.Done);
 		workflow.Slides[1].State.Phase.Should().Be(GenerationPhase.CreatingOutput,
 			"the failing job threw before any phase advance");
-		workflow.Status.Should().Be(WorkflowStatus.Failed);
+		workflow.Status.Should().Be(Status.Failed);
 
+		await harness.Store.FlushAsync();
 		var stored = (await harness.Store.LoadAllAsync()).Single();
-		stored.Workflow.Status.Should().Be(WorkflowStatus.Failed);
 		stored.Jobs.Select(job => job.Status).Should()
-			.Equal(JobStatus.Complete, JobStatus.Failed, JobStatus.Complete);
+			.Equal(Status.Complete, Status.Failed, Status.Complete);
 	}
 }

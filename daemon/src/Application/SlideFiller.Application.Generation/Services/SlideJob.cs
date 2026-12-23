@@ -18,7 +18,6 @@ using Microsoft.Extensions.Logging;
 using SlideFiller.Application.Documents.Logic;
 using SlideFiller.Application.Generation.Logic;
 using SlideFiller.Application.Generation.Ports;
-using SlideFiller.Application.Workflows.Models;
 using SlideFiller.Application.Workflows.Services;
 using SlideFiller.Domain.Documents.Presentations;
 using SlideFiller.Domain.Documents.Workbooks;
@@ -26,6 +25,7 @@ using SlideFiller.Domain.Generation.Jobs;
 using SlideFiller.Domain.Generation.Recipes;
 using SlideFiller.Domain.Generation.Rows;
 using SlideFiller.Domain.Workflows.Jobs;
+using SlideFiller.Shared;
 
 namespace SlideFiller.Application.Generation.Services;
 
@@ -33,7 +33,7 @@ namespace SlideFiller.Application.Generation.Services;
 ///     Produces one output presentation: one slide per selected row of one worksheet, written to a
 ///     <c>.partial</c> working file that replaces the final file only once every row succeeded.
 /// </summary>
-public sealed class SlideJob : LoggedJob<SlideJobState>
+public sealed class SlideJob : Workflows.Services.Job<SlideJobState>
 {
 	// The working file is saved after at most this many generated rows …
 	private const int SaveEveryRows = 10;
@@ -46,8 +46,8 @@ public sealed class SlideJob : LoggedJob<SlideJobState>
 	private readonly SlideServices _services;
 
 	internal SlideJob(OutputPlan output, SlideServices services)
-		: base("generation.slides",
-			state => new JobProgress(state.Phase.ToString(), state.CurrentRow, state.TotalRows, output.OutputPath))
+		: base(new JobId(output.JobId), "generation.slides",
+			state => new JobProgress(state.CurrentRow, state.TotalRows))
 	{
 		Output = output;
 		_services = services;
@@ -56,20 +56,20 @@ public sealed class SlideJob : LoggedJob<SlideJobState>
 	/// <summary>What this job produces.</summary>
 	public OutputPlan Output { get; }
 
-	/// <summary>Publishes the live progress of this job's rows; created on first use, once the job has an index.</summary>
-	private IRowReporter Rows => field ??= new RowReporter(Workflow.Id, Index, _services.Events);
+	/// <summary>Publishes the live progress of this job's rows; created on first use, once the job has a run.</summary>
+	private IRowReporter Rows => field ??= new RowReporter(Workflow.Id, Id, _services.Events);
 
 	/// <inheritdoc />
-	protected override ValueTask DiscardAsync(LoggedRun run)
+	public override Task DiscardAsync()
 	{
-		JobOutput.DiscardPartial(_services.Files, Output.OutputPath, run.Logger);
-		return default;
+		JobOutput.DiscardPartial(_services.Files, Output.OutputPath, new RunLogger(Log));
+		return Task.CompletedTask;
 	}
 
 	/// <inheritdoc />
-	protected override async Task RunAsync(LoggedRun run, CancellationToken ct)
+	public override async Task<Problem?> RunAsync(CancellationToken ct)
 	{
-		var logger = run.Logger;
+		var logger = new RunLogger(Log);
 		var files = _services.Files;
 		var state = State;
 
@@ -81,7 +81,7 @@ public sealed class SlideJob : LoggedJob<SlideJobState>
 		// Held until the result replaces this file, so a program that has it open is noticed before any work is done
 		// and none can open it meanwhile.
 		using var outputLock = files.FileExists(Output.OutputPath) ? files.LockFile(Output.OutputPath) : null;
-		if (!run.IsRecovery) PreflightCleanup.Run(files, partialPath, logger);
+		if (state == default) PreflightCleanup.Run(files, partialPath, logger);
 
 		// A job that stopped while committing resumes by finishing the move, never by adopting an old output file.
 		if (state.Phase == GenerationPhase.Committing)
@@ -92,7 +92,7 @@ public sealed class SlideJob : LoggedJob<SlideJobState>
 				await FinishAsync(state.TotalRows ?? 0, logger).ConfigureAwait(false);
 			else
 				throw new InvalidOperationException($"Working file '{partialPath}' is missing; the job cannot resume.");
-			return;
+			return null;
 		}
 
 		// The workbook is read once up front and released before any output/image work starts: every row the
@@ -121,8 +121,8 @@ public sealed class SlideJob : LoggedJob<SlideJobState>
 		if (dataRows.Count == 0)
 		{
 			logger.LogWarning("No row of '{Sheet}' is selected, so no file is written", Output.Source.Worksheet.Name);
-			await SaveAsync(new SlideJobState(GenerationPhase.Done, 0, 0), true).ConfigureAwait(false);
-			return;
+			await SaveAsync(new SlideJobState(GenerationPhase.Done, 0, 0), Warnings).ConfigureAwait(false);
+			return null;
 		}
 
 		// Phase A — create/open output (always the working file). At CreatingOutput a leftover working file may
@@ -158,7 +158,7 @@ public sealed class SlideJob : LoggedJob<SlideJobState>
 				if (templateSlide.Uncopyable is { Count: > 0 } uncopyable)
 					logger.LogWarning("The template slide has {Parts}, which the generated slides will not have",
 						string.Join(", ", uncopyable));
-				await SaveAsync(new SlideJobState(GenerationPhase.Generating, 0, dataRows.Count), true)
+				await SaveAsync(new SlideJobState(GenerationPhase.Generating, 0, dataRows.Count), Warnings)
 					.ConfigureAwait(false);
 			}
 			else if (state.Phase == GenerationPhase.Generating)
@@ -168,7 +168,7 @@ public sealed class SlideJob : LoggedJob<SlideJobState>
 
 			startIndex = Math.Clamp(startIndex, 0, dataRows.Count);
 
-			await GenerateAsync(run, rows, templateSlide, presentation, startIndex, dataRows, ct)
+			await GenerateAsync(logger, rows, templateSlide, presentation, startIndex, dataRows, ct)
 				.ConfigureAwait(false);
 
 			// Commit: release the working file, then rename it onto the final output path (same directory, so
@@ -176,9 +176,10 @@ public sealed class SlideJob : LoggedJob<SlideJobState>
 			JobOutput.SavePartial(files, presentation, Output.OutputPath);
 			presentation.Dispose();
 			outputDisposed = true;
-			await SaveAsync(new SlideJobState(GenerationPhase.Committing, dataRows.Count, dataRows.Count), true)
+			await SaveAsync(new SlideJobState(GenerationPhase.Committing, dataRows.Count, dataRows.Count), Warnings)
 				.ConfigureAwait(false);
 			await CommitAsync(dataRows.Count, outputLock, logger).ConfigureAwait(false);
+			return null;
 		}
 		finally
 		{
@@ -200,7 +201,7 @@ public sealed class SlideJob : LoggedJob<SlideJobState>
 	private async Task FinishAsync(int total, ILogger logger)
 	{
 		logger.LogInformation("Job complete: {OutputPath}", Output.OutputPath);
-		await SaveAsync(new SlideJobState(GenerationPhase.Done, total, total), true).ConfigureAwait(false);
+		await SaveAsync(new SlideJobState(GenerationPhase.Done, total, total), Warnings).ConfigureAwait(false);
 	}
 
 	#endregion
@@ -245,7 +246,7 @@ public sealed class SlideJob : LoggedJob<SlideJobState>
 	#region Generating — one pipeline per row
 
 	private async Task GenerateAsync(
-		LoggedRun run, IReadOnlyList<IReadOnlyDictionary<ColumnIdentifier, string>> rows, ReadOnlySlide templateSlide,
+		ILogger logger, IReadOnlyList<IReadOnlyDictionary<ColumnIdentifier, string>> rows, ReadOnlySlide templateSlide,
 		Presentation presentation, int startIndex, IReadOnlyList<int> dataRows, CancellationToken ct)
 	{
 		var images = ((GenerationWorkflow)Workflow).Images;
@@ -262,8 +263,7 @@ public sealed class SlideJob : LoggedJob<SlideJobState>
 				PrefetchAhead(rows, i, images);
 
 				var row = dataRows[i] + 1;
-				using var rowScope = run.Logger.BeginScope(new Dictionary<string, object>
-					{ [WorkflowLog.RowIndex] = row });
+				var rowLog = new RunLogger(Log.At("row", row));
 				Rows.Report(row, RowStatus.Processing);
 
 				// 1. Slide — one per row, in order. On a resume the working file may already hold it: the persisted
@@ -292,7 +292,7 @@ public sealed class SlideJob : LoggedJob<SlideJobState>
 							Math.Max(1, (int)Math.Round(shape.Bounds.Height, MidpointRounding.AwayFromZero)));
 
 						var (image, problem) = await ResolveShapeImageAsync(source, instruction, targetSize, images,
-							row, run.Logger, ct).ConfigureAwait(false);
+							row, rowLog, ct).ConfigureAwait(false);
 						await using var _ = image;
 						if (image != null) shape.SetImage(image);
 						else if (problem != null) problems.Add(problem);
@@ -300,7 +300,7 @@ public sealed class SlideJob : LoggedJob<SlideJobState>
 				}
 
 				// Live progress only: the saved row must never run ahead of the working file.
-				Show(new SlideJobState(GenerationPhase.Generating, i + 1, dataRows.Count));
+				Show(new SlideJobState(GenerationPhase.Generating, i + 1, dataRows.Count), Warnings);
 
 				var isLast = i == dataRows.Count - 1;
 				if (isLast || i + 1 - lastSavedIndex >= SaveEveryRows || sinceSave.Elapsed >= SaveEveryInterval)
@@ -309,12 +309,12 @@ public sealed class SlideJob : LoggedJob<SlideJobState>
 					JobOutput.SavePartial(_services.Files, presentation, Output.OutputPath);
 					lastSavedIndex = i + 1;
 					sinceSave.Restart();
-					await SaveAsync(new SlideJobState(GenerationPhase.Generating, lastSavedIndex, dataRows.Count))
+					await SaveAsync(new SlideJobState(GenerationPhase.Generating, lastSavedIndex, dataRows.Count), Warnings)
 						.ConfigureAwait(false);
 				}
 
 				done = i + 1;
-				run.Logger.LogInformation("Row {Row} done", row);
+				rowLog.LogInformation("Row {Row} done", row);
 				Rows.Report(row, RowStatus.Done, note: problems.Count == 0 ? null : string.Join("; ", problems));
 			}
 		}
@@ -325,12 +325,12 @@ public sealed class SlideJob : LoggedJob<SlideJobState>
 			{
 				while (presentation.SlideCount > done) presentation.RemoveSlideAt(presentation.SlideCount - 1);
 				JobOutput.SavePartial(_services.Files, presentation, Output.OutputPath);
-				await SaveAsync(new SlideJobState(GenerationPhase.Generating, done, dataRows.Count))
+				await SaveAsync(new SlideJobState(GenerationPhase.Generating, done, dataRows.Count), Warnings)
 					.ConfigureAwait(false);
 			}
 			catch (Exception ex)
 			{
-				run.Logger.LogWarning(ex, "Could not save on pause; the rows since the last save will be redone");
+				logger.LogWarning(ex, "Could not save on pause; the rows since the last save will be redone");
 			}
 
 			throw;

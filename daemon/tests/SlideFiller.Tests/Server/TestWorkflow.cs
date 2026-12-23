@@ -18,6 +18,7 @@ using SlideFiller.Application.Workflows.Ports;
 using SlideFiller.Application.Workflows.Services;
 using SlideFiller.Domain.Workflows.Jobs;
 using SlideFiller.Domain.Workflows.Workflows;
+using SlideFiller.Shared;
 using Workflow = SlideFiller.Application.Workflows.Services.Workflow;
 
 namespace SlideFiller.Tests.Server;
@@ -27,7 +28,7 @@ namespace SlideFiller.Tests.Server;
 public readonly record struct Counter(int Value);
 
 /// <summary>A job that saves one step, then waits until its gate opens or it is cancelled.</summary>
-public sealed class GatedJob() : LoggedJob<Counter>("test.job", state => new JobProgress("Gated", state.Value, 2, null))
+public sealed class GatedJob() : Application.Workflows.Services.Job<Counter>(JobId.New(), "test.job", state => new JobProgress(state.Value, 2))
 {
 	/// <summary>Completes once the job reached the gate.</summary>
 	public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -39,9 +40,9 @@ public sealed class GatedJob() : LoggedJob<Counter>("test.job", state => new Job
 	public bool Cancelled { get; private set; }
 
 	/// <inheritdoc />
-	protected override async Task RunAsync(LoggedRun run, CancellationToken ct)
+	public override async Task<Problem?> RunAsync(CancellationToken ct)
 	{
-		await SaveAsync(new Counter(1));
+		await SaveAsync(new Counter(1), 0);
 		Started.TrySetResult();
 		try
 		{
@@ -53,7 +54,8 @@ public sealed class GatedJob() : LoggedJob<Counter>("test.job", state => new Job
 			throw;
 		}
 
-		await SaveAsync(new Counter(2));
+		await SaveAsync(new Counter(2), 0);
+		return null;
 	}
 }
 

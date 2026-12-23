@@ -46,10 +46,10 @@ public sealed class SlideJobResumeIntegrationTests
 
 		await using var second = await RecoverAsync(first);
 		var recovered = Find(second, id);
-		(await recovered.ResumeAsync()).Should().Be(ControlOutcome.Done);
-		await WorkflowTestHarness.WaitForStatusAsync(recovered, WorkflowStatus.Failed, TestTimeout, Ct);
+		second.Runtime.Resume([recovered.Id]).Should().Equal(Outcome.Accepted);
+		await WorkflowTestHarness.WaitForStatusAsync(recovered, Status.Failed, TestTimeout, Ct);
 
-		recovered.Slides[0].Status.Should().Be(JobStatus.Failed);
+		recovered.Slides[0].Status.Should().Be(Status.Failed);
 		(await File.ReadAllTextAsync(output, Ct)).Should().Be("old result");
 	}
 
@@ -65,8 +65,8 @@ public sealed class SlideJobResumeIntegrationTests
 
 		await using var second = await RecoverAsync(first);
 		var recovered = Find(second, id);
-		(await recovered.ResumeAsync()).Should().Be(ControlOutcome.Done);
-		await WorkflowTestHarness.WaitForStatusAsync(recovered, WorkflowStatus.Complete, TestTimeout, Ct);
+		second.Runtime.Resume([recovered.Id]).Should().Equal(Outcome.Accepted);
+		await WorkflowTestHarness.WaitForStatusAsync(recovered, Status.Complete, TestTimeout, Ct);
 
 		recovered.Slides[0].State.Phase.Should().Be(GenerationPhase.Done);
 		File.Exists(partial).Should().BeFalse();
@@ -74,7 +74,7 @@ public sealed class SlideJobResumeIntegrationTests
 		committed.Should().HaveCount(state.CurrentRow).And.Equal(savedRows);
 		var uninterrupted = second.BuildSpec();
 		var reference = await second.StartAsync([uninterrupted], "reference");
-		await reference.WaitIdleAsync().WaitAsync(TestTimeout, Ct);
+		await second.IdleAsync();
 		committed.Should().Equal((await second.TextsOfAsync(uninterrupted.OutputPath, Ct)).Take(committed.Count));
 	}
 
@@ -88,10 +88,10 @@ public sealed class SlideJobResumeIntegrationTests
 
 		await using var second = await RecoverAsync(first);
 		var recovered = Find(second, id);
-		(await recovered.ResumeAsync()).Should().Be(ControlOutcome.Done);
-		await WorkflowTestHarness.WaitForStatusAsync(recovered, WorkflowStatus.Failed, TestTimeout, Ct);
+		second.Runtime.Resume([recovered.Id]).Should().Equal(Outcome.Accepted);
+		await WorkflowTestHarness.WaitForStatusAsync(recovered, Status.Failed, TestTimeout, Ct);
 
-		recovered.Slides[0].Status.Should().Be(JobStatus.Failed);
+		recovered.Slides[0].Status.Should().Be(Status.Failed);
 		second.ReadLog(id).Should().Contain("stop this job and start the recipe again");
 	}
 
@@ -132,6 +132,6 @@ public sealed class SlideJobResumeIntegrationTests
 
 	private static GenerationWorkflow Find(WorkflowTestHarness harness, WorkflowId id)
 	{
-		return harness.Runtime.Find(id).Should().BeOfType<GenerationWorkflow>().Subject;
+		return harness.Find(id).Should().BeOfType<GenerationWorkflow>().Subject;
 	}
 }

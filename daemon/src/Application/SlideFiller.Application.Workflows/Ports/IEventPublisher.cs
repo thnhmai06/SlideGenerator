@@ -16,7 +16,7 @@ using SlideFiller.Application.Workflows.Messages;
 
 namespace SlideFiller.Application.Workflows.Ports;
 
-/// <summary>Where objects publish their events. Never blocks the caller.</summary>
+/// <summary>Where objects publish their events. Publishing only queues the delivery: it never blocks, so it may be called under a lock.</summary>
 public interface IEventPublisher
 {
 	/// <summary>Publishes an event to every subscriber.</summary>

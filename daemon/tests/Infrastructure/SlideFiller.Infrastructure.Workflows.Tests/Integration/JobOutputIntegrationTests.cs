@@ -56,9 +56,9 @@ public sealed class JobOutputIntegrationTests
 		var workflow = await harness.StartAsync([
 			harness.BuildSpec(rowRange: new IndexRangeFilter(1, 3), outputPath: outputPath)
 		]);
-		await workflow.WaitIdleAsync().WaitAsync(TestTimeout, Ct);
+		await harness.IdleAsync();
 
-		workflow.Status.Should().Be(WorkflowStatus.Complete, harness.ReadLog(workflow.Id));
+		workflow.Status.Should().Be(Status.Complete, harness.ReadLog(workflow.Id));
 		(await File.ReadAllBytesAsync(outputPath, Ct)).Should().NotEqual(PreviousResult);
 		using var output = await harness.OpenPresentationReadOnlyAsync(outputPath, Ct);
 		output.SlideCount.Should().Be(3);
@@ -82,9 +82,10 @@ public sealed class JobOutputIntegrationTests
 		var open = () => File.OpenRead(outputPath).Dispose();
 		open.Should().Throw<IOException>("nobody may open the old result while the job runs");
 
-		(await workflow.StopAsync()).Should().Be(ControlOutcome.Done);
+		harness.Runtime.Stop([workflow.Id]).Should().Equal(Outcome.Accepted);
+		await harness.IdleAsync();
 
-		workflow.Slides[0].Status.Should().Be(JobStatus.Cancelled);
+		workflow.Slides[0].Status.Should().Be(Status.Cancelled);
 		(await File.ReadAllBytesAsync(outputPath, Ct)).Should().Equal(PreviousResult);
 		File.Exists(PartialOf(outputPath)).Should().BeFalse();
 	}
@@ -102,7 +103,7 @@ public sealed class JobOutputIntegrationTests
 		await WorkflowTestHarness.WaitUntilAsync(() => workflow.Slides[0].State.CurrentRow >= 1, TestTimeout,
 			"the job saved a row", Ct);
 
-		(await workflow.PauseAsync()).Should().Be(ControlOutcome.Done);
+		await harness.PauseAsync(workflow);
 		await harness.Store.FlushAsync();
 
 		var persisted = harness.Codec.Read<SlideJobState>(
@@ -131,19 +132,19 @@ public sealed class JobOutputIntegrationTests
 			workflow = await harness.StartAsync([
 				harness.BuildSpec(rowRange: range, outputPath: outputPath), harness.BuildSpec(rowRange: range)
 			]);
-			await workflow.WaitIdleAsync().WaitAsync(TestTimeout, Ct);
+			await harness.IdleAsync();
 		}
 
-		workflow.Slides.Select(job => job.Status).Should().Equal(JobStatus.Failed, JobStatus.Complete);
-		workflow.Status.Should().Be(WorkflowStatus.Failed);
-		workflow.ToView().Jobs[0].Error.Should().Contain("result.pptx");
+		workflow.Slides.Select(job => job.Status).Should().Equal(Status.Failed, Status.Complete);
+		workflow.Status.Should().Be(Status.Failed);
+		harness.Runtime.List().Single().Jobs[0].Error!.Message.Should().Contain("result.pptx");
 		(await File.ReadAllBytesAsync(outputPath, Ct)).Should().Equal(PreviousResult);
 		File.Exists(PartialOf(outputPath)).Should().BeFalse("the file is checked before any work");
 
-		(await workflow.ResumeJobAsync(0)).Should().Be(ControlOutcome.Done);
-		await workflow.WaitIdleAsync().WaitAsync(TestTimeout, Ct);
+		harness.Runtime.ResumeJobs([new JobRef(workflow.Id, workflow.Jobs[0].Id)]).Should().Equal(Outcome.Accepted);
+		await harness.IdleAsync();
 
-		workflow.Status.Should().Be(WorkflowStatus.Complete, harness.ReadLog(workflow.Id));
+		workflow.Status.Should().Be(Status.Complete, harness.ReadLog(workflow.Id));
 		using var output = await harness.OpenPresentationReadOnlyAsync(outputPath, Ct);
 		output.SlideCount.Should().Be(2);
 	}
@@ -160,28 +161,35 @@ public sealed class JobOutputIntegrationTests
 		var uninterrupted = harness.BuildSpec();
 		// The job waits in its fourth row, so a slow machine cannot let it reach the save at ten rows first.
 		using var hold = new ManualResetEventSlim();
-		harness.Events.Holding = e => e is JobProgressed { Job: 0, Current: 4 } ? hold : null;
-		var workflow = await harness.StartAsync([harness.BuildSpec(outputPath: outputPath), uninterrupted]);
-		await WorkflowTestHarness.WaitUntilAsync(() => harness.Events.All.OfType<RowProgressed>()
-			.Count(row => row is { Job: 0, Status: RowStatus.Done }) >= 3, TestTimeout, "three rows are done", Ct);
+		var spec = harness.BuildSpec(outputPath: outputPath);
+		var rows = 0;
+		harness.Events.Holding = e => e is RowProgressed { Status: RowStatus.Done } row && row.Job.Value == spec.JobId &&
+		                              Interlocked.Increment(ref rows) == 4
+			? hold
+			: null;
+		var workflow = await harness.StartAsync([spec, uninterrupted]);
+		var job = new JobRef(workflow.Id, workflow.Jobs[0].Id);
+		await WorkflowTestHarness.WaitUntilAsync(() => Volatile.Read(ref rows) == 4, TestTimeout, "four rows are done",
+			Ct);
 
-		var pause = workflow.PauseJobAsync(0);
+		var pause = harness.Runtime.PauseJobs([job]);
 		hold.Set();
-		(await pause).Should().Be(ControlOutcome.Done);
+		pause.Should().Equal(Outcome.Accepted);
+		await harness.IdleAsync();
 
 		await harness.Store.FlushAsync();
 		var persisted = harness.Codec.Read<SlideJobState>(
-			(await harness.Store.LoadAllAsync()).Single().Jobs.Single(job => job.Index == 0).State);
+			(await harness.Store.LoadAllAsync()).Single().Jobs.Single(row => row.Id == job.Job).State);
 		persisted.CurrentRow.Should().BeInRange(3, 9, "they were not saved by the cadence of ten rows yet");
 		using (var partial = await harness.OpenPresentationReadOnlyAsync(PartialOf(outputPath), Ct))
 		{
 			partial.SlideCount.Should().Be(persisted.CurrentRow);
 		}
 
-		(await workflow.ResumeJobAsync(0)).Should().Be(ControlOutcome.Done);
-		await workflow.WaitIdleAsync().WaitAsync(TestTimeout, Ct);
+		harness.Runtime.ResumeJobs([job]).Should().Equal(Outcome.Accepted);
+		await harness.IdleAsync();
 
-		workflow.Status.Should().Be(WorkflowStatus.Complete, harness.ReadLog(workflow.Id));
+		workflow.Status.Should().Be(Status.Complete, harness.ReadLog(workflow.Id));
 		var resumed = await harness.TextsOfAsync(outputPath, Ct);
 		resumed.Should().HaveCount(18).And.OnlyHaveUniqueItems("every row has its own link");
 		resumed.Should().Equal(await harness.TextsOfAsync(uninterrupted.OutputPath, Ct));
@@ -197,9 +205,9 @@ public sealed class JobOutputIntegrationTests
 		var workflow = await harness.StartAsync([
 			harness.BuildSpec(rowRange: new IndexRangeFilter(900, 901), outputPath: outputPath)
 		]);
-		await workflow.WaitIdleAsync().WaitAsync(TestTimeout, Ct);
+		await harness.IdleAsync();
 
-		workflow.Status.Should().Be(WorkflowStatus.Complete, harness.ReadLog(workflow.Id));
+		workflow.Status.Should().Be(Status.Complete, harness.ReadLog(workflow.Id));
 		(await File.ReadAllBytesAsync(outputPath, Ct)).Should().Equal(PreviousResult);
 		File.Exists(PartialOf(outputPath)).Should().BeFalse();
 		harness.ReadLog(workflow.Id).Should().Contain("no file is written");

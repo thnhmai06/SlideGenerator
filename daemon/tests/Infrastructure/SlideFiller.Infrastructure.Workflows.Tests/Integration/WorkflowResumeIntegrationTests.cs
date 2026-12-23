@@ -54,24 +54,25 @@ public sealed class WorkflowResumeIntegrationTests
 		await using var second = WorkflowTestHarness.OpenRecoveredOn(first);
 		await second.Runtime.RecoverAsync(Ct);
 
-		var recovered = second.Runtime.Find(workflow.Id).Should().BeOfType<GenerationWorkflow>().Subject;
-		recovered.Status.Should().Be(WorkflowStatus.Paused, "recovery never runs anything by itself");
-		recovered.Slides[0].Status.Should().Be(JobStatus.Paused);
+		var recovered = second.Find(workflow.Id).Should().BeOfType<GenerationWorkflow>().Subject;
+		recovered.Status.Should().Be(Status.Paused, "recovery never runs anything by itself");
+		recovered.Slides[0].Status.Should().Be(Status.Paused);
 		recovered.Slides[0].State.CurrentRow.Should().Be(persistedRow);
 		File.Exists(outputPath).Should().BeFalse();
 
-		(await recovered.ResumeAsync()).Should().Be(ControlOutcome.Done);
+		second.Runtime.Resume([recovered.Id]).Should().Equal(Outcome.Accepted);
 		// Idle comes after the final status is stored; the status in memory changes just before that.
-		await recovered.WaitIdleAsync().WaitAsync(TestTimeout, Ct);
+		await second.IdleAsync();
 
-		recovered.Status.Should().Be(WorkflowStatus.Complete, second.ReadLog(workflow.Id));
-		recovered.Slides[0].Status.Should().Be(JobStatus.Complete);
+		recovered.Status.Should().Be(Status.Complete, second.ReadLog(workflow.Id));
+		recovered.Slides[0].Status.Should().Be(Status.Complete);
 		recovered.Slides[0].State.Phase.Should().Be(GenerationPhase.Done);
 		File.Exists(outputPath).Should().BeTrue();
 		File.Exists(Path.ChangeExtension(outputPath, ".partial.pptx")).Should().BeFalse();
 		second.ReadLog(workflow.Id).Split('\n').Length.Should().BeGreaterThan(linesBefore,
 			"the recovered run appends to the same log file");
-		(await second.Store.LoadAllAsync()).Single().Workflow.Status.Should().Be(WorkflowStatus.Complete);
+		await second.Store.FlushAsync();
+		(await second.Store.LoadAllAsync()).Single().Jobs.Should().OnlyContain(job => job.Status == Status.Complete);
 	}
 
 	private static SlideJobState Persisted(

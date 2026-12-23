@@ -40,4 +40,11 @@ public sealed record OutputPlan(
 	IReadOnlyList<TextInstruction> TextInstructions,
 	IReadOnlyList<ImageInstruction> ImageInstructions,
 	string OutputPath,
-	bool AllowLocalPaths = false);
+	bool AllowLocalPaths = false)
+{
+	/// <summary>Identifier of the job that makes this output.</summary>
+	public Guid JobId { get; init; } = Guid.CreateVersion7();
+
+	/// <summary>Identifier of the workbook within its run.</summary>
+	public Guid WorkbookId { get; init; }
+}

@@ -17,27 +17,33 @@ using SlideFiller.Domain.Workflows.Workflows;
 
 namespace SlideFiller.Application.Workflows.Ports;
 
-/// <summary>Persists workflows and their jobs.</summary>
+/// <summary>
+///     Keeps runs and their jobs. Only <see cref="AddAsync" /> creates a row: a save for a deleted row does nothing.
+///     Saves of one row take effect in the order of the calls, and no call does its writing before it returns.
+/// </summary>
 public interface IWorkflowStore
 {
-	/// <summary>Stores a new workflow with its jobs; the rows are written before it returns.</summary>
+	/// <summary>Adds a run with its jobs; they are stored when the task completes.</summary>
 	Task AddAsync(WorkflowRecord workflow, IReadOnlyList<JobRecord> jobs);
 
-	/// <summary>Queues a job write. Writes are coalesced per job and flushed in the background.</summary>
+	/// <summary>Takes a change of a run, to be stored soon.</summary>
+	void Save(WorkflowRecord workflow);
+
+	/// <summary>Takes a change of a job, to be stored soon.</summary>
 	void Save(JobRecord job);
 
-	/// <summary>Writes a job now.</summary>
+	/// <summary>Takes a change of a job; it is stored when the task completes.</summary>
 	Task SaveNowAsync(JobRecord job);
 
-	/// <summary>Writes a workflow's status and finish time.</summary>
-	Task SetStatusAsync(WorkflowId id, WorkflowStatus status, DateTimeOffset? finished);
-
-	/// <summary>Loads every stored workflow with its jobs.</summary>
-	Task<IReadOnlyList<(WorkflowRecord Workflow, IReadOnlyList<JobRecord> Jobs)>> LoadAllAsync();
-
-	/// <summary>Deletes a workflow and its jobs.</summary>
+	/// <summary>Deletes a run with its jobs.</summary>
 	Task DeleteAsync(WorkflowId id);
 
-	/// <summary>Writes every queued job write.</summary>
+	/// <summary>Deletes jobs of a run.</summary>
+	Task DeleteJobsAsync(WorkflowId id, IReadOnlyList<JobId> jobs);
+
+	/// <summary>Gets everything that is stored.</summary>
+	Task<IReadOnlyList<(WorkflowRecord Workflow, IReadOnlyList<JobRecord> Jobs)>> LoadAllAsync();
+
+	/// <summary>Stores every change taken so far.</summary>
 	Task FlushAsync();
 }

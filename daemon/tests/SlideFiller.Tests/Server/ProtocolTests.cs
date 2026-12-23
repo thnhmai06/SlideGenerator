@@ -17,6 +17,9 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using FluentAssertions;
 using Mediator;
+using SlideFiller.Shared;
+using SlideFiller.Domain.Generation.Pictures;
+using SlideFiller.Application.Workflows.Models;
 using SlideFiller.Application.Documents.Messages;
 using SlideFiller.Application.Generation.Messages;
 using SlideFiller.Application.Generation.Models;
@@ -42,7 +45,7 @@ public sealed class ProtocolTests
 {
 	private static readonly Assembly[] MessageAssemblies =
 	[
-		typeof(PauseWorkflow).Assembly, typeof(StartGeneration).Assembly, typeof(GetSettings).Assembly,
+		typeof(PauseWorkflows).Assembly, typeof(StartGeneration).Assembly, typeof(GetSettings).Assembly,
 		typeof(SummarizeWorkbook).Assembly, typeof(MessageCatalog).Assembly, typeof(GetUpdate).Assembly
 	];
 
@@ -68,18 +71,18 @@ public sealed class ProtocolTests
 	public void Catalog_ListedName_ResolvesToItsType()
 	{
 		MessageCatalog.TryGetRequest("workflow.pause", out var request).Should().BeTrue();
-		request.Message.Should().Be<PauseWorkflow>();
-		request.Result.Should().Be<ControlOutcome>();
+		request.Message.Should().Be<PauseWorkflows>();
+		request.Result.Should().Be<IReadOnlyList<Outcome>>();
 		MessageCatalog.TryGetEvent("workflow.added", out var type).Should().BeTrue();
 		type.Should().Be<WorkflowAdded>();
-		MessageCatalog.NameOf(typeof(JobProgressed)).Should().Be("job.progressed");
+		MessageCatalog.NameOf(typeof(JobChanged)).Should().Be("workflow.job.changed");
 	}
 
 	/// <summary>A type name is not a way in: only the listed wire names resolve, spelled exactly.</summary>
 	[Theory]
 	[InlineData("System.IO.File")]
-	[InlineData("SlideFiller.Application.Workflows.Messages.PauseWorkflow, SlideFiller.Application.Workflows")]
-	[InlineData("PauseWorkflow")]
+	[InlineData("SlideFiller.Application.Workflows.Messages.PauseWorkflows, SlideFiller.Application.Workflows")]
+	[InlineData("PauseWorkflows")]
 	[InlineData("WORKFLOW.PAUSE")]
 	[InlineData("")]
 	public void Catalog_UnlistedName_IsNotFound(string name)
@@ -102,14 +105,11 @@ public sealed class ProtocolTests
 	[Fact]
 	public void ProtocolJson_EventAndSetting_RoundTrip()
 	{
-		var changed = new WorkflowStatusChanged(WorkflowId.New(), WorkflowStatus.Paused);
+		var changed = new JobChanged(WorkflowId.New(), new JobView(JobId.New(), "test.job", Status.Failed, null, null, 1,
+			0, new PictureProblem.LinkUnreachable("Photo", "https://example.com/a.png", 404), 1, 2));
 		var json = JsonSerializer.Serialize(changed, ProtocolJson.Options);
-		json.Should().Contain("\"Paused\"");
-		JsonSerializer.Deserialize<WorkflowStatusChanged>(json, ProtocolJson.Options).Should().Be(changed);
-
-		var job = new JobStatusChanged(WorkflowId.New(), 3, JobStatus.Running);
-		JsonSerializer.Deserialize<JobStatusChanged>(JsonSerializer.Serialize(job, ProtocolJson.Options),
-			ProtocolJson.Options).Should().Be(job);
+		json.Should().Contain("\"Failed\"").And.Contain("\"type\":\"Picture.LinkUnreachable\"");
+		JsonSerializer.Deserialize<JobChanged>(json, ProtocolJson.Options).Should().Be(changed);
 
 		var setting = new Setting();
 		JsonSerializer.Deserialize<Setting>(JsonSerializer.Serialize(setting, ProtocolJson.Options),
@@ -174,12 +174,12 @@ public sealed class ProtocolTests
 			"daemon.getLogs", "daemon.logWritten", "daemon.shutdown", "document.getPreviews",
 			"document.summarizePresentation", "document.summarizeWorkbook",
 			"generation.preview", "generation.rowProgressed", "generation.start",
-			"job.pause", "job.progressed", "job.resume", "job.statusChanged", "job.stop",
 			"settings.changed", "settings.get", "settings.getDefaults", "settings.update",
 			"update.changed", "update.check", "update.download", "update.get",
-			"workflow.added", "workflow.delete", "workflow.deleted", "workflow.get",
-			"workflow.getLogs", "workflow.list", "workflow.logWritten", "workflow.pause",
-			"workflow.resume", "workflow.statusChanged",
+			"workflow.added", "workflow.changed", "workflow.delete", "workflow.deleted", "workflow.job.changed",
+			"workflow.job.delete", "workflow.job.deleted", "workflow.job.pause", "workflow.job.reorder",
+			"workflow.job.reordered", "workflow.job.resume", "workflow.job.stop", "workflow.list",
+			"workflow.logWritten", "workflow.pause", "workflow.reorder", "workflow.reordered", "workflow.resume",
 			"workflow.stop"
 		];
 

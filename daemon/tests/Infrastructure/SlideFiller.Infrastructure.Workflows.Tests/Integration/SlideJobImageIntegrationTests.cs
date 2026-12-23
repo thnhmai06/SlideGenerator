@@ -25,6 +25,7 @@ using SlideFiller.Domain.Generation.Jobs;
 using SlideFiller.Domain.Generation.Recipes;
 using SlideFiller.Domain.Generation.Rows;
 using SlideFiller.Domain.Images.Cropping;
+using SlideFiller.Domain.Workflows.Control;
 using SlideFiller.Domain.Workflows.Workflows;
 using Xunit;
 
@@ -131,8 +132,8 @@ public sealed class SlideJobImageIntegrationTests
 				],
 				outputPath)
 		]);
-		await workflow.WaitIdleAsync().WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
-		workflow.Status.Should().Be(WorkflowStatus.Complete, harness.ReadLog(workflow.Id));
+		await harness.IdleAsync();
+		workflow.Status.Should().Be(Status.Complete, harness.ReadLog(workflow.Id));
 
 		using var output =
 			await harness.OpenPresentationReadOnlyAsync(outputPath, TestContext.Current.CancellationToken);

@@ -12,45 +12,35 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideFiller.Domain.Workflows.Control;
 using SlideFiller.Domain.Workflows.Jobs;
 using SlideFiller.Domain.Workflows.Workflows;
+using SlideFiller.Shared;
 
 namespace SlideFiller.Application.Workflows.Models;
 
-/// <summary>A detached snapshot of a workflow for clients.</summary>
-/// <param name="Id">The workflow id.</param>
-/// <param name="Kind">The workflow kind.</param>
-/// <param name="Name">The display name.</param>
-/// <param name="Status">The status when the snapshot was taken.</param>
-/// <param name="Created">When the workflow was created.</param>
-/// <param name="Finished">When it finished, if it has.</param>
-/// <param name="Jobs">Its jobs, by index.</param>
+/// <summary>A run as it stands; <paramref name="Order" /> is <see langword="null" /> while it is not in the queue.</summary>
 public sealed record WorkflowView(
 	WorkflowId Id,
 	string Kind,
 	string Name,
-	WorkflowStatus Status,
+	Status Status,
+	long? Order,
 	DateTimeOffset Created,
 	DateTimeOffset? Finished,
+	int Attempt,
+	int Warnings,
 	IReadOnlyList<JobView> Jobs);
 
-/// <summary>A detached snapshot of a job for clients.</summary>
-/// <param name="Index">The job's index in its workflow.</param>
-/// <param name="Kind">The job kind.</param>
-/// <param name="Status">The status when the snapshot was taken.</param>
-/// <param name="Phase">The current phase.</param>
-/// <param name="Current">How many units are done.</param>
-/// <param name="Total">The total number of units, once known.</param>
-/// <param name="Output">The path of the product, once there is one.</param>
-/// <param name="Error">
-///     Why the job failed, when it did since the daemon started; the log keeps the reason of earlier failures.
-/// </param>
+/// <summary>A job as it stands; <paramref name="Order" /> is <see langword="null" /> while it is not in the queue.</summary>
 public sealed record JobView(
-	int Index,
+	JobId Id,
 	string Kind,
-	JobStatus Status,
-	string Phase,
+	Status Status,
+	long? Order,
+	DateTimeOffset? Finished,
+	int Attempt,
+	int Warnings,
+	Problem? Error,
 	int Current,
-	int? Total,
-	string? Output,
-	string? Error = null);
+	int? Total);
