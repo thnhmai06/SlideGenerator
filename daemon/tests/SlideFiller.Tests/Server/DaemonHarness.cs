@@ -56,6 +56,7 @@ internal sealed class DaemonHarness : IAsyncDisposable
 		services.AddSingleton(Substitute.For<IWorkspace>());
 		services.AddSingleton(Substitute.For<IFileStore>());
 		services.AddSingleton(Substitute.For<ILogFileReader>());
+		services.AddSingleton(Substitute.For<ISystemLogReader>());
 		services.AddSingleton(Substitute.For<IWorkflowStore>());
 		services.AddSingleton<IStateCodec, JsonCodec>();
 		services.AddSingleton<IWorkflowFactory, GatedFactory>();
@@ -68,10 +69,10 @@ internal sealed class DaemonHarness : IAsyncDisposable
 			// A logger of its own, never the process-global Log.Logger, so tests cannot leak sinks into each other.
 			daemonLog = new DaemonLog(_logFile);
 			_system = new LoggerConfiguration().MinimumLevel.Information()
-				.WriteTo.Sink(new NumberedFileSink(_logFile, new FileLogFormatter([]), daemonLog.Write))
+				.WriteTo.Sink(new SystemLogSink(_logFile, daemonLog.Write))
 				.CreateLogger();
 			services.AddLogging(builder => builder.AddSerilog(_system));
-			services.AddSingleton<ILogFileReader>(new LogFileReader());
+			services.AddSingleton<ISystemLogReader>(new SystemLogReader());
 		}
 
 		services.AddDaemon(new DaemonOptions { PipeName = PipeName, ChannelCapacity = capacity }, daemonLog);
@@ -101,7 +102,8 @@ internal sealed class DaemonHarness : IAsyncDisposable
 	public ILogger SystemLog => _system ?? throw new InvalidOperationException("Started without a log.");
 
 	/// <summary>The entries of the daemon's log file, read back.</summary>
-	public IReadOnlyList<LogEntry> LogFile => new LogFileReader().ReadAll(_logFile);
+	public IReadOnlyList<LogEntry> LogFile =>
+		[.. new SystemLogReader().ReadAll(_logFile).Select(DaemonLog.Entry)];
 
 	/// <inheritdoc />
 	public async ValueTask DisposeAsync()

@@ -20,6 +20,9 @@ using Mediator;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using SlideFiller.Application.Logging.Models;
+using SlideFiller.Application.Logging.Ports;
 using SlideFiller.Application.Generation.Logic;
 using SlideFiller.Application.Generation.Messages;
 using SlideFiller.Application.Generation.Models;
@@ -82,6 +85,23 @@ public sealed class DaemonCompositionTests : IDisposable
 		(await sender.Send(new ListWorkflows(WorkflowFilter.Active))).Should().BeEmpty();
 	}
 
+	/// <summary>The run log writes content through the host's writer: its type, message and camel-cased data.</summary>
+	[Fact]
+	public async Task RunLog_Content_IsWrittenWithTypeAndData()
+	{
+		await using var provider = Compose();
+		var path = Path.Combine(_userPath, "run.log");
+		using (var log = provider.GetRequiredService<IRunLogFactory>().Open(path, _ => { }))
+		{
+			log.Write(LogLevel.Information, new Opened("a.xlsx"));
+		}
+
+		(await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken)).Should()
+			.Contain("""
+				"content":{"type":"Opened","fileName":"a.xlsx","message":"Opened a.xlsx"}
+				""");
+	}
+
 	/// <summary>A link that redirects to itself is given up after ten steps.</summary>
 	[Fact]
 	public async Task DownloadClient_EndlessRedirect_StopsAfterTenSteps()
@@ -141,5 +161,10 @@ public sealed class DaemonCompositionTests : IDisposable
 
 		await Daemon.RunAsync(provider, TimeSpan.FromMilliseconds(300), CancellationToken.None)
 			.WaitAsync(TimeSpan.FromSeconds(10));
+	}
+
+	private sealed record Opened(string FileName) : LogContent
+	{
+		public override string Message => $"Opened {FileName}";
 	}
 }

@@ -32,11 +32,17 @@ internal sealed class DaemonLog(string path)
 	/// <summary>The log file of this run.</summary>
 	public string Path => path;
 
-	/// <summary>Called by the log file's sink with each entry once it is in the file. It only queues work.</summary>
-	/// <param name="entry">The entry.</param>
-	public void Write(LogEntry entry)
+	/// <summary>Called by the log file's sink with each line once it is in the file. It only queues work.</summary>
+	/// <param name="line">The line.</param>
+	public void Write(SystemLine line)
 	{
-		_announce?.Invoke(entry);
+		_announce?.Invoke(Entry(line));
+	}
+
+	/// <summary>The line in the shape clients get it.</summary>
+	public static LogEntry Entry(SystemLine line)
+	{
+		return new LogEntry((int)line.Number, line.Timestamp, line.Level, null, null, line.Message, line.Error);
 	}
 
 	/// <summary>Starts publishing the entries as <see cref="DaemonLogWritten" /> events.</summary>

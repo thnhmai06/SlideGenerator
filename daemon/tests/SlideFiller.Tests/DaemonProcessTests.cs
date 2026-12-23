@@ -19,6 +19,7 @@ using SlideFiller.Application.Logging.Models;
 using SlideFiller.Client;
 using SlideFiller.Infrastructure.Logging.Services;
 using SlideFiller.Protocol;
+using SlideFiller.Server;
 using Xunit;
 
 namespace SlideFiller.Tests;
@@ -179,7 +180,7 @@ public sealed class DaemonProcessTests : IAsyncLifetime
 
 		var files = Directory.GetFiles(folder, "*.log");
 		files.Should().HaveCount(SystemLogs.Kept);
-		var file = new LogFileReader().ReadAll(files.OrderDescending().First());
+		var file = new SystemLogReader().ReadAll(files.OrderDescending().First()).Select(DaemonLog.Entry).ToList();
 		file.Select(e => e.Number).Should().Equal(Enumerable.Range(1, file.Count));
 		file.Should().NotContain(e => e.Level < LogLevel.Information);
 		file.Select(e => e.Message).Should().Contain(m => m.StartsWith("Ready on pipe", StringComparison.Ordinal))

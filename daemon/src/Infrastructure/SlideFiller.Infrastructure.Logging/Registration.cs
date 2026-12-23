@@ -16,6 +16,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Serilog;
 using SlideFiller.Application.Logging.Ports;
+using SlideFiller.Infrastructure.Logging.Adapters;
 using SlideFiller.Infrastructure.Logging.Services;
 
 namespace SlideFiller.Infrastructure.Logging;
@@ -44,6 +45,10 @@ public static class Registration
 			services.AddSingleton<IFileLoggerFactory>(sp =>
 				new SerilogFileLoggerFactory(() => sp.GetRequiredService<LoggerConfiguration>()));
 			services.AddSingleton<ILogFileReader, LogFileReader>();
+			services.AddSingleton<ISystemLogReader, SystemLogReader>();
+			// The host registers the ContentWriter.
+			services.AddSingleton<IRunLogFactory>(sp => new RunLogFactory(sp.GetRequiredService<ContentWriter>(),
+				sp.GetService<TimeProvider>() ?? TimeProvider.System));
 			return services;
 		}
 	}

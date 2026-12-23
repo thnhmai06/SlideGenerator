@@ -170,7 +170,7 @@ internal static partial class Program
 			.Enrich.WithExceptionDetails()
 			.Enrich.WithProperty("LoggerName", "System")
 			.Enrich.WithProperty("Scope", "Global")
-			.WriteTo.Sink(new NumberedFileSink(log.Path, new FileLogFormatter([]), log.Write))
+			.WriteTo.Sink(new SystemLogSink(log.Path, log.Write))
 			.WriteTo.Console(new ConsoleLogFormatter(), standardErrorFromLevel: LogEventLevel.Verbose)
 			.CreateLogger();
 

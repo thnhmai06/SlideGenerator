@@ -28,6 +28,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<ProjectReference Include="..\..\src\SlideFiller.Shared\SlideFiller.Shared.csproj"/>
 		<ProjectReference Include="..\..\src\SlideFiller\SlideFiller.csproj"/>
 		<ProjectReference Include="..\..\src\SlideFiller.Client\SlideFiller.Client.csproj"/>
 		<ProjectReference Include="..\..\src\SlideFiller.Protocol\SlideFiller.Protocol.csproj"/>

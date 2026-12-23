@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using System.Text.Json;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Serilog;
@@ -26,9 +27,11 @@ using SlideFiller.Infrastructure.Documents;
 using SlideFiller.Infrastructure.Generation;
 using SlideFiller.Infrastructure.Images;
 using SlideFiller.Infrastructure.Logging;
+using SlideFiller.Infrastructure.Logging.Adapters;
 using SlideFiller.Infrastructure.Settings;
 using SlideFiller.Infrastructure.Storage;
 using SlideFiller.Infrastructure.Workflows;
+using SlideFiller.Protocol;
 using SlideFiller.Server;
 
 namespace SlideFiller;
@@ -56,6 +59,7 @@ internal static class Composition
 				.Enrich.WithExceptionDetails();
 		});
 		services.AddLoggingServices();
+		services.AddSingleton<ContentWriter>(WriteContent);
 		services.AddStorageServices();
 		services.AddSettingsServices();
 		services.AddCloudServices();
@@ -72,5 +76,16 @@ internal static class Composition
 
 		Log.Information("Registering Daemon services...");
 		services.AddDaemon(options, log);
+	}
+
+	private static void WriteContent(Utf8JsonWriter writer, object content)
+	{
+		var type = content.GetType();
+		writer.WriteStartObject();
+		writer.WriteString("type", type.Name);
+		foreach (var property in JsonSerializer.SerializeToElement(content, type, ProtocolJson.Options)
+			         .EnumerateObject())
+			property.WriteTo(writer);
+		writer.WriteEndObject();
 	}
 }
