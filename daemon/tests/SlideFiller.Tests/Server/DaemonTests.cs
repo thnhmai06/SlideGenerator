@@ -58,6 +58,23 @@ namespace SlideFiller.Tests.Server;
 /// <summary>Tests of the daemon and its clients over a real pipe.</summary>
 public sealed class DaemonTests
 {
+	/// <summary>A client that leaves at once does not cut off the one that is just connecting.</summary>
+	[Fact]
+	public async Task Connect_WhileOthersLeaveAtOnce_IsAnswered()
+	{
+		await using var daemon = DaemonHarness.Start();
+
+		for (var round = 0; round < 300; round++)
+		{
+			await using (await DaemonClient.ConnectAsync(daemon.PipeName, DaemonHarness.Timeout))
+			{
+			}
+
+			await using var client = await DaemonClient.ConnectAsync(daemon.PipeName, DaemonHarness.Timeout);
+			(await client.ListWorkflowsAsync().WaitAsync(DaemonHarness.Timeout)).Workflows.Should().BeEmpty();
+		}
+	}
+
 	/// <summary>What client A does to a workflow, client B sees; a request answers its sender.</summary>
 	[Fact]
 	public async Task Events_WorkflowControlledByA_AreSeenByB()

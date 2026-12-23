@@ -30,6 +30,7 @@ internal readonly record struct WireEvent(string Name, JsonElement Body);
 /// <summary>One connected client: its JSON-RPC peer and the queue of events waiting for it.</summary>
 internal sealed class ClientSession : IAsyncDisposable
 {
+	private static readonly TimeSpan LastWrite = TimeSpan.FromSeconds(1);
 	private readonly int _capacity;
 	private readonly Channel<WireEvent> _events;
 	private readonly ILogger _logger;
@@ -109,14 +110,29 @@ internal sealed class ClientSession : IAsyncDisposable
 		try
 		{
 			await foreach (var wire in _events.Reader.ReadAllAsync(_stop.Token).ConfigureAwait(false))
-				await _rpc.NotifyAsync(RpcContract.EventMethod, wire.Name, wire.Body).ConfigureAwait(false);
+				await FinishAsync(_rpc.NotifyAsync(RpcContract.EventMethod, wire.Name, wire.Body))
+					.ConfigureAwait(false);
 		}
 		catch (OperationCanceledException)
 		{
 		}
 		catch (Exception exception) when
-			(exception is ConnectionLostException or ObjectDisposedException or IOException)
+			(exception is ConnectionLostException or ObjectDisposedException or IOException or TimeoutException)
 		{
+		}
+	}
+
+	// A client that hangs reads nothing, so a write to it never ends by itself. Once the session stops, the write under
+	// way may still finish for a client that reads; for any other the connection is closed under it.
+	private async Task FinishAsync(Task write)
+	{
+		try
+		{
+			await write.WaitAsync(_stop.Token).ConfigureAwait(false);
+		}
+		catch (OperationCanceledException) when (_stop.IsCancellationRequested)
+		{
+			await write.WaitAsync(LastWrite).ConfigureAwait(false);
 		}
 	}
 

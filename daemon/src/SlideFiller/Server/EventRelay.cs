@@ -12,8 +12,6 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideFiller.Application.Settings.Messages;
-using SlideFiller.Application.Updates.Messages;
 using SlideFiller.Protocol.Contract;
 using Told = SlideFiller.Application.Workflows.Messages;
 using Settings = SlideFiller.Protocol.Contract.Settings;

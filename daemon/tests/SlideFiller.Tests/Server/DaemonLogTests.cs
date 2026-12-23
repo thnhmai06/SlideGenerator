@@ -12,6 +12,8 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using System.Diagnostics;
+using System.IO.Pipes;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using SlideFiller.Protocol.Contract;
@@ -61,6 +63,43 @@ public sealed class DaemonLogTests
 		file.Count.Should().BeLessThan(written + 10, "nothing keeps writing once the client is gone");
 		await using var fresh = await daemon.ConnectAsync();
 		(await fresh.Client.ListWorkflowsAsync()).Should().NotBeNull();
+	}
+
+	/// <summary>
+	///     A client that hangs keeps its connection open and reads nothing, so writing to it never ends. It is still
+	///     dropped once it falls behind, and it cannot keep the daemon from stopping.
+	/// </summary>
+	[Theory]
+	[InlineData(50)]
+	[InlineData(1_000_000)]
+	public async Task Client_ThatNeverReads_IsDroppedAndDoesNotBlockTheStop(int capacity)
+	{
+		await using var daemon = DaemonHarness.Start(capacity, true, true);
+		await using var hung = new NamedPipeClientStream(".", daemon.PipeName, PipeDirection.InOut,
+			PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+		await hung.ConnectAsync(TestContext.Current.CancellationToken).WaitAsync(DaemonHarness.Timeout,
+			TestContext.Current.CancellationToken);
+		await Until(() => daemon.LogFile.Any(e => e.Message.StartsWith("A client connected", StringComparison.Ordinal)));
+		// More than any system keeps in the buffer of a pipe.
+		var line = new string('x', 20_000);
+		for (var i = 0; i < 200; i++) daemon.SystemLog.Information("{Line}", line);
+
+		if (capacity == 50)
+			await Until(() => daemon.LogFile.Any(e =>
+				e.Message.StartsWith("A client disconnected", StringComparison.Ordinal)));
+
+		await daemon.StopAsync().WaitAsync(DaemonHarness.Timeout, TestContext.Current.CancellationToken);
+		await daemon.Run.WaitAsync(DaemonHarness.Timeout, TestContext.Current.CancellationToken);
+
+		static async Task Until(Func<bool> condition)
+		{
+			var start = Stopwatch.StartNew();
+			while (!condition())
+			{
+				start.Elapsed.Should().BeLessThan(DaemonHarness.Timeout);
+				await Task.Delay(20, TestContext.Current.CancellationToken);
+			}
+		}
 	}
 
 	/// <summary>The daemon says why it stopped, told apart by what fired: a signal, a client or the idle time.</summary>
