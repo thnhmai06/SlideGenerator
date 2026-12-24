@@ -31,7 +31,7 @@ test("the window hides, says so once, and leaving pauses the runs and ends the d
   daemon.start();
   await app.reload();
   await expect(app.getByRole("button", { name: "Term 2", exact: true })).toBeVisible();
-  await expect(app.getByText("Paused").first()).toBeVisible();
+  await expect(app.locator('[data-run="Term 2"]').getByText("Paused")).toBeVisible();
 });
 
 test("the tray leads to the tabs and the dialogs", async ({ app }) => {
