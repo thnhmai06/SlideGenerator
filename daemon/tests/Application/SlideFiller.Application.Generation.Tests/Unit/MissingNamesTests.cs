@@ -43,4 +43,61 @@ public sealed class MissingNamesTests
 			? [new TemplateProblem.PlaceholderNotFound("template.pptx", 2, "Name")]
 			: Array.Empty<TemplateProblem>());
 	}
+
+	/// <summary>A column an instruction names is not warned of while another of its columns is in the worksheet.</summary>
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void In_OneColumnOfInstructionPresent_ReportsNothing(bool image)
+	{
+		Columns(["Ten"], image, ["HoTen", "Ten"]).Should().BeEmpty();
+	}
+
+	/// <summary>Every column of an instruction is warned of when the worksheet has none of them.</summary>
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void In_NoColumnOfInstructionPresent_ReportsEach(bool image)
+	{
+		Columns(["Lop"], image, ["HoTen", "Ten"]).Should().Equal("Column:HoTen", "Column:Ten");
+	}
+
+	/// <summary>
+	///     A column shared by two instructions is warned of once when only one of them is left with no column.
+	/// </summary>
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void In_SharedColumnLeavesOneInstructionEmpty_ReportsItOnce(bool image)
+	{
+		Columns(["Ten"], image, ["HoTen", "Ten"], ["HoTen"], ["hoten"]).Should().Equal("Column:HoTen");
+	}
+
+	/// <summary>An image instruction with only a fallback picture names no column, so none is warned of.</summary>
+	[Fact]
+	public void In_InstructionWithoutColumns_ReportsNothing()
+	{
+		Columns(["Ten"], true, []).Should().BeEmpty();
+	}
+
+	/// <summary>The keys found when each list of columns is one text or one image instruction.</summary>
+	private static IEnumerable<string> Columns(string[] headers, bool image, params string[][] instructions)
+	{
+		var columns = instructions
+			.Select(names => names.Select(name => new ColumnIdentifier(name)).ToArray()).ToArray();
+		return MissingNames.In(
+			("book.xlsx", "Sheet",
+				headers.ToDictionary(name => new ColumnIdentifier(name), _ => 0, WorksheetRows.Columns),
+				new HashSet<ColumnIdentifier>()),
+			("template.pptx", 2, [], [], []),
+			image ? [] : [.. columns.Select(named => new TextInstruction(new HashSet<string>(), named))],
+			image
+				?
+				[
+					.. columns.Select(named => new ImageInstruction(new HashSet<ShapeIdentifier>(), named,
+						new ImageEditInstruction([]), null))
+				]
+				: [],
+			false).Select(item => item.Key);
+	}
 }

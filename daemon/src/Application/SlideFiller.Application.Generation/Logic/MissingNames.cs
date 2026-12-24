@@ -25,7 +25,8 @@ internal static class MissingNames
 {
 	/// <summary>
 	///     Returns each finding once, however many instructions name it, with a key that stays the same as long as the
-	///     finding does.
+	///     finding does. A column the worksheet lacks is a finding only when it lacks every column of an instruction
+	///     that names it.
 	/// </summary>
 	public static IReadOnlyList<(string Key, Problem Problem)> In(
 		(string Path, string Worksheet, IReadOnlyDictionary<ColumnIdentifier, int> Headers,
@@ -35,9 +36,12 @@ internal static class MissingNames
 		IReadOnlyList<TextInstruction> texts, IReadOnlyList<ImageInstruction> images, bool fillNotes)
 	{
 		var found = new List<(string, Problem)>();
-		var columns = texts.SelectMany(text => text.Columns).Concat(images.SelectMany(image => image.Columns));
-		foreach (var column in columns.Distinct(WorksheetRows.Columns))
-			if (!sheet.Headers.ContainsKey(column))
+		var instructions = texts.Select(text => text.Columns).Concat(images.Select(image => image.Columns)).ToList();
+		// The columns of an instruction are alternatives: one that is there is enough.
+		var missing = instructions.Where(named => !named.Any(sheet.Headers.ContainsKey)).SelectMany(named => named)
+			.ToHashSet(WorksheetRows.Columns);
+		foreach (var column in instructions.SelectMany(named => named).Distinct(WorksheetRows.Columns))
+			if (missing.Contains(column))
 				found.Add(($"Column:{column.Name}",
 					new WorksheetProblem.ColumnNotFound(sheet.Path, sheet.Worksheet, column.Name)));
 			else if (sheet.Duplicates.Contains(column))

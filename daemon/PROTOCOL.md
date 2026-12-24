@@ -478,7 +478,7 @@ has its `type` and `message`.
 | `Worksheet.NotFound` | `path`, `worksheet` | The workbook has no such worksheet |
 | `Worksheet.InvalidRowFilter` | `path`, `worksheet` | The filter makes no sense, such as an end before its start |
 | `Worksheet.NoRows` | `path`, `worksheet` | This worksheet has no row, and others of its workbook do |
-| `Worksheet.ColumnNotFound` | `path`, `worksheet`, `column` | A column the recipe uses is not there |
+| `Worksheet.ColumnNotFound` | `path`, `worksheet`, `column` | The worksheet has none of the columns of a text or image instruction; one finding for each |
 | `Worksheet.DuplicateColumn` | `path`, `worksheet`, `column` | Two columns have this header; the first is used |
 | `Template.NotFound` | `path` | It does not exist or cannot be reached |
 | `Template.Locked` | `path` | Another program holds it |
