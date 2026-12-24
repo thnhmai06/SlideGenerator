@@ -142,13 +142,13 @@ export type InfoProps = {
 /** Two fixed places of a row: the warnings, then the status. Errors are not counted: the status leads to them. */
 export function Info({ warns, errors = 0, inside, reason, onJump, children }: InfoProps) {
   const { row } = useWords().runs;
-  const toError = (className: string, content: ReactNode) => (
+  const toError = (className: string, label: string, content: ReactNode) => (
     <Why
       level="block"
       title={row.errorTitle}
       text={row.errorText}
       className={className}
-      aria-label={row.toError}
+      aria-label={label}
       onClick={(event) => onJump("block", event.shiftKey)}
     >
       {content}
@@ -163,7 +163,7 @@ export function Info({ warns, errors = 0, inside, reason, onJump, children }: In
             title={row.warningTitle}
             text={row.warningText}
             className="kit-jump kit-jump--warn"
-            aria-label={row.warnings(warns)}
+            aria-label={row.toWarning(warns)}
             onClick={(event) => onJump("warn", event.shiftKey)}
           >
             <Icon name="warning" size={14} filled /> {formatCount(warns)}
@@ -171,9 +171,13 @@ export function Info({ warns, errors = 0, inside, reason, onJump, children }: In
         ) : null}
       </span>
       <span className="kit-run__text">
-        {errors && !inside ? toError("kit-jump kit-jump--block", children) : children}
+        {errors && !inside ? toError("kit-jump kit-jump--block", row.toFailed, children) : children}
         {inside
-          ? toError("kit-jump kit-jump--block kit-jump--inside", <Icon name="error-circle" size={16} filled />)
+          ? toError(
+              "kit-jump kit-jump--block kit-jump--inside",
+              row.toError,
+              <Icon name="error-circle" size={16} filled />,
+            )
           : null}
         {reason ? (
           <span className="kit-run__reason" title={reason}>
