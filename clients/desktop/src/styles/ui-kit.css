@@ -2773,26 +2773,6 @@
     animation: none;
   }
 }
-/* The prototype's own strip, under the app window and not part of it. */
-.kit-harness {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-}
-.kit-harness > .kit-root {
-  flex: 1;
-  min-height: 0;
-  height: auto;
-}
-.kit-harness__bar {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-4);
-  border-top: 2px dashed var(--border-strong);
-  background: var(--surface-muted);
-  color: var(--text-primary);
-}
 /* The theme drop: the new colours are drawn over the old ones, and only the circle animates. */
 ::view-transition-old(root),
 ::view-transition-new(root) {

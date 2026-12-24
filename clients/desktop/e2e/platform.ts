@@ -12,7 +12,13 @@ declare global {
 export const tauriPlatform: Platform = {
   pipe: {
     open(listener) {
-      window.bridge = listener;
+      window.bridge = {
+        ...listener,
+        opened: () => {
+          console.log("bridge: opened"); // tells a test that the app is connected again
+          listener.opened();
+        },
+      };
       void window.bridgeOpen();
     },
     write: (message) => void window.bridgeWrite(message),

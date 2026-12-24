@@ -31,9 +31,13 @@ export function useTheme() {
   return { theme, dark: isDark(theme), choose };
 }
 
+/** The web view of Linux. A view transition ends its process (seen with WebKitGTK 2.54.5) and leaves the window blank. */
+const isWebKitGtk = /Linux/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent);
+
 /** Spreads the new colours like a drop of water. A key press has no pointer: the drop falls on the control itself. */
 function reveal(from: Element | null, pointer: MouseEvent | null, apply: () => void): void {
-  if (!from || !document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  const still = isWebKitGtk || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!from || !document.startViewTransition || still) {
     apply();
     return;
   }

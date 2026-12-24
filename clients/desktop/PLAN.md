@@ -95,7 +95,9 @@ Cây 4 cấp, kéo thứ tự, chọn nhiều, tìm và lọc, log đọc từ f
 Hai dialog, luồng cập nhật, khay, taskbar, tiêu đề cửa sổ, thông báo, mọi đường thoát.
 → kiểm tra: quy tắc gộp thông báo và quy tắc thoát có unit test; thử tay trên KDE có ảnh; danh sách thử cho Windows.
 
-### 5. Phát hành
+### 5. Sẵn sàng phát hành
+
+**Dừng ở mức sẵn sàng (bạn quyết định 2026-12-24): không tạo release, bản nháp hay tag nào.** Việc phát hành do bạn làm.
 
 Đóng gói 6 bản, workflow phát hành, ghi chú lấy từ `CHANGELOG.md`, hướng dẫn mở app chưa ký, cập nhật `AGENTS.md`.
 → kiểm tra: cập nhật thật giữa hai bản đóng gói từ một nguồn cục bộ trên Linux; gói Windows do bạn thử.

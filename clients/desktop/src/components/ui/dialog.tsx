@@ -37,6 +37,7 @@ export function Dialog({
   ...rest
 }: DialogProps) {
   const ref = useRef<HTMLDivElement>(null);
+  const opener = useRef<Element>(null);
   const onEscape = useEffectEvent((event: KeyboardEvent) => {
     // Every open dialog hears the key; only the one on top acts on it.
     const onTop = [...document.querySelectorAll('.sg-dialog[aria-modal="true"]')].at(-1) === ref.current;
@@ -46,13 +47,13 @@ export function Dialog({
   });
 
   useEffect(() => {
-    const opener = document.activeElement;
+    opener.current ??= document.activeElement; // strict mode runs this twice, the second time from inside
     ref.current?.focus();
     const onKey = (event: KeyboardEvent) => onEscape(event);
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("keydown", onKey);
-      if (opener instanceof HTMLElement) opener.focus();
+      if (opener.current instanceof HTMLElement) opener.current.focus();
     };
   }, []);
 
