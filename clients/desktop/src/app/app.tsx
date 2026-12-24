@@ -1,16 +1,16 @@
 import { useEffect, useLayoutEffect, useState } from "react";
-import { Dialog } from "@/components/ui/dialog";
+import { AboutDialog } from "@/features/about/about-dialog";
 import { CreateScreen } from "@/features/create/create-screen";
 import { ProgressScreen } from "@/features/runs/progress-screen";
 import { ResultsScreen } from "@/features/runs/results-screen";
+import { SettingsDialog } from "@/features/settings/settings-dialog";
 import { shortcut, startTab, type Tab } from "@/services/navigation";
-import { useMirror, useNavigation, usePreferences, useServices, useWords } from "@/services/services";
+import { useMirror, useNavigation, usePreferences, useServices } from "@/services/services";
 import { Splash } from "./splash";
 import { useTheme } from "./theme";
 import { TopBar } from "./top-bar";
 
 export default function App() {
-  const words = useWords();
   const theme = useTheme();
   const language = usePreferences((preferences) => preferences.language);
   const runs = useMirror((mirror) => mirror.runs);
@@ -58,7 +58,8 @@ export default function App() {
             {shown === "results" ? <ResultsScreen /> : null}
           </main>
         </div>
-        {dialog ? <Dialog title={words.shell[dialog]} closeLabel={words.common.close} onDismiss={close} /> : null}
+        {dialog === "settings" ? <SettingsDialog theme={theme} onDismiss={close} /> : null}
+        {dialog === "about" ? <AboutDialog onDismiss={close} /> : null}
       </div>
       {splash ? <Splash onEnd={() => setSplash(false)} /> : null}
     </div>
