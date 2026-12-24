@@ -67,7 +67,7 @@ internal static class GenerationRoutes
 	private static AppRequest Translate(GenerationRequest request)
 	{
 		return new AppRequest(request.Name.Normalize(), Paths.Full(request.SaveFolder), (AppResultType)request.PresentationType,
-			request.AllowLocalPaths, request.FillNotes,
+			request.AllowLocalPaths,
 			new Recipes.Recipe([.. request.Recipe.Mappings.Select(Translate)]));
 	}
 
@@ -86,7 +86,7 @@ internal static class GenerationRoutes
 					[.. image.Columns.Select(column => new ColumnIdentifier(column))],
 					new ImageEditInstruction([.. image.Crops.Select(Translate)]),
 					image.FallbackImagePath is null ? null : Paths.Full(image.FallbackImagePath)))
-			]);
+			], mapping.FillNotes);
 	}
 
 	private static WorksheetSource Translate(SheetSource source)

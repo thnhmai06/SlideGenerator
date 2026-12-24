@@ -73,8 +73,8 @@ public sealed class GenerationStateCodecTests
 		{
 			WorkbookName = "data", Name = "Sheet1"
 		};
-		var input = new GenerationInput(new GenerationRequest("run", Path.GetFullPath("out"), ResultType.Ppsx, true, true,
-				new Recipe([new Mapping([plan.Source], plan.Template, plan.TextInstructions, plan.ImageInstructions)])),
+		var input = new GenerationInput(new GenerationRequest("run", Path.GetFullPath("out"), ResultType.Ppsx, true,
+				new Recipe([new Mapping([plan.Source], plan.Template, plan.TextInstructions, plan.ImageInstructions, true)])),
 			[plan]);
 
 		var json = codec.Write(input);
@@ -83,8 +83,7 @@ public sealed class GenerationStateCodecTests
 		codec.Write(back).Should().Be(json);
 		back.Request.Name.Should().Be(input.Request.Name);
 		back.Request.PresentationType.Should().Be(ResultType.Ppsx);
-		back.Request.FillNotes.Should().BeTrue();
-		back.Request.Recipe.Mappings.Should().ContainSingle();
+		back.Request.Recipe.Mappings.Should().ContainSingle().Which.FillNotes.Should().BeTrue();
 		var output = back.Presentations.Should().ContainSingle().Subject;
 		output.PresentationPath.Should().Be(plan.PresentationPath);
 		(output.WorkbookName, output.Name).Should().Be(("data", "Sheet1"));
@@ -105,7 +104,7 @@ public sealed class GenerationStateCodecTests
 		var template = new PresentationSource(new PresentationIdentifier(Path.GetFullPath("template.pptx")),
 			new SlideIdentifier(1));
 		var stored = JsonNode.Parse(codec.Write(new GenerationInput(new GenerationRequest("run",
-			Path.GetFullPath("out"), ResultType.Pptx, false, false, new Recipe([new Mapping([], template, [], [])])),
+			Path.GetFullPath("out"), ResultType.Pptx, false, new Recipe([new Mapping([], template, [], [], false)])),
 			[])))!;
 		var mapping = stored["Request"]!["Recipe"]!["Mappings"]![0]!;
 		mapping["Sources"] = mapping["Texts"] = mapping["Images"] = null;

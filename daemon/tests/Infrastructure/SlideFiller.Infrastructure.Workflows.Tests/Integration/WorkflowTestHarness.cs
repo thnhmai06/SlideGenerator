@@ -288,7 +288,7 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 	public async Task<GenerationRun> StartAsync(IReadOnlyList<PresentationPlan> specs, string? name = null)
 	{
 		var factory = _provider.GetRequiredService<GenerationRunFactory>();
-		var request = new GenerationRequest(name ?? (Runtime.IsTaken("test") ? $"test-{Guid.NewGuid():N}" : "test"), TempRoot, ResultType.Pptx, false, false, new Recipe([]));
+		var request = new GenerationRequest(name ?? (Runtime.IsTaken("test") ? $"test-{Guid.NewGuid():N}" : "test"), TempRoot, ResultType.Pptx, false, new Recipe([]));
 		var workflow = factory.Create(new GenerationInput(request, specs));
 		return (GenerationRun)await Runtime.StartAsync(workflow).ConfigureAwait(false);
 	}

@@ -247,7 +247,10 @@ public sealed class CompilerTests : IAsyncDisposable
 
 		(await CompileAsync(request)).Single().Problems.Should()
 			.Equal(new TemplateProblem.NothingToReplace(_files.Template, 1));
-		(await CompileAsync(request with { FillNotes = true })).Single().Problems.Should().BeEmpty();
+		(await CompileAsync(request with
+			{
+				Recipe = new Recipe([request.Recipe.Mappings.Single() with { FillNotes = true }])
+			})).Single().Problems.Should().BeEmpty();
 	}
 
 	/// <summary>An output that exists warns; one that is also an input of any item blocks.</summary>

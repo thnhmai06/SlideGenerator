@@ -35,7 +35,6 @@ public sealed record GenerationRequest(
 	string SaveFolder,
 	ResultType PresentationType,
 	bool AllowLocalPaths,
-	bool FillNotes,
 	Recipe Recipe);
 
 /// <summary>What the presentations are made of.</summary>
@@ -46,7 +45,8 @@ public sealed record Mapping(
 	IReadOnlyList<SheetSource> Sources,
 	TemplateSlide Template,
 	IReadOnlyList<TextMapping> Texts,
-	IReadOnlyList<ImageMapping> Images);
+	IReadOnlyList<ImageMapping> Images,
+	bool FillNotes);
 
 /// <summary>A workbook file and how to open it.</summary>
 public sealed record WorkbookFile(

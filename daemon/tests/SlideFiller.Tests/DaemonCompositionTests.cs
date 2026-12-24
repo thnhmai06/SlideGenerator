@@ -79,7 +79,7 @@ public sealed class DaemonCompositionTests : IDisposable
 		var sender = provider.GetRequiredService<ISender>();
 
 		(await sender.Send(new CompileGeneration(new GenerationRequest("x", Path.GetTempPath(), ResultType.Pptx, false,
-			false, new Recipe([]))))).Worksheets.Should().BeEmpty();
+			new Recipe([]))))).Worksheets.Should().BeEmpty();
 		(await sender.Send(new GetSettings())).Should().NotBeNull();
 		await sender.Send(new CheckUpdate());
 		(await sender.Send(new GetUpdate())).Status.Should().Be(UpdateStatus.Idle);

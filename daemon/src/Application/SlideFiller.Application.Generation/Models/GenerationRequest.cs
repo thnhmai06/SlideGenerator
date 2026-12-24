@@ -21,14 +21,12 @@ namespace SlideFiller.Application.Generation.Models;
 /// <param name="SaveFolder">The folder the presentations are saved under.</param>
 /// <param name="PresentationType">The type of the presentations.</param>
 /// <param name="AllowLocalPaths">Whether a cell may name a picture on this computer.</param>
-/// <param name="FillNotes">Whether placeholders in the speaker notes are replaced.</param>
 /// <param name="Recipe">The mappings from worksheets to template slides.</param>
 public sealed record GenerationRequest(
 	string Name,
 	string SaveFolder,
 	ResultType PresentationType,
 	bool AllowLocalPaths,
-	bool FillNotes,
 	Recipe Recipe)
 {
 	/// <summary>The display name of the run.</summary>

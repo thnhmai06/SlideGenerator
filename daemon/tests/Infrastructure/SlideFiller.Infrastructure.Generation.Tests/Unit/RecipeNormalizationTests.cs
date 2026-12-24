@@ -52,7 +52,8 @@ public sealed class RecipeNormalizationTests
 					[new ColumnIdentifier("Photo")],
 					new ImageEditInstruction([new AnchorOption()]),
 					fallbackImagePath)
-			]);
+			],
+			false);
 	}
 
 	/// <summary>
@@ -66,12 +67,13 @@ public sealed class RecipeNormalizationTests
 		var template = new PresentationSource(new PresentationIdentifier(PresentationPath), new SlideIdentifier(1));
 		var source = new WorksheetSource(new WorkbookIdentifier(WorkbookPath), new WorksheetIdentifier("Sheet1"));
 		var recipe = new Recipe([
-			new Mapping(null!, template, null!, null!),
+			new Mapping(null!, template, null!, null!, false),
 			new Mapping(
 				[source],
 				template,
 				[new TextInstruction(null!, null!)],
-				[new ImageInstruction(null!, null!, default)])
+				[new ImageInstruction(null!, null!, default)],
+				false)
 		]);
 
 		var normalized = recipe.Normalized();

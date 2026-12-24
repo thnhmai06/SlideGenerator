@@ -30,7 +30,7 @@ namespace SlideFiller.Application.Generation.Tests.Unit;
 public sealed class GenerationHandlerTests
 {
 	private static readonly GenerationRequest Request =
-		new("Test", Path.GetTempPath(), ResultType.Pptx, false, false, new Recipe([]));
+		new("Test", Path.GetTempPath(), ResultType.Pptx, false, new Recipe([]));
 
 	private readonly IGenerator _generator = Substitute.For<IGenerator>();
 
