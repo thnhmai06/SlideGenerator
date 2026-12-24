@@ -39,7 +39,9 @@ public static class Registration
 		services.AddSingleton<JsonConverter, RowFilterJsonConverter>();
 		services.AddSingleton<JsonConverter, ImageEditInstructionJsonConverter>();
 		services.AddSingleton<Action<JsonTypeInfo>>(ImageEditInstructionJsonConverter.ConfigureModel);
+		// The default loggers write every address, and a download address may hold a token.
 		services.AddHttpClient(HttpClients.Download)
+			.RemoveAllLoggers()
 			.ConfigurePrimaryHttpMessageHandler(sp =>
 			{
 				var proxy = sp.GetRequiredService<ISettingProvider>().Current.Network.Proxy;
