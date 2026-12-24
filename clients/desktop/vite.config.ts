@@ -5,10 +5,14 @@ import { defineConfig } from "vite";
 const host = process.env.TAURI_DEV_HOST;
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [react()],
   resolve: {
-    alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
+    alias: {
+      // Playwright drives the app in a browser, where a bridge stands in for Tauri.
+      ...(mode === "e2e" && { "@/platform/tauri": fileURLToPath(new URL("./e2e/platform.ts", import.meta.url)) }),
+      "@": fileURLToPath(new URL("./src", import.meta.url)),
+    },
   },
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
@@ -20,4 +24,4 @@ export default defineConfig({
     hmr: host ? { protocol: "ws", host, port: 1421 } : undefined,
     watch: { ignored: ["**/src-tauri/**"] },
   },
-});
+}));
