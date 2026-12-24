@@ -1,8 +1,8 @@
 import { expect, test } from "./test";
 
-test("opens on Tạo mới once the daemon has answered", async ({ app }) => {
-  await expect(app.getByRole("tab", { name: "Tạo mới" })).toHaveAttribute("aria-selected", "true");
-  await expect(app.getByRole("heading", { name: "Tạo mới" })).toBeVisible();
+test("opens on New once the daemon has answered", async ({ app }) => {
+  await expect(app.getByRole("tab", { name: "New" })).toHaveAttribute("aria-selected", "true");
+  await expect(app.getByRole("heading", { name: "New" })).toBeVisible();
   await expect(app.getByRole("img", { name: "SlideFiller" })).toHaveCount(0); // the splash is gone
 });
 
@@ -13,22 +13,22 @@ test("a key skips the splash", async ({ app }) => {
 });
 
 test("shortcuts open the tabs and the settings", async ({ app }) => {
-  await expect(app.getByRole("heading", { name: "Tạo mới" })).toBeVisible();
+  await expect(app.getByRole("heading", { name: "New" })).toBeVisible();
   await app.keyboard.press("Control+2");
-  await expect(app.getByRole("heading", { name: "Tiến độ" })).toBeVisible();
+  await expect(app.getByRole("heading", { name: "Progress" })).toBeVisible();
   await app.keyboard.press("Control+3");
-  await expect(app.getByRole("heading", { name: "Kết quả" })).toBeVisible();
+  await expect(app.getByRole("heading", { name: "Results" })).toBeVisible();
   await app.keyboard.press("Control+,");
-  await expect(app.getByRole("dialog", { name: "Cài đặt" })).toBeVisible();
+  await expect(app.getByRole("dialog", { name: "Settings" })).toBeVisible();
   await app.keyboard.press("Control+1");
   await expect(app.getByRole("dialog")).toHaveCount(0);
-  await expect(app.getByRole("heading", { name: "Tạo mới" })).toBeVisible();
+  await expect(app.getByRole("heading", { name: "New" })).toBeVisible();
 });
 
 test("a dialog keeps the keyboard and gives it back", async ({ app }) => {
-  const about = app.getByRole("button", { name: "Giới thiệu" });
+  const about = app.getByRole("button", { name: "About" });
   await about.click();
-  const dialog = app.getByRole("dialog", { name: "Giới thiệu" });
+  const dialog = app.getByRole("dialog", { name: "About" });
   await expect(dialog).toBeFocused();
   for (let press = 0; press < 3; press++) {
     await app.keyboard.press("Tab");
@@ -40,25 +40,25 @@ test("a dialog keeps the keyboard and gives it back", async ({ app }) => {
 
 test("the theme goes round and survives a restart", async ({ app }) => {
   await app.emulateMedia({ colorScheme: "light" });
-  await app.getByRole("button", { name: /^Giao diện: Hệ thống/ }).click();
-  await app.getByRole("button", { name: /^Giao diện: Sáng/ }).click();
+  await app.getByRole("button", { name: /^Theme: System/ }).click();
+  await app.getByRole("button", { name: /^Theme: Light/ }).click();
   await expect(app.locator(".dark .kit")).toBeVisible();
 
   await app.reload();
-  await expect(app.getByRole("button", { name: /^Giao diện: Tối/ })).toBeVisible();
+  await expect(app.getByRole("button", { name: /^Theme: Dark/ })).toBeVisible();
   await expect(app.locator(".dark .kit")).toBeVisible();
 });
 
 test("loses and finds the daemon without a word", async ({ app, daemon }) => {
-  await expect(app.getByRole("heading", { name: "Tạo mới" })).toBeVisible();
+  await expect(app.getByRole("heading", { name: "New" })).toBeVisible();
   await app.keyboard.press("Control+2");
   await daemon.kill();
-  await expect(app.getByRole("heading", { name: "Tiến độ" })).toBeVisible();
+  await expect(app.getByRole("heading", { name: "Progress" })).toBeVisible();
 
   const asked = app.waitForEvent("console", (message) => message.text() === "bridge: opened");
   daemon.start();
   await asked;
-  await expect(app.getByRole("heading", { name: "Tiến độ" })).toBeVisible();
+  await expect(app.getByRole("heading", { name: "Progress" })).toBeVisible();
   await expect(app.locator("[aria-busy=true]")).toHaveCount(0);
 });
 
@@ -74,8 +74,8 @@ test.describe("in the web view of Linux", () => {
         throw new Error("the web process is gone");
       };
     });
-    await app.getByRole("button", { name: /^Giao diện: Hệ thống/ }).click();
-    await app.getByRole("button", { name: /^Giao diện: Sáng/ }).click();
+    await app.getByRole("button", { name: /^Theme: System/ }).click();
+    await app.getByRole("button", { name: /^Theme: Light/ }).click();
     await expect(app.locator(".dark .kit")).toBeVisible();
   });
 });

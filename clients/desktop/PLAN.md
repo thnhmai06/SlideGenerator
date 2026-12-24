@@ -14,7 +14,7 @@ artifact "SlideFiller Design System", phiên bản `1798123415-d36b`.
 | Mở app lần hai | Đưa cửa sổ đang có ra trước |
 | Thanh tiêu đề | Của hệ điều hành |
 | CSS | Mang token và CSS của prototype sang, gỡ Tailwind, shadcn, Lucide |
-| Ngôn ngữ | Từ điển vi và en từ đầu; bạn duyệt bảng tiếng Anh một lần ở cuối |
+| Ngôn ngữ | Tiếng Anh là mặc định, không theo ngôn ngữ máy. Mọi chữ hiển thị nằm trong từ điển `src/i18n`, không viết trong component. Từ điển vi và en từ đầu; bạn duyệt bảng tiếng Anh một lần ở cuối |
 | Test | Storybook cho giao diện, Playwright (Chromium + daemon thật) cho tích hợp, `cargo test` cho Rust |
 | Hệ điều hành | Windows, Linux, macOS, mỗi hệ x64 và arm64. Tôi thử tay trên KDE, bạn thử Windows, macOS chưa thử tay |
 | Đóng gói | Velopack trong đợt này, chưa ký số, có hướng dẫn mở app. App và daemon cùng số 2.0.0 |

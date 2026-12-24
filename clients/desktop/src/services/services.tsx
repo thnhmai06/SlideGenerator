@@ -2,8 +2,8 @@ import { createContext, type ReactNode, use } from "react";
 import { type StoreApi, useStore } from "zustand";
 import { DaemonClient } from "@/daemon/client";
 import { createMirror, type Mirror } from "@/daemon/mirror";
-import { en } from "@/i18n/en";
-import { vi, type Words } from "@/i18n/vi";
+import { en, type Words } from "@/i18n/en";
+import { vi } from "@/i18n/vi";
 import type { Platform } from "@/platform/platform";
 import { createPreferences, type Preferences } from "./preferences";
 
@@ -13,7 +13,7 @@ export type Services = { client: DaemonClient; mirror: StoreApi<Mirror>; prefere
 export async function createServices(platform: Platform): Promise<Services> {
   const client = new DaemonClient(platform.pipe);
   const mirror = createMirror(client);
-  return { client, mirror, preferences: await createPreferences(platform.preferences, navigator.language) };
+  return { client, mirror, preferences: await createPreferences(platform.preferences) };
 }
 
 const ServicesContext = createContext<Services | null>(null);
