@@ -3,7 +3,7 @@
  *
  * Solution: SlideFiller
  * Project: SlideFiller.Application.Generation.Tests
- * File: SlideJobHelpersTests.cs
+ * File: WorksheetJobHelpersTests.cs
  *
  * This file is part of this solution.
  * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
@@ -23,10 +23,10 @@ using Xunit;
 namespace SlideFiller.Application.Generation.Tests.Unit;
 
 /// <summary>
-///     Unit tests for the internal helper methods of <see cref="SlideJob" /> (formerly on
+///     Unit tests for the internal helper methods of <see cref="WorksheetJob" /> (formerly on
 ///     <c>JobRunner</c>, before the Engine/Workflow split).
 /// </summary>
-public sealed class SlideJobHelpersTests
+public sealed class WorksheetJobHelpersTests
 {
 	#region BuildHeaderToIndexMap
 
@@ -124,7 +124,7 @@ public sealed class SlideJobHelpersTests
 				})
 		};
 
-		var result = SlideJob.BuildRowTextValues(rowValues, instructions);
+		var result = WorksheetJob.BuildRowTextValues(rowValues, instructions);
 
 		result.Should().ContainKey("Placeholder").WhoseValue.Should().Be("X");
 	}
@@ -148,7 +148,7 @@ public sealed class SlideJobHelpersTests
 				})
 		};
 
-		var result = SlideJob.BuildRowTextValues(rowValues, instructions);
+		var result = WorksheetJob.BuildRowTextValues(rowValues, instructions);
 
 		result.Should().ContainKey("Placeholder").WhoseValue.Should().Be("");
 	}
@@ -167,7 +167,7 @@ public sealed class SlideJobHelpersTests
 			new(new HashSet<string> { "Role" }, new List<ColumnIdentifier> { new("Role") })
 		};
 
-		var result = SlideJob.BuildRowTextValues(rowValues, instructions);
+		var result = WorksheetJob.BuildRowTextValues(rowValues, instructions);
 
 		result.Should().ContainKey("Name").WhoseValue.Should().Be("Alice");
 		result.Should().ContainKey("Role").WhoseValue.Should().Be("Manager");
@@ -184,7 +184,7 @@ public sealed class SlideJobHelpersTests
 			new(new HashSet<string> { "Placeholder" }, new List<ColumnIdentifier> { new("ColA"), new("ColB") })
 		};
 
-		var result = SlideJob.BuildRowTextValues(rowValues, instructions);
+		var result = WorksheetJob.BuildRowTextValues(rowValues, instructions);
 
 		result["Placeholder"].Should().Be("X");
 	}

@@ -22,20 +22,20 @@ namespace SlideFiller.Application.Generation.Handlers;
 
 /// <summary>Handles <see cref="CompileGeneration" />.</summary>
 public sealed class CompileGenerationHandler(ICompiler compiler)
-	: IRequestHandler<CompileGeneration, IReadOnlyList<CompiledJob>>
+	: IRequestHandler<CompileGeneration, IReadOnlyList<CompiledWorksheet>>
 {
 	/// <inheritdoc />
-	public async ValueTask<IReadOnlyList<CompiledJob>> Handle(CompileGeneration request, CancellationToken ct)
+	public async ValueTask<IReadOnlyList<CompiledWorksheet>> Handle(CompileGeneration request, CancellationToken ct)
 	{
 		return await compiler.CompileAsync(request.Request, ct).ConfigureAwait(false);
 	}
 }
 
 /// <summary>Handles <see cref="RunGeneration" />.</summary>
-public sealed class RunGenerationHandler(IGenerator generator) : IRequestHandler<RunGeneration, GenerationRun>
+public sealed class RunGenerationHandler(IGenerator generator) : IRequestHandler<RunGeneration, string>
 {
 	/// <inheritdoc />
-	public async ValueTask<GenerationRun> Handle(RunGeneration request, CancellationToken ct)
+	public async ValueTask<string> Handle(RunGeneration request, CancellationToken ct)
 	{
 		return (await generator.RunAsync(request.Request).ConfigureAwait(false)).Require();
 	}

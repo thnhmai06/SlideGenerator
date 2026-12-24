@@ -1,77 +1,77 @@
 {
-  "workflow.list": {},
-  "workflow.pause": {
-    "workflows": [
+  "run.list": {},
+  "run.pause": {
+    "runs": [
       "w1",
       "w2"
     ]
   },
-  "workflow.resume": {
-    "workflows": [
+  "run.resume": {
+    "runs": [
       "w1"
     ]
   },
-  "workflow.stop": {
-    "workflows": [
+  "run.stop": {
+    "runs": [
       "w1"
     ]
   },
-  "workflow.delete": {
-    "workflows": []
+  "run.delete": {
+    "runs": []
   },
-  "workflow.reorder": {
-    "workflows": [
+  "run.reorder": {
+    "runs": [
       "w3",
       "w4"
     ],
     "before": "w1"
   },
-  "workflow.reorder (to the end)": {
-    "workflows": [
+  "run.reorder (to the end)": {
+    "runs": [
       "w3"
     ],
     "before": null
   },
-  "workflow.job.pause": {
-    "jobs": [
+  "run.worksheet.pause": {
+    "worksheets": [
       {
-        "workflow": "w1",
+        "run": "w1",
         "workbook": "b1",
-        "job": "j1"
+        "worksheet": "j1"
       }
     ]
   },
-  "workflow.job.resume": {
-    "jobs": [
+  "run.worksheet.resume": {
+    "worksheets": [
       {
-        "workflow": "w1",
+        "run": "w1",
         "workbook": "b1",
-        "job": "j1"
+        "worksheet": "j1"
       }
     ]
   },
-  "workflow.job.stop": {
-    "jobs": [
+  "run.worksheet.stop": {
+    "worksheets": [
       {
-        "workflow": "w1",
+        "run": "w1",
         "workbook": "b1",
-        "job": "j1"
+        "worksheet": "j1"
       }
     ]
   },
-  "workflow.job.delete": {
-    "jobs": []
+  "run.worksheet.delete": {
+    "worksheets": []
   },
-  "workflow.job.reorder": {
-    "workflow": "w1",
-    "jobs": [
+  "run.worksheet.reorder": {
+    "run": "w1",
+    "worksheets": [
       "j2"
     ],
     "before": "j1"
   },
-  "workflow.job.reorder (to the end)": {
-    "workflow": "w1",
-    "jobs": [
+  "run.worksheet.reorder (to the end)": {
+    "run": "w1",
+    "worksheets": [
       "j2"
     ],
     "before": null
@@ -79,7 +79,7 @@
   "generation.compile": {
     "name": "Điểm HK2",
     "saveFolder": "/out",
-    "outputType": "Pptx",
+    "presentationType": "Pptx",
     "allowLocalPaths": true,
     "fillNotes": false,
     "recipe": {
@@ -140,7 +140,7 @@
   "generation.compile (nothing optional)": {
     "name": "n",
     "saveFolder": "/out",
-    "outputType": "Ppsx",
+    "presentationType": "Ppsx",
     "allowLocalPaths": false,
     "fillNotes": true,
     "recipe": {
@@ -173,7 +173,7 @@
   "generation.run": {
     "name": "n",
     "saveFolder": "/out",
-    "outputType": "Pptx",
+    "presentationType": "Pptx",
     "allowLocalPaths": false,
     "fillNotes": false,
     "recipe": {
@@ -199,10 +199,10 @@
       "end": 5
     }
   },
-  "document.presentation.summarize": {
+  "document.template.summarize": {
     "path": "/in/Template.pptx"
   },
-  "document.presentation.previewSlides": {
+  "document.template.previewSlides": {
     "path": "/in/Template.pptx",
     "slides": [
       1,
@@ -229,7 +229,7 @@
       "maxBytesPerSecond": 0
     },
     "performance": {
-      "maxConcurrentJobs": 3
+      "maxConcurrentWorksheets": 3
     },
     "preview": {
       "fallbackFont": "Arial"
@@ -240,7 +240,7 @@
   },
   "settings.update (one field)": {
     "performance": {
-      "maxConcurrentJobs": 3
+      "maxConcurrentWorksheets": 3
     }
   },
   "settings.update (nothing)": {},

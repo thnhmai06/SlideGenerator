@@ -3,7 +3,7 @@
  *
  * Solution: SlideFiller
  * Project: SlideFiller.Domain.Generation
- * File: SlideStatus.cs
+ * File: RowStage.cs
  *
  * This file is part of this solution.
  * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
@@ -14,12 +14,18 @@
 
 namespace SlideFiller.Domain.Generation.Jobs;
 
-/// <summary>What happens to the slide being made.</summary>
-public enum SlideStatus
+/// <summary>The step under way while a slide is made.</summary>
+public enum RowStage
 {
-	/// <summary>It is being made.</summary>
-	Processing,
+	/// <summary>No step worth naming.</summary>
+	None,
 
-	/// <summary>It is finished.</summary>
-	Done
+	/// <summary>A picture is being downloaded.</summary>
+	Downloading,
+
+	/// <summary>A picture is being cropped.</summary>
+	CroppingImage,
+
+	/// <summary>The working file is being saved.</summary>
+	SavingOutput
 }

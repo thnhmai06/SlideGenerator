@@ -20,14 +20,14 @@ using SlideFiller.Domain.Workflows.Workflows;
 
 namespace SlideFiller.Server;
 
-/// <summary>Tells the board where the files of a generation run belong.</summary>
+/// <summary>Tells the board where the worksheets of a generation run belong.</summary>
 internal static class GenerationShapes
 {
 	public static RunShape Of(Runtime runtime, IWorkspace workspace, WorkflowId id)
 	{
-		var run = (GenerationWorkflow)runtime.All.First(workflow => workflow.Id == id);
+		var run = (GenerationRun)runtime.All.First(workflow => workflow.Id == id);
 		return new RunShape(run.Input.Request.SaveFolder, WorkflowLog.PathOf(workspace.WorkflowLogFolder, id),
-			run.Slides.ToDictionary(job => job.Id, job => new FileShape(job.Output.WorkbookId.ToString(),
+			run.Worksheets.ToDictionary(job => job.Id, job => new WorksheetShape(job.Output.WorkbookId.ToString(),
 				job.Output.Source.Workbook.Path, job.Output.Source.Worksheet.Name, job.Output.OutputPath)));
 	}
 }

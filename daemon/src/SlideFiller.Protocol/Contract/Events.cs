@@ -19,47 +19,47 @@ namespace SlideFiller.Protocol.Contract;
 #region Runs
 
 /// <summary>A run appeared.</summary>
-public sealed record WorkflowAdded(long Revision, Workflow Workflow, DateTimeOffset Timestamp);
+public sealed record RunAdded(long Revision, Run Run, DateTimeOffset Timestamp);
 
 /// <summary>A run changed.</summary>
-public sealed record WorkflowChanged(long Revision, WorkflowRow Workflow, DateTimeOffset Timestamp);
+public sealed record RunChanged(long Revision, RunRow Run, DateTimeOffset Timestamp);
 
 /// <summary>A run is gone.</summary>
-public sealed record WorkflowDeleted(long Revision, string Workflow, DateTimeOffset Timestamp);
+public sealed record RunDeleted(long Revision, string Run, DateTimeOffset Timestamp);
 
 /// <summary>The queue of runs, in its new order.</summary>
-public sealed record WorkflowsReordered(long Revision, IReadOnlyList<string> Workflows, DateTimeOffset Timestamp);
+public sealed record RunsReordered(long Revision, IReadOnlyList<string> Runs, DateTimeOffset Timestamp);
 
 /// <summary>A line was added to the log of a run.</summary>
-public sealed record WorkflowLogWritten(string Workflow, LogLine Line, DateTimeOffset Timestamp);
+public sealed record RunLogged(string Run, LogLine Line, DateTimeOffset Timestamp);
 
 /// <summary>A workbook of a run changed.</summary>
-public sealed record WorkbookChanged(long Revision, string Workflow, WorkbookRow Workbook, DateTimeOffset Timestamp);
+public sealed record WorkbookChanged(long Revision, string Run, WorkbookRow Workbook, DateTimeOffset Timestamp);
 
 /// <summary>A workbook of a run is gone.</summary>
-public sealed record WorkbookDeleted(long Revision, string Workflow, string Workbook, DateTimeOffset Timestamp);
+public sealed record WorkbookDeleted(long Revision, string Run, string Workbook, DateTimeOffset Timestamp);
 
-/// <summary>A file changed.</summary>
-public sealed record JobChanged(long Revision, string Workflow, string Workbook, Job Job, DateTimeOffset Timestamp);
+/// <summary>A worksheet changed.</summary>
+public sealed record WorksheetChanged(long Revision, string Run, string Workbook, Worksheet Worksheet, DateTimeOffset Timestamp);
 
-/// <summary>A file is gone.</summary>
-public sealed record JobDeleted(long Revision, string Workflow, string Workbook, string Job, DateTimeOffset Timestamp);
+/// <summary>A worksheet is gone.</summary>
+public sealed record WorksheetDeleted(long Revision, string Run, string Workbook, string Worksheet, DateTimeOffset Timestamp);
 
-/// <summary>The queue of the files of a run, in its new order.</summary>
-public sealed record JobsReordered(long Revision, string Workflow, IReadOnlyList<string> Jobs, DateTimeOffset Timestamp);
+/// <summary>The queue of the worksheets of a run, in its new order.</summary>
+public sealed record WorksheetsReordered(long Revision, string Run, IReadOnlyList<string> Worksheets, DateTimeOffset Timestamp);
 
 #endregion
 
-#region Slides
+#region Rows
 
-/// <summary>Where the slide being made stands.</summary>
-public sealed record SlideProgressed(
-	string Workflow,
+/// <summary>Where the row being made stands.</summary>
+public sealed record RowProgressed(
+	string Run,
 	string Workbook,
-	string Job,
-	int Slide,
-	SlideStatus Status,
-	SlideStage Stage,
+	string Worksheet,
+	int Row,
+	RowStatus Status,
+	RowStage Stage,
 	DateTimeOffset Timestamp);
 
 #endregion
@@ -73,6 +73,6 @@ public sealed record SettingsChanged(long Revision, Settings Settings, DateTimeO
 public sealed record UpdateChanged(long Revision, UpdateState Update, DateTimeOffset Timestamp);
 
 /// <summary>A line was added to the log of the daemon.</summary>
-public sealed record DaemonLogWritten(SystemLine Line, DateTimeOffset Timestamp);
+public sealed record DaemonLogged(SystemLine Line, DateTimeOffset Timestamp);
 
 #endregion

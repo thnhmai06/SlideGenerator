@@ -20,7 +20,7 @@ namespace SlideFiller.Domain.Settings;
 public abstract record SettingProblem : Problem
 {
 	/// <summary>Some numbers are outside their range.</summary>
-	/// <param name="Fields">Every such field, by its path, such as <c>Performance.MaxConcurrentJobs</c>.</param>
+	/// <param name="Fields">Every such field, by its path, such as <c>Performance.MaxConcurrentWorksheets</c>.</param>
 	public sealed record OutOfRange(IReadOnlyList<string> Fields) : SettingProblem
 	{
 		/// <inheritdoc />

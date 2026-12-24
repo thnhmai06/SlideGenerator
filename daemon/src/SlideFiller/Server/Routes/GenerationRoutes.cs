@@ -21,7 +21,7 @@ using SlideFiller.Domain.Images.Cropping;
 using SlideFiller.Protocol.Contract;
 using AppOutput = SlideFiller.Application.Generation.Models.OutputType;
 using AppRequest = SlideFiller.Application.Generation.Models.GenerationRequest;
-using CompiledJob = SlideFiller.Protocol.Contract.CompiledJob;
+using CompiledWorksheet = SlideFiller.Protocol.Contract.CompiledWorksheet;
 using Documents = SlideFiller.Domain.Documents.Workbooks;
 using Mapping = SlideFiller.Protocol.Contract.Mapping;
 using Recipes = SlideFiller.Domain.Generation.Recipes;
@@ -34,23 +34,23 @@ internal static class GenerationRoutes
 {
 	public static void Add(Router router, ISender sender)
 	{
-		router.On<GenerationRequest, IReadOnlyList<CompiledJob>>("generation.compile", request =>
+		router.On<GenerationRequest, IReadOnlyList<CompiledWorksheet>>("generation.compile", request =>
 		{
 			var message = new CompileGeneration(Translate(request));
 			return async () =>
 			{
-				var jobs = await sender.Send(message).ConfigureAwait(false);
+				var sheets = await sender.Send(message).ConfigureAwait(false);
 				return
 				[
-					.. jobs.Select(job => new CompiledJob(job.Workbook, job.Worksheet, job.Output, job.Records,
-						[.. job.Problems.Select(ProblemNames.ToWire)], [.. job.Warnings.Select(ProblemNames.ToWire)]))
+					.. sheets.Select(sheet => new CompiledWorksheet(sheet.Workbook, sheet.Worksheet, sheet.Presentation, sheet.Rows,
+						[.. sheet.Problems.Select(ProblemNames.ToWire)], [.. sheet.Warnings.Select(ProblemNames.ToWire)]))
 				];
 			};
 		});
 		router.On<GenerationRequest, RunStarted>("generation.run", request =>
 		{
 			var message = new RunGeneration(Translate(request));
-			return async () => new RunStarted((await sender.Send(message).ConfigureAwait(false)).Workflow.ToString());
+			return async () => new RunStarted(await sender.Send(message).ConfigureAwait(false));
 		});
 	}
 
@@ -66,7 +66,7 @@ internal static class GenerationRoutes
 
 	private static AppRequest Translate(GenerationRequest request)
 	{
-		return new AppRequest(request.Name, Paths.Full(request.SaveFolder), (AppOutput)request.OutputType,
+		return new AppRequest(request.Name, Paths.Full(request.SaveFolder), (AppOutput)request.PresentationType,
 			request.AllowLocalPaths, request.FillNotes,
 			new Recipes.Recipe([.. request.Recipe.Mappings.Select(Translate)]));
 	}

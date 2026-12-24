@@ -19,7 +19,7 @@ namespace SlideFiller.Domain.Generation.Jobs;
 /// <summary>
 ///     Represents a single slide-generation unit: one worksheet mapped to one template slide, with every
 ///     value already resolved from the recipe at spawn time (see <c>Service.BuildJobs</c>) — no id needs
-///     to be looked back up against the recipe once a job has started, so a job survives independently of
+///     to be looked back up against the recipe once a worksheet has started, so a worksheet survives independently of
 ///     whether the originating recipe still exists.
 /// </summary>
 /// <param name="Source">
@@ -29,7 +29,7 @@ namespace SlideFiller.Domain.Generation.Jobs;
 /// <param name="Template">The template slide, with the presentation that hosts it.</param>
 /// <param name="TextInstructions">Rules for mapping worksheet columns to slide text placeholders.</param>
 /// <param name="ImageInstructions">Rules for mapping worksheet columns to slide image shapes.</param>
-/// <param name="OutputPath">Absolute path to the output presentation file for this job.</param>
+/// <param name="OutputPath">Absolute path to the presentation for this worksheet.</param>
 /// <param name="AllowLocalPaths">
 ///     Whether a cell value naming an existing local file may be used as an image source; resolved from the
 ///     request at spawn time.
@@ -45,7 +45,7 @@ public sealed record OutputPlan(
 	/// <summary>Whether placeholders in the speaker notes of the slides are filled.</summary>
 	public bool FillNotes { get; init; }
 
-	/// <summary>Identifier of the job that makes this output.</summary>
+	/// <summary>Identifier of the worksheet that makes this output.</summary>
 	public Guid JobId { get; init; } = Guid.CreateVersion7();
 
 	/// <summary>Identifier of the workbook within its run.</summary>

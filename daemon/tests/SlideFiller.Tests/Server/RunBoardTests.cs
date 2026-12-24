@@ -21,7 +21,7 @@ using SlideFiller.Protocol.Contract;
 using SlideFiller.Server;
 using Xunit;
 using Told = SlideFiller.Application.Workflows.Messages;
-using JobRef = SlideFiller.Protocol.Contract.JobRef;
+using WorksheetRef = SlideFiller.Protocol.Contract.WorksheetRef;
 
 namespace SlideFiller.Tests.Server;
 
@@ -44,7 +44,7 @@ public sealed class RunBoardTests
 		board.Apply(new Told.WorkflowChanged(run.View() with { Jobs = [] }));
 
 		told.Select(t => t.Name).Should()
-			.Equal("workflow.job.changed", "workflow.workbook.changed", "workflow.changed");
+			.Equal("run.worksheet.changed", "run.workbook.changed", "run.changed");
 		told.Select(t => ((dynamic)t.Body).Revision).Cast<long>().Should().Equal(2, 3, 4);
 		var workbook = ((WorkbookChanged)told[1].Body).Workbook;
 		workbook.Status.Should().Be(Status.Running);
@@ -64,7 +64,7 @@ public sealed class RunBoardTests
 
 		board.Apply(new Told.JobChanged(run.Id, run.Jobs[0] with { Current = 3 }));
 
-		told.Should().Equal("workflow.job.changed");
+		told.Should().Equal("run.worksheet.changed");
 	}
 
 	/// <summary>The last file of a workbook and of a run takes them with it, from the inside out.</summary>
@@ -81,8 +81,8 @@ public sealed class RunBoardTests
 		board.Apply(new Told.JobDeleted(run.Id, run.Jobs[0].Id));
 		board.Apply(new Told.WorkflowDeleted(run.Id));
 
-		told.Should().Equal("workflow.job.deleted", "workflow.workbook.deleted", "workflow.deleted");
-		board.List().Workflows.Should().BeEmpty();
+		told.Should().Equal("run.worksheet.deleted", "run.workbook.deleted", "run.deleted");
+		board.List().Runs.Should().BeEmpty();
 	}
 
 	/// <summary>An address fits when the file is in that workbook of that run.</summary>
@@ -93,12 +93,12 @@ public sealed class RunBoardTests
 		var board = new RunBoard(runs.Shape, (_, _) => { });
 		var run = runs.Add(2, 1);
 		board.Apply(runs.Added(run));
-		var files = board.List().Workflows[0].Workbooks;
-		var job = files[0].Jobs[0].Id;
+		var files = board.List().Runs[0].Workbooks;
+		var job = files[0].Worksheets[0].Id;
 
-		board.Fits(new JobRef(run.Id.ToString(), files[0].Id, job)).Should().BeTrue();
-		board.Fits(new JobRef(run.Id.ToString(), files[1].Id, job)).Should().BeFalse();
-		board.Fits(new JobRef("x", files[0].Id, job)).Should().BeFalse();
+		board.Fits(new WorksheetRef(run.Id.ToString(), files[0].Id, job)).Should().BeTrue();
+		board.Fits(new WorksheetRef(run.Id.ToString(), files[1].Id, job)).Should().BeFalse();
+		board.Fits(new WorksheetRef("x", files[0].Id, job)).Should().BeFalse();
 	}
 
 	/// <summary>
@@ -167,7 +167,7 @@ public sealed class RunBoardTests
 		public FakeRun Add(int workbooks, int files)
 		{
 			var run = new FakeRun(WorkflowId.New());
-			var shape = new Dictionary<JobId, FileShape>();
+			var shape = new Dictionary<JobId, WorksheetShape>();
 			for (var book = 0; book < workbooks; book++)
 			{
 				var workbook = Guid.NewGuid().ToString();
@@ -176,7 +176,7 @@ public sealed class RunBoardTests
 					var job = new JobView(JobId.New(), "test", Status.Pending, run.Jobs.Count + 1, null, 1, 0, null, 0,
 						null);
 					run.Jobs.Add(job);
-					shape.Add(job.Id, new FileShape(workbook, $"/in/{book}.xlsx", $"S{file}", $"/out/{book}/{file}.pptx"));
+					shape.Add(job.Id, new WorksheetShape(workbook, $"/in/{book}.xlsx", $"S{file}", $"/out/{book}/{file}.pptx"));
 				}
 			}
 

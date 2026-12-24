@@ -20,16 +20,16 @@ namespace SlideFiller.Tests.Server;
 /// <summary>The runs as a client keeps them: a list that was read, with the events after it applied.</summary>
 internal sealed class ClientTree
 {
-	private readonly Dictionary<string, Workflow> _runs = [];
+	private readonly Dictionary<string, Run> _runs = [];
 
 	public ClientTree()
 	{
 	}
 
-	public ClientTree(WorkflowList list)
+	public ClientTree(RunList list)
 	{
 		Revision = list.Revision;
-		foreach (var run in list.Workflows) _runs.Add(run.Id, run);
+		foreach (var run in list.Runs) _runs.Add(run.Id, run);
 	}
 
 	public long Revision { get; private set; }
@@ -43,48 +43,48 @@ internal sealed class ClientTree
 		Revision = revision;
 		switch (@event)
 		{
-			case WorkflowAdded e:
-				_runs[e.Workflow.Id] = e.Workflow;
+			case RunAdded e:
+				_runs[e.Run.Id] = e.Run;
 				break;
-			case WorkflowChanged { Workflow: var row }:
-				_runs[row.Id] = new Workflow(row.Id, row.Name, row.Status, row.Order, row.Created, row.Finished,
+			case RunChanged { Run: var row }:
+				_runs[row.Id] = new Run(row.Id, row.Name, row.Status, row.Order, row.Created, row.Finished,
 					row.SaveFolder, row.LogPath, row.Warnings, _runs[row.Id].Workbooks);
 				break;
-			case WorkflowDeleted e:
-				_runs.Remove(e.Workflow);
+			case RunDeleted e:
+				_runs.Remove(e.Run);
 				break;
-			case WorkflowsReordered e:
-				for (var i = 0; i < e.Workflows.Count; i++)
-					_runs[e.Workflows[i]] = _runs[e.Workflows[i]] with { Order = i + 1 };
+			case RunsReordered e:
+				for (var i = 0; i < e.Runs.Count; i++)
+					_runs[e.Runs[i]] = _runs[e.Runs[i]] with { Order = i + 1 };
 				break;
 			case WorkbookChanged { Workbook: var row } e:
-				Edit(e.Workflow, row.Id,
-					book => new Workbook(row.Id, row.Path, row.Status, row.Warnings, book.Jobs));
+				Edit(e.Run, row.Id,
+					book => new Workbook(row.Id, row.Path, row.Status, row.Warnings, book.Worksheets));
 				break;
 			case WorkbookDeleted e:
-				_runs[e.Workflow] = _runs[e.Workflow] with
+				_runs[e.Run] = _runs[e.Run] with
 				{
-					Workbooks = [.. _runs[e.Workflow].Workbooks.Where(book => book.Id != e.Workbook)]
+					Workbooks = [.. _runs[e.Run].Workbooks.Where(book => book.Id != e.Workbook)]
 				};
 				break;
-			case JobChanged e:
-				Edit(e.Workflow, e.Workbook,
-					book => book with { Jobs = [.. book.Jobs.Select(job => job.Id == e.Job.Id ? e.Job : job)] });
+			case WorksheetChanged e:
+				Edit(e.Run, e.Workbook,
+					book => book with { Worksheets = [.. book.Worksheets.Select(job => job.Id == e.Worksheet.Id ? e.Worksheet : job)] });
 				break;
-			case JobDeleted e:
-				Edit(e.Workflow, e.Workbook,
-					book => book with { Jobs = [.. book.Jobs.Where(job => job.Id != e.Job)] });
+			case WorksheetDeleted e:
+				Edit(e.Run, e.Workbook,
+					book => book with { Worksheets = [.. book.Worksheets.Where(job => job.Id != e.Worksheet)] });
 				break;
-			case JobsReordered e:
-				_runs[e.Workflow] = _runs[e.Workflow] with
+			case WorksheetsReordered e:
+				_runs[e.Run] = _runs[e.Run] with
 				{
 					Workbooks =
 					[
-						.. _runs[e.Workflow].Workbooks.Select(book => book with
+						.. _runs[e.Run].Workbooks.Select(book => book with
 						{
-							Jobs =
+							Worksheets =
 							[
-								.. book.Jobs.Select(job => e.Jobs.Index().FirstOrDefault(i => i.Item == job.Id) is
+								.. book.Worksheets.Select(job => e.Worksheets.Index().FirstOrDefault(i => i.Item == job.Id) is
 									{ Item: not null } found
 									? job with { Order = found.Index + 1 }
 									: job)
@@ -104,7 +104,7 @@ internal sealed class ClientTree
 			Workbooks =
 			[
 				.. run.Workbooks.OrderBy(book => book.Id, StringComparer.Ordinal)
-					.Select(book => book with { Jobs = [.. book.Jobs.OrderBy(job => job.Id, StringComparer.Ordinal)] })
+					.Select(book => book with { Worksheets = [.. book.Worksheets.OrderBy(job => job.Id, StringComparer.Ordinal)] })
 			]
 		}), ProtocolJson.Options);
 	}

@@ -129,7 +129,7 @@ internal sealed class DaemonHarness : IAsyncDisposable
 	private static RunShape Shape(Workflow run)
 	{
 		return new RunShape("/out", $"/logs/{run.Id}.log", run.Jobs.ToDictionary(job => job.Id,
-			job => new FileShape(run.Id.ToString(), "/in/a.xlsx", "S", $"/out/{job.Id}.pptx")));
+			job => new WorksheetShape(run.Id.ToString(), "/in/a.xlsx", "S", $"/out/{job.Id}.pptx")));
 	}
 
 	// Mediator creates every handler up front, so each port a handler asks for needs some registration.
@@ -176,7 +176,7 @@ internal sealed class DaemonHarness : IAsyncDisposable
 	{
 		var client = await DaemonClient.ConnectAsync(PipeName, TimeSpan.FromSeconds(10)).WaitAsync(Timeout);
 		var seen = new TestClient(client);
-		await client.ListWorkflowsAsync().WaitAsync(Timeout);
+		await client.ListRunsAsync().WaitAsync(Timeout);
 		return seen;
 	}
 

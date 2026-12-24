@@ -3,7 +3,7 @@
  *
  * Solution: SlideFiller
  * Project: SlideFiller.Infrastructure.Workflows.Tests
- * File: SlideJobImageIntegrationTests.cs
+ * File: WorksheetJobImageIntegrationTests.cs
  *
  * This file is part of this solution.
  * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
@@ -29,7 +29,7 @@ namespace SlideFiller.Infrastructure.Workflows.Tests.Integration;
 
 /// <summary>What a slide shows, and what the client is told, when an image can or cannot be used.</summary>
 [Trait("Category", "Integration")]
-public sealed class SlideJobImageIntegrationTests
+public sealed class WorksheetJobImageIntegrationTests
 {
 	private static readonly ShapeIdentifier Picture = new("Picture 7");
 
@@ -53,7 +53,7 @@ public sealed class SlideJobImageIntegrationTests
 		using var template =
 			await harness.OpenPresentationReadOnlyAsync(TemplatePath, TestContext.Current.CancellationToken);
 		pictures.Should().ContainSingle().Which.Image.Should().Equal(ReadPictures(template).Single().Image);
-		workflow.Slides[0].Warnings.Should().Be(1);
+		workflow.Worksheets[0].Warnings.Should().Be(1);
 		harness.ReadLog(workflow.Id).Should().Contain("broken.png");
 	}
 
@@ -70,7 +70,7 @@ public sealed class SlideJobImageIntegrationTests
 			await harness.OpenPresentationReadOnlyAsync(TemplatePath, TestContext.Current.CancellationToken);
 		pictures.Should().ContainSingle().Which.Image.Should().NotEqual(ReadPictures(template).Single().Image);
 		// The cell was not blank, so the fallback taking its place is still told.
-		workflow.Slides[0].Warnings.Should().Be(1);
+		workflow.Worksheets[0].Warnings.Should().Be(1);
 	}
 
 	/// <summary>Every shape with the instruction's name gets the image, in the proportions of its own frame.</summary>
@@ -118,7 +118,7 @@ public sealed class SlideJobImageIntegrationTests
 
 		var (workflow, _) = await RunAsync(harness, TemplatePath, [], broken, new ShapeIdentifier("TextBox 4"));
 
-		workflow.Slides[0].Warnings.Should().Be(0);
+		workflow.Worksheets[0].Warnings.Should().Be(0);
 		harness.ReadLog(workflow.Id).Should().NotContain("broken.png");
 	}
 
@@ -128,7 +128,7 @@ public sealed class SlideJobImageIntegrationTests
 			Assert.Skip("faces fixtures not downloaded: run the SlideFiller.Image.Tests integration tests first");
 	}
 
-	private static async Task<(GenerationWorkflow Workflow, List<(byte[] Image, SizeF Frame)> Pictures)> RunAsync(
+	private static async Task<(GenerationRun Workflow, List<(byte[] Image, SizeF Frame)> Pictures)> RunAsync(
 		WorkflowTestHarness harness, string template, IReadOnlyList<ColumnIdentifier> columns, string fallback,
 		ShapeIdentifier? shape = null)
 	{

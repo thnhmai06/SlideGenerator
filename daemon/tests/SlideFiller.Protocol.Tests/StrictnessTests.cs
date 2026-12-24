@@ -25,10 +25,10 @@ public sealed class StrictnessTests
 {
 	/// <summary>A body that lacks a required field, or holds a value of the wrong kind, is not read.</summary>
 	[Theory]
-	[InlineData("workflow.pause", "{}")]
-	[InlineData("workflow.pause", """{"workflows": null}""")]
-	[InlineData("workflow.reorder", """{"workflows": []}""")]
-	[InlineData("workflow.job.pause", """{"jobs": [{"workflow": "w", "job": "j"}]}""")]
+	[InlineData("run.pause", "{}")]
+	[InlineData("run.pause", """{"runs": null}""")]
+	[InlineData("run.reorder", """{"runs": []}""")]
+	[InlineData("run.worksheet.pause", """{"worksheets": [{"run": "w", "worksheet": "j"}]}""")]
 	[InlineData("document.workbook.summarize", """{"password": "p"}""")]
 	[InlineData("document.workbook.previewRows", """{"workbook": {"path": "/a"}, "worksheet": "a"}""")]
 	[InlineData("document.workbook.previewRows",
@@ -38,9 +38,9 @@ public sealed class StrictnessTests
 	[InlineData("document.workbook.previewRows",
 		"""{"workbook": {"path": "/a"}, "worksheet": "a", "rowFilter": {}}""")]
 	[InlineData("generation.run",
-		"""{"name": "n", "saveFolder": "/o", "outputType": 1, "allowLocalPaths": true, "fillNotes": true, "recipe": {"mappings": []}}""")]
+		"""{"name": "n", "saveFolder": "/o", "presentationType": 1, "allowLocalPaths": true, "fillNotes": true, "recipe": {"mappings": []}}""")]
 	[InlineData("generation.run",
-		"""{"name": "n", "saveFolder": "/o", "outputType": "Pptx", "allowLocalPaths": true, "recipe": {"mappings": []}}""")]
+		"""{"name": "n", "saveFolder": "/o", "presentationType": "Pptx", "allowLocalPaths": true, "recipe": {"mappings": []}}""")]
 	public void Request_Broken_IsRefused(string message, string body)
 	{
 		var read = () => JsonSerializer.Deserialize(body, MessageCatalog.Requests[message].Request, ProtocolJson.Options);
@@ -63,9 +63,9 @@ public sealed class StrictnessTests
 	[Fact]
 	public void Request_UnknownField_IsIgnored()
 	{
-		var read = JsonSerializer.Deserialize<PresentationPath>("""{"path": "/a", "extra": 1}""", ProtocolJson.Options);
+		var read = JsonSerializer.Deserialize<TemplatePath>("""{"path": "/a", "extra": 1}""", ProtocolJson.Options);
 
-		read.Should().Be(new PresentationPath("/a"));
+		read.Should().Be(new TemplatePath("/a"));
 	}
 
 	/// <summary>A discriminator may stand after the fields it tells apart.</summary>

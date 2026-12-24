@@ -55,7 +55,7 @@ public sealed class ProblemNamesTests
 			(new WorksheetProblem.NotFound("/a", "S"), new SheetProblem("Worksheet.NotFound", "", "/a", "S")),
 			(new TemplateProblem.Locked("/t"), new PathProblem("Template.Locked", "", "/t")),
 			(new TemplateProblem.Changed("/t", 2), new SlideProblem("Template.Changed", "", "/t", 2)),
-			(new OutputProblem.WillOverwrite("/o"), new PathProblem("Output.WillOverwrite", "", "/o")),
+			(new PresentationProblem.WillOverwrite("/o"), new PathProblem("Presentation.WillOverwrite", "", "/o")),
 			(new PictureProblem.CropFailed("C", "s"), new PictureSourceProblem("Picture.CropFailed", "", "C", "s")),
 			(new PictureProblem.LinkUnreachable(null, "s", 404),
 				new LinkProblem("Picture.LinkUnreachable", "", null, "s", 404)),
@@ -72,9 +72,9 @@ public sealed class ProblemNamesTests
 	[Fact]
 	public void ToWire_SettingsOutOfRange_NamesFieldsInCamelCase()
 	{
-		var wire = ProblemNames.ToWire(new SettingProblem.OutOfRange(["Performance.MaxConcurrentJobs"]));
+		var wire = ProblemNames.ToWire(new SettingProblem.OutOfRange(["Performance.MaxConcurrentWorksheets"]));
 
-		wire.Should().BeOfType<FieldsProblem>().Which.Fields.Should().Equal("performance.maxConcurrentJobs");
+		wire.Should().BeOfType<FieldsProblem>().Which.Fields.Should().Equal("performance.maxConcurrentWorksheets");
 	}
 
 	/// <summary>A problem nobody listed is a failure of the daemon.</summary>

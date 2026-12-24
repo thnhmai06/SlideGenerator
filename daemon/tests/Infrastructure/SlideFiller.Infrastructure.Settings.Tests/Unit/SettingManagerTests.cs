@@ -57,7 +57,7 @@ public sealed class SettingManagerTests : IDisposable
 
 	private static SettingPatch Jobs(long count)
 	{
-		return new SettingPatch { Performance = new SettingPatch.PerformancePatch { MaxConcurrentJobs = count } };
+		return new SettingPatch { Performance = new SettingPatch.PerformancePatch { MaxConcurrentWorksheets = count } };
 	}
 
 	private static SettingPatch Password(string password)
@@ -84,7 +84,7 @@ public sealed class SettingManagerTests : IDisposable
 		var result = await _manager.Update(Jobs(7), reported.Add);
 
 		result.Value.Should().Be(_manager.Current);
-		_manager.Current.Performance.MaxConcurrentJobs.Should().Be(7u);
+		_manager.Current.Performance.MaxConcurrentWorksheets.Should().Be(7u);
 		(await Reload()).Should().Be(_manager.Current);
 		reported.Should().Equal(_manager.Current);
 		File.Exists(_testFilePath + ".tmp").Should().BeFalse();
@@ -100,7 +100,7 @@ public sealed class SettingManagerTests : IDisposable
 		var result = await _manager.Update(Jobs(0), reported.Add);
 
 		result.Problem.Should().BeOfType<SettingProblem.OutOfRange>();
-		_manager.Current.Performance.MaxConcurrentJobs.Should().Be(7u);
+		_manager.Current.Performance.MaxConcurrentWorksheets.Should().Be(7u);
 		(await Reload()).Should().Be(_manager.Current);
 		reported.Should().BeEmpty();
 	}
@@ -129,7 +129,7 @@ public sealed class SettingManagerTests : IDisposable
 			Task.Run(() => _manager.Update(Password("secret"), reported.Add), TestContext.Current.CancellationToken));
 
 		var stored = await Reload();
-		stored.Performance.MaxConcurrentJobs.Should().Be(7u);
+		stored.Performance.MaxConcurrentWorksheets.Should().Be(7u);
 		stored.Network.Proxy.Password.Should().Be("secret");
 		reported.Should().HaveCount(2);
 		reported[^1].Should().Be(stored);
@@ -146,7 +146,7 @@ public sealed class SettingManagerTests : IDisposable
 		var update = () => _manager.Update(Jobs(9), reported.Add);
 
 		await update.Should().ThrowAsync<Exception>();
-		_manager.Current.Performance.MaxConcurrentJobs.Should().Be(7u);
+		_manager.Current.Performance.MaxConcurrentWorksheets.Should().Be(7u);
 		(await Reload()).Should().Be(_manager.Current);
 		reported.Should().BeEmpty();
 	}
@@ -185,7 +185,7 @@ public sealed class SettingManagerTests : IDisposable
 		var result = await _manager.Load();
 
 		result.Should().BeTrue();
-		_manager.Current.Performance.MaxConcurrentJobs.Should().Be(99u);
+		_manager.Current.Performance.MaxConcurrentWorksheets.Should().Be(99u);
 	}
 
 	/// <summary>A settings file written before <c>MaxBytesPerSecond</c> existed still loads, with no limit.</summary>

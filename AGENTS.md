@@ -118,11 +118,11 @@ named `SlideFiller.{Layer}.{Module}`.
 │   │   ├── Domain/                     — business rules, no I/O
 │   │   │   ├── Cloud, Images, Settings, Updates
 │   │   │   ├── Documents      presentations, workbooks, RowFilter, and the problems both can have
-│   │   │   ├── Generation     Recipes/ (the input of a run), Jobs/ (OutputPlan, SlideJobState, CompiledJob, output problems), Pictures/
+│   │   │   ├── Generation     Recipes/ (the input of a run), Jobs/ (OutputPlan, WorksheetState, CompiledWorksheet, output problems), Pictures/
 │   │   │   └── Workflows      Workflows/ (Workflow, Queue), Jobs/ (Job, Job<TState>), Control/ (Status, Outcome)
 │   │   ├── Application/                — the runtime: live objects, services, ports, messages and handlers
 │   │   │   ├── Cloud, Documents, Images, Logging, Storage, Settings, Updates
-│   │   │   ├── Generation     Compiler, Generator, GenerationWorkflow, SlideJob, Continuation, PicturePicker, ImageCache
+│   │   │   ├── Generation     Compiler, Generator, GenerationRun, WorksheetJob, Continuation, PicturePicker, ImageCache
 │   │   │   └── Workflows      Runtime, live Workflow and Job/Job<TState>, store/codec/factory ports
 │   │   ├── Infrastructure/             — implementations of Application ports that depend on a third-party library
 │   │   │   ├── Cloud, Documents (Open XML SDK + ExcelDataReader + Stubble, Syncfusion for previews), Images (NetVips + OpenCV), Logging, Settings, Storage, Updates (Velopack)
@@ -249,7 +249,7 @@ Infrastructure module; an Infrastructure module registers only the contracts it 
 | Infrastructure.Workflows | `AddWorkflowServices()` — `IWorkflowStore`, `IStateCodec` |
 | Infrastructure.Updates | `AddUpdateServices()` — `IUpdateSource` (`VelopackSource`) |
 | Application.Workflows | `AddWorkflowRuntime()` — `Runtime` |
-| Application.Generation | `AddGenerationApplication()` — `ICompiler`, `IGenerator`, `GenerationWorkflowFactory`, image cache, text composer |
+| Application.Generation | `AddGenerationApplication()` — `ICompiler`, `IGenerator`, `GenerationRunFactory`, image cache, text composer |
 | Application.Images | `AddImageApplication()` — `ICropper`, `IAnchorCropper` |
 | Application.Cloud | `AddCloudApplication()` — `ICloudClient`, `BandwidthLimiter` |
 | Application.Updates | `AddUpdateApplication()` — `Updater` |
@@ -310,7 +310,7 @@ Before merging into `main`, rewrite README and CONTRIBUTING: they still describe
 ## Workflows: a queue of independent jobs
 
 The examples below use one run throughout: workbook `DiemHK2.xlsx` with the worksheets Lop10A, Lop10B and Lop10C, one job
-per worksheet, 32 records each, 9 slides of Lop10C saved.
+per worksheet, 32 rows each, 9 slides of Lop10C saved.
 
 The model lives in `Domain.Workflows`; the live objects and the executor in `Application.Workflows`. The live `Workflow`
 and `Job`/`Job<TState>` have the **same names** as their Domain models (another namespace) and wrap them as `Model`. The
@@ -330,7 +330,7 @@ setters of the models are `internal`: only `Runtime` writes a status, an order o
 ### Order is priority
 
 The list a user sees is the queue: the order of the runs and, within a run, the order of its jobs. There is no separate
-priority. Of the jobs that are `Running` or `Pending`, the first `maxConcurrentJobs` have the places (`Queue.Placed`).
+priority. Of the jobs that are `Running` or `Pending`, the first `maxConcurrentWorksheets` have the places (`Queue.Placed`).
 `Runtime.Dispatch` applies this after every change: a reorder, a resume, a pause, a job that ends, a new run, a new limit.
 
 A job that loses its place is interrupted with `Interruption.Yield`. It drops the slide under way, saves the finished
@@ -388,7 +388,7 @@ stateDiagram-v2
 - **`attempt`** counts how often a user or a failure set a job going again. Giving a place up does not raise it.
 - **After a crash** what was `Running` or `Pending` is `Paused`, exactly as after a normal stop. Nothing goes on by
   itself.
-- `Runtime.Rebalance()` applies a new `maxConcurrentJobs` at once; `RebalanceHandler` calls it when the settings change.
+- `Runtime.Rebalance()` applies a new `maxConcurrentWorksheets` at once; `RebalanceHandler` calls it when the settings change.
 
 ## Messages and events
 
@@ -407,9 +407,9 @@ On the wire there are other types, defined in `SlideFiller.Protocol/Contract`. `
   the work starts, and an `ArgumentException` in it (a path that is not absolute, an extension that is not accepted) is
   `Protocol.InvalidBody`. Paths go through `Routes/Paths`.
 - **`EventRelay`** turns internal events into wire events. An internal event it does not know stays inside.
-- **`RunBoard`** keeps the tree run → workbook → file that a client draws, built from the events. It gives every change its
-  revision and sends it under one lock, so `workflow.list` holds exactly the changes up to the revision it names. A client
-  that connects while files run ends with the same tree as one that was there all the time. `Latest<T>` does the same for
+- **`RunBoard`** keeps the tree run → workbook → worksheet that a client draws, built from the events. It gives every change its
+  revision and sends it under one lock, so `run.list` holds exactly the changes up to the revision it names. A client
+  that connects while worksheets run ends with the same tree as one that was there all the time. `Latest<T>` does the same for
   the settings and the update.
 - **`WireModels`** gives log lines, settings and updates their wire form.
 
@@ -427,15 +427,15 @@ client that falls 10,000 events behind is disconnected and reads again. A client
 ### Before a run
 
 `generation.compile` opens every workbook and template of the request once and reports every finding (`Compiler`): one
-`CompiledJob` per mapping × worksheet, with the output path, the number of records, the problems that block and the
+`CompiledWorksheet` per mapping × worksheet, with the presentation path, the number of rows, the problems that block and the
 warnings. `generation.run` compiles again, starts nothing when there is a problem (`Generation.CompileFailed`, with the
-same list), and else starts one `GenerationWorkflow`. Runs are started one at a time (`Generator`), so two requests cannot
-take the same output name.
+same list), and else starts one `GenerationRun`. Runs are started one at a time (`Generator`), so two requests cannot
+take the same presentation name.
 
-- The output is `{saveFolder}/{workbook name}/{worksheet name}{ext}`. When several outputs of one request get the same
+- The presentation is `{saveFolder}/{workbook name}/{worksheet name}{ext}`. When several presentations of one request get the same
   path, the later ones get ` (1)`, ` (2)`. Paths are compared ignoring case.
-- A worksheet without records beside others that have some is a warning and gets no job.
-- A run that is `Pending`, `Running`, `Paused` or `Failed` owns its output names, because it may go on.
+- A worksheet without rows beside others that have some is a warning and gets no job.
+- A run that is `Pending`, `Running`, `Paused` or `Failed` owns its presentation names, because it may go on.
 - What can only be found later, such as a workbook that is open in Excel when the job starts, becomes the error of the
   job.
 
@@ -443,7 +443,7 @@ The input of a run (`GenerationInput`) is stored with it, so later changes to a 
 
 ### Where a job goes on
 
-`SlideJob` compares its `SlideJobState` with the files, and `Continuation.Of` decides. No case is an error.
+`WorksheetJob` compares its `WorksheetState` with the files, and `Continuation.Of` decides. No case is an error.
 
 | Saved state | What exists | What the job does |
 |---|---|---|
@@ -451,24 +451,24 @@ The input of a run (`GenerationInput`) is stored with it, so later changes to a 
 | 9 slides | a working file with 9 slides | goes on at 10 |
 | 9 slides | a working file with 12: it crashed before the state was saved | drops 3, goes on at 10 |
 | 9 slides | a working file with 5 slides | goes on at 6 |
-| 9 slides | no working file, or one that cannot be read | makes a new one, slide 1, logs `Job.StartedOver` |
+| 9 slides | no working file, or one that cannot be read | makes a new one, slide 1, logs `Worksheet.StartedOver` |
 | all slides | the working file | only moves it into place |
 | all slides | no working file, but the result | is done |
-| all slides | neither | makes a new working file, slide 1, logs `Job.StartedOver` |
+| all slides | neither | makes a new working file, slide 1, logs `Worksheet.StartedOver` |
 
 To tell its own result from an older one, the job stores the hash of the file it is about to replace right before the move
-(`SlideJobState.Replacing`).
+(`WorksheetState.Replacing`).
 
 It goes on **from a position, not from content**. The workbook and the template are read as they are now, and positions
-count after the row filter. With 50 records instead of 32 it goes on from 10 to 50; with 5 it keeps its 9 slides and is
-complete; a row inserted at the top can make a record appear twice. Guessing what the user meant by an edit would be worse
+count after the row filter. With 50 rows instead of 32 it goes on from 10 to 50; with 5 it keeps its 9 slides and is
+complete; a row inserted at the top can make a row appear twice. Guessing what the user meant by an edit would be worse
 than a rule that fits in one sentence.
 
 ### Making the slides
 
-- **Records are read once.** The columns in use and the selected rows are read into memory and the workbook is closed
+- **Rows are read once.** The columns in use and the selected rows are read into memory and the workbook is closed
   before any slide work.
-- **Working file.** The job writes `{name}.partial.pptx` beside its output and moves it onto the final path at the end.
+- **Working file.** The job writes `{name}.partial.pptx` beside its presentation and moves it onto the final path at the end.
   Each save goes through `{name}.partial.saving.pptx`, so a crash in the middle of a save leaves the last good file.
   Stopping removes both.
 - **The database is never ahead of the file.** `SaveAsync` runs only after a save, so slides made after the stored
@@ -493,7 +493,7 @@ than a rule that fits in one sentence.
 `ImageCache` is one per run, shared by its jobs, in `Cache/Workflows/{id}`. Looking up and downloading a link happen once,
 with retries from `Network.Retry` (not for an answer that will not change, such as 404). At most 4 downloads run at once,
 capped by `MaxDownloadBytes`; a file is checked to be a real picture before it gets its final name. `Prefetch` warms the
-next 3 records. The folder is deleted when the run is over.
+next 3 rows. The folder is deleted when the run is over.
 
 Downloads share one speed limit, `Network.MaxBytesPerSecond` (0 = unlimited). `CloudClient` asks for it for every part of
 a body, so a change applies at once. `BandwidthLimiter` reserves the time each part takes, holds no lock while it waits,
@@ -543,13 +543,13 @@ presentation. `Previews` is cleared at every start.
 file themselves, and the state of each finished slide comes from there. There is no second store of slides and no request
 to page through one.
 
-- `at` says where a line belongs (`workflow`, `workbook`, `job`, `slide`), `attempt` how often that item was set going,
+- `at` says where a line belongs (`run`, `workbook`, `worksheet`, `row`), `attempt` how often that item was set going,
   `content` is a typed `LogContent` or `Problem`, and `message` one English sentence.
 - `ILog.At(level, id)` goes one level deeper; the workflow module does not know what the levels mean. `Generation` writes a
   problem of a workbook once, on the workbook, even when it stops three jobs.
 - `LineFile` numbers a line, writes it, flushes it, and only then announces it, so a line that an event announced can be
   read. A file opened again goes on after its last line; a line torn by a crash is ended first.
-- Lines of `Information` and higher are sent as `workflow.logWritten`. `workflow.slide.progressed` is live only and is
+- Lines of `Information` and higher are sent as `run.logged`. `run.row.progressed` is live only and is
   written nowhere.
 - A log that cannot be opened or written costs its lines, never the run.
 - **No cell text and no password in any log.** A link from a cell may appear, in a `PictureProblem`.
@@ -594,7 +594,7 @@ An input read from the database goes through `RecipeNormalization`, which turns 
   `Shape.SetImage(Stream)`). 
 - Face detection: `IFaceDetector.DetectAsync` (OpenCV YuNet; returns `DetectedFace` = `Face` + score), pooled via
   `YuNetPool` (generic `Pool<T>`, bounded by
-  `Environment.ProcessorCount` — CPU-bound native work; unrelated to `MaxConcurrentJobs`).
+  `Environment.ProcessorCount` — CPU-bound native work; unrelated to `MaxConcurrentWorksheets`).
 - Always `using` for `Image`.
 
 ## Testing
@@ -622,12 +622,12 @@ versions already used in the sibling test projects. `Directory.Build.props` adds
 
 ### What NOT to unit test
 
-`SlideJob` needs real `.xlsx`/`.pptx` files and real NetVips/OpenCV work, so it is covered by integration tests
-(`Infrastructure.Workflows.Tests/Integration`), which run the real `Runtime` and `GenerationWorkflow`: pause, stop, resume,
+`WorksheetJob` needs real `.xlsx`/`.pptx` files and real NetVips/OpenCV work, so it is covered by integration tests
+(`Infrastructure.Workflows.Tests/Integration`), which run the real `Runtime` and `GenerationRun`: pause, stop, resume,
 every row of the table in *Where a job goes on*, changed sources, crashes. Do not write unit stubs that bypass that
 behaviour. The image tests skip when the faces fixtures are not downloaded.
 
-Safe to unit test directly: `Continuation`, `SaveClock`, `JobOutput`, `ImageSourcePolicy`, `ImageCache` with fake ports,
+Safe to unit test directly: `Continuation`, `SaveClock`, `WorksheetOutput`, `ImageSourcePolicy`, `ImageCache` with fake ports,
 `BufferedRepository`, `WorkflowStore` and `StateCodec` against a real SQLite file, `Runtime` with fake jobs and an
 in-memory store, `RunBoard`, and the message handlers.
 
@@ -730,7 +730,7 @@ for this; replicate the pattern in any new service that logs file paths from ext
 
 ## Known gaps (verified in code — don't "fix" silently, raise with the user)
 
-- A record inserted or deleted above the saved position during a pause shifts the rest, so a record can appear twice or be
+- A row inserted or deleted above the saved position during a pause shifts the rest, so a row can appear twice or be
   missing. This is intended (see *Where a job goes on*).
 - A slide counts as made when it is in the working file. After a crash, the slides since the last save are made again, up to
   5 minutes of work with a very large file.
@@ -763,11 +763,11 @@ for this; replicate the pattern in any new service that logs file paths from ext
 - [ ] Only `Runtime` writes a status, an order or an attempt, and only under its lock; nothing is awaited in that lock
 - [ ] There are never more jobs running than places, not even while one takes over from another
 - [ ] A job is run in one way only; nothing tells it whether it ran before
-- [ ] `SlideJob` calls `ct.ThrowIfCancellationRequested()` before every slide, never in the middle of one
+- [ ] `WorksheetJob` calls `ct.ThrowIfCancellationRequested()` before every slide, never in the middle of one
 - [ ] The stored position is never ahead of the working file; a `.partial` is never treated as a result, and the output is
   only replaced by moving a complete working file
 - [ ] Nothing done per slide walks all slides or all parts of the file
-- [ ] Every change of a run is sent with a new revision under the lock of `RunBoard`, and `workflow.list` reads under it
+- [ ] Every change of a run is sent with a new revision under the lock of `RunBoard`, and `run.list` reads under it
 - [ ] Every wire name is listed by hand in `MessageCatalog` or `ProblemNames` (no `Type.GetType` on wire input)
 - [ ] An expected failure is a `Problem` with a wire name, not an exception
 - [ ] No text for users in the daemon, and nothing depends on the wording of `Message`

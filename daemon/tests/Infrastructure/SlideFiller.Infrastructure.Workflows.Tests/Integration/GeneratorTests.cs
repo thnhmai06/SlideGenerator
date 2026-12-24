@@ -15,6 +15,7 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using FluentAssertions;
+using SlideFiller.Domain.Workflows.Workflows;
 using SlideFiller.Application.Generation.Models;
 using SlideFiller.Application.Generation.Services;
 using SlideFiller.Domain.Documents.Workbooks;
@@ -51,9 +52,9 @@ public sealed class GeneratorTests : IAsyncDisposable
 		var run = (await Generator.RunAsync(request)).Require();
 		await _harness.IdleAsync();
 
-		var workflow = _harness.Find(run.Workflow).Should().BeOfType<GenerationWorkflow>().Subject;
-		workflow.Slides.Select(job => job.Output.Source.Worksheet.Name).Should().Equal("A", "C");
-		workflow.Slides.Select(job => job.Output.WorkbookId).Distinct().Should().ContainSingle()
+		var workflow = _harness.Find(new WorkflowId(Guid.Parse(run))).Should().BeOfType<GenerationRun>().Subject;
+		workflow.Worksheets.Select(job => job.Output.Source.Worksheet.Name).Should().Equal("A", "C");
+		workflow.Worksheets.Select(job => job.Output.WorkbookId).Distinct().Should().ContainSingle()
 			.Which.Should().NotBeEmpty();
 		File.Exists(Path.Combine(_files.Output, "book", "A.pptx")).Should().BeTrue();
 		File.Exists(Path.Combine(_files.Output, "book", "B.pptx")).Should().BeFalse();
@@ -80,7 +81,7 @@ public sealed class GeneratorTests : IAsyncDisposable
 			Texts = [new TextInstruction(new HashSet<string> { "name" }, [new ColumnIdentifier("Provider")])]
 		});
 
-		(await Generator.RunAsync(request with { OutputType = OutputType.Ppsx, FillNotes = fill })).Require();
+		(await Generator.RunAsync(request with { PresentationType = OutputType.Ppsx, FillNotes = fill })).Require();
 		await _harness.IdleAsync();
 
 		_harness.Runtime.All.Single().Jobs.Single().Error.Should().BeNull();
@@ -106,7 +107,7 @@ public sealed class GeneratorTests : IAsyncDisposable
 
 		var run = await Generator.RunAsync(request);
 
-		run.Problem.Should().BeOfType<CompileFailed>().Which.Jobs.Should().HaveCount(2);
+		run.Problem.Should().BeOfType<CompileFailed>().Which.Worksheets.Should().HaveCount(2);
 		_harness.Runtime.All.Should().BeEmpty();
 	}
 
@@ -127,8 +128,8 @@ public sealed class GeneratorTests : IAsyncDisposable
 
 		runs.Count(run => run.Value is not null).Should().Be(1);
 		runs.Where(run => run.Value is null).Should().AllSatisfy(run =>
-			run.Problem.Should().BeOfType<CompileFailed>().Which.Jobs.Single().Problems.Should()
-				.Equal(new OutputProblem.UsedByAnotherRun(output)));
+			run.Problem.Should().BeOfType<CompileFailed>().Which.Worksheets.Single().Problems.Should()
+				.Equal(new PresentationProblem.UsedByAnotherRun(output)));
 		_harness.Runtime.All.Should().ContainSingle();
 	}
 }

@@ -21,7 +21,7 @@ using Xunit;
 namespace SlideFiller.Infrastructure.Workflows.Tests.Integration;
 
 /// <summary>
-///     Failure isolation: one job of the workflow fails (its worksheet does not exist, which <c>SlideJob</c>
+///     Failure isolation: one job of the workflow fails (its worksheet does not exist, which <c>WorksheetJob</c>
 ///     rejects before any row is processed); its siblings still complete and the workflow ends Failed.
 /// </summary>
 public sealed class WorkflowFailureIntegrationTests
@@ -33,7 +33,7 @@ public sealed class WorkflowFailureIntegrationTests
 	public async Task OneFailingJob_SiblingsComplete_WorkflowFails()
 	{
 		await using var harness = new WorkflowTestHarness();
-		harness.Settings.MaxConcurrentJobs = 3;
+		harness.Settings.MaxConcurrentWorksheets = 3;
 
 		var workflow = await harness.StartAsync(
 		[
@@ -45,8 +45,8 @@ public sealed class WorkflowFailureIntegrationTests
 
 		workflow.Jobs.Select(job => job.Status).Should()
 			.Equal(Status.Complete, Status.Failed, Status.Complete);
-		workflow.Slides[0].State.Saved.Should().Be(3);
-		workflow.Slides[1].State.Should().Be(default(SlideJobState),
+		workflow.Worksheets[0].State.Saved.Should().Be(3);
+		workflow.Worksheets[1].State.Should().Be(default(WorksheetState),
 			"the failing job saved nothing");
 		workflow.Status.Should().Be(Status.Failed);
 

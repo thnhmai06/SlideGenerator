@@ -20,16 +20,16 @@ namespace SlideFiller.Protocol.Contract;
 #region Runs
 
 /// <summary>Every run as of <paramref name="Revision" />.</summary>
-public sealed record WorkflowList(long Revision, IReadOnlyList<Workflow> Workflows);
+public sealed record RunList(long Revision, IReadOnlyList<Run> Runs);
 
 /// <summary>What became of a command for one run.</summary>
-public sealed record WorkflowOutcome(string Workflow, Outcome Outcome);
+public sealed record RunOutcome(string Run, Outcome Outcome);
 
-/// <summary>What became of a command for one file.</summary>
-public sealed record JobOutcome(string Workflow, string Workbook, string Job, Outcome Outcome);
+/// <summary>What became of a command for one worksheet.</summary>
+public sealed record WorksheetOutcome(string Run, string Workbook, string Worksheet, Outcome Outcome);
 
 /// <summary>The run that was started.</summary>
-public sealed record RunStarted(string Workflow);
+public sealed record RunStarted(string Run);
 
 #endregion
 
@@ -50,7 +50,7 @@ public sealed record Settings(
 	UpdateSettings Update);
 
 /// <summary>How much runs at once.</summary>
-public sealed record PerformanceSettings(uint MaxConcurrentJobs);
+public sealed record PerformanceSettings(uint MaxConcurrentWorksheets);
 
 /// <summary>How pictures are downloaded.</summary>
 /// <param name="MaxBytesPerSecond">0 for no limit.</param>

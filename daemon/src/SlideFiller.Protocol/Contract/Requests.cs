@@ -19,24 +19,24 @@ namespace SlideFiller.Protocol.Contract;
 public sealed record Empty;
 
 /// <summary>The runs a command is for.</summary>
-public sealed record WorkflowIds(IReadOnlyList<string> Workflows);
+public sealed record RunIds(IReadOnlyList<string> Runs);
 
-/// <summary>The files a command is for.</summary>
-public sealed record JobRefs(IReadOnlyList<JobRef> Jobs);
+/// <summary>The worksheets a command is for.</summary>
+public sealed record WorksheetRefs(IReadOnlyList<WorksheetRef> Worksheets);
 
 /// <summary>Runs to move together.</summary>
 /// <param name="Before">The run they go before; <c>null</c> for the end.</param>
-public sealed record WorkflowMove(IReadOnlyList<string> Workflows, string? Before);
+public sealed record RunMove(IReadOnlyList<string> Runs, string? Before);
 
-/// <summary>Files of one run to move together.</summary>
-/// <param name="Before">The file they go before; <c>null</c> for the end.</param>
-public sealed record JobMove(string Workflow, IReadOnlyList<string> Jobs, string? Before);
+/// <summary>Worksheets of one run to move together.</summary>
+/// <param name="Before">The worksheet they go before; <c>null</c> for the end.</param>
+public sealed record WorksheetMove(string Run, IReadOnlyList<string> Worksheets, string? Before);
 
 /// <summary>The rows of a worksheet to look at.</summary>
 public sealed record RowsQuery(WorkbookFile Workbook, string Worksheet, RowFilter RowFilter);
 
-/// <summary>A presentation to read.</summary>
-public sealed record PresentationPath(string Path);
+/// <summary>A template to read.</summary>
+public sealed record TemplatePath(string Path);
 
-/// <summary>Slides of a presentation to draw.</summary>
+/// <summary>Slides of a template to draw.</summary>
 public sealed record SlidesQuery(string Path, IReadOnlyList<int> Slides);

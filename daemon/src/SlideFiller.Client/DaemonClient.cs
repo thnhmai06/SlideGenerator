@@ -107,75 +107,75 @@ public sealed class DaemonClient : IAsyncDisposable
 	}
 
 	/// <summary>Gets every run with its tree.</summary>
-	public Task<WorkflowList> ListWorkflowsAsync(CancellationToken ct = default)
+	public Task<RunList> ListRunsAsync(CancellationToken ct = default)
 	{
-		return SendAsync<WorkflowList>("workflow.list", new Empty(), ct);
+		return SendAsync<RunList>("run.list", new Empty(), ct);
 	}
 
 	/// <summary>Pauses runs.</summary>
-	public Task<IReadOnlyList<WorkflowOutcome>> PauseWorkflowsAsync(IReadOnlyList<string> workflows, CancellationToken ct = default)
+	public Task<IReadOnlyList<RunOutcome>> PauseRunsAsync(IReadOnlyList<string> runs, CancellationToken ct = default)
 	{
-		return SendAsync<IReadOnlyList<WorkflowOutcome>>("workflow.pause", new WorkflowIds(workflows), ct);
+		return SendAsync<IReadOnlyList<RunOutcome>>("run.pause", new RunIds(runs), ct);
 	}
 
 	/// <summary>Resumes runs.</summary>
-	public Task<IReadOnlyList<WorkflowOutcome>> ResumeWorkflowsAsync(IReadOnlyList<string> workflows, CancellationToken ct = default)
+	public Task<IReadOnlyList<RunOutcome>> ResumeRunsAsync(IReadOnlyList<string> runs, CancellationToken ct = default)
 	{
-		return SendAsync<IReadOnlyList<WorkflowOutcome>>("workflow.resume", new WorkflowIds(workflows), ct);
+		return SendAsync<IReadOnlyList<RunOutcome>>("run.resume", new RunIds(runs), ct);
 	}
 
 	/// <summary>Stops runs.</summary>
-	public Task<IReadOnlyList<WorkflowOutcome>> StopWorkflowsAsync(IReadOnlyList<string> workflows, CancellationToken ct = default)
+	public Task<IReadOnlyList<RunOutcome>> StopRunsAsync(IReadOnlyList<string> runs, CancellationToken ct = default)
 	{
-		return SendAsync<IReadOnlyList<WorkflowOutcome>>("workflow.stop", new WorkflowIds(workflows), ct);
+		return SendAsync<IReadOnlyList<RunOutcome>>("run.stop", new RunIds(runs), ct);
 	}
 
 	/// <summary>Deletes runs.</summary>
-	public Task<IReadOnlyList<WorkflowOutcome>> DeleteWorkflowsAsync(IReadOnlyList<string> workflows, CancellationToken ct = default)
+	public Task<IReadOnlyList<RunOutcome>> DeleteRunsAsync(IReadOnlyList<string> runs, CancellationToken ct = default)
 	{
-		return SendAsync<IReadOnlyList<WorkflowOutcome>>("workflow.delete", new WorkflowIds(workflows), ct);
+		return SendAsync<IReadOnlyList<RunOutcome>>("run.delete", new RunIds(runs), ct);
 	}
 
 	/// <summary>Moves runs to just before another one; <c>null</c> for the end.</summary>
-	public Task<Outcome> ReorderWorkflowsAsync(IReadOnlyList<string> workflows, string? before, CancellationToken ct = default)
+	public Task<Outcome> ReorderRunsAsync(IReadOnlyList<string> runs, string? before, CancellationToken ct = default)
 	{
-		return SendAsync<Outcome>("workflow.reorder", new WorkflowMove(workflows, before), ct);
+		return SendAsync<Outcome>("run.reorder", new RunMove(runs, before), ct);
 	}
 
-	/// <summary>Pauses files.</summary>
-	public Task<IReadOnlyList<JobOutcome>> PauseJobsAsync(IReadOnlyList<JobRef> jobs, CancellationToken ct = default)
+	/// <summary>Pauses worksheets.</summary>
+	public Task<IReadOnlyList<WorksheetOutcome>> PauseWorksheetsAsync(IReadOnlyList<WorksheetRef> worksheets, CancellationToken ct = default)
 	{
-		return SendAsync<IReadOnlyList<JobOutcome>>("workflow.job.pause", new JobRefs(jobs), ct);
+		return SendAsync<IReadOnlyList<WorksheetOutcome>>("run.worksheet.pause", new WorksheetRefs(worksheets), ct);
 	}
 
-	/// <summary>Resumes files.</summary>
-	public Task<IReadOnlyList<JobOutcome>> ResumeJobsAsync(IReadOnlyList<JobRef> jobs, CancellationToken ct = default)
+	/// <summary>Resumes worksheets.</summary>
+	public Task<IReadOnlyList<WorksheetOutcome>> ResumeWorksheetsAsync(IReadOnlyList<WorksheetRef> worksheets, CancellationToken ct = default)
 	{
-		return SendAsync<IReadOnlyList<JobOutcome>>("workflow.job.resume", new JobRefs(jobs), ct);
+		return SendAsync<IReadOnlyList<WorksheetOutcome>>("run.worksheet.resume", new WorksheetRefs(worksheets), ct);
 	}
 
-	/// <summary>Stops files.</summary>
-	public Task<IReadOnlyList<JobOutcome>> StopJobsAsync(IReadOnlyList<JobRef> jobs, CancellationToken ct = default)
+	/// <summary>Stops worksheets.</summary>
+	public Task<IReadOnlyList<WorksheetOutcome>> StopWorksheetsAsync(IReadOnlyList<WorksheetRef> worksheets, CancellationToken ct = default)
 	{
-		return SendAsync<IReadOnlyList<JobOutcome>>("workflow.job.stop", new JobRefs(jobs), ct);
+		return SendAsync<IReadOnlyList<WorksheetOutcome>>("run.worksheet.stop", new WorksheetRefs(worksheets), ct);
 	}
 
-	/// <summary>Deletes files.</summary>
-	public Task<IReadOnlyList<JobOutcome>> DeleteJobsAsync(IReadOnlyList<JobRef> jobs, CancellationToken ct = default)
+	/// <summary>Deletes worksheets.</summary>
+	public Task<IReadOnlyList<WorksheetOutcome>> DeleteWorksheetsAsync(IReadOnlyList<WorksheetRef> worksheets, CancellationToken ct = default)
 	{
-		return SendAsync<IReadOnlyList<JobOutcome>>("workflow.job.delete", new JobRefs(jobs), ct);
+		return SendAsync<IReadOnlyList<WorksheetOutcome>>("run.worksheet.delete", new WorksheetRefs(worksheets), ct);
 	}
 
-	/// <summary>Moves files of a run to just before another one; <c>null</c> for the end.</summary>
-	public Task<Outcome> ReorderJobsAsync(string workflow, IReadOnlyList<string> jobs, string? before, CancellationToken ct = default)
+	/// <summary>Moves worksheets of a run to just before another one; <c>null</c> for the end.</summary>
+	public Task<Outcome> ReorderWorksheetsAsync(string run, IReadOnlyList<string> worksheets, string? before, CancellationToken ct = default)
 	{
-		return SendAsync<Outcome>("workflow.job.reorder", new JobMove(workflow, jobs, before), ct);
+		return SendAsync<Outcome>("run.worksheet.reorder", new WorksheetMove(run, worksheets, before), ct);
 	}
 
-	/// <summary>Lists the files a request would make and what is in their way.</summary>
-	public Task<IReadOnlyList<CompiledJob>> CompileAsync(GenerationRequest request, CancellationToken ct = default)
+	/// <summary>Lists the worksheets a request would make and what is in their way.</summary>
+	public Task<IReadOnlyList<CompiledWorksheet>> CompileAsync(GenerationRequest request, CancellationToken ct = default)
 	{
-		return SendAsync<IReadOnlyList<CompiledJob>>("generation.compile", request, ct);
+		return SendAsync<IReadOnlyList<CompiledWorksheet>>("generation.compile", request, ct);
 	}
 
 	/// <summary>Starts a run.</summary>
@@ -197,15 +197,15 @@ public sealed class DaemonClient : IAsyncDisposable
 	}
 
 	/// <summary>Reads the slides of a template.</summary>
-	public Task<PresentationSummary> SummarizePresentationAsync(string path, CancellationToken ct = default)
+	public Task<PresentationSummary> SummarizeTemplateAsync(string path, CancellationToken ct = default)
 	{
-		return SendAsync<PresentationSummary>("document.presentation.summarize", new PresentationPath(path), ct);
+		return SendAsync<PresentationSummary>("document.template.summarize", new TemplatePath(path), ct);
 	}
 
-	/// <summary>Draws slides of a presentation.</summary>
+	/// <summary>Draws slides of a template.</summary>
 	public Task<IReadOnlyList<SlidePreview>> PreviewSlidesAsync(string path, IReadOnlyList<int> slides, CancellationToken ct = default)
 	{
-		return SendAsync<IReadOnlyList<SlidePreview>>("document.presentation.previewSlides", new SlidesQuery(path, slides), ct);
+		return SendAsync<IReadOnlyList<SlidePreview>>("document.template.previewSlides", new SlidesQuery(path, slides), ct);
 	}
 
 	/// <summary>Gets the settings.</summary>
@@ -253,7 +253,7 @@ public sealed class DaemonClient : IAsyncDisposable
 	/// <summary>
 	///     Asks the daemon to stop. The daemon may close the pipe before its reply arrives, so a closed pipe counts as
 	///     success.
-	///     The process may still be pausing its workflows when this returns.
+	///     The process may still be pausing its runs when this returns.
 	/// </summary>
 	/// <param name="ct">Cancels the wait.</param>
 	/// <exception cref="DaemonException">The daemon rejected or failed the request.</exception>

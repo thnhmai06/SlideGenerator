@@ -20,21 +20,21 @@ namespace SlideFiller.Protocol.Contract;
 public sealed record PlainContent(string Type) : LogContent(Type);
 
 /// <summary>A run started.</summary>
-public sealed record FilesContent(string Type, int Files) : LogContent(Type);
+public sealed record WorksheetsContent(string Type, int Worksheets) : LogContent(Type);
 
 /// <summary>A run is over.</summary>
-public sealed record SummaryContent(string Type, int Files, int Warnings, int Failed) : LogContent(Type);
+public sealed record SummaryContent(string Type, int Worksheets, int Warnings, int Failed) : LogContent(Type);
 
-/// <summary>The records of a file were read.</summary>
-public sealed record RecordsContent(string Type, int Records) : LogContent(Type);
+/// <summary>The rows of a worksheet were read.</summary>
+public sealed record RowsContent(string Type, int Rows) : LogContent(Type);
 
-/// <summary>The number of records differs from the last attempt.</summary>
+/// <summary>The number of rows differs from the last attempt.</summary>
 public sealed record ChangeContent(string Type, int Before, int After) : LogContent(Type);
 
 /// <summary>A result is in place.</summary>
 public sealed record SavedContent(string Type, string Path) : LogContent(Type);
 
-/// <summary>The texts of a slide were filled.</summary>
+/// <summary>The texts of a row were filled.</summary>
 public sealed record CountContent(string Type, int Count) : LogContent(Type);
 
 /// <summary>A picture was put into its shape.</summary>

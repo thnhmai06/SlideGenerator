@@ -3,7 +3,7 @@
  *
  * Solution: SlideFiller
  * Project: SlideFiller.Infrastructure.Workflows.Tests
- * File: SlideJobIntegrationTests.cs
+ * File: WorksheetJobIntegrationTests.cs
  *
  * This file is part of this solution.
  * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
@@ -26,11 +26,11 @@ using Xunit;
 namespace SlideFiller.Infrastructure.Workflows.Tests.Integration;
 
 /// <summary>
-///     Runs the real <see cref="SlideJob" /> pipeline end to end against the <c>Data.xlsx</c> / <c>Template.pptx</c>
+///     Runs the real <see cref="WorksheetJob" /> pipeline end to end against the <c>Data.xlsx</c> / <c>Template.pptx</c>
 ///     fixtures: real workbook and presentation I/O, no mocked domain logic.
 /// </summary>
 [Trait("Category", "Integration")]
-public sealed class SlideJobIntegrationTests
+public sealed class WorksheetJobIntegrationTests
 {
 	private static readonly string WorkbookPath =
 		Path.GetFullPath(Path.Combine("fixtures", "data", "Data.xlsx"));
@@ -77,7 +77,7 @@ public sealed class SlideJobIntegrationTests
 		await harness.IdleAsync();
 
 		workflow.Status.Should().Be(Status.Complete, harness.ReadLog(workflow.Id));
-		var job = workflow.Slides.Single();
+		var job = workflow.Worksheets.Single();
 		job.Status.Should().Be(Status.Complete);
 		job.State.Saved.Should().Be(3);
 		File.Exists(outputPath).Should().BeTrue();
@@ -121,17 +121,17 @@ public sealed class SlideJobIntegrationTests
 		await harness.IdleAsync();
 
 		workflow.Status.Should().Be(Status.Complete, harness.ReadLog(workflow.Id));
-		var job = workflow.Slides.Single();
-		var events = harness.Events.All.OfType<SlideProgressed>().ToList();
-		events.Should().OnlyContain(e => e.Id == workflow.Id && e.Job == job.Id);
+		var job = workflow.Worksheets.Single();
+		var events = harness.Events.All.OfType<RowProgressed>().ToList();
+		events.Should().OnlyContain(e => e.Id == workflow.Id && e.Worksheet == job.Id);
 
-		events.Select(e => e.Slide).Distinct().Should().Equal(1, 2, 3);
+		events.Select(e => e.Row).Distinct().Should().Equal(1, 2, 3);
 		foreach (var slide in new[] { 1, 2, 3 })
 		{
-			var statuses = events.Where(e => e.Slide == slide && e.Stage == SlideStage.None).Select(e => e.Status)
+			var statuses = events.Where(e => e.Row == slide && e.Stage == RowStage.None).Select(e => e.Status)
 				.ToList();
-			statuses.Should().Equal(SlideStatus.Processing, SlideStatus.Done);
-			events.Last(e => e.Slide == slide).Status.Should().Be(SlideStatus.Done, "nothing follows a finished slide");
+			statuses.Should().Equal(RowStatus.Processing, RowStatus.Done);
+			events.Last(e => e.Row == slide).Status.Should().Be(RowStatus.Done, "nothing follows a finished slide");
 		}
 	}
 }

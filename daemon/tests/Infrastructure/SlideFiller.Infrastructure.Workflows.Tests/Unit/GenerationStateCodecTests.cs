@@ -30,7 +30,7 @@ namespace SlideFiller.Infrastructure.Workflows.Tests.Unit;
 
 /// <summary>
 ///     The workflow state codec, wired with the converters <c>Infrastructure.Generation</c> registers, stores a whole
-///     <see cref="GenerationInput" /> and a <see cref="SlideJobState" /> and reads them back.
+///     <see cref="GenerationInput" /> and a <see cref="WorksheetState" /> and reads them back.
 /// </summary>
 public sealed class GenerationStateCodecTests
 {
@@ -78,7 +78,7 @@ public sealed class GenerationStateCodecTests
 
 		codec.Write(back).Should().Be(json);
 		back.Request.Name.Should().Be(input.Request.Name);
-		back.Request.OutputType.Should().Be(OutputType.Ppsx);
+		back.Request.PresentationType.Should().Be(OutputType.Ppsx);
 		back.Request.FillNotes.Should().BeTrue();
 		back.Request.Recipe.Mappings.Should().ContainSingle();
 		var output = back.Outputs.Should().ContainSingle().Subject;
@@ -94,12 +94,12 @@ public sealed class GenerationStateCodecTests
 
 	/// <summary>A slide job state keeps its position and the slide of each warning.</summary>
 	[Fact]
-	public void Read_AfterWriteOfSlideJobState_ReturnsTheSameState()
+	public void Read_AfterWriteOfWorksheetState_ReturnsTheSameState()
 	{
 		var codec = CreateCodec();
 
-		var back = codec.Read<SlideJobState>(codec.Write(new SlideJobState(10, 18, "AB", [0, 3, 3])));
+		var back = codec.Read<WorksheetState>(codec.Write(new WorksheetState(10, 18, "AB", [0, 3, 3])));
 
-		back.Should().BeEquivalentTo(new SlideJobState(10, 18, "AB", [0, 3, 3]));
+		back.Should().BeEquivalentTo(new WorksheetState(10, 18, "AB", [0, 3, 3]));
 	}
 }

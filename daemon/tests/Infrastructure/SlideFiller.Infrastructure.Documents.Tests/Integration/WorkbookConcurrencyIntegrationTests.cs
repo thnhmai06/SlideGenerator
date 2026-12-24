@@ -23,7 +23,7 @@ namespace SlideFiller.Infrastructure.Documents.Tests.Integration;
 
 /// <summary>
 ///     Integration tests for concurrent use of <see cref="IWorkbookService" />, which mirrors how jobs
-///     open workbooks concurrently (bounded by <c>MaxConcurrentJobs</c>).
+///     open workbooks concurrently (bounded by <c>MaxConcurrentWorksheets</c>).
 /// </summary>
 [Trait("Category", "Integration")]
 public sealed class WorkbookConcurrencyIntegrationTests

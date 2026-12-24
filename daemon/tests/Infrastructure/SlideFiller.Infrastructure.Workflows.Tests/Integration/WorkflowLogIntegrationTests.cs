@@ -48,9 +48,9 @@ public sealed class WorkflowLogIntegrationTests
 		var messages = file.Select(e => e.Message).ToList();
 		messages.Should().Contain(m => m.StartsWith("Started", StringComparison.Ordinal)).And.Contain("Paused.")
 			.And.Contain("Resumed.").And.Contain(m => m.StartsWith("Read ", StringComparison.Ordinal))
-			.And.Contain(m => m == "Slide done.").And.Contain(m => m.StartsWith("Saved ", StringComparison.Ordinal));
-		file.Where(e => e.Message == "Slide done.").Should()
-			.OnlyContain(e => e.At.Any(at => at.Key == "job") && e.At.Any(at => at.Key == "slide"));
+			.And.Contain(m => m == "Row done.").And.Contain(m => m.StartsWith("Saved ", StringComparison.Ordinal));
+		file.Where(e => e.Message == "Row done.").Should()
+			.OnlyContain(e => e.At.Any(at => at.Key == "worksheet") && e.At.Any(at => at.Key == "row"));
 	}
 
 	/// <summary>The line that tells why a job failed belongs to that job and carries the exception.</summary>
@@ -63,7 +63,7 @@ public sealed class WorkflowLogIntegrationTests
 		await harness.IdleAsync();
 
 		var failure = harness.Announced(workflow.Id).Single(e => e.Level == LogLevel.Error);
-		failure.At.Should().ContainSingle(at => at.Key == "job")
+		failure.At.Should().ContainSingle(at => at.Key == "worksheet")
 			.Which.Value.ToString().Should().Contain(workflow.Jobs[1].Id.Value.ToString());
 		failure.Message.Should().Contain("NonExistent");
 	}

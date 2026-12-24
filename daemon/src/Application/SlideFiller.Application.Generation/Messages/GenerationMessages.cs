@@ -23,23 +23,23 @@ namespace SlideFiller.Application.Generation.Messages;
 
 /// <summary>Lists the files a request would give and what is in their way, without starting it.</summary>
 /// <param name="Request">What the user asks for.</param>
-public sealed record CompileGeneration(GenerationRequest Request) : IRequest<IReadOnlyList<CompiledJob>>;
+public sealed record CompileGeneration(GenerationRequest Request) : IRequest<IReadOnlyList<CompiledWorksheet>>;
 
-/// <summary>Starts a request as a workflow.</summary>
+/// <summary>Starts a request as a run.</summary>
 /// <param name="Request">What the user asks for.</param>
-public sealed record RunGeneration(GenerationRequest Request) : IRequest<GenerationRun>;
+public sealed record RunGeneration(GenerationRequest Request) : IRequest<string>;
 
 /// <summary>Live progress of the slide being made: not persisted, only published.</summary>
-/// <param name="Id">The workflow id.</param>
+/// <param name="Id">The run id.</param>
 /// <param name="Workbook">The workbook id within the run.</param>
-/// <param name="Job">The job id.</param>
-/// <param name="Slide">The 1-based number of the slide in the file.</param>
-/// <param name="Status">What happens to the slide.</param>
+/// <param name="Worksheet">The worksheet id.</param>
+/// <param name="Row">The 1-based number of the slide in the presentation.</param>
+/// <param name="Status">What happens to the row.</param>
 /// <param name="Stage">The step under way, if any.</param>
-public sealed record SlideProgressed(
+public sealed record RowProgressed(
 	WorkflowId Id,
 	Guid Workbook,
-	JobId Job,
-	int Slide,
-	SlideStatus Status,
-	SlideStage Stage) : Event;
+	JobId Worksheet,
+	int Row,
+	RowStatus Status,
+	RowStage Stage) : Event;

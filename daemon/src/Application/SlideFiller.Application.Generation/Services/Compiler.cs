@@ -29,11 +29,11 @@ namespace SlideFiller.Application.Generation.Services;
 /// <summary>Tells which files a request would give and what is in their way.</summary>
 public interface ICompiler
 {
-	/// <summary>Reads the files of a request and lists its outputs, creating nothing.</summary>
+	/// <summary>Reads the files of a request and lists its presentations, creating nothing.</summary>
 	/// <param name="request">What the user asks for.</param>
 	/// <param name="ct">Cancels the reading.</param>
 	/// <returns>One entry for each chosen worksheet, in the order of the recipe.</returns>
-	Task<IReadOnlyList<CompiledJob>> CompileAsync(GenerationRequest request, CancellationToken ct = default);
+	Task<IReadOnlyList<CompiledWorksheet>> CompileAsync(GenerationRequest request, CancellationToken ct = default);
 }
 
 /// <inheritdoc cref="ICompiler" />
@@ -44,7 +44,7 @@ internal sealed class Compiler(
 	IFileStore files) : ICompiler
 {
 	/// <inheritdoc />
-	public async Task<IReadOnlyList<CompiledJob>> CompileAsync(GenerationRequest request,
+	public async Task<IReadOnlyList<CompiledWorksheet>> CompileAsync(GenerationRequest request,
 		CancellationToken ct = default)
 	{
 		var chosen = request.Recipe.Mappings
@@ -75,7 +75,7 @@ internal sealed class Compiler(
 		var taken = ActiveOutputPaths();
 		var writable = new Dictionary<string, bool>();
 
-		var jobs = new List<CompiledJob>(chosen.Count);
+		var jobs = new List<CompiledWorksheet>(chosen.Count);
 		foreach (var (((mapping, source), (records, problems)), output) in chosen.Zip(sheets).Zip(outputs))
 		{
 			var path = source.Workbook.Path;
@@ -83,30 +83,30 @@ internal sealed class Compiler(
 			var warnings = new List<Problem>();
 			if (records == 0)
 			{
-				if (emptyBooks.Contains(path)) problems.Add(new WorkbookProblem.NoRecords(path));
-				else warnings.Add(new WorksheetProblem.NoRecords(path, name));
+				if (emptyBooks.Contains(path)) problems.Add(new WorkbookProblem.NoRows(path));
+				else warnings.Add(new WorksheetProblem.NoRows(path, name));
 			}
 
 			var template = await templates[mapping.Template.Presentation].ConfigureAwait(false);
 			if (CheckTemplate(mapping, template, request.FillNotes) is { } unusable) problems.Add(unusable);
 
-			// A worksheet without records makes no file, so nothing can be in the way of one.
+			// A worksheet without rows makes no file, so nothing can be in the way of one.
 			if (records != 0)
 			{
 				var folder = Path.GetDirectoryName(output) ?? string.Empty;
 				if (!writable.TryGetValue(folder, out var canWrite))
 					writable[folder] = canWrite = files.CanWriteTo(folder);
-				if (!canWrite) problems.Add(new OutputProblem.FolderNotWritable(folder));
-				if (inputs.Contains(output)) problems.Add(new OutputProblem.OverwritesInput(output));
-				if (taken.Contains(output)) problems.Add(new OutputProblem.UsedByAnotherRun(output));
-				if (files.FileExists(output)) warnings.Add(new OutputProblem.WillOverwrite(output));
+				if (!canWrite) problems.Add(new PresentationProblem.FolderNotWritable(folder));
+				if (inputs.Contains(output)) problems.Add(new PresentationProblem.OverwritesInput(output));
+				if (taken.Contains(output)) problems.Add(new PresentationProblem.UsedByAnotherRun(output));
+				if (files.FileExists(output)) warnings.Add(new PresentationProblem.WillOverwrite(output));
 			}
 
 			warnings.AddRange(mapping.Images.Select(image => image.FallbackImagePath).OfType<string>().Distinct()
 				.Where(fallback => !files.FileExists(fallback))
 				.Select(fallback => new FallbackNotFound(fallback)));
 
-			jobs.Add(new CompiledJob(path, name, output, records, problems, warnings));
+			jobs.Add(new CompiledWorksheet(path, name, output, records, problems, warnings));
 		}
 
 		return jobs;
@@ -180,7 +180,7 @@ internal sealed class Compiler(
 	private List<string> NameOutputs(GenerationRequest request, IReadOnlyList<WorksheetSource> sources,
 		IReadOnlyList<bool> makesFile)
 	{
-		var extension = $".{request.OutputType.ToString().ToLowerInvariant()}";
+		var extension = $".{request.PresentationType.ToString().ToLowerInvariant()}";
 		var outputs = sources.Select(source => Path.Combine(request.SaveFolder,
 				Path.GetFileNameWithoutExtension(source.Workbook.Path),
 				Naming.SanitizeFileName(source.Worksheet.Name) + extension))
@@ -217,12 +217,12 @@ internal sealed class Compiler(
 		]);
 	}
 
-	/// <summary>The output paths of jobs that have not finished, in workflows that have not finished.</summary>
+	/// <summary>The presentation paths of worksheets that have not finished, in runs that have not finished.</summary>
 	private HashSet<string> ActiveOutputPaths()
 	{
 		return runtime.All
-			.OfType<GenerationWorkflow>()
-			.SelectMany(workflow => workflow.Jobs.OfType<SlideJob>())
+			.OfType<GenerationRun>()
+			.SelectMany(workflow => workflow.Jobs.OfType<WorksheetJob>())
 			.Where(job => job.Status.CanStop)
 			.Select(job => job.Output.OutputPath)
 			.ToHashSet(StringComparer.OrdinalIgnoreCase);

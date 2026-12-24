@@ -3,7 +3,7 @@
  *
  * Solution: SlideFiller
  * Project: SlideFiller.Infrastructure.Workflows.Tests
- * File: JobOutputIntegrationTests.cs
+ * File: WorksheetOutputIntegrationTests.cs
  *
  * This file is part of this solution.
  * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
@@ -28,7 +28,7 @@ namespace SlideFiller.Infrastructure.Workflows.Tests.Integration;
 ///     been generated: an existing result survives a cancelled run, and a completed run swaps the new presentation
 ///     in and leaves no working file behind.
 /// </summary>
-public sealed class JobOutputIntegrationTests
+public sealed class WorksheetOutputIntegrationTests
 {
 	private static readonly TimeSpan TestTimeout = TimeSpan.FromSeconds(60);
 
@@ -81,7 +81,7 @@ public sealed class JobOutputIntegrationTests
 		harness.Runtime.Stop([workflow.Id]).Should().Equal(Outcome.Accepted);
 		await harness.IdleAsync();
 
-		workflow.Slides[0].Status.Should().Be(Status.Cancelled);
+		workflow.Worksheets[0].Status.Should().Be(Status.Cancelled);
 		(await File.ReadAllBytesAsync(outputPath, Ct)).Should().Equal(PreviousResult);
 		File.Exists(PartialOf(outputPath)).Should().BeFalse();
 	}
@@ -100,7 +100,7 @@ public sealed class JobOutputIntegrationTests
 		await harness.IdleAsync();
 		await harness.Store.FlushAsync();
 
-		var persisted = harness.Codec.Read<SlideJobState>(
+		var persisted = harness.Codec.Read<WorksheetState>(
 			(await harness.Store.LoadAllAsync()).Single().Jobs.Single().State);
 		persisted.Saved.Should().BeGreaterThanOrEqualTo(1);
 		using var partial = await harness.OpenPresentationReadOnlyAsync(PartialOf(outputPath), Ct);
@@ -120,7 +120,7 @@ public sealed class JobOutputIntegrationTests
 		await File.WriteAllBytesAsync(outputPath, PreviousResult, Ct);
 		var range = new IndexRangeFilter(1, 2);
 
-		GenerationWorkflow workflow;
+		GenerationRun workflow;
 		await using (File.Open(outputPath, FileMode.Open, FileAccess.Read, FileShare.None))
 		{
 			workflow = await harness.StartAsync([
@@ -129,7 +129,7 @@ public sealed class JobOutputIntegrationTests
 			await harness.IdleAsync();
 		}
 
-		workflow.Slides.Select(job => job.Status).Should().Equal(Status.Failed, Status.Complete);
+		workflow.Worksheets.Select(job => job.Status).Should().Equal(Status.Failed, Status.Complete);
 		workflow.Status.Should().Be(Status.Failed);
 		harness.Runtime.List().Single().Jobs[0].Error!.Message.Should().Contain("result.pptx");
 		(await File.ReadAllBytesAsync(outputPath, Ct)).Should().Equal(PreviousResult);
@@ -158,7 +158,7 @@ public sealed class JobOutputIntegrationTests
 		var spec = harness.BuildSpec(outputPath: outputPath);
 		harness.Events.SavesAfter = _ => false;
 		var rows = 0;
-		harness.Events.Holding = e => e is SlideProgressed { Status: SlideStatus.Done } slide && slide.Job.Value == spec.JobId &&
+		harness.Events.Holding = e => e is RowProgressed { Status: RowStatus.Done } slide && slide.Worksheet.Value == spec.JobId &&
 		                              Interlocked.Increment(ref rows) == 4
 			? hold
 			: null;
@@ -173,7 +173,7 @@ public sealed class JobOutputIntegrationTests
 		await harness.IdleAsync();
 
 		await harness.Store.FlushAsync();
-		var persisted = harness.Codec.Read<SlideJobState>(
+		var persisted = harness.Codec.Read<WorksheetState>(
 			(await harness.Store.LoadAllAsync()).Single().Jobs.Single(row => row.Id == job.Job).State);
 		persisted.Saved.Should().Be(4, "only the pause saved them");
 		using (var partial = await harness.OpenPresentationReadOnlyAsync(PartialOf(outputPath), Ct))

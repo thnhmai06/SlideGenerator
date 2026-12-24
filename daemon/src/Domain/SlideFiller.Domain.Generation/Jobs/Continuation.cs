@@ -14,14 +14,14 @@
 
 namespace SlideFiller.Domain.Generation.Jobs;
 
-/// <summary>What a job does next, told from what is saved and what exists.</summary>
+/// <summary>What a worksheet does next, told from what is saved and what exists.</summary>
 public abstract record Continuation
 {
-	/// <summary>Decides what a job does next.</summary>
+	/// <summary>Decides what a worksheet does next.</summary>
 	/// <param name="saved">Slides the state says the working file holds.</param>
-	/// <param name="records">Records to make now.</param>
+	/// <param name="records">Rows to make now.</param>
 	/// <param name="slides">Slides in the working file, or <see langword="null" /> when there is none to read.</param>
-	/// <param name="done">Whether the result this job moved into place is there.</param>
+	/// <param name="done">Whether the result this worksheet moved into place is there.</param>
 	public static Continuation Of(int saved, int records, int? slides, bool done)
 	{
 		if (slides is null && done && saved > 0 && saved >= records) return new Done();
@@ -50,6 +50,6 @@ public abstract record Continuation
 	/// <summary>The result is already in place.</summary>
 	public sealed record Done : Continuation;
 
-	/// <summary>There is no record and no saved slide, so no file is made.</summary>
+	/// <summary>There is no row and no saved slide, so no file is made.</summary>
 	public sealed record NothingToCreate : Continuation;
 }

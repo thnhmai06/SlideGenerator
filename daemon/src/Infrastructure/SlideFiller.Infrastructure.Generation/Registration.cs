@@ -31,7 +31,7 @@ public static class Registration
 	/// <returns>The updated service collection.</returns>
 	public static IServiceCollection AddGenerationServices(this IServiceCollection services)
 	{
-		// Picked up by the workflow state codec, so a generation's input and job state are stored in the same shape
+		// Picked up by the run state codec, so a generation's input and worksheet state are stored in the same shape
 		// as a recipe.
 		services.AddSingleton<JsonConverter, ProblemJsonConverter>();
 		services.AddSingleton<JsonConverter, ReadOnlySetJsonConverterFactory>();

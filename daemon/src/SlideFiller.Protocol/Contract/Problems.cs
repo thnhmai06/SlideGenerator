@@ -45,7 +45,7 @@ public sealed record LinkProblem(string Type, string Message, string? Column, st
 	: Problem(Type, Message);
 
 /// <summary>A run that was not started.</summary>
-public sealed record CompileProblem(string Type, string Message, IReadOnlyList<CompiledJob> Jobs)
+public sealed record CompileProblem(string Type, string Message, IReadOnlyList<CompiledWorksheet> Worksheets)
 	: Problem(Type, Message);
 
 /// <summary>Settings that are not allowed, named by their paths.</summary>

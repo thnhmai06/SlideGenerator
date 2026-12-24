@@ -3,7 +3,7 @@
  *
  * Solution: SlideFiller
  * Project: SlideFiller.Application.Generation.Tests
- * File: JobOutputTests.cs
+ * File: WorksheetOutputTests.cs
  *
  * This file is part of this solution.
  * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
@@ -23,10 +23,10 @@ using Xunit;
 namespace SlideFiller.Application.Generation.Tests.Unit;
 
 /// <summary>
-///     Unit tests for <see cref="JobOutput" />: the working (partial) path a job writes to and the cleanup
+///     Unit tests for <see cref="WorksheetOutput" />: the working (partial) path a job writes to and the cleanup
 ///     used when the job does not finish.
 /// </summary>
-public sealed class JobOutputTests
+public sealed class WorksheetOutputTests
 {
 	private static readonly ILog Logger = Substitute.For<ILog>();
 
@@ -41,7 +41,7 @@ public sealed class JobOutputTests
 	[InlineData("name", "name.partial")]
 	public void GetPartialPath_GivenOutputPath_ReturnsWorkingPathBesideIt(string outputPath, string expected)
 	{
-		JobOutput.GetPartialPath(outputPath).Should().Be(Path.GetFullPath(expected));
+		WorksheetOutput.GetPartialPath(outputPath).Should().Be(Path.GetFullPath(expected));
 	}
 
 	/// <summary>The working file is a copy of the template, and a read-only template must not make it unwritable.</summary>
@@ -68,18 +68,18 @@ public sealed class JobOutputTests
 		}
 	}
 
-	/// <summary>Verifies <see cref="JobOutput.DiscardPartial" /> deletes an existing working file.</summary>
+	/// <summary>Verifies <see cref="WorksheetOutput.DiscardPartial" /> deletes an existing working file.</summary>
 	[Fact]
 	public void DiscardPartial_PartialFileExists_DeletesIt()
 	{
 		var dir = CreateTempDir();
 		var outputPath = Path.Combine(dir, "output.pptx");
-		var partialPath = JobOutput.GetPartialPath(outputPath);
+		var partialPath = WorksheetOutput.GetPartialPath(outputPath);
 		File.WriteAllText(partialPath, "half-written");
 
 		try
 		{
-			JobOutput.DiscardPartial(new LocalFileStore(), outputPath, Logger);
+			WorksheetOutput.DiscardPartial(new LocalFileStore(), outputPath, Logger);
 
 			File.Exists(partialPath).Should().BeFalse();
 		}
@@ -89,7 +89,7 @@ public sealed class JobOutputTests
 		}
 	}
 
-	/// <summary>Verifies <see cref="JobOutput.DiscardPartial" /> does not throw when no working file exists.</summary>
+	/// <summary>Verifies <see cref="WorksheetOutput.DiscardPartial" /> does not throw when no working file exists.</summary>
 	[Fact]
 	public void DiscardPartial_PartialFileMissing_DoesNotThrow()
 	{
@@ -98,7 +98,7 @@ public sealed class JobOutputTests
 
 		try
 		{
-			var act = () => JobOutput.DiscardPartial(new LocalFileStore(), outputPath, Logger);
+			var act = () => WorksheetOutput.DiscardPartial(new LocalFileStore(), outputPath, Logger);
 
 			act.Should().NotThrow();
 		}
@@ -108,7 +108,7 @@ public sealed class JobOutputTests
 		}
 	}
 
-	/// <summary>Verifies <see cref="JobOutput.DiscardPartial" /> leaves the finished result next to it untouched.</summary>
+	/// <summary>Verifies <see cref="WorksheetOutput.DiscardPartial" /> leaves the finished result next to it untouched.</summary>
 	[Fact]
 	public void DiscardPartial_FinalOutputExists_IsNotDeleted()
 	{
@@ -118,7 +118,7 @@ public sealed class JobOutputTests
 
 		try
 		{
-			JobOutput.DiscardPartial(new LocalFileStore(), outputPath, Logger);
+			WorksheetOutput.DiscardPartial(new LocalFileStore(), outputPath, Logger);
 
 			File.Exists(outputPath).Should().BeTrue();
 			File.ReadAllText(outputPath).Should().Be("previous result");
@@ -144,7 +144,7 @@ public sealed class JobOutputTests
 		try
 		{
 			var output = Path.Combine(folder.FullName, "a.pptx");
-			File.WriteAllText(JobOutput.GetPartialPath(output), "ten rows");
+			File.WriteAllText(WorksheetOutput.GetPartialPath(output), "ten rows");
 			var presentation = Substitute.For<Presentation>();
 			presentation.When(p => p.Save(Arg.Any<string>())).Do(call =>
 			{
@@ -152,11 +152,11 @@ public sealed class JobOutputTests
 				throw new IOException("disk full");
 			});
 
-			var act = () => JobOutput.SavePartial(new LocalFileStore(), presentation, output);
+			var act = () => WorksheetOutput.SavePartial(new LocalFileStore(), presentation, output);
 
 			act.Should().Throw<IOException>();
-			File.ReadAllText(JobOutput.GetPartialPath(output)).Should().Be("ten rows");
-			JobOutput.DiscardPartial(new LocalFileStore(), output, Logger);
+			File.ReadAllText(WorksheetOutput.GetPartialPath(output)).Should().Be("ten rows");
+			WorksheetOutput.DiscardPartial(new LocalFileStore(), output, Logger);
 			folder.GetFiles().Should().BeEmpty("discarding also removes the half-written save");
 		}
 		finally

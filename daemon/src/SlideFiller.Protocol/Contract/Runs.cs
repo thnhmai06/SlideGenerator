@@ -19,7 +19,7 @@ namespace SlideFiller.Protocol.Contract;
 #region Tree
 
 /// <summary>A run with its whole tree.</summary>
-public sealed record Workflow(
+public sealed record Run(
 	string Id,
 	string Name,
 	Status Status,
@@ -32,7 +32,7 @@ public sealed record Workflow(
 	IReadOnlyList<Workbook> Workbooks);
 
 /// <summary>A run without its workbooks.</summary>
-public sealed record WorkflowRow(
+public sealed record RunRow(
 	string Id,
 	string Name,
 	Status Status,
@@ -43,17 +43,19 @@ public sealed record WorkflowRow(
 	string LogPath,
 	int Warnings);
 
-/// <summary>A workbook of a run with its files.</summary>
-public sealed record Workbook(string Id, string Path, Status Status, int Warnings, IReadOnlyList<Job> Jobs);
+/// <summary>A workbook of a run with its worksheets.</summary>
+public sealed record Workbook(string Id, string Path, Status Status, int Warnings, IReadOnlyList<Worksheet> Worksheets);
 
-/// <summary>A workbook of a run without its files.</summary>
+/// <summary>A workbook of a run without its worksheets.</summary>
 public sealed record WorkbookRow(string Id, string Path, Status Status, int Warnings);
 
-/// <summary>A file of a run.</summary>
-public sealed record Job(
+/// <summary>A worksheet of a run.</summary>
+/// <param name="Source">The name of the sheet in the workbook.</param>
+/// <param name="Presentation">The path of the result.</param>
+public sealed record Worksheet(
 	string Id,
-	string Worksheet,
-	string Output,
+	string Source,
+	string Presentation,
 	Status Status,
 	int? Order,
 	int Current,
@@ -66,10 +68,10 @@ public sealed record Job(
 
 #region Addresses
 
-/// <summary>The address of a file.</summary>
-public sealed record JobRef(string Workflow, string Workbook, string Job);
+/// <summary>The address of a worksheet.</summary>
+public sealed record WorksheetRef(string Run, string Workbook, string Worksheet);
 
 /// <summary>The level of a run that a log line belongs to.</summary>
-public sealed record At(string Workflow, string? Workbook, string? Job, int? Slide);
+public sealed record At(string Run, string? Workbook, string? Worksheet, int? Row);
 
 #endregion

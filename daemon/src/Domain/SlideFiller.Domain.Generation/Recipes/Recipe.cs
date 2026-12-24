@@ -58,9 +58,9 @@ public sealed record WorksheetSource(
 	RowFilter? RowFilter = null);
 
 /// <summary>
-///     Identifies one template slide as a render target: the presentation file that hosts it
+///     Identifies one template slide as a render target: the template file that hosts it
 ///     plus the slide within that presentation.
 /// </summary>
-/// <param name="Presentation">Identifies the presentation file that hosts the template slide.</param>
+/// <param name="Presentation">Identifies the template file that hosts the template slide.</param>
 /// <param name="Slide">Identifies the template slide within <see cref="Presentation" />.</param>
 public readonly record struct PresentationSource(PresentationIdentifier Presentation, SlideIdentifier Slide);

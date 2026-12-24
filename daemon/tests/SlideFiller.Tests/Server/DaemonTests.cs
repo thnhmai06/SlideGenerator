@@ -39,8 +39,7 @@ using AppLine = SlideFiller.Application.Logging.Models.LogLine;
 using AppPreview = SlideFiller.Application.Documents.Ports.SlidePreview;
 using AppRequest = SlideFiller.Application.Generation.Models.GenerationRequest;
 using CompileFailed = SlideFiller.Domain.Generation.Jobs.CompileFailed;
-using GenerationRun = SlideFiller.Application.Generation.Models.GenerationRun;
-using JobRef = SlideFiller.Protocol.Contract.JobRef;
+using WorksheetRef = SlideFiller.Protocol.Contract.WorksheetRef;
 using LogLine = SlideFiller.Protocol.Contract.LogLine;
 using Messages = SlideFiller.Application.Workflows.Messages;
 using Point = SlideFiller.Protocol.Contract.Point;
@@ -68,7 +67,7 @@ public sealed class DaemonTests
 			}
 
 			await using var client = await DaemonClient.ConnectAsync(daemon.PipeName, DaemonHarness.Timeout);
-			(await client.ListWorkflowsAsync().WaitAsync(DaemonHarness.Timeout)).Workflows.Should().BeEmpty();
+			(await client.ListRunsAsync().WaitAsync(DaemonHarness.Timeout)).Runs.Should().BeEmpty();
 		}
 	}
 
@@ -84,17 +83,17 @@ public sealed class DaemonTests
 		await workflow.Job.Started.Task.WaitAsync(DaemonHarness.Timeout);
 
 		var id = workflow.Id.ToString();
-		await b.WaitForAsync(e => e is WorkflowAdded added && added.Workflow.Id == id);
+		await b.WaitForAsync(e => e is RunAdded added && added.Run.Id == id);
 		var progress = await b.WaitForAsync(e =>
-			e is JobChanged changed && changed.Workflow == id && changed.Job.Current == 1);
-		((JobChanged)progress).Job.Total.Should().Be(2);
+			e is WorksheetChanged changed && changed.Run == id && changed.Worksheet.Current == 1);
+		((WorksheetChanged)progress).Worksheet.Total.Should().Be(2);
 
-		(await a.Client.PauseWorkflowsAsync([id])).Should().Equal(new WorkflowOutcome(id, Outcome.Accepted));
-		await b.WaitForAsync(e => e is WorkflowChanged c && c.Workflow.Id == id &&
-		                          c.Workflow.Status == Status.Paused);
+		(await a.Client.PauseRunsAsync([id])).Should().Equal(new RunOutcome(id, Outcome.Accepted));
+		await b.WaitForAsync(e => e is RunChanged c && c.Run.Id == id &&
+		                          c.Run.Status == Status.Paused);
 
-		var listed = await a.Client.ListWorkflowsAsync();
-		listed.Workflows.Should().ContainSingle(run => run.Id == id && run.Status == Status.Paused);
+		var listed = await a.Client.ListRunsAsync();
+		listed.Runs.Should().ContainSingle(run => run.Id == id && run.Status == Status.Paused);
 	}
 
 	/// <summary>A change of settings reaches the clients under a revision that a later read answers with.</summary>
@@ -105,7 +104,7 @@ public sealed class DaemonTests
 		daemon.Port<ISettingManager>().Current.Returns(new Setting());
 		await using var client = await daemon.ConnectAsync();
 		(await client.Client.GetSettingsAsync()).Revision.Should().Be(0);
-		var changed = new Setting { Performance = new Setting.PerformanceSetting { MaxConcurrentJobs = 2 } };
+		var changed = new Setting { Performance = new Setting.PerformanceSetting { MaxConcurrentWorksheets = 2 } };
 
 		daemon.Port<IEventPublisher>().Publish(new Application.Settings.Messages.SettingsChanged(changed));
 
@@ -113,7 +112,7 @@ public sealed class DaemonTests
 		told.Revision.Should().Be(1);
 		var read = await client.Client.GetSettingsAsync();
 		read.Revision.Should().Be(1);
-		read.Settings.Performance.MaxConcurrentJobs.Should().Be(2);
+		read.Settings.Performance.MaxConcurrentWorksheets.Should().Be(2);
 	}
 
 	/// <summary>Refused settings name their fields as the wire does.</summary>
@@ -123,17 +122,17 @@ public sealed class DaemonTests
 		await using var daemon = DaemonHarness.Start();
 		await using var client = await daemon.ConnectAsync();
 		daemon.Port<ISettingManager>().Update(default!).ReturnsForAnyArgs(Task.FromResult<Result<Setting>>(
-			new SettingProblem.OutOfRange(["Performance.MaxConcurrentJobs"])));
+			new SettingProblem.OutOfRange(["Performance.MaxConcurrentWorksheets"])));
 
 		var act = () => client.Client.UpdateSettingsAsync(new SettingPatch());
 
 		var error = (await act.Should().ThrowAsync<DaemonException>()).Which;
 		error.Code.Should().Be(RpcContract.HandlerFailed);
 		error.Problem.Should().BeOfType<FieldsProblem>().Which.Fields.Should()
-			.Equal("performance.maxConcurrentJobs");
+			.Equal("performance.maxConcurrentWorksheets");
 	}
 
-	/// <summary>A line the workflow log announces reaches every client as <c>workflow.logWritten</c>.</summary>
+	/// <summary>A line the workflow log announces reaches every client as <c>run.logged</c>.</summary>
 	[Fact]
 	public async Task LogLines_AnnouncedByTheLog_ReachClients()
 	{
@@ -149,8 +148,8 @@ public sealed class DaemonTests
 		await workflow.Job.Started.Task.WaitAsync(DaemonHarness.Timeout);
 		announce!(line);
 
-		var seen = (WorkflowLogWritten)await b.WaitForAsync(e =>
-			e is WorkflowLogWritten written && written.Workflow == workflow.Id.ToString());
+		var seen = (RunLogged)await b.WaitForAsync(e =>
+			e is RunLogged written && written.Run == workflow.Id.ToString());
 		seen.Line.Should().Be(new LogLine(2, line.Timestamp, LineLevel.Error,
 			new At(workflow.Id.ToString(), null, null, null), 1, null, "failed", "System.IOException: x"));
 	}
@@ -178,10 +177,10 @@ public sealed class DaemonTests
 	{
 		await using var daemon = DaemonHarness.Start();
 		await using var client = await daemon.ConnectAsync();
-		var run = new GenerationRun(WorkflowId.New());
+		var run = WorkflowId.New().ToString();
 		daemon.Port<IGenerator>().RunAsync(Arg.Any<AppRequest>()).Returns(run);
 
-		(await client.Client.RunAsync(Request())).Should().Be(new RunStarted(run.Workflow.ToString()));
+		(await client.Client.RunAsync(Request())).Should().Be(new RunStarted(run));
 	}
 
 	/// <summary>A body written by hand in camelCase reaches the handler, nested values included.</summary>
@@ -195,16 +194,16 @@ public sealed class DaemonTests
 		daemon.Port<IGenerator>().RunAsync(Arg.Is<AppRequest>(r => r.Recipe.Mappings.Count == 0 &&
 		                                                          r.SaveFolder == folder &&
 		                                                          r.AllowLocalPaths && r.FillNotes))
-			.Returns(new GenerationRun(id));
+			.Returns(id.ToString());
 		var body = JsonSerializer.SerializeToElement(new
 		{
-			recipe = new { mappings = Array.Empty<object>() }, name = "x", outputType = "Ppsx", saveFolder = folder,
+			recipe = new { mappings = Array.Empty<object>() }, name = "x", presentationType = "Ppsx", saveFolder = folder,
 			allowLocalPaths = true, fillNotes = true
 		});
 
 		var answer = await raw.InvokeAsync<JsonElement>(RpcContract.SendMethod, "generation.run", body);
 
-		answer.GetProperty("workflow").GetString().Should().Be(id.ToString());
+		answer.GetProperty("run").GetString().Should().Be(id.ToString());
 	}
 
 	/// <summary>A name outside the catalog is an error, and the connection keeps working.</summary>
@@ -225,16 +224,16 @@ public sealed class DaemonTests
 
 	/// <summary>A body that is not the message is an error, and the connection keeps working.</summary>
 	[Theory]
-	[InlineData("workflow.pause", "null")]
-	[InlineData("workflow.pause", "\"not an object\"")]
-	[InlineData("workflow.pause", "{}")]
-	[InlineData("workflow.pause", "{\"workflows\":\"x\"}")]
-	[InlineData("workflow.pause", "{\"workflows\":[null]}")]
-	[InlineData("workflow.job.pause", "{\"jobs\":[null]}")]
+	[InlineData("run.pause", "null")]
+	[InlineData("run.pause", "\"not an object\"")]
+	[InlineData("run.pause", "{}")]
+	[InlineData("run.pause", "{\"runs\":\"x\"}")]
+	[InlineData("run.pause", "{\"runs\":[null]}")]
+	[InlineData("run.worksheet.pause", "{\"worksheets\":[null]}")]
 	[InlineData("document.workbook.summarize", "{\"path\":\"a.xlsx\"}")]
 	[InlineData("document.workbook.summarize", "{\"path\":\"/a.xlsm\"}")]
-	[InlineData("document.presentation.summarize", "{\"path\":\"/a.pptm\"}")]
-	[InlineData("document.presentation.summarize", "{\"path\":\"/a.ppsx\"}")]
+	[InlineData("document.template.summarize", "{\"path\":\"/a.pptm\"}")]
+	[InlineData("document.template.summarize", "{\"path\":\"/a.ppsx\"}")]
 	[InlineData("document.workbook.previewRows",
 		"{\"workbook\":{\"path\":\"/a.xlsx\"},\"worksheet\":\"S\",\"rowFilter\":{}}")]
 	[InlineData("settings.update", "{\"performance\":{\"nope\":1}}")]
@@ -258,7 +257,7 @@ public sealed class DaemonTests
 	{
 		await using var daemon = DaemonHarness.Start();
 		await using var client = await daemon.ConnectAsync();
-		var job = new Domain.Generation.Jobs.CompiledJob("/in/a.xlsx", "S", "/out/S.pptx", null,
+		var job = new Domain.Generation.Jobs.CompiledWorksheet("/in/a.xlsx", "S", "/out/S.pptx", null,
 			[new WorkbookProblem.NotFound("/in/a.xlsx")], []);
 		daemon.Port<IGenerator>().RunAsync(Arg.Any<AppRequest>()).Returns(new CompileFailed([job]));
 
@@ -266,7 +265,7 @@ public sealed class DaemonTests
 
 		var error = (await act.Should().ThrowAsync<DaemonException>()).Which;
 		error.Code.Should().Be(RpcContract.HandlerFailed);
-		var failed = error.Problem.Should().BeOfType<CompileProblem>().Which.Jobs.Should().ContainSingle().Which;
+		var failed = error.Problem.Should().BeOfType<CompileProblem>().Which.Worksheets.Should().ContainSingle().Which;
 		failed.Problems.Should().ContainSingle().Which.Should().BeOfType<PathProblem>()
 			.Which.Type.Should().Be("Workbook.NotFound");
 	}
@@ -309,15 +308,15 @@ public sealed class DaemonTests
 			]);
 		var calls = new Func<Task>[]
 		{
-			() => client.ListWorkflowsAsync(), () => client.PauseWorkflowsAsync(["a"]),
-			() => client.ResumeWorkflowsAsync(["a"]), () => client.StopWorkflowsAsync(["a"]),
-			() => client.DeleteWorkflowsAsync(["a"]), () => client.ReorderWorkflowsAsync(["a"], null),
-			() => client.PauseJobsAsync([new JobRef("a", "b", "c")]), () => client.ResumeJobsAsync([]),
-			() => client.StopJobsAsync([]), () => client.DeleteJobsAsync([]),
-			() => client.ReorderJobsAsync("a", ["b"], "c"), () => client.CompileAsync(Request(mapping)),
+			() => client.ListRunsAsync(), () => client.PauseRunsAsync(["a"]),
+			() => client.ResumeRunsAsync(["a"]), () => client.StopRunsAsync(["a"]),
+			() => client.DeleteRunsAsync(["a"]), () => client.ReorderRunsAsync(["a"], null),
+			() => client.PauseWorksheetsAsync([new WorksheetRef("a", "b", "c")]), () => client.ResumeWorksheetsAsync([]),
+			() => client.StopWorksheetsAsync([]), () => client.DeleteWorksheetsAsync([]),
+			() => client.ReorderWorksheetsAsync("a", ["b"], "c"), () => client.CompileAsync(Request(mapping)),
 			() => client.RunAsync(Request(mapping)), () => client.SummarizeWorkbookAsync(file),
 			() => client.PreviewRowsAsync(new RowsQuery(file, "S", filter)),
-			() => client.SummarizePresentationAsync(template), () => client.PreviewSlidesAsync(template, [1]),
+			() => client.SummarizeTemplateAsync(template), () => client.PreviewSlidesAsync(template, [1]),
 			() => client.GetSettingsAsync(), () => client.GetDefaultSettingsAsync(),
 			() => client.UpdateSettingsAsync(new SettingPatch()), () => client.GetUpdateAsync(),
 			() => client.CheckUpdateAsync(), () => client.DownloadUpdateAsync(), () => client.GetInfoAsync(),
@@ -352,7 +351,7 @@ public sealed class DaemonTests
 		error.Code.Should().Be(RpcContract.HandlerFailed);
 		error.Problem.Type.Should().Be("Daemon.Failed");
 		error.Message.Should().Contain("gone");
-		(await client.Client.ListWorkflowsAsync()).Workflows.Should().BeEmpty();
+		(await client.Client.ListRunsAsync()).Runs.Should().BeEmpty();
 	}
 
 	/// <summary>A client's shutdown request ends the daemon's run, and the running workflow is left paused and flushed.</summary>
@@ -425,7 +424,7 @@ public sealed class DaemonTests
 		workflow.Status.Should().Be(Status.Running);
 		await using var fresh = await daemon.ConnectAsync();
 		// A request that causes no event: with a queue of one, a few events would disconnect this client as well.
-		(await fresh.Client.ListWorkflowsAsync()).Workflows.Should().ContainSingle();
+		(await fresh.Client.ListRunsAsync()).Runs.Should().ContainSingle();
 	}
 
 	/// <summary>
@@ -478,7 +477,7 @@ public sealed class DaemonTests
 		}
 
 		await using var fresh = await daemon.ConnectAsync();
-		(await fresh.Client.ListWorkflowsAsync()).Should().NotBeNull();
+		(await fresh.Client.ListRunsAsync()).Should().NotBeNull();
 	}
 
 	/// <summary>
@@ -543,7 +542,7 @@ public sealed class DaemonTests
 			}
 
 		await using var client = await daemon.ConnectAsync();
-		(await client.Client.ListWorkflowsAsync()).Workflows.Should().BeEmpty();
+		(await client.Client.ListRunsAsync()).Runs.Should().BeEmpty();
 	}
 
 	private static async Task<JsonRpc> RawAsync(DaemonHarness daemon)
@@ -586,8 +585,8 @@ public sealed class DaemonTests
 
 	private static Task<JsonElement> ListAsync(JsonRpc raw)
 	{
-		return raw.InvokeAsync<JsonElement>(RpcContract.SendMethod, "workflow.list",
+		return raw.InvokeAsync<JsonElement>(RpcContract.SendMethod, "run.list",
 			JsonSerializer.SerializeToElement(new { }))
-			.ContinueWith(task => task.Result.GetProperty("workflows"), TaskScheduler.Default);
+			.ContinueWith(task => task.Result.GetProperty("runs"), TaskScheduler.Default);
 	}
 }

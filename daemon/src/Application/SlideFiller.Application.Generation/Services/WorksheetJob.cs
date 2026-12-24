@@ -3,7 +3,7 @@
  *
  * Solution: SlideFiller
  * Project: SlideFiller.Application.Generation
- * File: SlideJob.cs
+ * File: WorksheetJob.cs
  *
  * This file is part of this solution.
  * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
@@ -32,16 +32,16 @@ using Records = System.Collections.Generic.List<System.Collections.Generic.IRead
 namespace SlideFiller.Application.Generation.Services;
 
 /// <summary>
-///     Turns the records of one worksheet into the slides of one presentation. Each run compares what was saved with
+///     Turns the rows of one worksheet into the slides of one presentation. Each run compares what was saved with
 ///     what exists and does what is missing.
 /// </summary>
-public sealed class SlideJob : Workflows.Services.Job<SlideJobState>
+public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 {
 	private const int PrefetchRows = 3;
 
 	private readonly SlideServices _services;
 
-	internal SlideJob(OutputPlan output, SlideServices services)
+	internal WorksheetJob(OutputPlan output, SlideServices services)
 		: base(new JobId(output.JobId), "generation.slides",
 			state => new JobProgress(state.Saved, state.Total))
 	{
@@ -49,13 +49,13 @@ public sealed class SlideJob : Workflows.Services.Job<SlideJobState>
 		_services = services;
 	}
 
-	/// <summary>The output this job produces.</summary>
+	/// <summary>The output this worksheet produces.</summary>
 	public OutputPlan Output { get; }
 
 	/// <inheritdoc />
 	public override Task DiscardAsync()
 	{
-		JobOutput.DiscardPartial(_services.Files, Output.OutputPath, Log);
+		WorksheetOutput.DiscardPartial(_services.Files, Output.OutputPath, Log);
 		return Task.CompletedTask;
 	}
 
@@ -76,14 +76,14 @@ public sealed class SlideJob : Workflows.Services.Job<SlideJobState>
 			}
 			catch (Exception ex) when (IsRefusal(ex))
 			{
-				return new OutputProblem.Locked(Output.OutputPath);
+				return new PresentationProblem.Locked(Output.OutputPath);
 			}
 
 		using var lockOfOlder = held;
 
 		if (!(await ReadRecordsAsync(ct).ConfigureAwait(false)).TryGet(out var records, out var problem))
 			return problem;
-		Log.Write(LogLevel.Information, new JobRead(records.Count));
+		Log.Write(LogLevel.Information, new WorksheetRead(records.Count));
 
 		var templateId = Output.Template.Presentation;
 		var loaded = await _services.Presentations.OpenPresentationReadOnlyAsync(templateId, ct)
@@ -96,7 +96,7 @@ public sealed class SlideJob : Workflows.Services.Job<SlideJobState>
 		if (index > template.SlideCount) return new TemplateProblem.InvalidSlide(templateId.Path, index);
 		var source = template.Slides.ElementAt(index - 1);
 
-		var partial = JobOutput.GetPartialPath(Output.OutputPath);
+		var partial = WorksheetOutput.GetPartialPath(Output.OutputPath);
 		Presentation? working = null;
 		try
 		{
@@ -105,7 +105,7 @@ public sealed class SlideJob : Workflows.Services.Job<SlideJobState>
 				var opened = await OpenWorkingAsync(partial, ct).ConfigureAwait(false);
 				// A file another program holds is still good; any other that cannot be read counts as gone.
 				if (!opened.TryGet(out working, out problem) && problem is TemplateProblem.Locked)
-					return new OutputProblem.Locked(partial);
+					return new PresentationProblem.Locked(partial);
 			}
 
 			var state = State;
@@ -113,20 +113,20 @@ public sealed class SlideJob : Workflows.Services.Job<SlideJobState>
 				state.Replacing is { } replaced && older is not null && older != replaced);
 
 			if (state.Total is { } before && before != records.Count)
-				Log.Write(LogLevel.Information, new JobRecordsChanged(before, records.Count));
+				Log.Write(LogLevel.Information, new WorksheetRowsChanged(before, records.Count));
 
 			switch (next)
 			{
 				case Continuation.Done:
-					Log.Write(LogLevel.Information, new JobSaved(Output.OutputPath));
-					JobOutput.DiscardPartial(files, Output.OutputPath, Log);
+					Log.Write(LogLevel.Information, new WorksheetSaved(Output.OutputPath));
+					WorksheetOutput.DiscardPartial(files, Output.OutputPath, Log);
 					return null;
 				case Continuation.NothingToCreate:
 					working?.Dispose();
 					working = null;
-					JobOutput.DiscardPartial(files, Output.OutputPath, Log);
-					Log.Write(LogLevel.Information, new JobNothingToCreate());
-					await SaveAsync(new SlideJobState(0, 0), 0).ConfigureAwait(false);
+					WorksheetOutput.DiscardPartial(files, Output.OutputPath, Log);
+					Log.Write(LogLevel.Information, new WorksheetNothingToCreate());
+					await SaveAsync(new WorksheetState(0, 0), 0).ConfigureAwait(false);
 					return null;
 			}
 
@@ -139,19 +139,19 @@ public sealed class SlideJob : Workflows.Services.Job<SlideJobState>
 			if (next is Continuation.GoOn && !working!.Accepts(source))
 				return new TemplateProblem.Changed(templateId.Path, index);
 			if (next is Continuation.NewFile { StartedOver: true })
-				Log.Write(LogLevel.Information, new JobStartedOver());
+				Log.Write(LogLevel.Information, new WorksheetStartedOver());
 
 			// The warnings of the slides that are made again go with them.
 			var warned = (state.Warned ?? []).Where(slide => slide <= kept).ToList();
 			if (next is not Continuation.Move && source.Uncopyable.Count > 0 && !warned.Contains(0))
 			{
-				Log.Write(LogLevel.Warning, new JobSlideLinksRemoved());
+				Log.Write(LogLevel.Warning, new WorksheetSlideLinksRemoved());
 				warned.Add(0);
 			}
 
 			// Before the working file is touched, so that the state is never ahead of it.
 			var total = Math.Max(records.Count, kept);
-			await SaveAsync(new SlideJobState(kept, total, null, [.. warned]), warned.Count).ConfigureAwait(false);
+			await SaveAsync(new WorksheetState(kept, total, null, [.. warned]), warned.Count).ConfigureAwait(false);
 
 			if (next is Continuation.NewFile)
 			{
@@ -167,13 +167,13 @@ public sealed class SlideJob : Workflows.Services.Job<SlideJobState>
 			if (next is not Continuation.Move)
 				await MakeSlidesAsync(working, source, records, kept, warned, ct).ConfigureAwait(false);
 			else if (dropped)
-				JobOutput.SavePartial(files, working, Output.OutputPath);
+				WorksheetOutput.SavePartial(files, working, Output.OutputPath);
 
 			working.Dispose();
 			working = null;
 
 			// Saved first: should the process die around the move, this tells the older result from the new one.
-			await SaveAsync(new SlideJobState(total, total, older ?? "", [.. warned]), warned.Count)
+			await SaveAsync(new WorksheetState(total, total, older ?? "", [.. warned]), warned.Count)
 				.ConfigureAwait(false);
 
 			// Windows does not replace a file that is open, so the lock is given up for the move. When another program
@@ -185,11 +185,11 @@ public sealed class SlideJob : Workflows.Services.Job<SlideJobState>
 			}
 			catch (Exception ex) when (IsRefusal(ex))
 			{
-				return new OutputProblem.Locked(Output.OutputPath);
+				return new PresentationProblem.Locked(Output.OutputPath);
 			}
 
-			Log.Write(LogLevel.Information, new JobSaved(Output.OutputPath));
-			JobOutput.DiscardPartial(files, Output.OutputPath, Log);
+			Log.Write(LogLevel.Information, new WorksheetSaved(Output.OutputPath));
+			WorksheetOutput.DiscardPartial(files, Output.OutputPath, Log);
 			return null;
 		}
 		finally
@@ -211,7 +211,7 @@ public sealed class SlideJob : Workflows.Services.Job<SlideJobState>
 
 	#region Files
 
-	// The records are read at once and the workbook closed, so the user can edit it while the slides are made.
+	// The rows are read at once and the workbook closed, so the user can edit it while the slides are made.
 	private async Task<Result<Records>> ReadRecordsAsync(CancellationToken ct)
 	{
 		var (book, sheet, columns, filter) = Output.Source;
@@ -220,7 +220,7 @@ public sealed class SlideJob : Workflows.Services.Job<SlideJobState>
 
 		using (workbook)
 		{
-			((GenerationWorkflow)Workflow).TellOpened(this);
+			((GenerationRun)Workflow).TellOpened(this);
 			if (workbook.GetWorksheet(sheet) is not { } worksheet)
 				return new WorksheetProblem.NotFound(book.Path, sheet.Name);
 			if (filter is { IsValid: false }) return new WorksheetProblem.InvalidRowFilter(book.Path, sheet.Name);
@@ -261,7 +261,7 @@ public sealed class SlideJob : Workflows.Services.Job<SlideJobState>
 		List<int> warned, CancellationToken ct)
 	{
 		var total = records.Count;
-		var images = ((GenerationWorkflow)Workflow).Images;
+		var images = ((GenerationRun)Workflow).Images;
 		var picker = new PicturePicker(_services.Files, _services.ImageLoader, _services.Cropper, images,
 			Output.AllowLocalPaths);
 		var placeholders = source.Placeholders
@@ -273,21 +273,21 @@ public sealed class SlideJob : Workflows.Services.Job<SlideJobState>
 
 		async Task SaveWorkingAsync()
 		{
-			clock.Time(() => JobOutput.SavePartial(_services.Files, working, Output.OutputPath));
+			clock.Time(() => WorksheetOutput.SavePartial(_services.Files, working, Output.OutputPath));
 			saved = done;
-			await SaveAsync(new SlideJobState(saved, total, null, [.. warned]), warned.Count).ConfigureAwait(false);
+			await SaveAsync(new WorksheetState(saved, total, null, [.. warned]), warned.Count).ConfigureAwait(false);
 		}
 
 		try
 		{
 			for (var i = kept; i < total; i++)
 			{
-				// Pausing is cancelling: the job stops between slides and goes on from what it saved.
+				// Pausing is cancelling: the worksheet stops between slides and goes on from what it saved.
 				ct.ThrowIfCancellationRequested();
 
 				var number = i + 1;
-				var log = Log.At("slide", number);
-				Report(number, SlideStatus.Processing);
+				var log = Log.At("row", number);
+				Report(number, RowStatus.Processing);
 				PrefetchAhead(records, i, images);
 
 				var slide = working.AddSlide(source);
@@ -295,23 +295,23 @@ public sealed class SlideJob : Workflows.Services.Job<SlideJobState>
 				var values = BuildRowTextValues(records[i], Output.TextInstructions);
 				foreach (var box in slide.TextBoxes) _services.Text.Compose(box, values);
 				if (Output.FillNotes && slide.Notes is { } notes) _services.Text.Compose(notes, values);
-				log.Write(LogLevel.Information, new SlideTextsFilled(placeholders.Count(values.ContainsKey)));
+				log.Write(LogLevel.Information, new RowTextsFilled(placeholders.Count(values.ContainsKey)));
 
 				var missing = await PlacePicturesAsync(picker, slide, records[i], number, log, ct)
 					.ConfigureAwait(false);
 				warned.AddRange(Enumerable.Repeat(number, missing));
 				done = number;
 				// Live progress only: the saved position must never run ahead of the working file.
-				Show(new SlideJobState(done, total), warned.Count);
-				log.Write(LogLevel.Information, new SlideDone());
+				Show(new WorksheetState(done, total), warned.Count);
+				log.Write(LogLevel.Information, new RowDone());
 
 				if (done == total || clock.IsDue)
 				{
-					Report(number, SlideStatus.Processing, SlideStage.SavingOutput);
+					Report(number, RowStatus.Processing, RowStage.SavingOutput);
 					await SaveWorkingAsync().ConfigureAwait(false);
 				}
 
-				Report(number, SlideStatus.Done);
+				Report(number, RowStatus.Done);
 			}
 		}
 		catch (OperationCanceledException) when (ct.IsCancellationRequested && done > saved)
@@ -345,7 +345,7 @@ public sealed class SlideJob : Workflows.Services.Job<SlideJobState>
 				Math.Max(1, (int)Math.Round(shape.Bounds.Width, MidpointRounding.AwayFromZero)),
 				Math.Max(1, (int)Math.Round(shape.Bounds.Height, MidpointRounding.AwayFromZero)));
 			var picked = await picker.PickAsync(instruction, record, size,
-					_ => Report(number, SlideStatus.Processing, SlideStage.Downloading), ct)
+					_ => Report(number, RowStatus.Processing, RowStage.Downloading), ct)
 				.ConfigureAwait(false);
 			await using var image = picked.Image;
 			if (image is not null) shape.SetImage(image);
@@ -365,9 +365,9 @@ public sealed class SlideJob : Workflows.Services.Job<SlideJobState>
 		return missing;
 	}
 
-	private void Report(int slide, SlideStatus status, SlideStage stage = SlideStage.None)
+	private void Report(int slide, RowStatus status, RowStage stage = RowStage.None)
 	{
-		_services.Events.Publish(new SlideProgressed(Workflow.Id, Output.WorkbookId, Id, slide, status, stage));
+		_services.Events.Publish(new RowProgressed(Workflow.Id, Output.WorkbookId, Id, slide, status, stage));
 	}
 
 	internal static IReadOnlyDictionary<string, string> BuildRowTextValues(

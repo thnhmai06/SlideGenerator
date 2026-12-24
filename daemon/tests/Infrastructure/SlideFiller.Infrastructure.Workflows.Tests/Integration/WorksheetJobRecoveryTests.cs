@@ -3,7 +3,7 @@
  *
  * Solution: SlideFiller
  * Project: SlideFiller.Infrastructure.Workflows.Tests
- * File: SlideJobRecoveryTests.cs
+ * File: WorksheetJobRecoveryTests.cs
  *
  * This file is part of this solution.
  * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
@@ -33,7 +33,7 @@ namespace SlideFiller.Infrastructure.Workflows.Tests.Integration;
 
 /// <summary>Where a job goes on after a crash, a pause or a change, checked by which record is on which slide.</summary>
 [Trait("Category", "Integration")]
-public sealed class SlideJobRecoveryTests : IDisposable
+public sealed class WorksheetJobRecoveryTests : IDisposable
 {
 	private readonly JobFiles _files = new();
 
@@ -161,7 +161,7 @@ public sealed class SlideJobRecoveryTests : IDisposable
 		var workflow = await harness.StartAsync([_files.Plan()]);
 		await harness.IdleAsync();
 
-		await ShouldHaveResult(harness, workflow.Slides[0], Names(1, 12));
+		await ShouldHaveResult(harness, workflow.Worksheets[0], Names(1, 12));
 	}
 
 	/// <summary>A pause saves what is finished, and the job goes on at the next position with the source as it is now.</summary>
@@ -186,7 +186,7 @@ public sealed class SlideJobRecoveryTests : IDisposable
 
 		await ShouldHaveResult(harness, job, Names(1, slides));
 		job.State.Total.Should().Be(slides);
-		if (now != 12) harness.ReadLog(job.Workflow.Id).Should().Contain($"12 records before, {now} now");
+		if (now != 12) harness.ReadLog(job.Workflow.Id).Should().Contain($"12 rows before, {now} now");
 	}
 
 	/// <summary>A pause in the middle of a slide drops that slide and keeps the finished ones and their warnings.</summary>
@@ -361,17 +361,17 @@ public sealed class SlideJobRecoveryTests : IDisposable
 	{
 		OldResult();
 		await using var harness = Harness();
-		GenerationWorkflow workflow;
+		GenerationRun workflow;
 		await using (new FileStream(_files.Output, FileMode.Open, FileAccess.Read, FileShare.None))
 		{
 			workflow = await harness.StartAsync([_files.Plan()]);
 			await harness.IdleAsync();
 		}
 
-		workflow.Slides[0].Error.Should().BeOfType<OutputProblem.Locked>();
+		workflow.Worksheets[0].Error.Should().BeOfType<PresentationProblem.Locked>();
 		File.ReadAllText(_files.Output).Should().Be("old result");
-		await ResumeAsync(harness, workflow.Slides[0]);
-		await ShouldHaveResult(harness, workflow.Slides[0], Names(1, 12));
+		await ResumeAsync(harness, workflow.Worksheets[0]);
+		await ShouldHaveResult(harness, workflow.Worksheets[0], Names(1, 12));
 	}
 
 	/// <summary>A move the other program refuses keeps everything for the next time.</summary>
@@ -386,8 +386,8 @@ public sealed class SlideJobRecoveryTests : IDisposable
 		}));
 		var workflow = await harness.StartAsync([_files.Plan()]);
 		await harness.IdleAsync();
-		var job = workflow.Slides[0];
-		job.Error.Should().BeOfType<OutputProblem.Locked>();
+		var job = workflow.Worksheets[0];
+		job.Error.Should().BeOfType<PresentationProblem.Locked>();
 		File.ReadAllText(_files.Output).Should().Be("old result");
 
 		refuse = false;
@@ -427,7 +427,7 @@ public sealed class SlideJobRecoveryTests : IDisposable
 		var workflow = await harness.StartAsync([_files.Plan(images: Pictures("Provider", "Other"))]);
 		await harness.IdleAsync();
 
-		workflow.Slides[0].Warnings.Should().Be(0);
+		workflow.Worksheets[0].Warnings.Should().Be(0);
 		harness.ReadLog(workflow.Id).Should().Contain("Placed the picture of column 'Other'");
 	}
 
@@ -438,7 +438,7 @@ public sealed class SlideJobRecoveryTests : IDisposable
 		await using var harness = Harness();
 		var workflow = await harness.StartAsync([_files.Plan()]);
 		await harness.IdleAsync();
-		harness.ReadLog(workflow.Id).Should().NotContain("rec-").And.Contain("12 records");
+		harness.ReadLog(workflow.Id).Should().NotContain("rec-").And.Contain("12 rows");
 
 		File.Delete(_files.Workbook);
 		var workbook = Guid.CreateVersion7();
@@ -519,46 +519,46 @@ public sealed class SlideJobRecoveryTests : IDisposable
 		return (harness, workflow.Id);
 	}
 
-	private static SlideJobState StateOf(WorkflowTestHarness harness, WorkflowId id)
+	private static WorksheetState StateOf(WorkflowTestHarness harness, WorkflowId id)
 	{
 		var stored = harness.Store.LoadAllAsync().GetAwaiter().GetResult();
-		return harness.Codec.Read<SlideJobState>(stored.Single(run => run.Workflow.Id == id).Jobs.Single().State);
+		return harness.Codec.Read<WorksheetState>(stored.Single(run => run.Workflow.Id == id).Jobs.Single().State);
 	}
 
 	// A new daemon on the same database.
-	private async Task<(WorkflowTestHarness Harness, SlideJob Job)> ResumeAsync(WorkflowTestHarness crashed,
+	private async Task<(WorkflowTestHarness Harness, WorksheetJob Job)> ResumeAsync(WorkflowTestHarness crashed,
 		WorkflowId id)
 	{
 		var harness = WorkflowTestHarness.OpenRecoveredOn(crashed);
 		harness.Events.Paced = false;
 		await harness.Runtime.RecoverAsync(Ct);
-		var job = ((GenerationWorkflow)harness.Find(id)!).Slides[0];
+		var job = ((GenerationRun)harness.Find(id)!).Worksheets[0];
 		await ResumeAsync(harness, job);
 		return (harness, job);
 	}
 
-	private static async Task ResumeAsync(WorkflowTestHarness harness, SlideJob job)
+	private static async Task ResumeAsync(WorkflowTestHarness harness, WorksheetJob job)
 	{
 		harness.Runtime.Resume([job.Workflow.Id]).Should().Equal(Outcome.Accepted);
 		await harness.IdleAsync();
 	}
 
 	// Pauses while slide number "slide" is being made, which is then the last one finished.
-	private async Task<SlideJob> PauseAtAsync(WorkflowTestHarness harness, int slide,
+	private async Task<WorksheetJob> PauseAtAsync(WorkflowTestHarness harness, int slide,
 		IReadOnlyList<ImageInstruction>? images = null)
 	{
 		harness.Events.SavesAfter = _ => false;
 		harness.Events.On = @event =>
 		{
-			if (@event is not Application.Generation.Messages.SlideProgressed
-			    { Status: SlideStatus.Processing } started || started.Slide != slide) return;
+			if (@event is not Application.Generation.Messages.RowProgressed
+			    { Status: RowStatus.Processing } started || started.Row != slide) return;
 			harness.Events.On = null;
 			harness.Runtime.Pause([started.Id]);
 		};
 		var workflow = await harness.StartAsync([_files.Plan(images: images)]);
 		await harness.IdleAsync();
 		workflow.Status.Should().Be(Status.Paused);
-		return workflow.Slides[0];
+		return workflow.Worksheets[0];
 	}
 
 	private async Task RemoveSlidesAsync(WorkflowTestHarness harness, int keep)
@@ -571,7 +571,7 @@ public sealed class SlideJobRecoveryTests : IDisposable
 		}
 	}
 
-	private async Task ShouldHaveResult(WorkflowTestHarness harness, SlideJob job, IEnumerable<string> records)
+	private async Task ShouldHaveResult(WorkflowTestHarness harness, WorksheetJob job, IEnumerable<string> records)
 	{
 		job.Status.Should().Be(Status.Complete, harness.ReadLog(job.Workflow.Id));
 		(await RecordsOn(harness, _files.Output)).Should().Equal(records);

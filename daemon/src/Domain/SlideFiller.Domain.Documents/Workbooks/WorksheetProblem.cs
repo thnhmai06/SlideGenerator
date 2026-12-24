@@ -39,12 +39,12 @@ public abstract record WorksheetProblem(string Path, string Worksheet) : Problem
 		public override string Message => $"The row filter of worksheet '{Worksheet}' in '{Path}' is not valid.";
 	}
 
-	/// <summary>The worksheet has no record, while others of its workbook do.</summary>
+	/// <summary>The worksheet has no row, while others of its workbook do.</summary>
 	/// <param name="Path">The workbook.</param>
 	/// <param name="Worksheet">The name of the worksheet.</param>
-	public sealed record NoRecords(string Path, string Worksheet) : WorksheetProblem(Path, Worksheet)
+	public sealed record NoRows(string Path, string Worksheet) : WorksheetProblem(Path, Worksheet)
 	{
 		/// <inheritdoc />
-		public override string Message => $"The worksheet '{Worksheet}' in '{Path}' has no record.";
+		public override string Message => $"The worksheet '{Worksheet}' in '{Path}' has no row.";
 	}
 }

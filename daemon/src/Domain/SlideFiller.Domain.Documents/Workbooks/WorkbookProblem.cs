@@ -60,11 +60,11 @@ public abstract record WorkbookProblem(string Path) : Problem
 		public override string Message => $"The password given for the workbook '{Path}' is wrong.";
 	}
 
-	/// <summary>None of the chosen worksheets of the workbook has a record.</summary>
+	/// <summary>None of the chosen worksheets of the workbook has a row.</summary>
 	/// <param name="Path">The file it is about.</param>
-	public sealed record NoRecords(string Path) : WorkbookProblem(Path)
+	public sealed record NoRows(string Path) : WorkbookProblem(Path)
 	{
 		/// <inheritdoc />
-		public override string Message => $"No chosen worksheet of '{Path}' has a record.";
+		public override string Message => $"No chosen worksheet of '{Path}' has a row.";
 	}
 }

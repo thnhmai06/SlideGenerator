@@ -3,7 +3,7 @@
  *
  * Solution: SlideFiller
  * Project: SlideFiller.Domain.Generation
- * File: OutputProblem.cs
+ * File: PresentationProblem.cs
  *
  * This file is part of this solution.
  * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
@@ -16,13 +16,13 @@ using SlideFiller.Shared;
 
 namespace SlideFiller.Domain.Generation.Jobs;
 
-/// <summary>What is in the way of an output file.</summary>
+/// <summary>What is in the way of a presentation.</summary>
 /// <param name="Path">The file it is about.</param>
-public abstract record OutputProblem(string Path) : Problem
+public abstract record PresentationProblem(string Path) : Problem
 {
 	/// <summary>The old result is open in another program.</summary>
 	/// <param name="Path">The file it is about.</param>
-	public sealed record Locked(string Path) : OutputProblem(Path)
+	public sealed record Locked(string Path) : PresentationProblem(Path)
 	{
 		/// <inheritdoc />
 		public override string Message => $"The file '{Path}' is open in another program.";
@@ -30,23 +30,23 @@ public abstract record OutputProblem(string Path) : Problem
 
 	/// <summary>The folder cannot be created or written to.</summary>
 	/// <param name="Path">The file it is about.</param>
-	public sealed record FolderNotWritable(string Path) : OutputProblem(Path)
+	public sealed record FolderNotWritable(string Path) : PresentationProblem(Path)
 	{
 		/// <inheritdoc />
 		public override string Message => $"The folder '{Path}' cannot be written to.";
 	}
 
-	/// <summary>The output is also an input of this run.</summary>
+	/// <summary>The presentation is also an input of this run.</summary>
 	/// <param name="Path">The file it is about.</param>
-	public sealed record OverwritesInput(string Path) : OutputProblem(Path)
+	public sealed record OverwritesInput(string Path) : PresentationProblem(Path)
 	{
 		/// <inheritdoc />
-		public override string Message => $"The output '{Path}' is also an input of this run.";
+		public override string Message => $"The presentation '{Path}' is also an input of this run.";
 	}
 
 	/// <summary>A run that is not over makes the same file.</summary>
 	/// <param name="Path">The file it is about.</param>
-	public sealed record UsedByAnotherRun(string Path) : OutputProblem(Path)
+	public sealed record UsedByAnotherRun(string Path) : PresentationProblem(Path)
 	{
 		/// <inheritdoc />
 		public override string Message => $"Another run already makes '{Path}'.";
@@ -54,7 +54,7 @@ public abstract record OutputProblem(string Path) : Problem
 
 	/// <summary>A file is there and will be replaced.</summary>
 	/// <param name="Path">The file it is about.</param>
-	public sealed record WillOverwrite(string Path) : OutputProblem(Path)
+	public sealed record WillOverwrite(string Path) : PresentationProblem(Path)
 	{
 		/// <inheritdoc />
 		public override string Message => $"The file '{Path}' will be replaced.";

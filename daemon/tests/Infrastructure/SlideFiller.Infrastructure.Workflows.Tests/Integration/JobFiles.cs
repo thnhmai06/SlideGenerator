@@ -55,7 +55,7 @@ internal sealed partial class JobFiles : IDisposable
 
 	public string Output { get; }
 
-	public string Partial => JobOutput.GetPartialPath(Output);
+	public string Partial => WorksheetOutput.GetPartialPath(Output);
 
 	public void Dispose()
 	{

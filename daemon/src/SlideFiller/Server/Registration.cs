@@ -77,7 +77,7 @@ internal static class Registration
 	{
 		var router = new Router();
 		var sender = services.GetRequiredService<ISender>();
-		WorkflowRoutes.Add(router, sender, services.GetRequiredService<RunBoard>());
+		RunRoutes.Add(router, sender, services.GetRequiredService<RunBoard>());
 		GenerationRoutes.Add(router, sender);
 		DocumentRoutes.Add(router, sender);
 		AppRoutes.Add(router, sender, services.GetRequiredService<Latest<Settings>>(),

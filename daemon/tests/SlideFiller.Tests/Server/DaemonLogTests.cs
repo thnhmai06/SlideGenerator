@@ -25,7 +25,7 @@ namespace SlideFiller.Tests.Server;
 /// <summary>The daemon's own log: what it announces and that sending a log cannot start a loop.</summary>
 public sealed class DaemonLogTests
 {
-	/// <summary>What is announced as <c>daemon.logWritten</c> is what the file holds, in its order and with no gap.</summary>
+	/// <summary>What is announced as <c>daemon.logged</c> is what the file holds, in its order and with no gap.</summary>
 	[Fact]
 	public async Task Log_Events_EqualTheFile()
 	{
@@ -33,9 +33,9 @@ public sealed class DaemonLogTests
 		await using var client = await daemon.ConnectAsync();
 		for (var i = 0; i < 20; i++) daemon.SystemLog.Information("line {I}", i);
 
-		await client.WaitForAsync(e => e is DaemonLogWritten { Line.Message: "line 19" });
+		await client.WaitForAsync(e => e is DaemonLogged { Line.Message: "line 19" });
 		var file = daemon.LogFile;
-		var announced = client.Seen.OfType<DaemonLogWritten>().Select(e => e.Line).ToList();
+		var announced = client.Seen.OfType<DaemonLogged>().Select(e => e.Line).ToList();
 
 		file.Select(e => e.Number).Should().Equal(Enumerable.Range(1, file.Count).Select(n => (long)n));
 		announced.Should().Equal(file.Select(WireModels.Line).SkipWhile(e => e.Number < announced[0].Number)
@@ -62,7 +62,7 @@ public sealed class DaemonLogTests
 		file.Count(e => e.Message.Contains("fell 1 events behind", StringComparison.Ordinal)).Should().Be(1);
 		file.Count.Should().BeLessThan(written + 10, "nothing keeps writing once the client is gone");
 		await using var fresh = await daemon.ConnectAsync();
-		(await fresh.Client.ListWorkflowsAsync()).Should().NotBeNull();
+		(await fresh.Client.ListRunsAsync()).Should().NotBeNull();
 	}
 
 	/// <summary>
@@ -135,10 +135,10 @@ public sealed class DaemonLogTests
 	{
 		var logger = new ReentrantLogger();
 		var session = new ClientSession(new MemoryStream(), new Router(), 1, logger);
-		logger.OnWarning = () => session.Enqueue(new WireEvent("daemon.logWritten", default));
+		logger.OnWarning = () => session.Enqueue(new WireEvent("daemon.logged", default));
 
-		session.Enqueue(new WireEvent("daemon.logWritten", default));
-		session.Enqueue(new WireEvent("daemon.logWritten", default));
+		session.Enqueue(new WireEvent("daemon.logged", default));
+		session.Enqueue(new WireEvent("daemon.logged", default));
 
 		logger.Warnings.Should().Be(1);
 	}

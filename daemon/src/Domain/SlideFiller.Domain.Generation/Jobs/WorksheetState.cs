@@ -3,7 +3,7 @@
  *
  * Solution: SlideFiller
  * Project: SlideFiller.Domain.Generation
- * File: SlideJobState.cs
+ * File: WorksheetState.cs
  *
  * This file is part of this solution.
  * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
@@ -14,15 +14,15 @@
 
 namespace SlideFiller.Domain.Generation.Jobs;
 
-/// <summary>The persisted progress of a job: what its working file holds.</summary>
+/// <summary>The persisted progress of a worksheet: what its working file holds.</summary>
 /// <param name="Saved">Slides saved in the working file.</param>
-/// <param name="Total">Records to make, as last counted.</param>
+/// <param name="Total">Rows to make, as last counted.</param>
 /// <param name="Replacing">
 ///     Set before the working file moves into place: a hash of the older result, empty when there was none. A result
-///     with another hash is then the one this job moved. <see langword="null" /> while no move is under way.
+///     with another hash is then the one this worksheet moved. <see langword="null" /> while no move is under way.
 /// </param>
 /// <param name="Warned">
 ///     The slide of each warning, 0 for one about the whole file. A slide that is made again takes its warnings with
 ///     it.
 /// </param>
-public readonly record struct SlideJobState(int Saved, int? Total, string? Replacing = null, int[]? Warned = null);
+public readonly record struct WorksheetState(int Saved, int? Total, string? Replacing = null, int[]? Warned = null);

@@ -36,12 +36,12 @@ public abstract record TemplateProblem(string Path) : Problem
 		public override string Message => $"The template '{Path}' is open in another program.";
 	}
 
-	/// <summary>The file cannot be read as a presentation.</summary>
+	/// <summary>The file cannot be read as a template.</summary>
 	/// <param name="Path">The file it is about.</param>
 	public sealed record Corrupt(string Path) : TemplateProblem(Path)
 	{
 		/// <inheritdoc />
-		public override string Message => $"The file '{Path}' cannot be read as a presentation.";
+		public override string Message => $"The file '{Path}' cannot be read as a template.";
 	}
 
 	/// <summary>The template needs a password, which is not supported.</summary>

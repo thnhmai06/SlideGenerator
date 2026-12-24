@@ -21,9 +21,9 @@ using SlideFiller.Application.Workflows.Ports;
 
 namespace SlideFiller.Application.Generation.Services;
 
-/// <summary>What a <see cref="SlideJob" /> needs from the rest of the application.</summary>
+/// <summary>What a <see cref="WorksheetJob" /> needs from the rest of the application.</summary>
 /// <param name="Workbooks">Opens the source workbook.</param>
-/// <param name="Presentations">Opens the template and the output presentation.</param>
+/// <param name="Presentations">Opens the template and the presentation.</param>
 /// <param name="Files">The file system.</param>
 /// <param name="Text">Fills the text of a slide.</param>
 /// <param name="Cropper">Crops images to their shape.</param>

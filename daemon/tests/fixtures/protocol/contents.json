@@ -1,65 +1,65 @@
 {
-  "Workflow.Started": {
-    "type": "Workflow.Started",
-    "files": 2
+  "Run.Started": {
+    "type": "Run.Started",
+    "worksheets": 2
   },
-  "Workflow.Paused": {
-    "type": "Workflow.Paused"
+  "Run.Paused": {
+    "type": "Run.Paused"
   },
-  "Workflow.Resumed": {
-    "type": "Workflow.Resumed"
+  "Run.Resumed": {
+    "type": "Run.Resumed"
   },
-  "Workflow.Stopped": {
-    "type": "Workflow.Stopped"
+  "Run.Stopped": {
+    "type": "Run.Stopped"
   },
-  "Workflow.Finished": {
-    "type": "Workflow.Finished",
-    "files": 2,
+  "Run.Finished": {
+    "type": "Run.Finished",
+    "worksheets": 2,
     "warnings": 1,
     "failed": 0
   },
   "Workbook.Opened": {
     "type": "Workbook.Opened"
   },
-  "Job.Waiting": {
-    "type": "Job.Waiting"
+  "Worksheet.Waiting": {
+    "type": "Worksheet.Waiting"
   },
-  "Job.Started": {
-    "type": "Job.Started"
+  "Worksheet.Started": {
+    "type": "Worksheet.Started"
   },
-  "Job.Resumed": {
-    "type": "Job.Resumed"
+  "Worksheet.Resumed": {
+    "type": "Worksheet.Resumed"
   },
-  "Job.Paused": {
-    "type": "Job.Paused"
+  "Worksheet.Paused": {
+    "type": "Worksheet.Paused"
   },
-  "Job.Stopped": {
-    "type": "Job.Stopped"
+  "Worksheet.Stopped": {
+    "type": "Worksheet.Stopped"
   },
-  "Job.Read": {
-    "type": "Job.Read",
-    "records": 32
+  "Worksheet.Read": {
+    "type": "Worksheet.Read",
+    "rows": 32
   },
-  "Job.RecordsChanged": {
-    "type": "Job.RecordsChanged",
+  "Worksheet.RowsChanged": {
+    "type": "Worksheet.RowsChanged",
     "before": 32,
     "after": 30
   },
-  "Job.StartedOver": {
-    "type": "Job.StartedOver"
+  "Worksheet.StartedOver": {
+    "type": "Worksheet.StartedOver"
   },
-  "Job.SlideLinksRemoved": {
-    "type": "Job.SlideLinksRemoved"
+  "Worksheet.SlideLinksRemoved": {
+    "type": "Worksheet.SlideLinksRemoved"
   },
-  "Job.Saved": {
-    "type": "Job.Saved",
+  "Worksheet.Saved": {
+    "type": "Worksheet.Saved",
     "path": "/out/a.pptx"
   },
-  "Job.NothingToCreate": {
-    "type": "Job.NothingToCreate"
+  "Worksheet.NothingToCreate": {
+    "type": "Worksheet.NothingToCreate"
   },
-  "Slide.TextsFilled": {
-    "type": "Slide.TextsFilled",
+  "Row.TextsFilled": {
+    "type": "Row.TextsFilled",
     "count": 4
   },
   "Picture.Placed": {
@@ -92,7 +92,7 @@
       }
     ]
   },
-  "Slide.Done": {
-    "type": "Slide.Done"
+  "Row.Done": {
+    "type": "Row.Done"
   }
 }

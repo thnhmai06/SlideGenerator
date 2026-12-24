@@ -3,7 +3,7 @@
  *
  * Solution: SlideFiller
  * Project: SlideFiller.Application.Generation
- * File: JobOutput.cs
+ * File: WorksheetOutput.cs
  *
  * This file is part of this solution.
  * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
@@ -20,11 +20,11 @@ using SlideFiller.Domain.Documents.Presentations;
 namespace SlideFiller.Application.Generation.Logic;
 
 /// <summary>
-///     The working (<c>.partial</c>) file a job writes to before committing: the presentation is only moved
-///     onto the job's final output path once every phase has succeeded, so an existing result survives a failed
+///     The working (<c>.partial</c>) file a worksheet writes to before committing: the presentation is only moved
+///     onto the worksheet's final presentation path once every phase has succeeded, so an existing result survives a failed
 ///     or cancelled run and a half-written file is never mistaken for one.
 /// </summary>
-internal static class JobOutput
+internal static class WorksheetOutput
 {
 	/// <summary>
 	///     Returns the working file for <paramref name="outputPath" />: the same file name with
@@ -32,7 +32,7 @@ internal static class JobOutput
 	///     <c>C:\o\a.partial.pptx</c>). The presentation extension is kept because the presentation opener
 	///     derives the file type from it.
 	/// </summary>
-	/// <param name="outputPath">The job's final output path (absolute or relative).</param>
+	/// <param name="outputPath">The worksheet's final presentation path (absolute or relative).</param>
 	/// <returns>The absolute working path next to the final output.</returns>
 	public static string GetPartialPath(string outputPath)
 	{
@@ -57,10 +57,10 @@ internal static class JobOutput
 
 	/// <summary>
 	///     Deletes the working files of <paramref name="outputPath" /> if they exist, leaving the final output
-	///     itself untouched. Used when a job ends without completing; an I/O failure is logged, never thrown.
+	///     itself untouched. Used when a worksheet ends without completing; an I/O failure is logged, never thrown.
 	/// </summary>
 	/// <param name="files">The file system the working file lives on.</param>
-	/// <param name="outputPath">The job's final output path.</param>
+	/// <param name="outputPath">The worksheet's final presentation path.</param>
 	/// <param name="log">Told about the outcome.</param>
 	public static void DiscardPartial(IFileStore files, string outputPath, ILog log)
 	{

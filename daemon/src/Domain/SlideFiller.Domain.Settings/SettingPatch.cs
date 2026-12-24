@@ -80,8 +80,8 @@ public sealed record SettingPatch
 	/// <summary>A change to <see cref="Setting.PerformanceSetting" />.</summary>
 	public sealed record PerformancePatch
 	{
-		/// <summary>See <see cref="Setting.PerformanceSetting.MaxConcurrentJobs" />.</summary>
-		public long? MaxConcurrentJobs { get; init; }
+		/// <summary>See <see cref="Setting.PerformanceSetting.MaxConcurrentWorksheets" />.</summary>
+		public long? MaxConcurrentWorksheets { get; init; }
 	}
 
 	/// <summary>A change to <see cref="Setting.PreviewSetting" />.</summary>

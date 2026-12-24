@@ -3,7 +3,7 @@
  *
  * Solution: SlideFiller
  * Project: SlideFiller.Infrastructure.Workflows.Tests
- * File: SlideJobNotesIntegrationTests.cs
+ * File: WorksheetJobNotesIntegrationTests.cs
  *
  * This file is part of this solution.
  * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
@@ -24,7 +24,7 @@ namespace SlideFiller.Infrastructure.Workflows.Tests.Integration;
 
 /// <summary>What a job does with the parts of a template slide that are not on the slide itself.</summary>
 [Trait("Category", "Integration")]
-public sealed class SlideJobNotesIntegrationTests
+public sealed class WorksheetJobNotesIntegrationTests
 {
 	/// <summary>The speaker notes are filled from the row, like the slide.</summary>
 	[Fact]

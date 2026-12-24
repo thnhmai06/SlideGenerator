@@ -40,7 +40,7 @@ public sealed class GenerationHandlerTests
 	[Fact]
 	public async Task Handle_RunGenerationStarted_ReturnsTheRun()
 	{
-		var run = new GenerationRun(WorkflowId.New());
+		var run = WorkflowId.New().ToString();
 		_generator.RunAsync(Request).Returns(run);
 
 		var result = await new RunGenerationHandler(_generator).Handle(new RunGeneration(Request), Ct);
@@ -52,7 +52,7 @@ public sealed class GenerationHandlerTests
 	[Fact]
 	public async Task Handle_RunGenerationBlocked_ThrowsTheProblem()
 	{
-		Result<GenerationRun> failed = new CompileFailed([]);
+		Result<string> failed = new CompileFailed([]);
 		_generator.RunAsync(Request).Returns(failed);
 
 		var act = async () => await new RunGenerationHandler(_generator).Handle(new RunGeneration(Request), Ct);

@@ -4,15 +4,15 @@
     "timestamp": "2026-12-24T09:15:00+07:00",
     "level": "Information",
     "at": {
-      "workflow": "w1",
+      "run": "w1",
       "workbook": null,
-      "job": null,
-      "slide": null
+      "worksheet": null,
+      "row": null
     },
     "attempt": 1,
     "content": {
-      "type": "Workflow.Started",
-      "files": 2
+      "type": "Run.Started",
+      "worksheets": 2
     },
     "message": "Started with 2 files.",
     "error": null
@@ -22,10 +22,10 @@
     "timestamp": "2026-12-24T09:16:00+07:00",
     "level": "Warning",
     "at": {
-      "workflow": "w1",
+      "run": "w1",
       "workbook": "b1",
-      "job": "j1",
-      "slide": 3
+      "worksheet": "j1",
+      "row": 3
     },
     "attempt": 2,
     "content": {
@@ -42,10 +42,10 @@
     "timestamp": "2026-12-24T09:16:00+07:00",
     "level": "Trace",
     "at": {
-      "workflow": "w1",
+      "run": "w1",
       "workbook": "b1",
-      "job": null,
-      "slide": null
+      "worksheet": null,
+      "row": null
     },
     "attempt": 1,
     "content": null,

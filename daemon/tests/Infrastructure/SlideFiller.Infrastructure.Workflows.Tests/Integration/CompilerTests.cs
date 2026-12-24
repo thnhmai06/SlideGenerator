@@ -44,17 +44,17 @@ public sealed class CompilerTests : IAsyncDisposable
 		_files.Dispose();
 	}
 
-	private Task<IReadOnlyList<CompiledJob>> CompileAsync(params Mapping[] mappings)
+	private Task<IReadOnlyList<CompiledWorksheet>> CompileAsync(params Mapping[] mappings)
 	{
 		return CompileAsync(_files.Request(mappings));
 	}
 
-	private Task<IReadOnlyList<CompiledJob>> CompileAsync(GenerationRequest request)
+	private Task<IReadOnlyList<CompiledWorksheet>> CompileAsync(GenerationRequest request)
 	{
 		return _harness.Service<ICompiler>().CompileAsync(request, Ct);
 	}
 
-	private async Task<CompiledJob> CompileOneAsync(WorksheetSource source)
+	private async Task<CompiledWorksheet> CompileOneAsync(WorksheetSource source)
 	{
 		return (await CompileAsync(_files.Map(source))).Should().ContainSingle().Subject;
 	}
@@ -66,14 +66,14 @@ public sealed class CompilerTests : IAsyncDisposable
 		var book = _files.Workbook("book.xlsx", ("B", 2), ("A", 5));
 		var before = Directory.GetFileSystemEntries(_files.Root);
 
-		var jobs = await CompileAsync(_files.Map(CompileFiles.Source(book, "B"),
+		var sheets = await CompileAsync(_files.Map(CompileFiles.Source(book, "B"),
 			CompileFiles.Source(book, "A", new IndexRangeFilter(2, 4))));
 
-		jobs.Select(job => (job.Workbook, job.Worksheet, job.Records))
+		sheets.Select(job => (job.Workbook, job.Worksheet, job.Rows))
 			.Should().Equal((book, "B", 2), (book, "A", 3));
-		jobs.Select(job => job.Output).Should().Equal(Path.Combine(_files.Output, "book", "B.pptx"),
+		sheets.Select(job => job.Presentation).Should().Equal(Path.Combine(_files.Output, "book", "B.pptx"),
 			Path.Combine(_files.Output, "book", "A.pptx"));
-		jobs.SelectMany(job => job.Problems.Concat(job.Warnings)).Should().BeEmpty();
+		sheets.SelectMany(job => job.Problems.Concat(job.Warnings)).Should().BeEmpty();
 		Directory.GetFileSystemEntries(_files.Root).Should().BeEquivalentTo(before);
 	}
 
@@ -83,12 +83,12 @@ public sealed class CompilerTests : IAsyncDisposable
 	{
 		var book = _files.Workbook("book.xlsx", ("A", 1));
 
-		var jobs = await CompileAsync(_files.Request(_files.Map(CompileFiles.Source(book, "A"))) with
+		var sheets = await CompileAsync(_files.Request(_files.Map(CompileFiles.Source(book, "A"))) with
 		{
-			OutputType = OutputType.Ppsx
+			PresentationType = OutputType.Ppsx
 		});
 
-		jobs.Single().Output.Should().EndWith("A.ppsx");
+		sheets.Single().Presentation.Should().EndWith("A.ppsx");
 	}
 
 	/// <summary>A workbook that cannot be opened blocks, and its records are unknown.</summary>
@@ -101,12 +101,12 @@ public sealed class CompilerTests : IAsyncDisposable
 		var locked = _files.Workbook("locked.xlsx", ("A", 1));
 		using var held = new FileStream(locked, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
 
-		var jobs = await CompileAsync(_files.Map(CompileFiles.Source(missing, "A"), CompileFiles.Source(corrupt, "A"),
+		var sheets = await CompileAsync(_files.Map(CompileFiles.Source(missing, "A"), CompileFiles.Source(corrupt, "A"),
 			CompileFiles.Source(secret, "A"), CompileFiles.Source(secret, "A", password: "wrong"),
 			CompileFiles.Source(locked, "A")));
 
-		jobs.Select(job => job.Records).Should().AllSatisfy(records => records.Should().BeNull());
-		jobs.Select(job => job.Problems.Should().ContainSingle().Subject).Should().Equal(
+		sheets.Select(job => job.Rows).Should().AllSatisfy(records => records.Should().BeNull());
+		sheets.Select(job => job.Problems.Should().ContainSingle().Subject).Should().Equal(
 			new WorkbookProblem.NotFound(missing), new WorkbookProblem.Corrupt(corrupt),
 			new WorkbookProblem.PasswordRequired(secret), new WorkbookProblem.WrongPassword(secret),
 			new WorkbookProblem.Locked(locked));
@@ -120,7 +120,7 @@ public sealed class CompilerTests : IAsyncDisposable
 
 		var job = await CompileOneAsync(CompileFiles.Source(book, "Gone", new IndexRangeFilter(3, 1)));
 
-		job.Records.Should().BeNull();
+		job.Rows.Should().BeNull();
 		job.Problems.Should().Equal(new WorksheetProblem.NotFound(book, "Gone"),
 			new WorksheetProblem.InvalidRowFilter(book, "Gone"));
 	}
@@ -133,14 +133,14 @@ public sealed class CompilerTests : IAsyncDisposable
 		Directory.CreateDirectory(Path.Combine(_files.Root, "sub"));
 		var twin = _files.Workbook(Path.Combine("sub", "book.xlsx"), ("A", 2));
 
-		var jobs = await CompileAsync(_files.Map(CompileFiles.Source(book, "A"), CompileFiles.Source(book, "B"),
+		var sheets = await CompileAsync(_files.Map(CompileFiles.Source(book, "A"), CompileFiles.Source(book, "B"),
 			CompileFiles.Source(twin, "A")));
 
-		jobs[0].Problems.Should().BeEmpty();
-		jobs[0].Warnings.Should().Equal(new WorksheetProblem.NoRecords(book, "A"));
-		jobs[0].Records.Should().Be(0);
-		jobs[0].Output.Should().Be(Path.Combine(_files.Output, "book", "A.pptx"));
-		jobs[2].Output.Should().Be(jobs[0].Output);
+		sheets[0].Problems.Should().BeEmpty();
+		sheets[0].Warnings.Should().Equal(new WorksheetProblem.NoRows(book, "A"));
+		sheets[0].Rows.Should().Be(0);
+		sheets[0].Presentation.Should().Be(Path.Combine(_files.Output, "book", "A.pptx"));
+		sheets[2].Presentation.Should().Be(sheets[0].Presentation);
 	}
 
 	/// <summary>A workbook none of whose chosen worksheets has a record blocks on each of them.</summary>
@@ -149,12 +149,12 @@ public sealed class CompilerTests : IAsyncDisposable
 	{
 		var book = _files.Workbook("book.xlsx", ("A", 0), ("B", 2));
 
-		var jobs = await CompileAsync(_files.Map(CompileFiles.Source(book, "A")),
+		var sheets = await CompileAsync(_files.Map(CompileFiles.Source(book, "A")),
 			_files.Map(CompileFiles.Source(book, "B", new IndexRangeFilter(5, 9))));
 
-		jobs.Should().AllSatisfy(job =>
+		sheets.Should().AllSatisfy(job =>
 		{
-			job.Problems.Should().Equal(new WorkbookProblem.NoRecords(book));
+			job.Problems.Should().Equal(new WorkbookProblem.NoRows(book));
 			job.Warnings.Should().BeEmpty();
 		});
 	}
@@ -165,10 +165,10 @@ public sealed class CompilerTests : IAsyncDisposable
 	{
 		var book = _files.Workbook("book.xlsx", ("A", 0));
 
-		var jobs = await CompileAsync(_files.Map(CompileFiles.Source(book, "A"), CompileFiles.Source(book, "Gone")));
+		var sheets = await CompileAsync(_files.Map(CompileFiles.Source(book, "A"), CompileFiles.Source(book, "Gone")));
 
-		jobs[0].Warnings.Should().Equal(new WorksheetProblem.NoRecords(book, "A"));
-		jobs[0].Problems.Should().BeEmpty();
+		sheets[0].Warnings.Should().Equal(new WorksheetProblem.NoRows(book, "A"));
+		sheets[0].Problems.Should().BeEmpty();
 	}
 
 	/// <summary>A template that cannot be used blocks.</summary>
@@ -184,11 +184,11 @@ public sealed class CompilerTests : IAsyncDisposable
 		var locked = _files.Copy("Template.pptx", "locked.pptx");
 		using var held = new FileStream(locked, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
 
-		var jobs = await CompileAsync(CompileFiles.Map(missing, 1, book), CompileFiles.Map(corrupt, 1, book),
+		var sheets = await CompileAsync(CompileFiles.Map(missing, 1, book), CompileFiles.Map(corrupt, 1, book),
 			CompileFiles.Map(secret, 1, book), CompileFiles.Map(locked, 1, book),
 			CompileFiles.Map(_files.Template, 99, book));
 
-		jobs.Select(job => job.Problems.Should().ContainSingle().Subject).Should().Equal(
+		sheets.Select(job => job.Problems.Should().ContainSingle().Subject).Should().Equal(
 			new TemplateProblem.NotFound(missing), new TemplateProblem.Corrupt(corrupt),
 			new TemplateProblem.PasswordProtected(secret), new TemplateProblem.Locked(locked),
 			new TemplateProblem.InvalidSlide(_files.Template, 99));
@@ -259,12 +259,12 @@ public sealed class CompilerTests : IAsyncDisposable
 		Directory.CreateDirectory(Path.GetDirectoryName(output)!);
 		File.Copy(_files.Template, output);
 
-		var jobs = await CompileAsync(_files.Map(CompileFiles.Source(book, "A")),
+		var sheets = await CompileAsync(_files.Map(CompileFiles.Source(book, "A")),
 			CompileFiles.Map(output, 1, CompileFiles.Source(_files.Workbook("other.xlsx", ("A", 1)), "A")));
 
-		jobs[0].Problems.Should().Equal(new OutputProblem.OverwritesInput(output));
-		jobs[0].Warnings.Should().Equal(new OutputProblem.WillOverwrite(output));
-		jobs[1].Problems.Should().BeEmpty();
+		sheets[0].Problems.Should().Equal(new PresentationProblem.OverwritesInput(output));
+		sheets[0].Warnings.Should().Equal(new PresentationProblem.WillOverwrite(output));
+		sheets[1].Problems.Should().BeEmpty();
 	}
 
 	/// <summary>A missing fallback picture warns on every item of its mapping.</summary>
@@ -282,9 +282,9 @@ public sealed class CompilerTests : IAsyncDisposable
 			]
 		};
 
-		var jobs = await CompileAsync(mapping);
+		var sheets = await CompileAsync(mapping);
 
-		jobs.Should().HaveCount(2).And.AllSatisfy(job =>
+		sheets.Should().HaveCount(2).And.AllSatisfy(job =>
 		{
 			job.Problems.Should().BeEmpty();
 			job.Warnings.Should().Equal(new FallbackNotFound(fallback));
@@ -299,9 +299,9 @@ public sealed class CompilerTests : IAsyncDisposable
 		Directory.CreateDirectory(Path.Combine(_files.Output, "book"));
 		File.Copy(_files.Template, Path.Combine(_files.Output, "book", "A (1).pptx"));
 
-		var jobs = await CompileAsync(_files.Map(CompileFiles.Source(book, "A"), CompileFiles.Source(book, "A")));
+		var sheets = await CompileAsync(_files.Map(CompileFiles.Source(book, "A"), CompileFiles.Source(book, "A")));
 
-		jobs.Select(job => Path.GetFileName(job.Output)).Should().Equal("A.pptx", "A (2).pptx");
+		sheets.Select(job => Path.GetFileName(job.Presentation)).Should().Equal("A.pptx", "A (2).pptx");
 	}
 
 	/// <summary>A file where the folder should be, a relative folder and an invalid one cannot be written to.</summary>
@@ -325,7 +325,7 @@ public sealed class CompilerTests : IAsyncDisposable
 
 		var job = (await CompileAsync(request)).Single();
 
-		job.Problems.Should().Equal(new OutputProblem.FolderNotWritable(Path.GetDirectoryName(job.Output)!));
+		job.Problems.Should().Equal(new PresentationProblem.FolderNotWritable(Path.GetDirectoryName(job.Presentation)!));
 	}
 
 	/// <summary>A folder without write permission blocks, whether the output folder exists or not.</summary>
@@ -345,7 +345,7 @@ public sealed class CompilerTests : IAsyncDisposable
 		try
 		{
 			(await CompileAsync(request)).Single().Problems.Should().ContainSingle()
-				.Which.Should().BeOfType<OutputProblem.FolderNotWritable>();
+				.Which.Should().BeOfType<PresentationProblem.FolderNotWritable>();
 		}
 		finally
 		{
@@ -370,7 +370,7 @@ public sealed class CompilerTests : IAsyncDisposable
 
 		job.Problems.Should().Equal(new WorkbookProblem.NotFound(missingBook),
 			new TemplateProblem.NotFound(missingTemplate),
-			new OutputProblem.FolderNotWritable(Path.Combine(taken, "none")));
+			new PresentationProblem.FolderNotWritable(Path.Combine(taken, "none")));
 	}
 
 	/// <summary>A file named by several worksheets and mappings is opened once.</summary>

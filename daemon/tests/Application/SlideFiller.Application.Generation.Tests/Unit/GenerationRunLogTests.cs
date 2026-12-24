@@ -3,7 +3,7 @@
  *
  * Solution: SlideFiller
  * Project: SlideFiller.Application.Generation.Tests
- * File: GenerationWorkflowLogTests.cs
+ * File: GenerationRunLogTests.cs
  *
  * This file is part of this solution.
  * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
@@ -34,7 +34,7 @@ using Xunit;
 namespace SlideFiller.Application.Generation.Tests.Unit;
 
 /// <summary>What a generation workflow writes to the log of its own run.</summary>
-public sealed class GenerationWorkflowLogTests
+public sealed class GenerationRunLogTests
 {
 	/// <summary>
 	///     The cache folder that cannot be removed is reported in the workflow's log, which is where a client reads it;
@@ -55,7 +55,7 @@ public sealed class GenerationWorkflowLogTests
 			Substitute.For<IImageLoader>(), Substitute.For<IEventPublisher>(), TimeProvider.System);
 		var codec = Substitute.For<IStateCodec>();
 		codec.Write(Arg.Any<GenerationInput>()).Returns("{}");
-		var factory = new GenerationWorkflowFactory(codec, services, caches);
+		var factory = new GenerationRunFactory(codec, services, caches);
 		var log = Substitute.For<IRunLog>();
 		var logs = Substitute.For<IRunLogFactory>();
 		logs.Open(Arg.Any<string>(), Arg.Any<Action<LogLine>>()).Returns(log);

@@ -54,7 +54,7 @@ namespace SlideFiller.Infrastructure.Workflows.Tests.Integration;
 
 /// <summary>
 ///     Shared fixture of the generation integration tests. Wires the real <see cref="Runtime" />,
-///     <see cref="GenerationWorkflow" />, <see cref="SlideJob" />, <see cref="PlaceLimit" />, the SQLite
+///     <see cref="GenerationRun" />, <see cref="WorksheetJob" />, <see cref="PlaceLimit" />, the SQLite
 ///     <see cref="IWorkflowStore" /> and the state codec over a temp-file database; only the cloud client and the
 ///     face detector are stubbed (network and native models, see AGENTS.md "What NOT to unit test").
 /// </summary>
@@ -174,7 +174,7 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 	/// <summary>The clock of the daemon; its timestamps stand still unless advanced.</summary>
 	public StepTime Time { get; } = new();
 
-	/// <summary>Fake settings, so tests can flip <c>MaxConcurrentJobs</c> between calls.</summary>
+	/// <summary>Fake settings, so tests can flip <c>MaxConcurrentWorksheets</c> between calls.</summary>
 	public FakeSettingProvider Settings { get; }
 
 	/// <summary>The folder of a workflow's <c>.log</c> file.</summary>
@@ -259,7 +259,7 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 	{
 		outputPath ??= Path.Combine(TempRoot, $"{Guid.NewGuid():N}.pptx");
 
-		// Keep this OutputPlan aligned with SlideJobIntegrationTests: it is the minimum set of
+		// Keep this OutputPlan aligned with WorksheetJobIntegrationTests: it is the minimum set of
 		// TextInstructions that exercises Phase C's Mustache composition against the fixture's placeholders.
 		return new OutputPlan(
 			new WorksheetSource(new WorkbookIdentifier(WorkbookPath), new WorksheetIdentifier(worksheetName),
@@ -279,12 +279,12 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 
 	/// <summary>Starts a generation workflow of the given outputs through the real runtime.</summary>
 	/// <returns>The running workflow.</returns>
-	public async Task<GenerationWorkflow> StartAsync(IReadOnlyList<OutputPlan> specs, string? name = null)
+	public async Task<GenerationRun> StartAsync(IReadOnlyList<OutputPlan> specs, string? name = null)
 	{
-		var factory = _provider.GetRequiredService<GenerationWorkflowFactory>();
+		var factory = _provider.GetRequiredService<GenerationRunFactory>();
 		var request = new GenerationRequest(name ?? "test", TempRoot, OutputType.Pptx, false, false, new Recipe([]));
 		var workflow = factory.Create(new GenerationInput(request, specs));
-		return (GenerationWorkflow)await Runtime.StartAsync(workflow).ConfigureAwait(false);
+		return (GenerationRun)await Runtime.StartAsync(workflow).ConfigureAwait(false);
 	}
 
 	/// <summary>Polls <paramref name="condition" /> until it is true, or throws after <paramref name="timeout" />.</summary>
@@ -323,7 +323,7 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 	{
 		Events.On = @event =>
 		{
-			if (@event is not SlideProgressed { Status: SlideStatus.Done } done || done.Slide != slide) return;
+			if (@event is not RowProgressed { Status: RowStatus.Done } done || done.Row != slide) return;
 			Events.On = null;
 			Runtime.Pause([done.Id]).Should().Equal(Outcome.Accepted);
 		};
@@ -374,7 +374,7 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 
 	#region Test doubles
 
-	/// <summary>An <see cref="ISettingProvider" /> whose <c>MaxConcurrentJobs</c> tests can flip between calls.</summary>
+	/// <summary>An <see cref="ISettingProvider" /> whose <c>MaxConcurrentWorksheets</c> tests can flip between calls.</summary>
 	internal sealed class FakeSettingProvider : ISettingProvider
 	{
 		private readonly Lock _lock = new();
@@ -392,7 +392,7 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 		}
 
 		/// <summary>The current cap used by <see cref="PlaceLimit" /> — must be ≥ 1.</summary>
-		public int MaxConcurrentJobs
+		public int MaxConcurrentWorksheets
 		{
 			get
 			{
@@ -413,7 +413,7 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 		/// <inheritdoc />
 		public Setting Current => new()
 		{
-			Performance = new Setting.PerformanceSetting { MaxConcurrentJobs = (uint)MaxConcurrentJobsValue }
+			Performance = new Setting.PerformanceSetting { MaxConcurrentWorksheets = (uint)MaxConcurrentJobsValue }
 		};
 	}
 
@@ -446,11 +446,11 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 		{
 			_events.Enqueue(@event);
 			// Told before the slide is made, so the save that follows it is due.
-			if (@event is SlideProgressed { Status: SlideStatus.Processing, Stage: SlideStage.None } started &&
-			    SavesAfter(started.Slide))
+			if (@event is RowProgressed { Status: RowStatus.Processing, Stage: RowStage.None } started &&
+			    SavesAfter(started.Row))
 				time.Advance(TimeSpan.FromMinutes(5));
 			// Slide reports are published outside the runtime's lock, so pacing them blocks only their own job.
-			if (Paced && @event is SlideProgressed { Status: SlideStatus.Done }) Thread.Sleep(SlidePace);
+			if (Paced && @event is RowProgressed { Status: RowStatus.Done }) Thread.Sleep(SlidePace);
 			On?.Invoke(@event);
 			Holding?.Invoke(@event)?.Wait(TimeSpan.FromSeconds(30));
 		}

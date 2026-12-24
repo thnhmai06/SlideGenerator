@@ -28,7 +28,7 @@ public sealed partial record Setting
 	public NetworkSetting Network { get; init; } = new();
 
 	/// <summary>
-	///     Gets the configuration settings related to job execution and parallelism.
+	///     Gets the configuration settings related to worksheet execution and parallelism.
 	/// </summary>
 	public PerformanceSetting Performance { get; init; } = new();
 
@@ -80,8 +80,8 @@ public sealed partial record Setting
 			},
 			Performance = new PerformanceSetting
 			{
-				MaxConcurrentJobs = Number(patch.Performance?.MaxConcurrentJobs, Performance.MaxConcurrentJobs, 1,
-					$"{nameof(Performance)}.{nameof(Performance.MaxConcurrentJobs)}")
+				MaxConcurrentWorksheets = Number(patch.Performance?.MaxConcurrentWorksheets, Performance.MaxConcurrentWorksheets, 1,
+					$"{nameof(Performance)}.{nameof(Performance.MaxConcurrentWorksheets)}")
 			},
 			Preview = new PreviewSetting { FallbackFont = patch.Preview?.FallbackFont ?? Preview.FallbackFont },
 			Update = new UpdateSetting { AutoUpdate = patch.Update?.AutoUpdate ?? Update.AutoUpdate }
