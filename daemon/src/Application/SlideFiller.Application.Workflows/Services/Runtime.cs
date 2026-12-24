@@ -146,6 +146,12 @@ public sealed class Runtime(
 			// A run that could not be read at start-up may have left a log under this name.
 			var log = LogPath(workflow.Name);
 			if (files.FileExists(log)) files.DeleteFile(log);
+			foreach (var root in (string[])[workspace.CacheRoot, workspace.WorkingRoot])
+			{
+				var folder = Path.Combine(root, slot);
+				if (files.DirectoryExists(folder)) files.DeleteDirectory(folder, true);
+			}
+
 			await store.AddAsync(record, jobs).ConfigureAwait(false);
 		}
 		catch

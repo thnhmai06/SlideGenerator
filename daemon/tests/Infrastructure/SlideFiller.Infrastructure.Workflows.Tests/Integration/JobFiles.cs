@@ -57,6 +57,12 @@ internal sealed partial class JobFiles : IDisposable
 
 	public string Partial => WorksheetOutput.GetPartialPath(Output);
 
+	/// <summary>The presentation the slides of <see cref="Output" /> are made in, under a harness.</summary>
+	public static string Light(WorkflowTestHarness harness, string run = "test")
+	{
+		return Path.Combine(harness.TempRoot, "working", run, "book", "result", "result.pptx");
+	}
+
 	public void Dispose()
 	{
 		Directory.Delete(Root, true);
@@ -163,6 +169,9 @@ internal class FaultyFiles : DispatchProxy
 	/// <summary>Runs after a file was moved.</summary>
 	public Action<string, string>? Moved { get; set; }
 
+	/// <summary>Runs before a file is created; throwing keeps it from being created.</summary>
+	public Action<string>? Creating { get; set; }
+
 	public static Action<IServiceCollection> Into(Action<FaultyFiles> set)
 	{
 		return services =>
@@ -183,6 +192,7 @@ internal class FaultyFiles : DispatchProxy
 	{
 		var move = method!.Name == nameof(IFileStore.MoveFile);
 		if (move) Moving?.Invoke((string)args![0]!, (string)args[1]!);
+		if (method.Name == nameof(IFileStore.CreateFile)) Creating?.Invoke((string)args![0]!);
 		var result = method.Invoke(_real, BindingFlags.DoNotWrapExceptions, null, args, null);
 		if (move) Moved?.Invoke((string)args![0]!, (string)args[1]!);
 		return result;

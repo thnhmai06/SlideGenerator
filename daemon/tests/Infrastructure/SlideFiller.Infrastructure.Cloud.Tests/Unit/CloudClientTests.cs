@@ -12,6 +12,8 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideFiller.Application.Storage.Ports;
+using NSubstitute;
 using System.IO.Pipelines;
 using System.Net;
 using System.Net.Http.Headers;
@@ -625,6 +627,27 @@ public sealed class CloudClientTests : IDisposable
 			Path.Combine(_tempDirectory, "missing", "picture"), 0, client, TestContext.Current.CancellationToken);
 
 		await download.Should().ThrowAsync<ProblemException>();
+	}
+
+	/// <summary>A full disk is told as one, with the file that could not be written.</summary>
+	[Fact]
+	public async Task DownloadToFileAsync_DiskFull_ThrowsDiskFull()
+	{
+		var handler = new FakeHttpHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+		{
+			Content = new StringContent("image-bytes")
+		});
+		using var client = new HttpClient(handler);
+		var files = Substitute.For<IFileStore>();
+		files.CreateFile(Arg.Any<string>()).Returns(_ => throw new IOException("full",
+			OperatingSystem.IsWindows() ? unchecked((int)0x80070070) : 28));
+		var sut = new CloudClient([], files, new BandwidthLimiter(TimeProvider.System));
+
+		var download = () => sut.DownloadToFileAsync(TestUri, "picture", 0, client,
+			TestContext.Current.CancellationToken);
+
+		(await download.Should().ThrowAsync<ProblemException>()).Which.Problem.Should()
+			.Be(new DiskFullProblem(Path.GetFullPath("picture")));
 	}
 
 	#endregion

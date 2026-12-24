@@ -61,6 +61,7 @@ public sealed class ProblemNamesTests
 				new LinkProblem("Picture.LinkUnreachable", "", null, "s", 404)),
 			(new FallbackNotFound("/f"), new PathProblem("Picture.FallbackNotFound", "", "/f")),
 			(new UpdateProblem.CheckFailed("x"), new PlainProblem("Update.CheckFailed", "")),
+			(new DiskFullProblem("/f"), new PathProblem("Daemon.DiskFull", "", "/f")),
 			(new UnexpectedProblem("x"), new PlainProblem("Daemon.Failed", ""))
 		];
 

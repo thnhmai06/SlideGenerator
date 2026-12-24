@@ -21,10 +21,10 @@ public abstract record Continuation
 	/// <param name="saved">Slides the state says the working file holds.</param>
 	/// <param name="records">Rows to make now.</param>
 	/// <param name="slides">Slides in the working file, or <see langword="null" /> when there is none to read.</param>
-	/// <param name="done">Whether the result this worksheet moved into place is there.</param>
+	/// <param name="done">Whether the result this worksheet moved into place is there, and no move is left.</param>
 	public static Continuation Of(int saved, int records, int? slides, bool done)
 	{
-		if (slides is null && done && saved > 0 && saved >= records) return new Done();
+		if (done && saved > 0 && saved >= records) return new Done();
 
 		var kept = Math.Min(saved, slides ?? 0);
 		if (kept == 0) return records == 0 ? new NothingToCreate() : new NewFile(saved > 0);

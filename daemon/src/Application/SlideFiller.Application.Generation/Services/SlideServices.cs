@@ -27,6 +27,9 @@ namespace SlideFiller.Application.Generation.Services;
 /// <param name="Text">Fills the text of a slide.</param>
 /// <param name="Cropper">Crops images to their shape.</param>
 /// <param name="ImageLoader">Opens image files.</param>
+/// <param name="Time">The clock that times the saves.</param>
+/// <param name="Pictures">Joins the pictures into a finished presentation.</param>
+/// <param name="Workspace">Where the working folders are.</param>
 internal sealed record SlideServices(
 	IWorkbookService Workbooks,
 	IPresentationService Presentations,
@@ -34,4 +37,6 @@ internal sealed record SlideServices(
 	TextComposer Text,
 	ICropper Cropper,
 	IImageLoader ImageLoader,
-	TimeProvider Time);
+	TimeProvider Time,
+	IPictureJoiner Pictures,
+	IWorkspace Workspace);

@@ -31,6 +31,8 @@ public sealed class GenerationRun : Workflow
 
 	private readonly ImageCacheFactory _caches;
 	private readonly Lock _lock = new();
+	private readonly SlideServices _services;
+	private readonly string _working;
 	private readonly HashSet<(string, int, object)> _told = [];
 	private ImageCache? _images;
 
@@ -39,7 +41,14 @@ public sealed class GenerationRun : Workflow
 	{
 		Input = input;
 		_caches = caches;
-		foreach (var output in input.Outputs) Add(new WorksheetJob(output, services));
+		_services = services;
+		_working = Path.Combine(services.Workspace.WorkingRoot, Naming.FolderName(Name));
+		// The folder forms of two names can be the same, so the later one is numbered: from the input alone, so a
+		// restored run finds its folders again.
+		var folders = Naming.Unique([.. input.Outputs.Select(output =>
+			Path.Combine(Naming.FolderName(output.WorkbookName), Naming.FolderName(output.Name)))]);
+		foreach (var (output, folder) in input.Outputs.Zip(folders))
+			Add(new WorksheetJob(output, Path.Combine(_working, folder), services));
 	}
 
 	/// <summary>What was requested.</summary>
@@ -69,7 +78,18 @@ public sealed class GenerationRun : Workflow
 			_images = null;
 		}
 
-		if (over) _caches.DeleteFolder(Name, Log);
+		if (!over) return default;
+
+		_caches.DeleteFolder(Name, Log);
+		try
+		{
+			if (_services.Files.DirectoryExists(_working)) _services.Files.DeleteDirectory(_working, true);
+		}
+		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+		{
+			Log.Write(LogLevel.Warning, $"Failed to remove working folder '{_working}'.", ex);
+		}
+
 		return default;
 	}
 

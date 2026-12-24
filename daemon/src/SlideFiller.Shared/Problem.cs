@@ -31,3 +31,21 @@ public sealed record UnexpectedProblem(string Reason) : Problem
 	/// <inheritdoc />
 	public override string Message => Reason;
 }
+
+/// <summary>A disk had no room for what was being written. What was saved before stays.</summary>
+/// <param name="Path">The file or folder that could not be written.</param>
+public sealed record DiskFullProblem(string Path) : Problem
+{
+	/// <inheritdoc />
+	public override string Message => $"The disk is full: '{Path}' could not be written.";
+
+	/// <summary>Whether writing failed because the disk, or the user's share of it, is full.</summary>
+	/// <param name="error">What writing threw.</param>
+	public static bool Caused(Exception error)
+	{
+		// Windows gives the code in the low word of an HRESULT; elsewhere the result is the errno itself.
+		if (error is not IOException) return false;
+		if (OperatingSystem.IsWindows()) return (error.HResult & 0xFFFF) is 39 or 112;
+		return error.HResult == 28 || error.HResult == (OperatingSystem.IsLinux() ? 122 : 69);
+	}
+}

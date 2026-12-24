@@ -68,7 +68,7 @@ public sealed class WorksheetJobRecoveryTests : IDisposable
 		var (first, id) = await CrashAsync(Moved(source => source.EndsWith(".saving.pptx"), 2), 4);
 		await using var _ = first;
 		StateOf(first, id).Saved.Should().Be(4);
-		(await RecordsOn(first, _files.Partial)).Should().Equal(Names(1, 8));
+		(await RecordsOn(first, Light(first))).Should().Equal(Names(1, 8));
 		_files.Records([.. Names(1, 5), "new-6", .. Names(7, 12)]);
 
 		var (second, job) = await ResumeAsync(first, id);
@@ -84,7 +84,7 @@ public sealed class WorksheetJobRecoveryTests : IDisposable
 		var (first, id) = await CrashAsync(Moving(source => source.EndsWith(".saving.pptx"), 2), 4);
 		await using var _ = first;
 		StateOf(first, id).Saved.Should().Be(4);
-		(await RecordsOn(first, _files.Partial)).Should().Equal(Names(1, 4));
+		(await RecordsOn(first, Light(first))).Should().Equal(Names(1, 4));
 
 		var (second, job) = await ResumeAsync(first, id);
 		await using var __ = second;
@@ -132,7 +132,7 @@ public sealed class WorksheetJobRecoveryTests : IDisposable
 
 	/// <summary>An older result is not taken for the one the job was about to move.</summary>
 	[Fact]
-	public async Task Resume_WorkingFileGoneBeforeTheMove_StartsOverInsteadOfKeepingTheOlderResult()
+	public async Task Resume_PartialGoneBeforeTheMove_JoinsAgainInsteadOfKeepingTheOlderResult()
 	{
 		OldResult();
 		var (first, id) = await CrashAsync(Moving(IsFinal, 1), 4);
@@ -143,7 +143,6 @@ public sealed class WorksheetJobRecoveryTests : IDisposable
 		await using var __ = second;
 
 		await ShouldHaveResult(second, job, Names(1, 12));
-		second.ReadLog(id).Should().Contain("starts over");
 	}
 
 	#endregion
@@ -179,7 +178,7 @@ public sealed class WorksheetJobRecoveryTests : IDisposable
 		await using var harness = Harness();
 		var job = await PauseAtAsync(harness, 5);
 		job.State.Saved.Should().Be(5);
-		(await RecordsOn(harness, _files.Partial)).Should().Equal(Names(1, 5));
+		(await RecordsOn(harness, Light(harness))).Should().Equal(Names(1, 5));
 		_files.Records([.. Names(1, now).Select((name, index) => index == 2 ? "new-3" : name)]);
 
 		await ResumeAsync(harness, job);
@@ -215,7 +214,7 @@ public sealed class WorksheetJobRecoveryTests : IDisposable
 
 		job.State.Saved.Should().Be(3);
 		job.Warnings.Should().Be(3);
-		(await RecordsOn(harness, _files.Partial)).Should().Equal(Names(1, 3));
+		(await RecordsOn(harness, Light(harness))).Should().Equal(Names(1, 3));
 
 		slow = false;
 		await ResumeAsync(harness, job);
@@ -260,8 +259,8 @@ public sealed class WorksheetJobRecoveryTests : IDisposable
 	{
 		await using var harness = Harness();
 		var job = await PauseAtAsync(harness, 9);
-		if (garbage) await File.WriteAllTextAsync(_files.Partial, "not a presentation", Ct);
-		else File.Delete(_files.Partial);
+		if (garbage) await File.WriteAllTextAsync(Light(harness), "not a presentation", Ct);
+		else File.Delete(Light(harness));
 		_files.Records(["new-1", .. Names(2, 12)]);
 
 		await ResumeAsync(harness, job);
@@ -314,7 +313,7 @@ public sealed class WorksheetJobRecoveryTests : IDisposable
 		job.Status.Should().Be(Status.Failed);
 		job.Error.Should().BeOfType(problem);
 		job.State.Saved.Should().Be(5);
-		(await RecordsOn(harness, _files.Partial)).Should().Equal(Names(1, 5));
+		(await RecordsOn(harness, Light(harness))).Should().Equal(Names(1, 5));
 		File.ReadAllText(_files.Output).Should().Be("old result");
 
 		await File.WriteAllBytesAsync(broken, good, Ct);
@@ -351,7 +350,7 @@ public sealed class WorksheetJobRecoveryTests : IDisposable
 		harness.Runtime.Stop([job.Workflow.Name]);
 		await harness.IdleAsync();
 
-		File.Exists(_files.Partial).Should().BeFalse();
+		File.Exists(Light(harness)).Should().BeFalse();
 		File.ReadAllText(_files.Output).Should().Be("old result");
 	}
 
@@ -562,7 +561,7 @@ public sealed class WorksheetJobRecoveryTests : IDisposable
 
 	private async Task RemoveSlidesAsync(WorkflowTestHarness harness, int keep)
 	{
-		var presentation = await harness.OpenForEditAsync(_files.Partial);
+		var presentation = await harness.OpenForEditAsync(Light(harness));
 		using (presentation)
 		{
 			while (presentation.SlideCount > keep) presentation.RemoveSlideAt(presentation.SlideCount - 1);

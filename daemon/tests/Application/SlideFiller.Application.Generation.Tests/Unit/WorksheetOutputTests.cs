@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using System.Security.Cryptography;
 using FluentAssertions;
 using SlideFiller.Application.Logging.Ports;
 using NSubstitute;
@@ -23,7 +24,7 @@ using Xunit;
 namespace SlideFiller.Application.Generation.Tests.Unit;
 
 /// <summary>
-///     Unit tests for <see cref="WorksheetOutput" />: the working (partial) path a job writes to and the cleanup
+///     Unit tests for <see cref="WorksheetOutput" />: the files of a worksheet, how they are written and the cleanup
 ///     used when the job does not finish.
 /// </summary>
 public sealed class WorksheetOutputTests
@@ -68,64 +69,51 @@ public sealed class WorksheetOutputTests
 		}
 	}
 
-	/// <summary>Verifies <see cref="WorksheetOutput.DiscardPartial" /> deletes an existing working file.</summary>
+	/// <summary>Discarding removes the partial file and the working folder, never the result.</summary>
 	[Fact]
-	public void DiscardPartial_PartialFileExists_DeletesIt()
+	public void Discard_WorkAndResultExist_KeepsOnlyTheResult()
 	{
-		var dir = CreateTempDir();
-		var outputPath = Path.Combine(dir, "output.pptx");
-		var partialPath = WorksheetOutput.GetPartialPath(outputPath);
-		File.WriteAllText(partialPath, "half-written");
-
+		var folder = Directory.CreateTempSubdirectory();
 		try
 		{
-			WorksheetOutput.DiscardPartial(new LocalFileStore(), outputPath, Logger);
+			var output = OutputIn(folder);
+			File.WriteAllText(output.Result, "previous result");
+			File.WriteAllText(output.Partial, "half-written");
+			File.WriteAllText(output.Light, "slides");
 
-			File.Exists(partialPath).Should().BeFalse();
+			output.Discard(new LocalFileStore(), Logger);
+			var again = () => output.Discard(new LocalFileStore(), Logger);
+
+			again.Should().NotThrow();
+			Directory.Exists(output.Folder).Should().BeFalse();
+			folder.GetFiles().Should().ContainSingle().Which.FullName.Should().Be(output.Result);
 		}
 		finally
 		{
-			Directory.Delete(dir, true);
+			folder.Delete(true);
 		}
 	}
 
-	/// <summary>Verifies <see cref="WorksheetOutput.DiscardPartial" /> does not throw when no working file exists.</summary>
+	/// <summary>Equal pictures are one file, named by the hash of its bytes and their kind.</summary>
 	[Fact]
-	public void DiscardPartial_PartialFileMissing_DoesNotThrow()
+	public void Store_EqualPictures_AreOneFileNamedByTheirHash()
 	{
-		var dir = CreateTempDir();
-		var outputPath = Path.Combine(dir, "output.pptx");
-
+		var folder = Directory.CreateTempSubdirectory();
 		try
 		{
-			var act = () => WorksheetOutput.DiscardPartial(new LocalFileStore(), outputPath, Logger);
+			var output = OutputIn(folder);
+			byte[] jpeg = [0xFF, 0xD8, 1, 2];
 
-			act.Should().NotThrow();
+			var first = output.Store(new LocalFileStore(), new MemoryStream(jpeg));
+			var second = output.Store(new LocalFileStore(), new MemoryStream(jpeg));
+
+			first.Should().Be(Convert.ToHexStringLower(SHA256.HashData(jpeg)) + ".jpg").And.Be(second);
+			Directory.GetFiles(output.Folder).Should().ContainSingle();
+			File.ReadAllBytes(Path.Combine(output.Folder, first)).Should().Equal(jpeg);
 		}
 		finally
 		{
-			Directory.Delete(dir, true);
-		}
-	}
-
-	/// <summary>Verifies <see cref="WorksheetOutput.DiscardPartial" /> leaves the finished result next to it untouched.</summary>
-	[Fact]
-	public void DiscardPartial_FinalOutputExists_IsNotDeleted()
-	{
-		var dir = CreateTempDir();
-		var outputPath = Path.Combine(dir, "output.pptx");
-		File.WriteAllText(outputPath, "previous result");
-
-		try
-		{
-			WorksheetOutput.DiscardPartial(new LocalFileStore(), outputPath, Logger);
-
-			File.Exists(outputPath).Should().BeTrue();
-			File.ReadAllText(outputPath).Should().Be("previous result");
-		}
-		finally
-		{
-			Directory.Delete(dir, true);
+			folder.Delete(true);
 		}
 	}
 
@@ -136,15 +124,15 @@ public sealed class WorksheetOutputTests
 		return dir;
 	}
 
-	/// <summary>A save that dies half way leaves the rows saved before it untouched.</summary>
+	/// <summary>A save that dies half way leaves the slides saved before it untouched.</summary>
 	[Fact]
-	public void SavePartial_SaveFails_KeepsTheWorkingFile()
+	public void Save_Fails_KeepsTheLightPresentation()
 	{
 		var folder = Directory.CreateTempSubdirectory();
 		try
 		{
-			var output = Path.Combine(folder.FullName, "a.pptx");
-			File.WriteAllText(WorksheetOutput.GetPartialPath(output), "ten rows");
+			var output = OutputIn(folder);
+			File.WriteAllText(output.Light, "ten rows");
 			var presentation = Substitute.For<Presentation>();
 			presentation.When(p => p.Save(Arg.Any<string>())).Do(call =>
 			{
@@ -152,16 +140,22 @@ public sealed class WorksheetOutputTests
 				throw new IOException("disk full");
 			});
 
-			var act = () => WorksheetOutput.SavePartial(new LocalFileStore(), presentation, output);
+			var act = () => output.Save(new LocalFileStore(), presentation);
 
 			act.Should().Throw<IOException>();
-			File.ReadAllText(WorksheetOutput.GetPartialPath(output)).Should().Be("ten rows");
-			WorksheetOutput.DiscardPartial(new LocalFileStore(), output, Logger);
-			folder.GetFiles().Should().BeEmpty("discarding also removes the half-written save");
+			File.ReadAllText(output.Light).Should().Be("ten rows");
 		}
 		finally
 		{
 			folder.Delete(true);
 		}
+	}
+
+	private static WorksheetOutput OutputIn(DirectoryInfo folder)
+	{
+		var output = new WorksheetOutput(Path.Combine(folder.FullName, "a.pptx"),
+			Path.Combine(folder.FullName, "working"));
+		Directory.CreateDirectory(output.Folder);
+		return output;
 	}
 }

@@ -24,7 +24,8 @@ namespace SlideFiller.Infrastructure.Documents.Adapters.Presentations;
 /// <summary>A shape, picture, connector or graphic frame of a slide.</summary>
 /// <param name="core">The element of the shape.</param>
 /// <param name="owner">The part the element is in, which holds its relationships.</param>
-internal sealed class OpenXmlShape(OpenXmlElement core, OpenXmlPart owner) : Shape
+/// <param name="pictures">The pictures the presentation only names.</param>
+internal sealed class OpenXmlShape(OpenXmlElement core, OpenXmlPart owner, LinkedPictures pictures) : Shape
 {
 	public override string Name =>
 		core.FirstChild?.GetFirstChild<P.NonVisualDrawingProperties>()?.Name?.Value ?? string.Empty;
@@ -54,17 +55,17 @@ internal sealed class OpenXmlShape(OpenXmlElement core, OpenXmlPart owner) : Sha
 		return content;
 	}
 
-	public override void SetImage(Stream image)
+	public override void LinkImage(string picture)
 	{
-		if (Fill is not { } fill) return;
+		if (Fill is { } fill) Show(fill, () => pictures.Attach(owner, picture));
+	}
 
+	private void Show(OpenXmlElement fill, Func<string> attach)
+	{
 		var blip = fill.GetFirstChild<A.Blip>() ?? fill.PrependChild(new A.Blip());
 		var replaced = Relationships.In(blip).ToList();
 
-		// The old picture may be shared with other slides, so the new one is another part.
-		var part = owner.AddNewPart<ImagePart>(GetContentType(image));
-		part.FeedData(image);
-		blip.Embed = owner.GetIdOfPart(part);
+		blip.Embed = attach();
 		blip.Link = null;
 		// The extensions describe the old picture: its SVG original, which PowerPoint would show instead, or its effects.
 		blip.RemoveAllChildren<A.BlipExtensionList>();
@@ -76,12 +77,5 @@ internal sealed class OpenXmlShape(OpenXmlElement core, OpenXmlPart owner) : Sha
 		foreach (var id in replaced.Where(id => !used.Contains(id)))
 			if (owner.TryGetPartById(id, out _)) owner.DeletePart(id);
 			else if (owner.ExternalRelationships.Any(link => link.Id == id)) owner.DeleteExternalRelationship(id);
-	}
-
-	private static string GetContentType(Stream image)
-	{
-		var first = image.ReadByte();
-		image.Position--;
-		return first == 0xFF ? "image/jpeg" : "image/png";
 	}
 }

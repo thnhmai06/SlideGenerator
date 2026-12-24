@@ -181,8 +181,9 @@ that breaks.
 **The daemon wants the final input.** While the user fills in a form the daemon answers questions and remembers nothing.
 It becomes responsible at `generation.run`, and stores the input it got there.
 
-**A result is whole or it is not there.** A presentation is made in a working file and moved into place at the end. A file
-with the final name is always a finished one, and an older result stays until the new one is ready.
+**A result is whole or it is not there.** A presentation is made in the working folder, joined into a partial file and
+moved into place at the end. A file with the final name is always a finished one, and an older result stays until the
+new one is ready.
 
 ### What each ring holds
 
@@ -458,19 +459,32 @@ The input of a run (`GenerationInput`) is stored with it, so later changes to a 
 
 `WorksheetJob` compares its `WorksheetState` with the files, and `Continuation.Of` decides. No case is an error.
 
+The slides are made in a **light presentation** in the working folder of the worksheet, which only names its pictures.
+The **partial file** `{name}.partial{ext}` beside the result exists only once joining has begun.
+
 | Saved state | What exists | What the job does |
 |---|---|---|
-| nothing | nothing, or a working file left by something else | makes a new working file, slide 1 |
-| 9 slides | a working file with 9 slides | goes on at 10 |
-| 9 slides | a working file with 12: it crashed before the state was saved | drops 3, goes on at 10 |
-| 9 slides | a working file with 5 slides | goes on at 6 |
-| 9 slides | no working file, or one that cannot be read | makes a new one, slide 1, logs `Worksheet.StartedOver` |
-| all slides | the working file | only moves it into place |
-| all slides | no working file, but the result | is done |
-| all slides | neither | makes a new working file, slide 1, logs `Worksheet.StartedOver` |
+| nothing | nothing, or files left by something else | removes them, makes a new light presentation, slide 1 |
+| 9 slides | a light presentation with 9 slides | goes on at 10 |
+| 9 slides | a light presentation with 12: it crashed before the state was saved | drops 3, goes on at 10 |
+| 9 slides | a light presentation with 5 slides | goes on at 6 |
+| 9 slides | no light presentation, or one that cannot be read | makes a new one, slide 1, logs `Worksheet.StartedOver` |
+| all slides | the light presentation | joins the pictures, or goes on joining, and moves the file into place |
+| all slides | no light presentation, but the result | is done |
+| all slides | no partial file, but the result: it crashed after the move | is done, removes the working folder |
+| all slides | neither | makes a new light presentation, slide 1, logs `Worksheet.StartedOver` |
 
 To tell its own result from an older one, the job stores the hash of the file it is about to replace right before the move
-(`WorksheetState.Replacing`).
+(`WorksheetState.Replacing`). A result with another hash and no partial file left is the one it moved.
+
+Once joining has begun, pictures may only be in the partial file. The job then makes every slide again, logs
+`Worksheet.StartedOver` and resets the warnings, all within the same run, when:
+
+- the workbook has more rows than there are slides (before any slide is added). Fewer rows keep the slides and finish;
+- the partial file was deleted or changed, or a picture is nowhere (`IPictureJoiner.Open` answers `null`);
+- a picture file is not what its name says (`InvalidDataException`; a power cut can leave one empty).
+
+A second such answer directly after is an unexpected error, never a loop.
 
 It goes on **from a position, not from content**. The workbook and the template are read as they are now, and positions
 count after the row filter. With 50 rows instead of 32 it goes on from 10 to 50; with 5 it keeps its 9 slides and is
@@ -481,13 +495,28 @@ than a rule that fits in one sentence.
 
 - **Rows are read once.** The columns in use and the selected rows are read into memory and the workbook is closed
   before any slide work.
-- **Working file.** The job writes `{name}.partial.pptx` beside its presentation and moves it onto the final path at the end.
-  Each save goes through `{name}.partial.saving.pptx`, so a crash in the middle of a save leaves the last good file.
-  Stopping removes both.
+- **Working folder.** `{WorkingRoot}/{run}/{workbook}/{worksheet}`, each level `Naming.FolderName`; where two
+  worksheets of a run give the same folder, the later one is numbered. It holds the light presentation
+  `{worksheet}{ext}`, the pictures `{SHA-256 of the bytes}.jpg|png` and the saved zip directory of the join. A save goes
+  through `{worksheet}.saving{ext}`, so a crash in the middle of one leaves the last good file. A picture is written to a
+  temporary file and renamed, and equal pictures are one file.
+- **Joining.** After the last slide the job saves, then appends the pictures to the partial file chunk by chunk
+  (`IPictureJoiner`), checking the cancellation between chunks. When it saves is `SaveClock` again. A pause, or giving the
+  place up, makes the chunk under way durable and leaves the partial file. Then the job stores `Replacing`, moves the
+  partial file onto the result and deletes the working folder. A partial file another program holds is
+  `Presentation.Locked`.
+- **What stays.** A pause, a failure and a crash keep the working folder. Stop and delete remove it and the partial file
+  (`DiscardAsync`). The folder of the run goes with its cache when the run is over or deleted, and a new run starts with
+  both folders of its name empty.
+- **Memory.** Pictures and zip chunks are large buffers that are soon garbage, so the exe sets
+  `System.GC.ConserveMemory` (measured with 3,000 pictures of 800 MB: a peak of 450 MB, 580 MB without it).
+- **A full disk** fails the worksheet with `Daemon.DiskFull` (`DiskFullProblem.Caused` reads the `HResult`). What is
+  durable stays, and a resume goes on.
 - **The database is never ahead of the file.** `SaveAsync` runs only after a save, so slides made after the stored
   position are made again after a crash.
-- **When it saves.** A save writes the whole file, so its cost grows with the file. `SaveClock` waits 20 times as long as
-  the last save took, at least 30 seconds and at most 5 minutes. A pause, giving the place up and the end save at once.
+- **When it saves.** A save writes the whole light file, so its cost grows with the file. `SaveClock` waits 20 times as
+  long as the last save took, at least 30 seconds and at most 5 minutes. A pause, giving the place up and the end save at
+  once.
 - **One slide at a time**: copy the template slide, fill the text (`TextComposer`, on every `TextBox` of the slide, and on
   the speaker notes when `fillNotes` is on), then place the pictures. `ct.ThrowIfCancellationRequested()` is called before each slide.
   A slide interrupted in the middle is dropped.
@@ -524,8 +553,10 @@ template:
 
 - Relationship ids are kept, so the XML of the slide is copied as it is.
 - The copy uses the output's own layout and notes master, found by URI.
-- Template pictures and media are stored once and shared by all copies. `Shape.SetImage` therefore adds a new part and
-  never writes into the shared one.
+- Template pictures and media are stored once and shared by all copies. `Shape.LinkImage` therefore gives a shape another
+  part and never writes into the shared one.
+- A template picture is also held by the slide master while the presentation is open, so that replacing it on a new slide
+  does not destroy it and write it again for the next one. A save lets it go.
 - Charts, diagrams, embedded objects and notes are copied for each slide. Comments, classic and modern, are left out
   without a word, together with the list of their authors.
 - Links to other slides are left out and count as one warning per file.
@@ -533,6 +564,16 @@ template:
 **A run can have 50,000 slides**, so nothing done per slide may walk all slides or all parts. `AddSlide` returns the new
 slide (never look it up by index), remembers the count and the next id, and writes the slide before it into the package and
 lets its XML tree go. The trees took ten times the memory of the file. `Part.GetParentParts()` walks the whole package.
+
+**Pictures can stay out of the file until the end.** `Shape.LinkImage` gives a shape an image part that holds only
+`sf-picture:{hash}.jpg|png`, one part for each picture. `IPictureJoiner` writes the whole presentation from it: first
+every other entry of the zip, then the pictures appended without compression, in chunks, because `ZipArchive` keeps what
+it adds in memory. The earlier bytes are never touched, only the zip directory at the end, so it is saved in the working
+folder before each batch. `MakeDurable` flushes, reads the new entries back (.NET checks their CRC), records the new
+state and only then deletes those pictures. After a crash the target is cut back to that state and the directory put
+back. `Open` returns `null`, start over, when a picture is nowhere, or when the target or the presentation changed after
+pictures had moved. A target with no batch under way is checked by its length and directory only: bytes changed in place
+inside an entry go unnoticed.
 
 A `TextBox` is any element that holds paragraphs, so `OpenXmlTextBox.In` finds shapes, table cells and both forms of an
 `mc:AlternateContent` alike. `OpenXmlSlide.WrittenParts` adds the parts beside the slide: charts (titles, labels and the
@@ -600,7 +641,7 @@ An input read from the database goes through `RecipeNormalization`, which turns 
 
 `SlideFiller.Infrastructure.Images` uses **NetVips** (the Domain's abstract `Image`, implemented by `VipsImage`), loaded via
 `IImageLoader.Open(path)`. The crop pipeline is fully in-memory and the result goes straight into
-`Shape.SetImage(Stream)` — never to a disk file.
+the working folder of the worksheet (`Shape.LinkImage` names the file).
 
 - **A picture keeps its own resolution.** It is cut to the proportions of the shape frame, never made smaller and never
   enlarged. The target size of `ICropper` says the proportions; `InterestOption` also chooses its region on a copy that
@@ -616,7 +657,7 @@ An input read from the database goes through `RecipeNormalization`, which turns 
 - `ICropper.CropAsync(Image, Size targetSize, params RoiOption[] options)` → `Image?` — tries each `RoiOption` in
   order (`AnchorOption` via `IAnchorCropper`, `InterestOption` via `IInterestCropper`) and returns the first that
   succeeds; `null` if none do or `targetSize` is invalid.
-- Image data travels as `Stream` (`ReadOnlyShape.OpenImage()`, `Shape.SetImage(Stream)`).
+- Image data travels as `Stream` (`ReadOnlyShape.OpenImage()`, `Shape.LinkImage(name)`).
 - Face detection: `IFaceDetector.DetectAsync` (OpenCV YuNet; returns `DetectedFace` = `Face` + score), pooled via
   `YuNetPool` (generic `Pool<T>`, bounded by
   `Environment.ProcessorCount` — CPU-bound native work; unrelated to `MaxConcurrentWorksheets`).
@@ -729,7 +770,7 @@ UserPath/                  — per-user, so other users of the machine cannot re
 │   ├── Data.db                  — SQLite: Workflows / Jobs (Data.broken.db: the last damaged one)
 │   ├── Cache/{run}/{hash(url)}  — IWorkspace.CacheRoot; ImageCache. Shared by the run's jobs, deleted when the run is
 │   │                              over (`OnIdleAsync`); a paused run keeps it
-│   └── Working/{run}/           — IWorkspace.WorkingRoot; nothing writes here yet
+│   └── Working/{run}/{workbook}/{worksheet}/ — IWorkspace.WorkingRoot; light presentation and pictures of a worksheet
 ├── Previews/{hash(path)}/{ticks}-{hash(font)}/{n}.png   — PreviewsFolder; slide previews, see ISlideRenderer
 ├── Logs/System/                 — LogsFolder.SystemPath (the log of the daemon, one file per run)
 └── Logs/Runs/{run}.log          — LogsFolder.RunsPath (one NDJSON file per run)
@@ -759,7 +800,7 @@ for this; replicate the pattern in any new service that logs file paths from ext
 
 - A row inserted or deleted above the saved position during a pause shifts the rest, so a row can appear twice or be
   missing. This is intended (see *Where a job goes on*).
-- A slide counts as made when it is in the working file. After a crash, the slides since the last save are made again, up to
+- A slide counts as made when it is in the light presentation. After a crash, the slides since the last save are made again, up to
   5 minutes of work with a very large file.
 - A formula saved without its result (some tools write such files) reads as an empty cell; nothing is calculated.
 - The names of the series and categories of a chart come from its data sheet and are not filled. The newer chart types
@@ -767,13 +808,15 @@ for this; replicate the pattern in any new service that logs file paths from ext
 - A filled SmartArt graphic keeps the text sizes and the layout of the template until someone edits it in PowerPoint.
 - The slide preview does not draw a SmartArt graphic of a file the daemon made: the Open XML SDK writes absolute part names,
   and Syncfusion looks for relative ones. Both are allowed by the format, and templates from PowerPoint are drawn.
+- A name used both as `{{v}}` and as a section `{{#v}}` in one text box can still print the name of a .NET type.
 - A dot in the name of a placeholder reads a property: `{{S.T.T}}` is offered as `S`. A column header with dots needs a
   placeholder without them.
 - The password of a workbook is stored in plain text in the database, as part of the input of the run.
 - An image URL that points to a private network or the local machine is allowed: `ImageSourcePolicy` checks only the
   scheme and the host shape.
-- A full disk fails the job with `Daemon.Failed` and a clear message; the contract has no problem type for it.
-- When a job had no older result, its last move failed, and someone then deletes the working file and puts another file at
+- A full disk is told as `Daemon.DiskFull` only where the daemon writes files of a run; the database and the settings
+  still give `Daemon.Failed`.
+- When a job had no older result, its last move failed, and someone then deletes the partial file and puts another file at
   the output path, the job takes that file for its own.
 - StreamJsonRpc sets no message-size limit; the pipe is protected only by `CurrentUserOnly`.
 - Installing an update has not been tried with the Tauri client and the daemon in one package.
@@ -791,8 +834,9 @@ for this; replicate the pattern in any new service that logs file paths from ext
 - [ ] There are never more jobs running than places, not even while one takes over from another
 - [ ] A job is run in one way only; nothing tells it whether it ran before
 - [ ] `WorksheetJob` calls `ct.ThrowIfCancellationRequested()` before every slide, never in the middle of one
-- [ ] The stored position is never ahead of the working file; a `.partial` is never treated as a result, and the output is
-  only replaced by moving a complete working file
+- [ ] The stored position is never ahead of the light presentation; a `.partial` is never treated as a result, and the
+  output is only replaced by moving a complete partial file
+- [ ] A picture is deleted from the working folder only after it is durable in the partial file
 - [ ] Nothing done per slide walks all slides or all parts of the file
 - [ ] Every change of a run is sent with a new revision under the lock of `RunBoard`, and `run.list` reads under it
 - [ ] Every wire name is listed by hand in `MessageCatalog` or `ProblemNames` (no `Type.GetType` on wire input)

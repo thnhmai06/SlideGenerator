@@ -49,9 +49,13 @@ public abstract class ReadOnlyShape
 /// <summary>A shape of a slide whose picture can be changed.</summary>
 public abstract class Shape : ReadOnlyShape
 {
-	/// <summary>Replaces the picture of the shape.</summary>
-	/// <param name="image">The encoded picture, read from its current position to the end.</param>
-	public abstract void SetImage(Stream image);
+	/// <summary>
+	///     Gives the shape a picture that is not in the file yet. The file only names it, until the pictures are joined
+	///     into a copy of it.
+	/// </summary>
+	/// <param name="picture">The file name of the picture: <c>{hash}.jpg</c> or <c>{hash}.png</c>.</param>
+	/// <exception cref="ArgumentException">The name is not of that form.</exception>
+	public abstract void LinkImage(string picture);
 }
 
 /// <summary>

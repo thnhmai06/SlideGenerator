@@ -214,6 +214,7 @@ internal static class SyncfusionLicense
 		<InternalsVisibleTo Include="SlideFiller.Domain.Documents"/>
 		<InternalsVisibleTo Include="SlideFiller.Domain.Documents.Tests"/>
 		<InternalsVisibleTo Include="SlideFiller.Infrastructure.Documents.Tests"/>
+		<InternalsVisibleTo Include="SlideFiller.Infrastructure.Workflows.Tests"/>
 		<InternalsVisibleTo Include="SlideFiller.Infrastructure.Persistence"/>
 	</ItemGroup>
 </Project>

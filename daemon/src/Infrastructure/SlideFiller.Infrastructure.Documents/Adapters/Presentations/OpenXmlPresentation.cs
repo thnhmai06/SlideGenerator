@@ -36,6 +36,7 @@ internal sealed class OpenXmlPresentation(
 	private const float EmuPerPixel = 9525;
 	private const uint FirstSlideId = 256;
 	private readonly SlideCopier _copier = new(document);
+	private readonly LinkedPictures _pictures = new(document);
 	private int? _count;
 	private uint? _nextId;
 
@@ -65,7 +66,7 @@ internal sealed class OpenXmlPresentation(
 		{
 			var size = Size;
 			return SlideIds.Elements<P.SlideId>().Select((id, index) =>
-				new OpenXmlSlide((SlidePart)Part.GetPartById(id.RelationshipId!), index + 1, size, templateEngine));
+				new OpenXmlSlide((SlidePart)Part.GetPartById(id.RelationshipId!), index + 1, size, templateEngine, _pictures));
 		}
 	}
 
@@ -83,7 +84,7 @@ internal sealed class OpenXmlPresentation(
 		Root.PresentationExtensionList?.Descendants<P14.Section>().LastOrDefault()?.SectionSlideIdList
 			?.Append(new P14.SectionSlideIdListEntry { Id = id });
 		_count = count;
-		return new OpenXmlSlide(copy, count, Size, templateEngine);
+		return new OpenXmlSlide(copy, count, Size, templateEngine, _pictures);
 	}
 
 	// The XML tree of a slide takes many times the memory of its text, and a presentation can have thousands of slides.
@@ -162,6 +163,7 @@ internal sealed class OpenXmlPresentation(
 	/// <inheritdoc />
 	public override void Save(Stream stream)
 	{
+		_copier.Release();
 		document.Save();
 		content.WriteTo(stream);
 	}

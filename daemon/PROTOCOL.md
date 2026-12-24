@@ -209,6 +209,8 @@ others. There is no command for a workbook: send all its worksheets.
   working file behind. A deleted run takes its log file and its picture cache with it, and stays deleted after a restart.
 - Deleting the last worksheet of a workbook deletes the workbook, and deleting the last worksheet of a run deletes the run. The
   events follow from the inside out: `run.worksheet.deleted`, `run.workbook.deleted`, `run.deleted`.
+- While a worksheet adds its pictures at the end, `{name}.partial.pptx` (or `.ppsx`) lies beside its presentation. A pause
+  or a failure leaves it there to go on from; stopping or deleting removes it.
 
 Reordering:
 
@@ -485,7 +487,7 @@ has its `type` and `message`.
 | `Template.ShapeNotFound` | `path`, `slide`, `shape` | The slide has no picture shape of this name |
 | `Template.PlaceholderNotFound` | `path`, `slide`, `placeholder` | The slide does not hold it (with `fillNotes`, nor do its notes) |
 | `Template.Changed` | `path`, `slide` | It was edited during the run and does not fit the unfinished presentation any more |
-| `Presentation.Locked` | `path` | The old result is open in another program |
+| `Presentation.Locked` | `path` | The old result, or the unfinished presentation beside it, is open in another program |
 | `Presentation.FolderNotWritable` | `path` | The folder cannot be created or written to |
 | `Presentation.OverwritesInput` | `path` | The presentation is also an input of this run |
 | `Presentation.UsedByAnotherRun` | `path` | A run that is not over makes the same presentation |
@@ -502,6 +504,7 @@ has its `type` and `message`.
 | `Settings.OutOfRange` | `fields: string[]` | Values that are not allowed |
 | `Update.CheckFailed`, `Update.DownloadFailed` | | |
 | `Protocol.UnknownMessage`, `Protocol.InvalidBody` | | A mistake of the client |
+| `Daemon.DiskFull` | `path` | A disk is full, so this file or folder could not be written. What was saved stays: free space and resume |
 | `Daemon.Failed` | | Anything unexpected; `message` says what |
 
 ## Log files

@@ -210,6 +210,11 @@
     "type": "Protocol.InvalidBody",
     "message": "m"
   },
+  "Daemon.DiskFull": {
+    "type": "Daemon.DiskFull",
+    "message": "m",
+    "path": "/out/a.partial.pptx"
+  },
   "Daemon.Failed": {
     "type": "Daemon.Failed",
     "message": "m"

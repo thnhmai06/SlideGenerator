@@ -52,7 +52,7 @@ public sealed class GenerationRunLogTests
 			Substitute.For<IHttpClientFactory>(), Substitute.For<ISettingProvider>(), workspace);
 		var services = new SlideServices(Substitute.For<IWorkbookService>(), Substitute.For<IPresentationService>(),
 			files, new TextComposer(Substitute.For<ITemplateEngine>()), Substitute.For<ICropper>(),
-			Substitute.For<IImageLoader>(), TimeProvider.System);
+			Substitute.For<IImageLoader>(), TimeProvider.System, Substitute.For<IPictureJoiner>(), workspace);
 		var codec = Substitute.For<IStateCodec>();
 		codec.Write(Arg.Any<GenerationInput>()).Returns("{}");
 		var factory = new GenerationRunFactory(codec, services, caches);

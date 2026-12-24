@@ -91,6 +91,7 @@ public static class ProblemNames
 			(string n, SettingProblem.OutOfRange p) => new FieldsProblem(n, p.Message, p.Fields.Select(CamelCased).ToList()));
 		Add("Update.CheckFailed", (string n, UpdateProblem.CheckFailed p) => new PlainProblem(n, p.Message));
 		Add("Update.DownloadFailed", (string n, UpdateProblem.DownloadFailed p) => new PlainProblem(n, p.Message));
+		Add("Daemon.DiskFull", (string n, DiskFullProblem p) => new PathProblem(n, p.Message, p.Path));
 		Add(Unforeseen, (string n, UnexpectedProblem p) => new PlainProblem(n, p.Message));
 
 		Add("Generation.CompileFailed", (string n, CompileFailed p) => new CompileProblem(n, p.Message,

@@ -44,6 +44,7 @@ using SlideFiller.Domain.Settings;
 using SlideFiller.Domain.Workflows.Workflows;
 using SlideFiller.Infrastructure.Cloud;
 using SlideFiller.Infrastructure.Documents;
+using SlideFiller.Infrastructure.Documents.Services;
 using SlideFiller.Infrastructure.Generation;
 using SlideFiller.Infrastructure.Images;
 using SlideFiller.Infrastructure.Logging;
@@ -125,6 +126,9 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 		services.AddCloudServices();
 		services.AddCloudApplication();
 		services.AddDocumentServices();
+		// The real joiner, a picture to a chunk, so that a test can stop between two.
+		Joiner = new SteppedJoiner(new ZipPictureJoiner(1), Time);
+		services.AddSingleton<IPictureJoiner>(Joiner);
 		services.AddGenerationServices();
 		services.AddGenerationApplication();
 		services.AddImageServices();
@@ -171,6 +175,9 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 
 	/// <summary>Every event the runtime published.</summary>
 	public RecordingEvents Events { get; }
+
+	/// <summary>The joiner of the pictures, with a hook after each chunk.</summary>
+	public SteppedJoiner Joiner { get; private set; } = null!;
 
 	/// <summary>The clock of the daemon; its timestamps stand still unless advanced.</summary>
 	public StepTime Time { get; } = new();
@@ -330,6 +337,20 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 		};
 	}
 
+	/// <summary>
+	///     Has the workflow that joins paused from inside the job as it has appended this many chunks, the last of them
+	///     not durable yet. Wait with <see cref="IdleAsync" />.
+	/// </summary>
+	public void PauseAtChunk(int chunk)
+	{
+		Joiner.AfterChunk = appended =>
+		{
+			if (appended != chunk) return;
+			Joiner.AfterChunk = null;
+			Runtime.Pause([Runtime.All.Single().Name]).Should().Equal(Outcome.Accepted);
+		};
+	}
+
 	/// <summary>The live workflow of a name, or <see langword="null" />.</summary>
 	public Workflow? Find(string name)
 	{
@@ -454,6 +475,43 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 			if (Paced && @event is RowProgressed { Status: RowStatus.Done }) Thread.Sleep(SlidePace);
 			On?.Invoke(@event);
 			Holding?.Invoke(@event)?.Wait(TimeSpan.FromSeconds(30));
+		}
+	}
+
+	/// <summary>A joiner that tells of every chunk it has appended.</summary>
+	internal sealed class SteppedJoiner(IPictureJoiner real, StepTime time) : IPictureJoiner
+	{
+		private int _appended;
+
+		/// <summary>Runs inside the job after a chunk, with the number of chunks so far.</summary>
+		public Action<int>? AfterChunk { get; set; }
+
+		/// <summary>Whether a save is due after every chunk.</summary>
+		public bool SavesEveryChunk { get; set; }
+
+		/// <summary>How often a join was opened.</summary>
+		public int Opened { get; private set; }
+
+		public IPictureJoin? Open(PictureJoinPaths paths)
+		{
+			Opened++;
+			return real.Open(paths) is { } join ? new Stepped(join, this, time) : null;
+		}
+
+		private sealed class Stepped(IPictureJoin real, SteppedJoiner owner, StepTime time) : IPictureJoin
+		{
+			public bool AddChunk()
+			{
+				if (!real.AddChunk()) return false;
+				if (owner.SavesEveryChunk) time.Advance(TimeSpan.FromMinutes(5));
+				owner.AfterChunk?.Invoke(++owner._appended);
+				return true;
+			}
+
+			public void MakeDurable()
+			{
+				real.MakeDurable();
+			}
 		}
 	}
 
