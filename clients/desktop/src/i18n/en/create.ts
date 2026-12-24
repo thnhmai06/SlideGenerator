@@ -159,7 +159,6 @@ export const create = {
     hints: {
       workbookNotFound: "The workbook file is not there. Put it back, or remove this workbook and add another file.",
       templateNotFound: "No template is chosen, or its file is not there. Choose one in step 2.",
-      invalidSlide: "The template does not have the chosen slide. Choose another slide or template in step 2.",
       overwritesInput: "The file to make is also an input file. Change the save folder or leave this worksheet out.",
       usedByRun: " also writes this file. Wait for it to end, or change the save folder.",
       tooLong:

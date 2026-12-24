@@ -5,7 +5,7 @@ import type { Mirror } from "@/daemon/mirror";
 import { nameKey } from "@/lib/names";
 import { isKind, joinPath, pathKey, pathProblem } from "@/lib/paths";
 import type { Files, Machine } from "@/platform/platform";
-import { countBook, type Entry } from "./checks";
+import { countBook, type Entry, NO_ENTRIES } from "./checks";
 import {
   type Book,
   copyRules,
@@ -155,6 +155,12 @@ export function createDraftStore({ client, mirror, files, machine, storage }: Ne
       const { book, sheet } = places[index];
       entries.set(book, [...(entries.get(book) ?? []), { sheet, result }]);
     });
+    // What a workbook is told again stays the same object, so its card is not drawn anew.
+    const before = store.getState().preflight.entries;
+    for (const [book, now] of entries) {
+      const was = before.get(book);
+      if (was && JSON.stringify(was) === JSON.stringify(now)) entries.set(book, was);
+    }
     store.setState({ preflight: { problems: answer.problems, entries } });
   };
 
@@ -368,7 +374,7 @@ export function totals({ draft, preflight }: DraftState, name: string, os: Machi
   const { noName, nameTaken, folderRefused } = runProblems({ draft, preflight }, name);
   let blocks = (noName || nameTaken ? 1 : 0) + (folderRefused || pathProblem(os, draft.saveFolder, "folder") ? 1 : 0);
   for (const book of draft.books) {
-    const entries = preflight.entries.get(book.id) ?? [];
+    const entries = preflight.entries.get(book.id) ?? NO_ENTRIES;
     if (!isReading(book) && !book.problem) presentations += madeSheets(book).length;
     warnings += countBook(book, entries, "warn");
     blocks += countBook(book, entries, "block");

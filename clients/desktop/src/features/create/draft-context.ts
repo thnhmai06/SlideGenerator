@@ -1,6 +1,6 @@
 import { useStore } from "zustand";
 import { type Services, useServices } from "@/services/services";
-import type { Entry } from "./checks";
+import { type Entry, NO_ENTRIES } from "./checks";
 import type { Book } from "./draft";
 import { createDraftStore, type DraftState, type DraftStore } from "./draft-store";
 
@@ -25,6 +25,6 @@ export function useDraftState<T>(select: (state: DraftState) => T): T {
 export const useBook = (id: string): Book | undefined =>
   useDraftState(({ draft }) => draft.books.find((book) => book.id === id));
 
-const NONE: Entry[] = [];
 /** What the daemon says about the worksheets of a workbook. */
-export const useEntries = (id: string): Entry[] => useDraftState(({ preflight }) => preflight.entries.get(id) ?? NONE);
+export const useEntries = (id: string): Entry[] =>
+  useDraftState(({ preflight }) => preflight.entries.get(id) ?? NO_ENTRIES);
