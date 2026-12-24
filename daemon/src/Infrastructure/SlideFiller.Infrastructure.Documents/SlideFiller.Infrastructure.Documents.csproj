@@ -179,7 +179,7 @@ internal static class SyncfusionLicense
 	<!-- MarkedOnly: only SyncfusionLicense, which holds the key, is renamed; reflection and tests need every other name. -->
 	<Target Name="ObfuscateAssembly" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
 		<PropertyGroup>
-			<_ObfuscarTool>$(NuGetPackageRoot)obfuscar.globaltool\$(ObfuscarVersion)\tools\$(TargetFramework)\any\GlobalTools.dll</_ObfuscarTool>
+			<_ObfuscarTool>$([MSBuild]::EnsureTrailingSlash($(NuGetPackageRoot)))obfuscar.globaltool\$(ObfuscarVersion)\tools\$(TargetFramework)\any\GlobalTools.dll</_ObfuscarTool>
 			<_ObfuscarIn>$(MSBuildProjectDirectory)\bin\$(Configuration)\$(TargetFramework)\</_ObfuscarIn>
 			<_ObfuscarOut>$(MSBuildProjectDirectory)\bin\$(Configuration)\$(TargetFramework)\obfuscated\</_ObfuscarOut>
 			<_ObfuscarConfig>$(MSBuildProjectDirectory)\$(IntermediateOutputPath)obfuscar.xml</_ObfuscarConfig>
