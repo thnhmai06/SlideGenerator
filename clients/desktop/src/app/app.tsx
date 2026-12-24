@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { Dialog } from "@/components/ui/dialog";
 import { CreateScreen } from "@/features/create/create-screen";
-import { ProgressScreen } from "@/features/progress/progress-screen";
-import { ResultsScreen } from "@/features/results/results-screen";
+import { ProgressScreen } from "@/features/runs/progress-screen";
+import { ResultsScreen } from "@/features/runs/results-screen";
 import { shortcut, startTab, type Tab } from "@/services/navigation";
 import { useMirror, useNavigation, usePreferences, useServices, useWords } from "@/services/services";
 import { Splash } from "./splash";

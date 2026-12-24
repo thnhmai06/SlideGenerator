@@ -7,14 +7,11 @@ import type { SlideShape } from "@/components/ui/slide-canvas";
 import { SlideThumb } from "@/components/ui/slide-thumb";
 import { WHOLE_ONLY } from "@/components/ui/whole-only";
 import type { SlideSummary } from "@/daemon/contract";
-import { formatCount, formatNumber } from "@/lib/format";
+import { formatCount, formatNumber, formatPercent } from "@/lib/format";
 import { stem } from "@/lib/paths";
 import { useServices, useWords } from "@/services/services";
 import { type Deck, useInView, useSlidePreview } from "./slide-previews";
 import { framesOf, ShapeList, SlideStage, slideRatio } from "./slide-stage";
-
-const percentText = new Intl.NumberFormat(undefined, { style: "percent" });
-export const formatPercent = (value: number) => percentText.format(value);
 
 const inRange = (text: string, total: number) => {
   const number = Number(text);

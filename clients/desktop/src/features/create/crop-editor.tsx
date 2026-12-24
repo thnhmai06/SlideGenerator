@@ -8,10 +8,10 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Tip } from "@/components/ui/tip";
 import { movedIndex, moveItem, useDragOrder } from "@/components/ui/use-drag-order";
 import type { AnchorType, Crop, InterestType, Point } from "@/daemon/contract";
+import { formatPercent } from "@/lib/format";
 import { useWords } from "@/services/services";
 import { homePivot, retarget } from "./crops";
 import { NEW_CROP } from "./draft";
-import { formatPercent } from "./slide-picker";
 
 type Anchor = Extract<Crop, { type: "Anchor" }>;
 type Marked = Exclude<AnchorType, "Image">;

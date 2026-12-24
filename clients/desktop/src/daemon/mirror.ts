@@ -41,14 +41,19 @@ function ignoreLoss(error: unknown): void {
   if (!(error instanceof ConnectionLost)) throw error;
 }
 
+const BURST = 50;
+
 /** One part of the state with its own revision. Events that come before the first read are kept for it. */
 class Topic<T> {
   private value: T | null = null;
+  private due: ReturnType<typeof setTimeout> | undefined;
   private kept: { revision: number; apply: (value: T) => T }[] = [];
 
   constructor(private readonly show: (value: T) => void) {}
 
   restart(): void {
+    clearTimeout(this.due);
+    this.due = undefined;
     this.value = null;
     this.kept = [];
   }
@@ -60,11 +65,18 @@ class Topic<T> {
   }
 
   change(revision: number, apply: (value: T) => T): void {
-    if (this.value === null) this.kept.push({ revision, apply });
-    else this.set(apply(this.value));
+    if (this.value === null) {
+      this.kept.push({ revision, apply });
+      return;
+    }
+    this.value = apply(this.value);
+    // Events come in bursts, dozens a second with many worksheets at work: a burst is shown once.
+    this.due ??= setTimeout(() => this.value !== null && this.set(this.value), BURST);
   }
 
   private set(value: T): void {
+    clearTimeout(this.due);
+    this.due = undefined;
     this.value = value;
     this.show(value);
   }

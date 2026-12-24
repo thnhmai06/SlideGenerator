@@ -18,8 +18,8 @@ function run(name: string, order: number | null, ...worksheets: Worksheet[]): Ru
   const workbook = { name: "W", path: "/i/W.xlsx", status: "Pending", warnings: 0, worksheets } as const;
   return { ...head, saveFolder: "/o", logPath: "/l", warnings: 0, workbooks: [workbook] };
 }
-/** Lets the answers that are already there arrive. */
-const settle = () => new Promise((resolve) => setTimeout(resolve));
+/** Lets the answers that are already there arrive, and a burst of events be shown. */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 60));
 
 let pipe: FakePipe;
 let answers: Record<string, unknown>;
@@ -76,6 +76,7 @@ test("worksheetChanged_replacesThatWorksheetOnly", async () => {
 
   tell("run.worksheet.changed", { revision: 6, run: "A", workbook: "W", worksheet: sheet("S2", 2, 9) });
 
+  await settle();
   const [a, b] = mirror.getState().runs ?? [];
   expect(a.workbooks[0].worksheets.map((w) => w.current)).toEqual([0, 9]);
   expect(a.workbooks[0].worksheets[0]).toBe(before?.[0].workbooks[0].worksheets[0]);
@@ -93,6 +94,7 @@ test("headChanged_keepsWhatIsInside", async () => {
     workbook: { name: "W", path: "/i/W.xlsx", status: "Running", warnings: 3 },
   });
 
+  await settle();
   const a = mirror.getState().runs?.[0];
   expect(a).toMatchObject({ status: "Running", workbooks: [{ status: "Running", warnings: 3 }] });
   expect(a?.workbooks[0].worksheets).toHaveLength(2);
@@ -111,6 +113,7 @@ test("reordered_numbersTheListedItemsFromOne", async () => {
     ],
   });
 
+  await settle();
   const runs = mirror.getState().runs ?? [];
   expect(runs.map((r) => [r.name, r.order])).toEqual([
     ["A", 2],
@@ -125,9 +128,11 @@ test("addedAndDeleted_followFromTheInsideOut", async () => {
   tell("run.added", { revision: 6, run: run("C", 3, sheet("S1", 1)) });
   tell("run.worksheet.deleted", { revision: 7, run: "B", workbook: "W", worksheet: "S1" });
   tell("run.workbook.deleted", { revision: 8, run: "B", workbook: "W" });
+  await settle();
   expect(mirror.getState().runs?.[1].workbooks).toEqual([]);
   tell("run.deleted", { revision: 9, run: "B" });
 
+  await settle();
   expect(mirror.getState().runs?.map((r) => r.name)).toEqual(["A", "C"]);
 });
 
@@ -136,6 +141,7 @@ test("reconnect_readsAgain_alsoWhenTheRevisionStartedOver", async () => {
   tell("settings.changed", { revision: 9, settings: settings(1) });
 
   pipe.disconnect();
+  await settle();
   expect(mirror.getState().runs).toHaveLength(2); // what was drawn stays
   answers["run.list"] = { revision: 0, runs: [] };
   answers["settings.get"] = { revision: 0, settings: settings(7) };
@@ -144,6 +150,7 @@ test("reconnect_readsAgain_alsoWhenTheRevisionStartedOver", async () => {
   tell("run.added", { revision: 1, run: run("N", 1) });
   tell("settings.changed", { revision: 1, settings: settings(8) });
 
+  await settle();
   expect(mirror.getState().runs?.map((r) => r.name)).toEqual(["N"]);
   expect(mirror.getState().settings).toEqual(settings(8));
 });
@@ -159,4 +166,21 @@ test("reconnect_beforeTheFirstAnswer_dropsTheOldEvents", async () => {
   await settle();
 
   expect(mirror.getState().runs?.map((r) => r.name)).toEqual(["A", "B"]);
+});
+
+test("events_inABurst_areShownOnce", async () => {
+  const mirror = await loaded();
+  let shown = 0;
+  mirror.subscribe(() => shown++);
+  for (const current of [1, 2, 3]) {
+    tell("run.worksheet.changed", {
+      revision: 5 + current,
+      run: "A",
+      workbook: "W",
+      worksheet: sheet("S1", 1, current),
+    });
+  }
+  await settle();
+  expect(shown).toBe(1);
+  expect(mirror.getState().runs?.[0].workbooks[0].worksheets[0].current).toBe(3);
 });

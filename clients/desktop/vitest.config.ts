@@ -7,6 +7,8 @@ import viteConfig from "./vite.config.ts";
 export default mergeConfig(
   viteConfig({ command: "serve", mode: "test" }),
   defineConfig({
+    // Only the app needs a certain port. Tests of two checkouts can run at the same time.
+    server: { strictPort: false },
     test: {
       projects: [
         { extends: true, test: { name: "unit", include: ["src/**/*.test.ts"], environment: "node" } },

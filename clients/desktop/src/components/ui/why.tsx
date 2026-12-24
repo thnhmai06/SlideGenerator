@@ -8,7 +8,7 @@ export type WhyProps = {
   /** What the count means. */
   text: string;
 } & (
-  | ({ onClick: NonNullable<ComponentProps<"button">["onClick"]> } & ComponentProps<"button">)
+  | (ComponentProps<"button"> & Required<Pick<ComponentProps<"button">, "onClick">>)
   | ({ onClick?: undefined } & ComponentProps<"strong">)
 );
 

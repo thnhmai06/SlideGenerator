@@ -3,6 +3,8 @@ import { Icon } from "@/components/ui/icon";
 import { IconButton } from "@/components/ui/icon-button";
 import { LogoAnimation } from "@/components/ui/logo-animation";
 import { TabPill } from "@/components/ui/tab-pill";
+import { hasEnded } from "@/features/runs/runs";
+import { useRuns } from "@/features/runs/runs-view";
 import { formatNumber } from "@/lib/format";
 import { type DialogName, type Tab, unfinished } from "@/services/navigation";
 import { THEMES } from "@/services/preferences";
@@ -50,7 +52,12 @@ export function TopBar({ tab, dialog, theme, onTab, onDialog }: TopBarProps) {
             {
               id: "results",
               title: `${shell.results} (Ctrl+3)`,
-              label: shell.results,
+              label: (
+                <span>
+                  {shell.results}
+                  <FreshDot />
+                </span>
+              ),
               icon: (on) => <Icon name="result" size={16} filled={on} />,
             },
           ]}
@@ -93,5 +100,23 @@ function ActiveCount() {
     >
       {text}
     </span>
+  );
+}
+
+/** Marks Results while a run that ended was not opened yet. */
+function FreshDot() {
+  const { freshResults } = useWords().shell;
+  const fresh = useRuns((view) => view.fresh);
+  const held = useRuns((view) => view.held);
+  const any = useMirror(
+    (mirror) => !!mirror.runs?.some((run) => fresh.has(run.name) && !held.has(run.name) && hasEnded(run)),
+  );
+  return (
+    <span
+      className={any ? "kit-newdot" : "kit-newdot is-none"}
+      role="img"
+      aria-label={freshResults}
+      aria-hidden={!any}
+    />
   );
 }

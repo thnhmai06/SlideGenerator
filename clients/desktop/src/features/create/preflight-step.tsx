@@ -22,7 +22,9 @@ function showSheet(draft: DraftStore, book: string, sheet: string) {
     const row = document.querySelector<HTMLElement>(`[data-book="${book}"] [data-sheet="${CSS.escape(sheet)}"]`);
     if (!row) return;
     const rolls = row.closest(".sg-disc__body")?.getAnimations() ?? [];
-    void Promise.allSettled(rolls.map((roll) => roll.finished)).then(() => setTimeout(() => pointAt(row), 50));
+    void Promise.allSettled(rolls.map((roll) => roll.finished)).then(() =>
+      setTimeout(() => pointAt(row, row.querySelector("input") ?? undefined), 50),
+    );
   });
 }
 
