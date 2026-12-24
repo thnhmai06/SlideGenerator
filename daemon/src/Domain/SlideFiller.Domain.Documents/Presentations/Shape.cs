@@ -50,8 +50,8 @@ public abstract class ReadOnlyShape
 public abstract class Shape : ReadOnlyShape
 {
 	/// <summary>
-	///     Gives the shape a picture that is not in the file yet. The file only names it, until the pictures are joined
-	///     into a copy of it.
+	///     Gives the shape a picture that is not in the file yet. The presentation only names it, until it is
+	///     saved with its pictures.
 	/// </summary>
 	/// <param name="picture">The file name of the picture: <c>{hash}.jpg</c> or <c>{hash}.png</c>.</param>
 	/// <exception cref="ArgumentException">The name is not of that form.</exception>

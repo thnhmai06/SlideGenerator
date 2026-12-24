@@ -22,7 +22,6 @@ using DocumentFormat.OpenXml.Validation;
 using FluentAssertions;
 using Xunit;
 using Microsoft.Extensions.DependencyInjection;
-using SlideFiller.Application.Generation.Logic;
 using SlideFiller.Application.Storage.Ports;
 using SlideFiller.Domain.Documents.Presentations;
 using SlideFiller.Domain.Documents.Workbooks;
@@ -54,14 +53,6 @@ internal sealed partial class JobFiles : IDisposable
 	public string Template { get; }
 
 	public string Output { get; }
-
-	public string Partial => WorksheetFiles.GetPartialPath(Output);
-
-	/// <summary>The presentation the slides of <see cref="Output" /> are made in, under a harness.</summary>
-	public static string Light(WorkflowTestHarness harness, string run = "test")
-	{
-		return Path.Combine(harness.TempRoot, "working", run, "book", "result", "result.pptx");
-	}
 
 	public void Dispose()
 	{
@@ -158,16 +149,10 @@ internal sealed partial class JobFiles : IDisposable
 /// <summary>What a process that dies throws: nothing in the job expects it.</summary>
 internal sealed class CrashException() : Exception("The process died here.");
 
-/// <summary>The real files, where a test makes a move fail.</summary>
+/// <summary>The real files, where a test keeps one from being created.</summary>
 internal class FaultyFiles : DispatchProxy
 {
 	private IFileStore _real = null!;
-
-	/// <summary>Runs before a file is moved; throwing keeps it where it is.</summary>
-	public Action<string, string>? Moving { get; set; }
-
-	/// <summary>Runs after a file was moved.</summary>
-	public Action<string, string>? Moved { get; set; }
 
 	/// <summary>Runs before a file is created; throwing keeps it from being created.</summary>
 	public Action<string>? Creating { get; set; }
@@ -190,11 +175,7 @@ internal class FaultyFiles : DispatchProxy
 
 	protected override object? Invoke(MethodInfo? method, object?[]? args)
 	{
-		var move = method!.Name == nameof(IFileStore.MoveFile);
-		if (move) Moving?.Invoke((string)args![0]!, (string)args[1]!);
-		if (method.Name == nameof(IFileStore.CreateFile)) Creating?.Invoke((string)args![0]!);
-		var result = method.Invoke(_real, BindingFlags.DoNotWrapExceptions, null, args, null);
-		if (move) Moved?.Invoke((string)args![0]!, (string)args[1]!);
-		return result;
+		if (method!.Name == nameof(IFileStore.CreateFile)) Creating?.Invoke((string)args![0]!);
+		return method.Invoke(_real, BindingFlags.DoNotWrapExceptions, null, args, null);
 	}
 }

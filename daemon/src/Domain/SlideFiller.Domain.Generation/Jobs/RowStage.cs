@@ -26,6 +26,6 @@ public enum RowStage
 	/// <summary>A picture is being cropped.</summary>
 	CroppingImage,
 
-	/// <summary>The working file is being saved.</summary>
+	/// <summary>The presentation is being saved.</summary>
 	SavingSlide
 }

@@ -17,7 +17,10 @@ using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using SlideFiller.Application.Cloud.Ports;
+using SlideFiller.Application.Generation.Messages;
+using SlideFiller.Application.Generation.Models;
 using SlideFiller.Application.Generation.Services;
+using SlideFiller.Application.Workflows.Messages;
 using SlideFiller.Domain.Documents.Presentations;
 using SlideFiller.Domain.Cloud;
 using SlideFiller.Domain.Documents.Workbooks;
@@ -26,6 +29,7 @@ using SlideFiller.Domain.Generation.Recipes;
 using SlideFiller.Domain.Images.Cropping;
 using SlideFiller.Domain.Workflows.Control;
 using SlideFiller.Domain.Workflows.Workflows;
+using SlideFiller.Infrastructure.Documents.Services;
 using Xunit;
 using static SlideFiller.Infrastructure.Workflows.Tests.Integration.JobFiles;
 
@@ -47,60 +51,36 @@ public sealed class WorksheetJobRecoveryTests : IDisposable
 
 	#region A crash at each step
 
-	/// <summary>A crash before anything was saved makes the file from the first slide.</summary>
+	/// <summary>A failure before the first save keeps the older result, and every slide is made.</summary>
 	[Fact]
-	public async Task Resume_CrashedBeforeTheFirstSave_MakesEverySlide()
-	{
-		var (first, id) = await CrashAsync(Moving(source => source.EndsWith(".saving.pptx"), 1), 4);
-		await using var _ = first;
-		StateOf(first, id).Saved.Should().Be(0);
-
-		var (second, job) = await ResumeAsync(first, id);
-		await using var __ = second;
-
-		await ShouldHaveResult(second, job, Names(1, 12));
-	}
-
-	/// <summary>A file saved just before the crash holds more than the state: what is past it is made again.</summary>
-	[Fact]
-	public async Task Resume_CrashedBetweenFileAndState_DropsAndRemakesTheUnrecordedSlides()
-	{
-		var (first, id) = await CrashAsync(Moved(source => source.EndsWith(".saving.pptx"), 2), 4);
-		await using var _ = first;
-		StateOf(first, id).Saved.Should().Be(4);
-		(await RecordsOn(first, Light(first))).Should().Equal(Names(1, 8));
-		_files.Records([.. Names(1, 5), "new-6", .. Names(7, 12)]);
-
-		var (second, job) = await ResumeAsync(first, id);
-		await using var __ = second;
-
-		await ShouldHaveResult(second, job, [.. Names(1, 5), "new-6", .. Names(7, 12)]);
-	}
-
-	/// <summary>A crash inside a save keeps the last whole working file.</summary>
-	[Fact]
-	public async Task Resume_CrashedInsideASave_GoesOnFromTheLastWholeFile()
-	{
-		var (first, id) = await CrashAsync(Moving(source => source.EndsWith(".saving.pptx"), 2), 4);
-		await using var _ = first;
-		StateOf(first, id).Saved.Should().Be(4);
-		(await RecordsOn(first, Light(first))).Should().Equal(Names(1, 4));
-
-		var (second, job) = await ResumeAsync(first, id);
-		await using var __ = second;
-
-		await ShouldHaveResult(second, job, Names(1, 12));
-	}
-
-	/// <summary>A crash before the final move only leaves the move to do.</summary>
-	[Fact]
-	public async Task Resume_CrashedBeforeTheFinalMove_OnlyMoves()
+	public async Task Resume_FailedBeforeTheFirstSave_KeepsTheOlderResultThenMakesEverySlide()
 	{
 		OldResult();
-		var (first, id) = await CrashAsync(Moving(IsFinal, 1), 4);
-		await using var _ = first;
+		await using var harness = Harness();
+		harness.Events.SavesAfter = _ => false;
+		harness.Events.On = @event =>
+		{
+			if (@event is RowProgressed { Status: RowStatus.Done, Slide: 3 }) throw new CrashException();
+		};
+		var workflow = await harness.StartAsync([_files.Plan()]);
+		await harness.IdleAsync();
+		workflow.Status.Should().Be(Status.Failed);
 		File.ReadAllText(_files.Output).Should().Be("old result");
-		_files.Records(["new-1", .. Names(2, 12)]);
+		harness.Events.On = null;
+
+		await ResumeAsync(harness, workflow.Worksheets[0]);
+
+		await ShouldHaveResult(harness, workflow.Worksheets[0], Names(1, 12));
+	}
+
+	/// <summary>A first save that never came leaves no file, and nothing of it counts.</summary>
+	[Fact]
+	public async Task Resume_CrashedInTheFirstSave_MakesEverySlide()
+	{
+		var (first, id) = await CrashAsync(saves => saves.Before = _ => throw new CrashException(), 4);
+		await using var _ = first;
+		StateOf(first, id).Saved.Should().Be(0);
+		File.Exists(_files.Output).Should().BeFalse();
 
 		var (second, job) = await ResumeAsync(first, id);
 		await using var __ = second;
@@ -108,60 +88,81 @@ public sealed class WorksheetJobRecoveryTests : IDisposable
 		await ShouldHaveResult(second, job, Names(1, 12));
 	}
 
-	/// <summary>A crash after the final move leaves nothing to do, whether there was an older result or not.</summary>
-	/// <param name="older">Whether an older result was replaced.</param>
+	/// <summary>The slides in the file count, also those the state was never told of.</summary>
+	/// <param name="save">The save after which the process dies.</param>
 	[Theory]
-	[InlineData(false)]
-	[InlineData(true)]
-	public async Task Resume_CrashedAfterTheFinalMove_KeepsTheResult(bool older)
+	[InlineData(1)]
+	[InlineData(2)]
+	public async Task Resume_CrashedBetweenFileAndState_GoesOnAfterTheSlidesInTheFile(int save)
 	{
-		if (older) OldResult();
-		var (first, id) = await CrashAsync(Moved(IsFinal, 1), 4);
+		var (first, id) = await CrashAsync(After(save), 4);
+		await using var _ = first;
+		StateOf(first, id).Saved.Should().Be(4 * (save - 1));
+		(await RecordsOn(first, _files.Output)).Should().Equal(Names(1, 4 * save));
+		_files.Records(Enumerable.Range(1, 12).Select(n => $"new-{n}"));
+
+		var (second, job) = await ResumeAsync(first, id);
+		await using var __ = second;
+
+		await ShouldHaveResult(second, job,
+			[.. Names(1, 4 * save), .. Enumerable.Range(4 * save + 1, 12 - 4 * save).Select(n => $"new-{n}")]);
+		second.ReadLog(id).Should().NotContain("starts over");
+	}
+
+	/// <summary>A process that dies in the last save, or right after it, leaves the rest or nothing to do.</summary>
+	[Fact]
+	public async Task Resume_CrashedAfterTheLastSave_KeepsTheFile()
+	{
+		var (first, id) = await CrashAsync(After(3), 4);
 		await using var _ = first;
 		var result = await File.ReadAllBytesAsync(_files.Output, Ct);
-		_files.Records(["new-1", .. Names(2, 12)]);
 
 		var (second, job) = await ResumeAsync(first, id);
 		await using var __ = second;
 
 		job.Status.Should().Be(Status.Complete);
 		(await File.ReadAllBytesAsync(_files.Output, Ct)).Should().Equal(result);
-		File.Exists(_files.Partial).Should().BeFalse();
-		second.ReadLog(id).Should().NotContain("starts over");
+		job.State.Saved.Should().Be(12);
 	}
 
-	/// <summary>An older result is not taken for the one the job was about to move.</summary>
-	[Fact]
-	public async Task Resume_PartialGoneBeforeTheMove_JoinsAgainInsteadOfKeepingTheOlderResult()
+	/// <summary>A save that was cut off is undone as the daemon starts, or when the job is stopped before that.</summary>
+	/// <param name="restarts">Whether a new daemon starts; otherwise the job is stopped.</param>
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public async Task Recover_SaveCutOff_IsUndone(bool restarts)
 	{
-		OldResult();
-		var (first, id) = await CrashAsync(Moving(IsFinal, 1), 4);
-		await using var _ = first;
-		File.Delete(_files.Partial);
+		await using var harness = Harness();
+		var job = await PauseAtAsync(harness, 5);
+		var saved = await File.ReadAllBytesAsync(_files.Output, Ct);
+		var folder = Path.Combine(harness.TempRoot, "working", "test", "book", "result");
+		Directory.CreateDirectory(folder);
+		await using (var file = File.Open(_files.Output, FileMode.Open))
+		{
+			new SaveUndo(Path.Combine(folder, "save.undo")).Write(file, file.Length - 500);
+			file.SetLength(file.Length - 500);
+			file.Seek(0, SeekOrigin.End);
+			file.Write(new byte[300]);
+		}
 
-		var (second, job) = await ResumeAsync(first, id);
-		await using var __ = second;
+		if (restarts)
+		{
+			await harness.Runtime.ShutdownAsync();
+			await using var second = WorkflowTestHarness.OpenRecoveredOn(harness);
+			await second.Runtime.RecoverAsync(Ct);
+		}
+		else
+		{
+			harness.Runtime.Stop([job.Workflow.Name]);
+			await harness.IdleAsync();
+		}
 
-		await ShouldHaveResult(second, job, Names(1, 12));
+		(await File.ReadAllBytesAsync(_files.Output, Ct)).Should().Equal(saved);
 	}
 
 	#endregion
 
 	#region Where a job goes on
-
-	/// <summary>A working file left by something else does not count.</summary>
-	[Fact]
-	public async Task Start_LeftoverWorkingFile_MakesANewOne()
-	{
-		Directory.CreateDirectory(Path.GetDirectoryName(_files.Partial)!);
-		File.Copy(_files.Template, _files.Partial);
-		await using var harness = Harness();
-
-		var workflow = await harness.StartAsync([_files.Plan()]);
-		await harness.IdleAsync();
-
-		await ShouldHaveResult(harness, workflow.Worksheets[0], Names(1, 12));
-	}
 
 	/// <summary>A pause saves what is finished, and the job goes on at the next position with the source as it is now.</summary>
 	/// <param name="now">How many records there are when it goes on.</param>
@@ -178,7 +179,7 @@ public sealed class WorksheetJobRecoveryTests : IDisposable
 		await using var harness = Harness();
 		var job = await PauseAtAsync(harness, 5);
 		job.State.Saved.Should().Be(5);
-		(await RecordsOn(harness, Light(harness))).Should().Equal(Names(1, 5));
+		(await RecordsOn(harness, _files.Output)).Should().Equal(Names(1, 5));
 		_files.Records([.. Names(1, now).Select((name, index) => index == 2 ? "new-3" : name)]);
 
 		await ResumeAsync(harness, job);
@@ -214,7 +215,7 @@ public sealed class WorksheetJobRecoveryTests : IDisposable
 
 		job.State.Saved.Should().Be(3);
 		job.Warnings.Should().Be(3);
-		(await RecordsOn(harness, Light(harness))).Should().Equal(Names(1, 3));
+		(await RecordsOn(harness, _files.Output)).Should().Equal(Names(1, 3));
 
 		slow = false;
 		await ResumeAsync(harness, job);
@@ -236,13 +237,16 @@ public sealed class WorksheetJobRecoveryTests : IDisposable
 		await ShouldHaveResult(harness, job, [.. Names(1, 5), .. Names(5, 12)]);
 	}
 
-	/// <summary>A working file with fewer slides than the state is filled from where it ends.</summary>
+	/// <summary>Slides the user removed from the file are made again from where it ends.</summary>
 	[Fact]
-	public async Task Resume_WorkingFileShorterThanTheState_GoesOnWhereItEnds()
+	public async Task Resume_SlidesRemovedByTheUser_GoesOnWhereTheFileEnds()
 	{
 		await using var harness = Harness();
 		var job = await PauseAtAsync(harness, 9);
-		await RemoveSlidesAsync(harness, 5);
+		await EditAsync(harness, presentation =>
+		{
+			while (presentation.SlideCount > 5) presentation.RemoveSlideAt(presentation.SlideCount - 1);
+		});
 		_files.Records([.. Names(1, 4), "new-5", "new-6", .. Names(7, 12)]);
 
 		await ResumeAsync(harness, job);
@@ -250,23 +254,52 @@ public sealed class WorksheetJobRecoveryTests : IDisposable
 		await ShouldHaveResult(harness, job, [.. Names(1, 5), "new-6", .. Names(7, 12)]);
 	}
 
-	/// <summary>Without a working file that can be read the job starts over and says so.</summary>
-	/// <param name="garbage">Whether the file is there but broken.</param>
-	[Theory]
-	[InlineData(false)]
-	[InlineData(true)]
-	public async Task Resume_NoReadableWorkingFile_StartsOver(bool garbage)
+	/// <summary>A slide the user added counts like any other.</summary>
+	[Fact]
+	public async Task Resume_SlideAddedByTheUser_GoesOnAfterIt()
+	{
+		await using var harness = Harness();
+		var job = await PauseAtAsync(harness, 5);
+		using (var template = await harness.OpenPresentationReadOnlyAsync(_files.Template, Ct))
+		{
+			await EditAsync(harness, presentation => presentation.AddSlide(template.Slides.First()));
+		}
+
+		await ResumeAsync(harness, job);
+
+		await ShouldHaveResult(harness, job, [.. Names(1, 5), "", .. Names(7, 12)]);
+	}
+
+	/// <summary>Without its file the job starts over and says so.</summary>
+	[Fact]
+	public async Task Resume_FileDeleted_StartsOver()
 	{
 		await using var harness = Harness();
 		var job = await PauseAtAsync(harness, 9);
-		if (garbage) await File.WriteAllTextAsync(Light(harness), "not a presentation", Ct);
-		else File.Delete(Light(harness));
+		File.Delete(_files.Output);
 		_files.Records(["new-1", .. Names(2, 12)]);
 
 		await ResumeAsync(harness, job);
 
 		await ShouldHaveResult(harness, job, ["new-1", .. Names(2, 12)]);
 		harness.ReadLog(job.Workflow.Name).Should().Contain("starts over");
+	}
+
+	/// <summary>A file that cannot be read is told and left alone, whoever wrote it.</summary>
+	[Fact]
+	public async Task Resume_FileUnreadable_FailsAndLeavesIt()
+	{
+		await using var harness = Harness();
+		var job = await PauseAtAsync(harness, 9);
+		await File.WriteAllTextAsync(_files.Output, "not a presentation", Ct);
+
+		await ResumeAsync(harness, job);
+
+		job.Error.Should().Be(new TemplateProblem.Corrupt(_files.Output));
+		File.ReadAllText(_files.Output).Should().Be("not a presentation");
+		File.Delete(_files.Output);
+		await ResumeAsync(harness, job);
+		await ShouldHaveResult(harness, job, Names(1, 12));
 	}
 
 	/// <summary>A change of the template shows on the slides made after it.</summary>
@@ -299,7 +332,6 @@ public sealed class WorksheetJobRecoveryTests : IDisposable
 	[InlineData("layout", typeof(TemplateProblem.Changed))]
 	public async Task Resume_SourceBroken_FailsKeepsTheSlidesAndGoesOnAfterARepair(string what, Type problem)
 	{
-		OldResult();
 		await using var harness = Harness();
 		var job = await PauseAtAsync(harness, 5);
 		var broken = what is "workbook" or "worksheet" ? _files.Workbook : _files.Template;
@@ -313,8 +345,7 @@ public sealed class WorksheetJobRecoveryTests : IDisposable
 		job.Status.Should().Be(Status.Failed);
 		job.Error.Should().BeOfType(problem);
 		job.State.Saved.Should().Be(5);
-		(await RecordsOn(harness, Light(harness))).Should().Equal(Names(1, 5));
-		File.ReadAllText(_files.Output).Should().Be("old result");
+		(await RecordsOn(harness, _files.Output)).Should().Equal(Names(1, 5));
 
 		await File.WriteAllBytesAsync(broken, good, Ct);
 		await ResumeAsync(harness, job);
@@ -335,22 +366,44 @@ public sealed class WorksheetJobRecoveryTests : IDisposable
 
 		workflow.Status.Should().Be(Status.Complete);
 		File.ReadAllText(_files.Output).Should().Be("old result");
-		File.Exists(_files.Partial).Should().BeFalse();
 		harness.ReadLog(workflow.Name).Should().Contain("nothing to make");
 	}
 
-	/// <summary>Stopping drops the working file and leaves the older result alone.</summary>
-	[Fact]
-	public async Task Stop_Paused_DropsTheWorkingFileAndKeepsTheOlderResult()
+	/// <summary>Stopping or deleting keeps the slides that are saved.</summary>
+	/// <param name="deletes">Whether the run is deleted.</param>
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public async Task Stop_Paused_KeepsTheSlides(bool deletes)
 	{
 		OldResult();
 		await using var harness = Harness();
 		var job = await PauseAtAsync(harness, 5);
 
-		harness.Runtime.Stop([job.Workflow.Name]);
+		if (deletes) await harness.Runtime.DeleteAsync([job.Workflow.Name]);
+		else harness.Runtime.Stop([job.Workflow.Name]);
 		await harness.IdleAsync();
 
-		File.Exists(Light(harness)).Should().BeFalse();
+		(await RecordsOn(harness, _files.Output)).Should().Equal(Names(1, 5));
+		Directory.Exists(Path.Combine(harness.TempRoot, "working", "test")).Should().BeFalse();
+		if (!deletes) job.State.Should().BeEquivalentTo(new { Saved = 5, Total = 12 });
+	}
+
+	/// <summary>Stopping before a slide is finished leaves the older result.</summary>
+	[Fact]
+	public async Task Stop_NoSlideFinished_KeepsTheOlderResult()
+	{
+		OldResult();
+		await using var harness = Harness();
+		harness.Events.On = @event =>
+		{
+			if (@event is WorkflowLogWritten { Line.Content: WorksheetRead } read) harness.Runtime.Stop([read.Workflow]);
+		};
+
+		var workflow = await harness.StartAsync([_files.Plan()]);
+		await harness.IdleAsync();
+
+		workflow.Status.Should().Be(Status.Cancelled);
 		File.ReadAllText(_files.Output).Should().Be("old result");
 	}
 
@@ -373,38 +426,117 @@ public sealed class WorksheetJobRecoveryTests : IDisposable
 		await ShouldHaveResult(harness, workflow.Worksheets[0], Names(1, 12));
 	}
 
-	/// <summary>A move the other program refuses keeps everything for the next time.</summary>
+	/// <summary>A file the user has open in another program fails the job until it is closed.</summary>
 	[Fact]
-	public async Task Run_MoveRefused_FailsLockedThenOnlyMoves()
+	public async Task Resume_FileHeld_FailsLockedAndCanGoOn()
 	{
-		OldResult();
-		var refuse = true;
-		await using var harness = Harness(FaultyFiles.Into(files => files.Moving = (_, destination) =>
+		await using var harness = Harness();
+		var job = await PauseAtAsync(harness, 5);
+		await using (new FileStream(_files.Output, FileMode.Open, FileAccess.Read, FileShare.None))
 		{
-			if (IsFinalTarget(destination) && refuse) throw new IOException("in use");
-		}));
+			await ResumeAsync(harness, job);
+		}
+
+		job.Error.Should().Be(new PresentationProblem.Locked(_files.Output));
+		await ResumeAsync(harness, job);
+		await ShouldHaveResult(harness, job, Names(1, 12));
+	}
+
+	/// <summary>A folder that cannot be made is told, at the start as well as at the first save.</summary>
+	/// <param name="atOnce">Whether it is so from the start.</param>
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public async Task Run_FolderCannotBeMade_FailsNotWritableAndCanGoOn(bool atOnce)
+	{
+		var folder = Path.GetDirectoryName(_files.Output)!;
+		// A file is in the way of the folder.
+		if (atOnce) await File.WriteAllTextAsync(folder, "", Ct);
+		await using var harness = Harness();
+		harness.Events.SavesAfter = row => row == 4;
+		harness.Events.On = @event =>
+		{
+			if (@event is RowProgressed { Status: RowStatus.Done, Slide: 3 }) File.WriteAllText(folder, "");
+		};
+
+		var workflow = await harness.StartAsync([_files.Plan()]);
+		await harness.IdleAsync();
+
+		workflow.Worksheets[0].Error.Should().Be(new PresentationProblem.FolderNotWritable(folder));
+		harness.Events.All.OfType<RowProgressed>().Any().Should().Be(!atOnce);
+		harness.Events.On = null;
+		File.Delete(folder);
+		await ResumeAsync(harness, workflow.Worksheets[0]);
+		await ShouldHaveResult(harness, workflow.Worksheets[0], Names(1, 12));
+	}
+
+	/// <summary>A run that is stopped while the drive with a half saved file is away puts that file right later.</summary>
+	[Fact]
+	public async Task Stop_FolderAwayWithSaveCutOff_IsUndoneAtTheNextStart()
+	{
+		var folder = Path.GetDirectoryName(_files.Output)!;
+		await using var harness = Harness();
+		harness.PauseAfter(3);
+		var workflow = await harness.StartAsync([_files.Plan()]);
+		await harness.IdleAsync();
+		var before = await File.ReadAllBytesAsync(_files.Output, Ct);
+		const int cut = 1000;
+		byte[] record = [.. BitConverter.GetBytes((long)cut), .. BitConverter.GetBytes((long)before.Length - cut), .. before[cut..]];
+		var working = Path.Combine(harness.TempRoot, "working", "test", "book", "result");
+		Directory.CreateDirectory(working);
+		await File.WriteAllBytesAsync(Path.Combine(working, "save.undo"),
+			[.. record, .. System.Security.Cryptography.SHA256.HashData(record)], Ct);
+		await File.WriteAllBytesAsync(_files.Output, before[..cut], Ct);
+		Directory.Move(folder, folder + "-away");
+
+		await ResumeAsync(harness, workflow.Worksheets[0]);
+		workflow.Worksheets[0].Error.Should().Be(new PresentationProblem.FolderNotWritable(folder));
+		harness.Runtime.Stop([workflow.Name]).Should().Equal(Outcome.Accepted);
+		await harness.IdleAsync();
+		workflow.Status.Should().Be(Status.Cancelled);
+		Directory.Move(folder + "-away", folder);
+		await harness.Store.FlushAsync();
+		await using var next = WorkflowTestHarness.OpenRecoveredOn(harness);
+		await next.Runtime.RecoverAsync(Ct);
+
+		(await File.ReadAllBytesAsync(_files.Output, Ct)).Should().Equal(before);
+		Directory.Exists(working).Should().BeFalse();
+	}
+
+	/// <summary>A folder that goes away while the job runs is told, and the job goes on when it is back.</summary>
+	[Fact]
+	public async Task Run_FolderLostBetweenSaves_FailsNotWritableAndCanGoOn()
+	{
+		if (OperatingSystem.IsWindows()) Assert.Skip("Windows does not move a folder with a held file.");
+		var folder = Path.GetDirectoryName(_files.Output)!;
+		await using var harness = Harness();
+		harness.Events.SavesAfter = slide => slide % 4 == 0;
+		harness.Saves.Before = save =>
+		{
+			if (save == 2) Directory.Move(folder, folder + "-away");
+		};
 		var workflow = await harness.StartAsync([_files.Plan()]);
 		await harness.IdleAsync();
 		var job = workflow.Worksheets[0];
-		job.Error.Should().BeOfType<PresentationProblem.Locked>();
-		File.ReadAllText(_files.Output).Should().Be("old result");
+		job.Error.Should().Be(new PresentationProblem.FolderNotWritable(folder));
 
-		refuse = false;
-		_files.Records(["new-1", .. Names(2, 12)]);
+		Directory.Move(folder + "-away", folder);
+		(await RecordsOn(harness, _files.Output)).Should().Equal(Names(1, 4));
 		await ResumeAsync(harness, job);
 
 		await ShouldHaveResult(harness, job, Names(1, 12));
+		harness.ReadLog(job.Workflow.Name).Should().NotContain("starts over");
 	}
 
 	#endregion
 
 	#region Warnings and log
 
-	/// <summary>Slides made again after a crash do not count their warnings twice.</summary>
+	/// <summary>A crash before the state is saved loses no warning and counts none twice.</summary>
 	[Fact]
 	public async Task Resume_CrashedWithUnrecordedWarnings_CountsEachSlideOnce()
 	{
-		var (first, id) = await CrashAsync(Moved(source => source.EndsWith(".saving.pptx"), 2), 4, Pictures("Provider"));
+		var (first, id) = await CrashAsync(After(2), 4, Pictures("Provider"));
 		await using var _ = first;
 
 		var (second, job) = await ResumeAsync(first, id);
@@ -412,6 +544,19 @@ public sealed class WorksheetJobRecoveryTests : IDisposable
 
 		job.Status.Should().Be(Status.Complete);
 		job.Warnings.Should().Be(12);
+	}
+
+	/// <summary>The progress a client sees never goes back while a worksheet is saved.</summary>
+	[Fact]
+	public async Task Run_WithSaves_TellsAProgressThatOnlyGrows()
+	{
+		await using var harness = Harness();
+		harness.Events.SavesAfter = slide => slide % 4 == 0;
+
+		await harness.StartAsync([_files.Plan()]);
+		await harness.IdleAsync();
+
+		harness.Events.All.OfType<JobChanged>().Select(change => change.Job.Current).Should().BeInAscendingOrder();
 	}
 
 	/// <summary>A column that works after one that does not is no warning.</summary>
@@ -476,39 +621,21 @@ public sealed class WorksheetJobRecoveryTests : IDisposable
 		File.WriteAllText(_files.Output, "old result");
 	}
 
-	private bool IsFinalTarget(string destination)
+	private static Action<WorkflowTestHarness.SteppedStore> After(int save)
 	{
-		return destination == _files.Output;
-	}
-
-	private static bool IsFinal(string source)
-	{
-		return source.EndsWith(".partial.pptx");
-	}
-
-	private static Action<FaultyFiles> Moving(Func<string, bool> which, int time)
-	{
-		var count = 0;
-		return files => files.Moving = (source, _) =>
+		return saves => saves.After = number =>
 		{
-			if (which(source) && ++count == time) throw new CrashException();
-		};
-	}
-
-	private static Action<FaultyFiles> Moved(Func<string, bool> which, int time)
-	{
-		var count = 0;
-		return files => files.Moved = (source, _) =>
-		{
-			if (which(source) && ++count == time) throw new CrashException();
+			if (number == save) throw new CrashException();
 		};
 	}
 
 	// Runs a job saving every few slides until the fault hits.
-	private async Task<(WorkflowTestHarness Harness, string Name)> CrashAsync(Action<FaultyFiles> fault, int every,
+	private async Task<(WorkflowTestHarness Harness, string Name)> CrashAsync(
+		Action<WorkflowTestHarness.SteppedStore> fault, int every,
 		IReadOnlyList<ImageInstruction>? images = null)
 	{
-		var harness = Harness(FaultyFiles.Into(fault));
+		var harness = Harness();
+		fault(harness.Saves);
 		harness.Events.SavesAfter = slide => slide % every == 0;
 		var workflow = await harness.StartAsync([_files.Plan(images: images)]);
 		await harness.IdleAsync();
@@ -548,7 +675,7 @@ public sealed class WorksheetJobRecoveryTests : IDisposable
 		harness.Events.SavesAfter = _ => false;
 		harness.Events.On = @event =>
 		{
-			if (@event is not Application.Generation.Messages.RowProgressed
+			if (@event is not RowProgressed
 			    { Status: RowStatus.Processing } started || started.Row != slide) return;
 			harness.Events.On = null;
 			harness.Runtime.Pause([started.Run]);
@@ -559,14 +686,12 @@ public sealed class WorksheetJobRecoveryTests : IDisposable
 		return workflow.Worksheets[0];
 	}
 
-	private async Task RemoveSlidesAsync(WorkflowTestHarness harness, int keep)
+	// Edits the file as another program does while the job is paused.
+	private async Task EditAsync(WorkflowTestHarness harness, Action<Presentation> edit)
 	{
-		var presentation = await harness.OpenForEditAsync(Light(harness));
-		using (presentation)
-		{
-			while (presentation.SlideCount > keep) presentation.RemoveSlideAt(presentation.SlideCount - 1);
-			presentation.Save();
-		}
+		using var presentation = await harness.OpenForEditAsync(_files.Output);
+		edit(presentation);
+		presentation.Save();
 	}
 
 	private async Task ShouldHaveResult(WorkflowTestHarness harness, WorksheetJob job, IEnumerable<string> records)

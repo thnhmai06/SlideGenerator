@@ -123,8 +123,16 @@ public sealed class GenerationStateCodecTests
 	{
 		var codec = CreateCodec();
 
-		var back = codec.Read<WorksheetState>(codec.Write(new WorksheetState(10, 18, "AB", [0, 3, 3], ["Column:Url"])));
+		var back = codec.Read<WorksheetState>(codec.Write(new WorksheetState(10, 18, true, [0, 3, 3], ["Column:Url"])));
 
-		back.Should().BeEquivalentTo(new WorksheetState(10, 18, "AB", [0, 3, 3], ["Column:Url"]));
+		back.Should().BeEquivalentTo(new WorksheetState(10, 18, true, [0, 3, 3], ["Column:Url"]));
+	}
+
+	/// <summary>A state with a field of an earlier build is read, and does not claim the file.</summary>
+	[Fact]
+	public void Read_WorksheetStateOfAnEarlierBuild_LeavesTheFieldOut()
+	{
+		CreateCodec().Read<WorksheetState>("""{"Saved":9,"Total":32,"Replacing":"AB","Warned":[3],"Missing":[]}""")
+			.Should().BeEquivalentTo(new WorksheetState(9, 32, false, [3], []));
 	}
 }

@@ -13,9 +13,9 @@
  */
 
 using System.Drawing;
-using System.Security.Cryptography;
 using Microsoft.Extensions.Logging;
 using SlideFiller.Application.Documents.Logic;
+using SlideFiller.Application.Documents.Ports;
 using SlideFiller.Application.Generation.Logic;
 using SlideFiller.Application.Generation.Messages;
 using SlideFiller.Application.Generation.Models;
@@ -47,7 +47,7 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 
 	internal WorksheetJob(PresentationPlan output, string folder, WorksheetServices services)
 		: base($"{output.WorkbookName}/{output.Name}", "generation.slides",
-			state => new JobProgress(state.Saved, state.Total))
+			state => new JobProgress(state.Saved, state.Total ?? output.Rows))
 	{
 		Plan = output;
 		_services = services;
@@ -58,11 +58,32 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 	/// <summary>The output this worksheet produces.</summary>
 	public PresentationPlan Plan { get; }
 
+	/// <summary>Gets whether a save was cut off and could not be undone yet, so the working folder has to stay.</summary>
+	internal bool IsCutOff { get; private set; }
+
 	/// <inheritdoc />
-	public override Task DiscardAsync()
+	public override Task RecoverAsync()
 	{
-		_files.Discard(_services.Files, Log);
+		IsCutOff = true;
+		IsCutOff = !_services.Results.Recover(_files.Paths);
 		return Task.CompletedTask;
+	}
+
+	/// <inheritdoc />
+	public override async Task DiscardAsync()
+	{
+		try
+		{
+			await RecoverAsync().ConfigureAwait(false);
+		}
+		catch (Exception ex) when (IsRefusal(ex))
+		{
+			Log.Write(LogLevel.Debug, "Undoing a save failed.", ex);
+		}
+
+		// What undoes a save is in the working folder. The next start of the daemon tries again.
+		if (IsCutOff) Log.Write(LogLevel.Warning, "The save that was cut off could not be undone yet.");
+		else _files.Discard(_services.Files, Log);
 	}
 
 	/// <inheritdoc />
@@ -72,35 +93,33 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 		{
 			return await ProduceAsync(ct).ConfigureAwait(false);
 		}
-		catch (IOException ex) when (DiskFullProblem.Caused(ex))
+		catch (Exception ex) when (IsRefusal(ex))
 		{
 			Log.Write(LogLevel.Debug, "Writing failed.", ex);
-			return new DiskFullProblem(_writing);
+			if (DiskFullProblem.Caused(ex)) return new DiskFullProblem(_writing);
+			if (_writing != Plan.PresentationPath) throw;
+
+			if (!_services.Files.DirectoryExists(SaveFolder) || !_services.Files.CanWriteTo(SaveFolder))
+				return new PresentationProblem.FolderNotWritable(SaveFolder);
+			if (IsHeld(Plan.PresentationPath)) return new PresentationProblem.Locked(Plan.PresentationPath);
+			throw;
 		}
 	}
+
+	private string SaveFolder => Path.GetDirectoryName(Plan.PresentationPath)!;
 
 	private async Task<Problem?> ProduceAsync(CancellationToken ct)
 	{
 		var files = _services.Files;
 
-		// Held until the result replaces this file, so a program that has it open is noticed before any work is done
-		// and none can open it meanwhile.
-		string? older = null;
-		IDisposable? held = null;
-		if (files.FileExists(Plan.PresentationPath))
-			try
-			{
-				older = Hash(Plan.PresentationPath);
-				held = files.LockFile(Plan.PresentationPath);
-			}
-			catch (Exception ex) when (IsRefusal(ex))
-			{
-				return new PresentationProblem.Locked(Plan.PresentationPath);
-			}
-
-		using var lockOfOlder = held;
-		// The same for the file the pictures were being joined into.
-		if (IsHeld(_files.Partial)) return new PresentationProblem.Locked(_files.Partial);
+		// Held until the worksheet stops, so a program that has it open is noticed before any work is done and none can
+		// write to it meanwhile.
+		_writing = Plan.PresentationPath;
+		await RecoverAsync().ConfigureAwait(false);
+		if (IsCutOff) return new PresentationProblem.FolderNotWritable(SaveFolder);
+		using var file = _services.Results.Open(_files.Paths);
+		if (!file.Exists && !files.CanWriteTo(SaveFolder)) return new PresentationProblem.FolderNotWritable(SaveFolder);
+		_writing = _files.Folder;
 
 		if (!(await ReadRecordsAsync(ct).ConfigureAwait(false)).TryGet(out var sheet, out var problem))
 			return problem;
@@ -118,201 +137,66 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 		if (index > template.SlideCount) return new TemplateProblem.InvalidSlide(templateId.Path, index);
 		var source = template.Slides.ElementAt(index - 1);
 
-		// A join that cannot go on has the slides made again, once.
-		var restarted = false;
-		while (true)
+		Presentation? working = null;
+		try
 		{
-			_writing = _files.Folder;
-			Presentation? working = null;
-			try
+			var state = State;
+			// A file this worksheet did not begin is an older result, which stays until the first save.
+			if (state.HasFile && file.Exists && !file.Read().TryGet(out working, out problem)) return problem;
+
+			if (state.Total is { } before && before != records.Count)
+				Log.Write(LogLevel.Information, new WorksheetRowsChanged(before, records.Count));
+
+			// The slides are counted, never compared: slide n is row n.
+			var kept = working?.SlideCount ?? 0;
+			if (kept == 0 && records.Count == 0)
 			{
-				if (files.FileExists(_files.Light))
+				_files.Discard(files, Log);
+				Log.Write(LogLevel.Information, new WorksheetNothingToCreate());
+				await SaveAsync(new WorksheetState(0, 0), 0).ConfigureAwait(false);
+				return null;
+			}
+
+			var isDone = kept >= records.Count;
+			if (!isDone && working?.Accepts(source) == false) return new TemplateProblem.Changed(templateId.Path, index);
+			if (working is null && state.Saved > 0) Log.Write(LogLevel.Information, new WorksheetStartedOver());
+
+			// The warnings of the slides that are made again go with them.
+			var warned = (state.Warned ?? []).Where(slide => slide <= kept).ToList();
+			if (!isDone && source.Uncopyable.Count > 0 && !warned.Contains(0))
+			{
+				Log.Write(LogLevel.Warning, new WorksheetSlideLinksRemoved());
+				warned.Add(0);
+			}
+
+			// Slides that are all there were checked when they were made.
+			var missing = isDone ? state.Missing ?? [] : TellMissing(sheet, source, state.Missing);
+			await SaveAsync(
+					new WorksheetState(kept, Math.Max(records.Count, kept), working is not null, [.. warned], missing),
+					warned.Count + missing.Length)
+				.ConfigureAwait(false);
+
+			// Pictures that waited for a save that never came belong to slides that are made again.
+			_files.Discard(files, Log);
+			if (!isDone)
+			{
+				files.CreateDirectory(_files.Folder);
+				if (working is null)
 				{
-					var opened = await OpenWorkingAsync(_files.Light, ct).ConfigureAwait(false);
-					// A file another program holds is still good; any other that cannot be read counts as gone.
-					if (!opened.TryGet(out working, out problem) && problem is TemplateProblem.Locked)
-						return new PresentationProblem.Locked(_files.Light);
-				}
-
-				var state = State;
-				// Without a partial file left, a result that is not the older one is the one this worksheet moved.
-				var next = Continuation.Of(state.Saved, records.Count, working?.SlideCount,
-					state.Replacing is { } replaced && older is not null && older != replaced &&
-					!files.FileExists(_files.Partial));
-
-				if (state.Total is { } before && before != records.Count)
-					Log.Write(LogLevel.Information, new WorksheetRowsChanged(before, records.Count));
-
-				switch (next)
-				{
-					case Continuation.Done:
-						Log.Write(LogLevel.Information, new WorksheetSaved(Plan.PresentationPath));
-						_files.Discard(files, Log);
-						return null;
-					case Continuation.NothingToCreate:
-						working?.Dispose();
-						working = null;
-						_files.Discard(files, Log);
-						Log.Write(LogLevel.Information, new WorksheetNothingToCreate());
-						await SaveAsync(new WorksheetState(0, 0), 0).ConfigureAwait(false);
-						return null;
-					// Pictures of the kept slides may be in the partial file only, which takes no further slide.
-					case Continuation.GoOn when files.FileExists(_files.Join.ZipDirectory) && !TakePicturesBack():
-						working!.Dispose();
-						working = null;
-						await StartOverAsync(records.Count, state.Missing).ConfigureAwait(false);
-						continue;
-				}
-
-				var kept = next switch
-				{
-					Continuation.GoOn goOn => goOn.Kept,
-					Continuation.Move move => move.Kept,
-					_ => 0
-				};
-				if (next is Continuation.GoOn && !working!.Accepts(source))
-					return new TemplateProblem.Changed(templateId.Path, index);
-				if (next is Continuation.NewFile { StartedOver: true })
-					Log.Write(LogLevel.Information, new WorksheetStartedOver());
-
-				// The warnings of the slides that are made again go with them.
-				var warned = (state.Warned ?? []).Where(slide => slide <= kept).ToList();
-				if (next is not Continuation.Move && source.Uncopyable.Count > 0 && !warned.Contains(0))
-				{
-					Log.Write(LogLevel.Warning, new WorksheetSlideLinksRemoved());
-					warned.Add(0);
-				}
-
-				// Slides that are only moved were checked when they were made.
-				var missing = next is Continuation.Move ? state.Missing ?? [] : TellMissing(sheet, source, state.Missing);
-
-				// Before the working file is touched, so that the state is never ahead of it.
-				var total = Math.Max(records.Count, kept);
-				await SaveAsync(new WorksheetState(kept, total, null, [.. warned], missing),
-						warned.Count + missing.Length)
-					.ConfigureAwait(false);
-
-				if (next is Continuation.NewFile)
-				{
-					working?.Dispose();
-					working = null;
-					_files.Discard(files, Log);
-					var created = await CreateWorkingAsync(templateId.Path, ct).ConfigureAwait(false);
+					var created = await CreateWorkingAsync(templateId, ct).ConfigureAwait(false);
 					if (!created.TryGet(out working, out problem)) return problem;
 				}
 
-				var dropped = working!.SlideCount > kept;
-				while (working.SlideCount > kept) working.RemoveSlideAt(working.SlideCount - 1);
-
-				if (next is not Continuation.Move)
-					await MakeSlidesAsync(working, source, sheet, kept, warned, missing, ct).ConfigureAwait(false);
-				else if (dropped)
-					_files.Save(files, working);
-
-				working.Dispose();
-				working = null;
-
-				if (!JoinPictures(ct))
-				{
-					if (restarted) throw new InvalidDataException("The pictures cannot be joined into the presentation.");
-					restarted = true;
-					await StartOverAsync(records.Count, missing).ConfigureAwait(false);
-					continue;
-				}
-
-				// Saved first: should the process die around the move, this tells the older result from the new one.
-				await SaveAsync(new WorksheetState(total, total, older ?? "", [.. warned], missing),
-						warned.Count + missing.Length)
-					.ConfigureAwait(false);
-
-				// Windows does not replace a file that is open, so the lock is given up for the move. When another program
-				// gets in between, the move fails and the next run only has to do it again.
-				held?.Dispose();
-				try
-				{
-					files.MoveFile(_files.Partial, Plan.PresentationPath, true);
-				}
-				catch (Exception ex) when (IsRefusal(ex))
-				{
-					return new PresentationProblem.Locked(Plan.PresentationPath);
-				}
-
-				Log.Write(LogLevel.Information, new WorksheetSaved(Plan.PresentationPath));
-				_files.Discard(files, Log);
-				return null;
-			}
-			catch (Exception ex) when (IsRefusal(ex) && !DiskFullProblem.Caused(ex) && IsHeld(_files.Partial))
-			{
-				return new PresentationProblem.Locked(_files.Partial);
-			}
-			finally
-			{
-				working?.Dispose();
-			}
-		}
-	}
-
-	// Drops everything made so far and what was counted for it; the names already told stay told.
-	private async Task StartOverAsync(int total, string[]? missing)
-	{
-		Log.Write(LogLevel.Information, new WorksheetStartedOver());
-		_files.Discard(_services.Files, Log);
-		await SaveAsync(new WorksheetState(0, total, null, [], missing), missing?.Length ?? 0)
-			.ConfigureAwait(false);
-	}
-
-	// Appends the pictures to the partial file, chunk by chunk. False when the slides have to be made again.
-	private bool JoinPictures(CancellationToken ct)
-	{
-		ct.ThrowIfCancellationRequested();
-		_writing = _files.Partial;
-		if (Path.GetDirectoryName(_files.Partial) is { } folder) _services.Files.CreateDirectory(folder);
-		try
-		{
-			if (_services.Pictures.Open(_files.Join) is not { } join) return false;
-
-			var clock = new SaveClock(_services.Time);
-			while (join.AddChunk())
-			{
-				if (ct.IsCancellationRequested)
-				{
-					// Pausing keeps the chunk under way.
-					try
-					{
-						join.MakeDurable();
-					}
-					catch (Exception ex) when (!DiskFullProblem.Caused(ex))
-					{
-						Log.Write(LogLevel.Warning, "Could not save on pause; the last pictures will be added again.", ex);
-					}
-
-					ct.ThrowIfCancellationRequested();
-				}
-
-				if (clock.IsDue) clock.Time(join.MakeDurable);
+				await MakeSlidesAsync(file, working, source, sheet, kept, warned, missing, ct).ConfigureAwait(false);
 			}
 
-			join.MakeDurable();
-			return true;
+			Log.Write(LogLevel.Information, new WorksheetSaved(Plan.PresentationPath));
+			_files.Discard(files, Log);
+			return null;
 		}
-		catch (InvalidDataException ex)
+		finally
 		{
-			Log.Write(LogLevel.Debug, "The pictures could not be joined.", ex);
-			return false;
-		}
-	}
-
-	// Undoes a join, for a worksheet that got more rows since. False when the slides have to be made again.
-	private bool TakePicturesBack()
-	{
-		try
-		{
-			return _services.Pictures.TakeBack(_files.Join);
-		}
-		catch (InvalidDataException ex)
-		{
-			Log.Write(LogLevel.Debug, "The pictures could not be taken back.", ex);
-			return false;
+			working?.Dispose();
 		}
 	}
 
@@ -334,12 +218,6 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 	private static bool IsRefusal(Exception exception)
 	{
 		return exception is IOException or UnauthorizedAccessException;
-	}
-
-	private string Hash(string path)
-	{
-		using var stream = _services.Files.OpenRead(path);
-		return Convert.ToHexString(SHA256.HashData(stream));
 	}
 
 	// The rows of the run with their numbers in the worksheet, and its headers.
@@ -373,24 +251,14 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 		}
 	}
 
-	private async Task<Result<Presentation>> OpenWorkingAsync(string path, CancellationToken ct)
+	// The template without its slides, in memory.
+	private async Task<Result<Presentation>> CreateWorkingAsync(PresentationIdentifier template, CancellationToken ct)
 	{
-		var opened = await _services.Presentations
-			.OpenPresentationAsync(new PresentationIdentifier(path), ct).ConfigureAwait(false);
-		if (opened.Value is { IsWriteProtected: true } protectedFile) protectedFile.RemoveWriteProtection();
-		return opened;
-	}
+		var opened = await _services.Presentations.OpenPresentationAsync(template, ct).ConfigureAwait(false);
+		if (opened.Value is not { } presentation) return opened;
 
-	// A copy of the template without its slides.
-	private async Task<Result<Presentation>> CreateWorkingAsync(string template, CancellationToken ct)
-	{
-		_services.Files.CreateDirectory(_files.Folder);
-		_services.Files.CopyFile(template, _files.Light, true);
-
-		var opened = await OpenWorkingAsync(_files.Light, ct).ConfigureAwait(false);
-		if (opened.Value is { } presentation)
-			while (presentation.SlideCount > 0)
-				presentation.RemoveSlideAt(presentation.SlideCount - 1);
+		if (presentation.IsWriteProtected) presentation.RemoveWriteProtection();
+		while (presentation.SlideCount > 0) presentation.RemoveSlideAt(presentation.SlideCount - 1);
 		return opened;
 	}
 
@@ -398,8 +266,8 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 
 	#region Slides
 
-	private async Task MakeSlidesAsync(Presentation working, ReadOnlySlide source, SheetRows sheet, int kept,
-		List<int> warned, string[] missing, CancellationToken ct)
+	private async Task MakeSlidesAsync(IPresentationFile file, Presentation working, ReadOnlySlide source,
+		SheetRows sheet, int kept, List<int> warned, string[] missing, CancellationToken ct)
 	{
 		var records = sheet.Records;
 		var total = records.Count;
@@ -413,11 +281,17 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 		var saved = kept;
 		var done = kept;
 
-		async Task SaveWorkingAsync()
+		async Task SaveSlidesAsync()
 		{
-			clock.Time(() => _files.Save(_services.Files, working));
+			_writing = Plan.PresentationPath;
+			if (!State.HasFile) file.Replace();
+			// The warnings go first: should the process die before the state is saved, the slides are counted from the
+			// file, and these say what went wrong on them.
+			await StoreAsync(new WorksheetState(saved, total, true, [.. warned], missing)).ConfigureAwait(false);
+			clock.Time(() => file.Save(working));
 			saved = done;
-			await SaveAsync(new WorksheetState(saved, total, null, [.. warned], missing), warned.Count + missing.Length)
+			_writing = _files.Folder;
+			await SaveAsync(new WorksheetState(saved, total, true, [.. warned], missing), warned.Count + missing.Length)
 				.ConfigureAwait(false);
 		}
 
@@ -446,14 +320,14 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 					.ConfigureAwait(false);
 				warned.AddRange(Enumerable.Repeat(number, unplaced));
 				done = number;
-				// Live progress only: the saved position must never run ahead of the working file.
+				// Live progress only: the saved position must never run ahead of the presentation.
 				Show(new WorksheetState(done, total), warned.Count + missing.Length);
 				log.Write(LogLevel.Information, new RowDone(number));
 
 				if (done == total || clock.IsDue)
 				{
 					Report(row, RowStatus.Processing, RowStage.SavingSlide);
-					await SaveWorkingAsync().ConfigureAwait(false);
+					await SaveSlidesAsync().ConfigureAwait(false);
 				}
 
 				Report(row, RowStatus.Done, slide: number);
@@ -465,7 +339,7 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 			try
 			{
 				while (working.SlideCount > done) working.RemoveSlideAt(working.SlideCount - 1);
-				await SaveWorkingAsync().ConfigureAwait(false);
+				await SaveSlidesAsync().ConfigureAwait(false);
 			}
 			catch (Exception ex) when (!DiskFullProblem.Caused(ex))
 			{

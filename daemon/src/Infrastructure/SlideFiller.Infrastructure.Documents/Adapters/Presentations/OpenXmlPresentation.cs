@@ -36,7 +36,7 @@ internal sealed class OpenXmlPresentation(
 	private const float EmuPerPixel = 9525;
 	private const uint FirstSlideId = 256;
 	private readonly SlideCopier _copier = new(document);
-	private readonly LinkedPictures _pictures = new(document);
+	private readonly LinkedPictures _pictures = new();
 	private int? _count;
 	private uint? _nextId;
 
@@ -153,11 +153,21 @@ internal sealed class OpenXmlPresentation(
 	/// <inheritdoc />
 	public override void Save(string path)
 	{
+		using var stored = Store(path);
+		using var file = new FileStream(path, FileMode.Create, FileAccess.Write);
+		stored.WriteTo(file);
+	}
+
+	/// <summary>Gives the bytes of the presentation as the file at a path has them, until the next change.</summary>
+	/// <param name="path">The path; its extension says of which type the presentation is.</param>
+	internal MemoryStream Store(string path)
+	{
 		SetType(new PresentationIdentifier(path).Type is PresentationType.Ppsx
 			? PresentationDocumentType.Slideshow
 			: PresentationDocumentType.Presentation);
-		using var file = new FileStream(path, FileMode.Create, FileAccess.Write);
-		Save(file);
+		_copier.Release();
+		document.Save();
+		return new MemoryStream(content.GetBuffer(), 0, (int)content.Length, false);
 	}
 
 	/// <inheritdoc />

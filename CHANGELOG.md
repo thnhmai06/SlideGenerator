@@ -20,24 +20,25 @@ What users notice in each version. The format follows [Keep a Changelog](https:/
 - Each run has a name you give it. A name can be used again once the run of that name is deleted.
 - Before a run starts you are told about columns, picture shapes and placeholders your choices name but the files do not have, and about columns with the same header. A column is not reported while another one you chose for the same text or picture is there.
 - Results and messages refer to a row by its number in the worksheet, also when only some rows are used.
+- A run shows how many rows each worksheet has from the start, also for worksheets that are still waiting.
 - Release notes are shown in the app, with the date and the size of the update.
 
 ### Changed
 
 - The app is now called SlideFiller. It was SlideGenerator.
-- A file goes on from its last finished slide after a pause, an error, a restart or a crash. If the unfinished file was
-  deleted or damaged, it is made again from the first slide.
+- A file goes on after its last slide after a pause, an error, a restart or a crash. You can edit it in PowerPoint while it
+  is paused. If it was deleted, it is made again from the first slide.
 - While a run is paused its workbook is closed, so you can edit it in Excel and then resume. The new content is used from
   the next slide on.
-- A presentation appears in the save folder only when it is complete. An older file with the same name stays until then.
+- A presentation is in the save folder under its own name from the first save on and grows there. An older file with the
+  same name is replaced at that first save. When you stop or delete a run, the finished slides stay.
 - Settings can be changed while files are being made, and a new number of files at a time applies at once.
 - Cells are read as Excel shows them, with their date and number formats.
 - The app is one portable package, and its data is kept in your user folder, so an update does not touch it.
 - Errors say what is wrong and with which file, for example that a workbook is open in another program.
 - Pictures keep their own resolution. They are only cut to the shape of their frame, so presentations are larger.
 - Pictures are stored as PNG and never compressed with loss again. The camera, the time and the place a photo tells are left out.
-- Presentations with many large pictures need much less memory. The pictures are added at the end, and until then
-  `{name}.partial.pptx` does not appear beside the result.
+- Presentations with many large pictures need much less memory.
 - A full disk is reported as such, with what could not be written. Free some space and resume.
 - Everything the app stores is in one folder, sorted into `Settings`, `Runs`, `Previews` and `Logs`. Runs and settings of
   earlier builds are not moved there.

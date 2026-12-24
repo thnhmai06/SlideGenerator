@@ -39,7 +39,7 @@ public static class Registration
 
 		services.AddSingleton<IWorkbookService, ExcelWorkbookService>();
 		services.AddSingleton<IPresentationService, OpenXmlPresentationService>();
-		services.AddSingleton<IPictureJoiner>(new ZipPictureJoiner());
+		services.AddSingleton<IPresentationStore, PresentationStore>();
 		services.AddSingleton<ISlideRenderer, SfSlideRenderer>();
 		services.AddSingleton<ITemplateEngine>(sp => new MustacheEngine(
 			sp.GetService<ILogger<MustacheEngine>>()));

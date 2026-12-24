@@ -45,6 +45,12 @@ public sealed record PresentationPlan(
 	/// <summary>Gets whether the placeholders in the speaker notes are filled too.</summary>
 	public bool FillNotes { get; init; }
 
+	/// <summary>
+	///     Gets the rows to make, as counted when the run was made; <see langword="null" /> in a stored input of an
+	///     earlier build.
+	/// </summary>
+	public int? Rows { get; init; }
+
 	/// <summary>Gets what the workbook is called in the run; fixed when the run starts.</summary>
 	public required string WorkbookName { get; init; }
 

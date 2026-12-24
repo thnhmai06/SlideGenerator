@@ -126,9 +126,8 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 		services.AddCloudServices();
 		services.AddCloudApplication();
 		services.AddDocumentServices();
-		// The real joiner, a picture to a chunk, so that a test can stop between two.
-		Joiner = new SteppedJoiner(new ZipPictureJoiner(1), Time);
-		services.AddSingleton<IPictureJoiner>(Joiner);
+		Saves = new SteppedStore(new PresentationStore(new MustacheEngine()));
+		services.AddSingleton<IPresentationStore>(Saves);
 		services.AddGenerationServices();
 		services.AddGenerationApplication();
 		services.AddImageServices();
@@ -176,8 +175,8 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 	/// <summary>Every event the runtime published.</summary>
 	public RecordingEvents Events { get; }
 
-	/// <summary>The joiner of the pictures, with a hook after each chunk.</summary>
-	public SteppedJoiner Joiner { get; private set; } = null!;
+	/// <summary>The store of the presentations, with a hook around each save.</summary>
+	public SteppedStore Saves { get; }
 
 	/// <summary>The clock of the daemon; its timestamps stand still unless advanced.</summary>
 	public StepTime Time { get; } = new();
@@ -219,8 +218,7 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 	}
 
 	/// <summary>
-	///     Opens a presentation read-only through the Document module, to inspect a working (<c>.partial</c>)
-	///     file.
+	///     Opens a presentation read-only through the Document module, to inspect it.
 	/// </summary>
 	public async Task<ReadOnlyPresentation> OpenPresentationReadOnlyAsync(string path, CancellationToken ct = default)
 	{
@@ -337,20 +335,6 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 		};
 	}
 
-	/// <summary>
-	///     Has the workflow that joins paused from inside the job as it has appended this many chunks, the last of them
-	///     not durable yet. Wait with <see cref="IdleAsync" />.
-	/// </summary>
-	public void PauseAtChunk(int chunk)
-	{
-		Joiner.AfterChunk = appended =>
-		{
-			if (appended != chunk) return;
-			Joiner.AfterChunk = null;
-			Runtime.Pause([Runtime.All.Single().Name]).Should().Equal(Outcome.Accepted);
-		};
-	}
-
 	/// <summary>The live workflow of a name, or <see langword="null" />.</summary>
 	public Workflow? Find(string name)
 	{
@@ -453,7 +437,7 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 
 		public Func<Event, ManualResetEventSlim?>? Holding { get; set; }
 
-		/// <summary>Whether the working file is saved after the slide of this number; after every slide by default.</summary>
+		/// <summary>Whether the presentation is saved after the slide of this number; after every slide by default.</summary>
 		public Func<int, bool> SavesAfter { get; set; } = _ => true;
 
 		/// <summary>Whether a finished slide takes a moment.</summary>
@@ -478,44 +462,52 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 		}
 	}
 
-	/// <summary>A joiner that tells of every chunk it has appended.</summary>
-	internal sealed class SteppedJoiner(IPictureJoiner real, StepTime time) : IPictureJoiner
+	/// <summary>The real store, where a test gets in before and after a save.</summary>
+	internal sealed class SteppedStore(IPresentationStore real) : IPresentationStore
 	{
-		private int _appended;
+		private int _saves;
 
-		/// <summary>Runs inside the job after a chunk, with the number of chunks so far.</summary>
-		public Action<int>? AfterChunk { get; set; }
+		/// <summary>Runs inside the job before a save, with its number; throwing keeps it from happening.</summary>
+		public Action<int>? Before { get; set; }
 
-		/// <summary>Whether a save is due after every chunk.</summary>
-		public bool SavesEveryChunk { get; set; }
+		/// <summary>Runs inside the job after a save, with its number.</summary>
+		public Action<int>? After { get; set; }
 
-		/// <summary>How often a join was opened.</summary>
-		public int Opened { get; private set; }
-
-		public IPictureJoin? Open(PictureJoinPaths paths)
+		public bool Recover(PresentationPaths paths)
 		{
-			Opened++;
-			return real.Open(paths) is { } join ? new Stepped(join, this, time) : null;
+			return real.Recover(paths);
 		}
 
-		public bool TakeBack(PictureJoinPaths paths)
+		public IPresentationFile Open(PresentationPaths paths)
 		{
-			return real.TakeBack(paths);
+			return new Stepped(real.Open(paths), this);
 		}
 
-		private sealed class Stepped(IPictureJoin real, SteppedJoiner owner, StepTime time) : IPictureJoin
+		private sealed class Stepped(IPresentationFile real, SteppedStore owner) : IPresentationFile
 		{
-			public bool AddChunk()
+			public bool Exists => real.Exists;
+
+			public Result<Presentation> Read()
 			{
-				if (!real.AddChunk()) return false;
-				if (owner.SavesEveryChunk) time.Advance(TimeSpan.FromMinutes(5));
-				owner.AfterChunk?.Invoke(++owner._appended);
-				return true;
+				return real.Read();
 			}
 
-			public void MakeDurable()
+			public void Replace()
 			{
-				real.MakeDurable();
+				real.Replace();
+			}
+
+			public void Save(Presentation presentation)
+			{
+				var number = Interlocked.Increment(ref owner._saves);
+				owner.Before?.Invoke(number);
+				real.Save(presentation);
+				owner.After?.Invoke(number);
+			}
+
+			public void Dispose()
+			{
+				real.Dispose();
 			}
 		}
 	}

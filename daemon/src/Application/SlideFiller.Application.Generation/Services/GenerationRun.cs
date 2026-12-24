@@ -81,6 +81,8 @@ public sealed class GenerationRun : Workflow
 		if (!over) return default;
 
 		_caches.DeleteFolder(Name, Log);
+		if (Jobs.Any(job => ((WorksheetJob)job).IsCutOff)) return default;
+
 		try
 		{
 			if (_services.Files.DirectoryExists(_working)) _services.Files.DeleteDirectory(_working, true);

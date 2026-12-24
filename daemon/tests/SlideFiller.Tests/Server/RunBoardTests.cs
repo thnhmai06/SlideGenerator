@@ -51,6 +51,22 @@ public sealed class RunBoardTests
 		workbook.Warnings.Should().Be(1);
 	}
 
+	/// <summary>A worksheet that has not started is told and listed with the total its job shows.</summary>
+	[Fact]
+	public void Apply_WorkflowAdded_KeepsTheTotalOfAWaitingWorksheet()
+	{
+		var runs = new FakeRuns();
+		var told = new List<object>();
+		var board = new RunBoard(runs.Shape, (_, body) => told.Add(body));
+		var run = runs.Add(1, 1);
+		run.Jobs[0] = run.Jobs[0] with { Total = 32 };
+
+		board.Apply(runs.Added(run));
+
+		((RunAdded)told.Single()).Run.Workbooks[0].Worksheets[0].Total.Should().Be(32);
+		board.List().Runs[0].Workbooks[0].Worksheets[0].Total.Should().Be(32);
+	}
+
 	/// <summary>A workbook row is told only when it differs.</summary>
 	[Fact]
 	public void Apply_JobProgressed_LeavesTheWorkbookAlone()

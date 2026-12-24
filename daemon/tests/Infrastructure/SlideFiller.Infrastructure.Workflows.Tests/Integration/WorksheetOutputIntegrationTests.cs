@@ -24,9 +24,8 @@ using Xunit;
 namespace SlideFiller.Infrastructure.Workflows.Tests.Integration;
 
 /// <summary>
-///     A job makes its slides in the working folder, joins them into a <c>.partial</c> file and only replaces the final result once every row has
-///     been generated: an existing result survives a cancelled run, and a completed run swaps the new presentation
-///     in and leaves no working file behind.
+///     A job works on the result itself: an existing one stays until the first save, and from then on the file holds
+///     every slide that was saved.
 /// </summary>
 public sealed class WorksheetOutputIntegrationTests
 {
@@ -36,20 +35,9 @@ public sealed class WorksheetOutputIntegrationTests
 
 	private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-	private static string PartialOf(string outputPath)
-	{
-		return Path.ChangeExtension(outputPath, ".partial.pptx");
-	}
-
-	private static string LightOf(WorkflowTestHarness harness, string outputPath)
-	{
-		var name = Path.GetFileNameWithoutExtension(outputPath);
-		return Path.Combine(harness.TempRoot, "working", "test", "book", name, name + ".pptx");
-	}
-
-	/// <summary>A completed job replaces an existing result and removes its working file.</summary>
+	/// <summary>A completed job replaces an existing result and leaves nothing beside it.</summary>
 	[Fact]
-	public async Task Job_Completes_ReplacesAnExistingResultAndLeavesNoWorkingFile()
+	public async Task Job_Completes_ReplacesAnExistingResult()
 	{
 		await using var harness = new WorkflowTestHarness();
 		var outputPath = Path.Combine(harness.TempRoot, "result.pptx");
@@ -64,41 +52,53 @@ public sealed class WorksheetOutputIntegrationTests
 		(await File.ReadAllBytesAsync(outputPath, Ct)).Should().NotEqual(PreviousResult);
 		using var output = await harness.OpenPresentationReadOnlyAsync(outputPath, Ct);
 		output.SlideCount.Should().Be(3);
-		File.Exists(PartialOf(outputPath)).Should().BeFalse();
+		Directory.GetFiles(harness.TempRoot, "*.pptx").Should().Equal(outputPath);
 	}
 
 	/// <summary>
-	///     Stopping a job mid-run keeps the previous result untouched, discards the working file and ends the job
-	///     Cancelled.
+	///     While a job runs nobody else has its file, and stopping it saves the slides that are finished, which stay.
 	/// </summary>
 	[Fact]
-	public async Task Job_IsStoppedMidway_KeepsThePreviousResultAndRemovesTheWorkingFile()
+	public async Task Job_IsStoppedMidway_HoldsTheFileThenKeepsTheFinishedSlides()
 	{
 		await using var harness = new WorkflowTestHarness();
 		var outputPath = Path.Combine(harness.TempRoot, "result.pptx");
 		await File.WriteAllBytesAsync(outputPath, PreviousResult, Ct);
+		harness.Events.SavesAfter = _ => false;
+		var held = false;
+		harness.Events.On = @event =>
+		{
+			if (@event is not RowProgressed { Status: RowStatus.Done, Slide: 3 } done) return;
+			harness.Events.On = null;
+			try
+			{
+				File.OpenRead(outputPath).Dispose();
+			}
+			catch (IOException)
+			{
+				held = true;
+			}
+
+			harness.Runtime.Stop([done.Run]);
+		};
 
 		var workflow = await harness.StartAsync([harness.BuildSpec(outputPath: outputPath)]);
-		await WorkflowTestHarness.WaitUntilAsync(() => File.Exists(LightOf(harness, outputPath)), TestTimeout,
-			"the working file exists", Ct);
-		var open = () => File.OpenRead(outputPath).Dispose();
-		open.Should().Throw<IOException>("nobody may open the old result while the job runs");
-
-		harness.Runtime.Stop([workflow.Name]).Should().Equal(Outcome.Accepted);
 		await harness.IdleAsync();
 
+		held.Should().BeTrue("nobody may open the old result while the job runs");
 		workflow.Worksheets[0].Status.Should().Be(Status.Cancelled);
-		(await File.ReadAllBytesAsync(outputPath, Ct)).Should().Equal(PreviousResult);
-		File.Exists(PartialOf(outputPath)).Should().BeFalse();
-		File.Exists(LightOf(harness, outputPath)).Should().BeFalse();
+		(await harness.TextsOfAsync(outputPath, Ct)).Should().HaveCount(3);
+		var view = harness.Runtime.List().Single().Jobs.Single();
+		(view.Current, view.Total).Should().Be((3, 18));
+		Directory.Exists(Path.Combine(harness.TempRoot, "working", "test")).Should().BeFalse();
 	}
 
 	/// <summary>
-	///     The saved row never exceeds the slides held by the working file ("the DB is never ahead of the file"):
+	///     The saved row never exceeds the slides held by the presentation ("the DB is never ahead of the file"):
 	///     after pausing at the first periodic save, the persisted row is at most the file's slide count.
 	/// </summary>
 	[Fact]
-	public async Task Job_PersistedRowNeverExceedsTheSlidesSavedInTheWorkingFile()
+	public async Task Job_PersistedRowNeverExceedsTheSlidesInTheFile()
 	{
 		await using var harness = new WorkflowTestHarness();
 		var outputPath = Path.Combine(harness.TempRoot, "result.pptx");
@@ -110,9 +110,9 @@ public sealed class WorksheetOutputIntegrationTests
 		var persisted = harness.Codec.Read<WorksheetState>(
 			(await harness.Store.LoadAllAsync()).Single().Jobs.Single().State);
 		persisted.Saved.Should().BeGreaterThanOrEqualTo(1);
-		using var partial = await harness.OpenPresentationReadOnlyAsync(LightOf(harness, outputPath), Ct);
-		partial.SlideCount.Should().BeGreaterThanOrEqualTo(persisted.Saved,
-			"the database must never be ahead of the working file");
+		using var saved = await harness.OpenPresentationReadOnlyAsync(outputPath, Ct);
+		saved.SlideCount.Should().BeGreaterThanOrEqualTo(persisted.Saved,
+			"the database must never be ahead of the file");
 	}
 
 	/// <summary>
@@ -140,7 +140,6 @@ public sealed class WorksheetOutputIntegrationTests
 		workflow.Status.Should().Be(Status.Failed);
 		harness.Runtime.List().Single().Jobs[0].Error!.Message.Should().Contain("result.pptx");
 		(await File.ReadAllBytesAsync(outputPath, Ct)).Should().Equal(PreviousResult);
-		File.Exists(PartialOf(outputPath)).Should().BeFalse("the file is checked before any work");
 
 		harness.Runtime.ResumeJobs([new JobRef(workflow.Name, workflow.Jobs[0].Name)]).Should().Equal(Outcome.Accepted);
 		await harness.IdleAsync();
@@ -183,9 +182,9 @@ public sealed class WorksheetOutputIntegrationTests
 		var persisted = harness.Codec.Read<WorksheetState>(
 			(await harness.Store.LoadAllAsync()).Single().Jobs.Single(row => row.Name == job.Job).State);
 		persisted.Saved.Should().Be(4, "only the pause saved them");
-		using (var partial = await harness.OpenPresentationReadOnlyAsync(LightOf(harness, outputPath), Ct))
+		using (var saved = await harness.OpenPresentationReadOnlyAsync(outputPath, Ct))
 		{
-			partial.SlideCount.Should().Be(persisted.Saved);
+			saved.SlideCount.Should().Be(persisted.Saved);
 		}
 
 		harness.Runtime.ResumeJobs([job]).Should().Equal(Outcome.Accepted);
@@ -211,7 +210,6 @@ public sealed class WorksheetOutputIntegrationTests
 
 		workflow.Status.Should().Be(Status.Complete, harness.ReadLog(workflow.Name));
 		(await File.ReadAllBytesAsync(outputPath, Ct)).Should().Equal(PreviousResult);
-		File.Exists(PartialOf(outputPath)).Should().BeFalse();
 		harness.ReadLog(workflow.Name).Should().Contain("nothing to make");
 	}
 }

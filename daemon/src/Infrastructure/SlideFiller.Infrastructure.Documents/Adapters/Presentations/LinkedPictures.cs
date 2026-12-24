@@ -22,26 +22,39 @@ namespace SlideFiller.Infrastructure.Documents.Adapters.Presentations;
 ///     The pictures a presentation only names: each is one image part that holds a marker, shared by every shape that
 ///     shows it.
 /// </summary>
-/// <param name="document">The presentation that holds the parts.</param>
-internal sealed partial class LinkedPictures(PresentationDocument document)
+internal sealed partial class LinkedPictures
 {
 	private const string Prefix = "sf-picture:";
 
 	/// <summary>More bytes than any marker has: the longest names a SHA-512 in hex.</summary>
 	public const int Longest = 150;
 
-	private Dictionary<string, ImagePart>? _parts;
+	/// <summary>What the marker of a picture names that is already in the file, under the name of that very entry.</summary>
+	public const string Saved = "saved";
 
-	/// <summary>Gets the picture a marker names, or <see langword="null" /> when the content is not a marker.</summary>
+	private readonly Dictionary<string, ImagePart> _parts = [];
+
+	/// <summary>Gets the content of the part that stands for a picture.</summary>
+	/// <param name="picture">The file name of the picture, or <see cref="Saved" />.</param>
+	public static byte[] Mark(string picture)
+	{
+		return Encoding.ASCII.GetBytes(Prefix + picture);
+	}
+
+	/// <summary>
+	///     Gets the picture a marker names, which may be <see cref="Saved" />, or <see langword="null" /> when the content
+	///     is not a marker.
+	/// </summary>
 	/// <param name="content">The content of a part.</param>
 	public static string? Read(Stream content)
 	{
 		var buffer = new byte[Longest];
 		var length = content.ReadAtLeast(buffer, buffer.Length, false);
 		var text = Encoding.ASCII.GetString(buffer, 0, length);
-		return text.StartsWith(Prefix, StringComparison.Ordinal) && IsName(text[Prefix.Length..])
-			? text[Prefix.Length..]
-			: null;
+		if (!text.StartsWith(Prefix, StringComparison.Ordinal)) return null;
+
+		var picture = text[Prefix.Length..];
+		return picture == Saved || IsName(picture) ? picture : null;
 	}
 
 	/// <summary>Gives <paramref name="owner" /> the part of a picture and returns the id it has there.</summary>
@@ -51,7 +64,6 @@ internal sealed partial class LinkedPictures(PresentationDocument document)
 	{
 		if (!IsName(picture)) throw new ArgumentException($"Not the name of a picture: {picture}", nameof(picture));
 
-		_parts ??= Scan();
 		if (_parts.TryGetValue(picture, out var part) && IsAttached(part))
 		{
 			if (owner.Parts.All(pair => pair.OpenXmlPart != part)) owner.AddPart(part);
@@ -61,7 +73,7 @@ internal sealed partial class LinkedPictures(PresentationDocument document)
 		part = owner.AddNewPart<ImagePart>(picture.EndsWith(".jpg", StringComparison.Ordinal)
 			? "image/jpeg"
 			: "image/png");
-		using (var content = new MemoryStream(Encoding.ASCII.GetBytes(Prefix + picture)))
+		using (var content = new MemoryStream(Mark(picture)))
 		{
 			part.FeedData(content);
 		}
@@ -83,19 +95,6 @@ internal sealed partial class LinkedPictures(PresentationDocument document)
 		{
 			return false;
 		}
-	}
-
-	// Once for each opened file; afterwards the parts are known.
-	private Dictionary<string, ImagePart> Scan()
-	{
-		var parts = new Dictionary<string, ImagePart>();
-		foreach (var part in document.PresentationPart!.SlideParts.SelectMany(slide => slide.ImageParts))
-		{
-			using var content = part.GetStream(FileMode.Open, FileAccess.Read);
-			if (Read(content) is { } picture) parts.TryAdd(picture, part);
-		}
-
-		return parts;
 	}
 
 	private static bool IsName(string picture)

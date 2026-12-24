@@ -117,6 +117,15 @@ public abstract class Job(DomainJob model)
 	/// <returns><see langword="null" /> when the work is done, otherwise why it cannot go on.</returns>
 	public abstract Task<Problem?> RunAsync(CancellationToken ct);
 
+	/// <summary>
+	///     Puts right what a process that died left half done. Called once at start-up, before anything else is asked of
+	///     the job.
+	/// </summary>
+	public virtual Task RecoverAsync()
+	{
+		return Task.CompletedTask;
+	}
+
 	/// <summary>Drops the unfinished work.</summary>
 	public virtual Task DiscardAsync()
 	{
@@ -155,6 +164,13 @@ public abstract class Job<TState> : Job where TState : struct
 	protected Task SaveAsync(TState state, int warnings)
 	{
 		return Workflow.Runtime!.SaveAsync(this, state, warnings);
+	}
+
+	/// <summary>Stores a new state without telling it, for one that is only needed when the process dies now.</summary>
+	/// <exception cref="Exception">The store cannot write.</exception>
+	protected Task StoreAsync(TState state)
+	{
+		return Workflow.Runtime!.SaveAsync(this, state, Warnings, false);
 	}
 
 	/// <summary>Tells a state without storing it.</summary>

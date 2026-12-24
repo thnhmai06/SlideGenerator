@@ -79,12 +79,6 @@ internal sealed class DiskFileStore : IFileStore
 	}
 
 	/// <inheritdoc />
-	public void CopyFile(string source, string destination, bool overwrite)
-	{
-		throw new NotSupportedException();
-	}
-
-	/// <inheritdoc />
 	public void MoveFile(string source, string destination, bool overwrite)
 	{
 		throw new NotSupportedException();

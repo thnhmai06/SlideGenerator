@@ -20,7 +20,7 @@ namespace SlideFiller.Domain.Generation.Jobs;
 /// <param name="Path">The file it is about.</param>
 public abstract record PresentationProblem(string Path) : Problem
 {
-	/// <summary>The old result is open in another program.</summary>
+	/// <summary>The presentation is open in another program.</summary>
 	/// <param name="Path">The file it is about.</param>
 	public sealed record Locked(string Path) : PresentationProblem(Path)
 	{

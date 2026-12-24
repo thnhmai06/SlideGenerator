@@ -22,13 +22,13 @@ namespace SlideFiller.Application.Generation.Services;
 
 /// <summary>What a <see cref="WorksheetJob" /> needs from the rest of the application.</summary>
 /// <param name="Workbooks">Opens the source workbook.</param>
-/// <param name="Presentations">Opens the template and the presentation.</param>
+/// <param name="Presentations">Opens the template.</param>
 /// <param name="Files">The file system.</param>
 /// <param name="Text">Fills the text of a slide.</param>
 /// <param name="Cropper">Crops images to their shape.</param>
 /// <param name="ImageLoader">Opens image files.</param>
 /// <param name="Time">The clock that times the saves.</param>
-/// <param name="Pictures">Joins the pictures into a finished presentation.</param>
+/// <param name="Results">Saves the presentations that are made.</param>
 /// <param name="Workspace">Where the working folders are.</param>
 internal sealed record WorksheetServices(
 	IWorkbookService Workbooks,
@@ -38,5 +38,5 @@ internal sealed record WorksheetServices(
 	ICropper Cropper,
 	IImageLoader ImageLoader,
 	TimeProvider Time,
-	IPictureJoiner Pictures,
+	IPresentationStore Results,
 	IWorkspace Workspace);

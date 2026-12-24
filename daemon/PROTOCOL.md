@@ -136,11 +136,16 @@ type Worksheet = {
   source: string,                           // the name of the sheet in the workbook
   presentation: string,                     // the path of the result
   status: Status, order: number | null,
-  current: number, total: number | null,    // rows made; total is null until it is known
+  current: number, total: number | null,    // rows made and to make, see below
   warnings: number, finished: Time | null,
   error: Problem | null                     // why it is Failed
 }
 ```
+
+`total` is known from the start: it is the number of rows counted when the run was made, also for a worksheet that
+is waiting or was paused before its first start. Once the worksheet has read the rows itself, the number it read
+counts, and it differs when the workbook changed in between. It is `null` only for a worksheet of a run stored by
+an earlier build, until it reads its rows.
 
 `order` is for comparing: a smaller number comes first. Numbers may have gaps, so do not count with them.
 
@@ -154,8 +159,8 @@ type Worksheet = {
 | `Running` | It is being made | |
 | `Paused` | The user, a stop of the daemon or a crash paused it | the user resumes it |
 | `Failed` | It cannot go on; `error` says why | the user repairs the cause and resumes it |
-| `Complete` | The result is in place, or there was nothing to make | |
-| `Cancelled` | The user stopped it; its unfinished work is gone | |
+| `Complete` | The presentation has all its slides, or there was nothing to make | |
+| `Cancelled` | The user stopped it; the finished slides stay in the presentation, and `current` says how many | |
 
 `Pending` goes on by itself. `Paused` waits for the user. Never show one as the other.
 
@@ -206,12 +211,17 @@ others. There is no command for a workbook: send all its worksheets.
 - `NotFound`: the name is unknown, or the address does not fit together (the worksheet is not in that workbook or that run).
 - `Accepted` means that the daemon took the command, not that the work already stopped. Events tell the rest. Only
   `run.delete` answers after the runs have stopped and their names are free, which can take as long as the slide under way.
-- Deleting removes the item from the lists and never deletes a finished presentation. A deleted `Failed` worksheet leaves no
-  working file behind. A deleted run takes its log file and its picture cache with it, and stays deleted after a restart.
+- Stopping saves the finished slides first. Stopping and deleting never delete a presentation, whether it is complete or not.
+- Deleting removes the item from the lists. A deleted run takes its log file and its picture cache with it, and stays
+  deleted after a restart.
 - Deleting the last worksheet of a workbook deletes the workbook, and deleting the last worksheet of a run deletes the run. The
   events follow from the inside out: `run.worksheet.deleted`, `run.workbook.deleted`, `run.deleted`.
-- While a worksheet adds its pictures at the end, `{name}.partial.pptx` (or `.ppsx`) lies beside its presentation. A pause
-  or a failure leaves it there to go on from; stopping or deleting removes it.
+- A worksheet makes its presentation under the final name from the first save on, which comes about half a minute after
+  it starts, or when it pauses, stops or ends before that. An older file of that name stays until then. While the
+  worksheet is `Running` the daemon holds the file: on Windows no other program can open it, elsewhere none should. In any
+  other status it can be opened and edited, and it holds the slides that are saved.
+- A resumed worksheet counts the slides in the file and goes on after them, also when the user added or removed some. Without
+  a file it begins at slide 1.
 
 Reordering:
 
@@ -482,15 +492,15 @@ has its `type` and `message`.
 | `Worksheet.DuplicateColumn` | `path`, `worksheet`, `column` | Two columns have this header; the first is used |
 | `Template.NotFound` | `path` | It does not exist or cannot be reached |
 | `Template.Locked` | `path` | Another program holds it |
-| `Template.Corrupt` | `path` | It cannot be read as a presentation |
+| `Template.Corrupt` | `path` | It cannot be read as a presentation. On a resume it can also be the unfinished presentation |
 | `Template.PasswordProtected` | `path` | It needs a password, which is not supported |
 | `Template.InvalidSlide` | `path`, `slide` | It has no such slide |
 | `Template.NothingToReplace` | `path`, `slide` | No text and no picture is to be replaced |
 | `Template.ShapeNotFound` | `path`, `slide`, `shape` | The slide has no picture shape of this name |
 | `Template.PlaceholderNotFound` | `path`, `slide`, `placeholder` | The slide does not hold it (with `fillNotes`, nor do its notes) |
 | `Template.Changed` | `path`, `slide` | It was edited during the run and does not fit the unfinished presentation any more |
-| `Presentation.Locked` | `path` | The old result, or the unfinished presentation beside it, is open in another program |
-| `Presentation.FolderNotWritable` | `path` | The folder cannot be created or written to |
+| `Presentation.Locked` | `path` | The presentation, or the older file of its name, is open in another program |
+| `Presentation.FolderNotWritable` | `path` | The folder cannot be created or written to, or it was lost while the worksheet was running |
 | `Presentation.OverwritesInput` | `path` | The presentation is also an input of this run |
 | `Presentation.UsedByAnotherRun` | `path` | A run that is not over makes the same presentation |
 | `Presentation.WillOverwrite` | `path` | A file is there and will be replaced |

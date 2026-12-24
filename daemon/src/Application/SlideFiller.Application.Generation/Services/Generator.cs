@@ -76,7 +76,8 @@ internal sealed class Generator(
 				return new PresentationPlan(source, mapping.Template, mapping.Texts, mapping.Images, sheet.Presentation,
 					request.AllowLocalPaths)
 				{
-					WorkbookName = sheet.WorkbookName, Name = sheet.Name, FillNotes = request.FillNotes
+					WorkbookName = sheet.WorkbookName, Name = sheet.Name, FillNotes = request.FillNotes,
+					Rows = sheet.Rows
 				};
 			})
 		];

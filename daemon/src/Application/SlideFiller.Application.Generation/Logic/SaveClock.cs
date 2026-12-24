@@ -14,7 +14,7 @@
 
 namespace SlideFiller.Application.Generation.Logic;
 
-// Saving writes the whole file, so the pause between two saves follows how long the last one took.
+// Saving goes through every slide in memory, so the pause between two saves follows how long the last one took.
 internal sealed class SaveClock(TimeProvider time)
 {
 	private static readonly TimeSpan Shortest = TimeSpan.FromSeconds(30);

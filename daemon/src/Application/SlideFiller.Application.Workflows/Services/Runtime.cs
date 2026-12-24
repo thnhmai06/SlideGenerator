@@ -388,6 +388,7 @@ public sealed class Runtime(
 				}
 
 				var run = Prepare(workflow);
+				foreach (var job in workflow.Jobs) await RecoverAsync(job).ConfigureAwait(false);
 				lock (_lock)
 				{
 					if (!_taken.Add(Naming.FolderName(workflow.Name)))
@@ -424,6 +425,20 @@ public sealed class Runtime(
 
 		logger.LogInformation("Recovered {Count} workflows.", recovered);
 		return all;
+	}
+
+	private async Task RecoverAsync(Job job)
+	{
+		try
+		{
+			// A cancelled job never goes on, so what it could not drop when it was stopped goes now.
+			await (job.Status == Status.Cancelled ? job.DiscardAsync() : job.RecoverAsync()).ConfigureAwait(false);
+		}
+		catch (Exception ex)
+		{
+			logger.LogWarning(ex, "What job {Job} of workflow {Name} left half done could not be put right.", job.Name,
+				job.Workflow.Name);
+		}
 	}
 
 	/// <summary>
@@ -502,7 +517,8 @@ public sealed class Runtime(
 		}
 	}
 
-	internal async Task SaveAsync<TState>(Job<TState> job, TState state, int warnings) where TState : struct
+	internal async Task SaveAsync<TState>(Job<TState> job, TState state, int warnings, bool isTold = true)
+		where TState : struct
 	{
 		var run = job.Run!;
 		Task write;
@@ -514,6 +530,7 @@ public sealed class Runtime(
 		}
 
 		await write.ConfigureAwait(false);
+		if (!isTold) return;
 
 		lock (_lock)
 		{

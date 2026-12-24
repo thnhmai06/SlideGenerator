@@ -57,7 +57,7 @@ public sealed class WorkflowResumeIntegrationTests
 		recovered.Status.Should().Be(Status.Paused, "recovery never runs anything by itself");
 		recovered.Worksheets[0].Status.Should().Be(Status.Paused);
 		recovered.Worksheets[0].State.Saved.Should().Be(persistedRow);
-		File.Exists(outputPath).Should().BeFalse();
+		(await second.TextsOfAsync(outputPath, Ct)).Should().HaveCount(persistedRow);
 
 		second.Runtime.Resume([recovered.Name]).Should().Equal(Outcome.Accepted);
 		// Idle comes after the final status is stored; the status in memory changes just before that.
@@ -65,8 +65,7 @@ public sealed class WorkflowResumeIntegrationTests
 
 		recovered.Status.Should().Be(Status.Complete, second.ReadLog(workflow.Name));
 		recovered.Worksheets[0].Status.Should().Be(Status.Complete);
-				File.Exists(outputPath).Should().BeTrue();
-		File.Exists(Path.ChangeExtension(outputPath, ".partial.pptx")).Should().BeFalse();
+		(await second.TextsOfAsync(outputPath, Ct)).Should().HaveCount(18);
 		second.ReadLog(workflow.Name).Split('\n').Length.Should().BeGreaterThan(linesBefore,
 			"the recovered run appends to the same log file");
 		await second.Store.FlushAsync();

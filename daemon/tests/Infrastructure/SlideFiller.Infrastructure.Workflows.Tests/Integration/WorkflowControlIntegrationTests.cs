@@ -64,10 +64,10 @@ public sealed class WorkflowControlIntegrationTests
 
 	/// <summary>
 	///     Stopping a paused workflow ends it Cancelled: the job that had started and the one that never did are
-	///     both Cancelled, and the working file is gone.
+	///     both Cancelled, and the finished slides stay.
 	/// </summary>
 	[Fact(DisplayName = "INTEGRATION: (b) stop while paused cancels every job")]
-	public async Task StopWhilePaused_CancelsEveryJobAndRemovesTheWorkingFile()
+	public async Task StopWhilePaused_CancelsEveryJobAndKeepsTheSlides()
 	{
 		await using var harness = new WorkflowTestHarness();
 		harness.Settings.MaxConcurrentWorksheets = 1;
@@ -82,8 +82,9 @@ public sealed class WorkflowControlIntegrationTests
 
 		workflow.Status.Should().Be(Status.Cancelled);
 		workflow.Jobs.Should().OnlyContain(job => job.Status == Status.Cancelled);
-		File.Exists(Path.ChangeExtension(firstOutput, ".partial.pptx")).Should().BeFalse();
-		File.Exists(firstOutput).Should().BeFalse("a stopped job never commits its output");
+		(await harness.TextsOfAsync(firstOutput, Ct)).Should().ContainSingle();
+		File.Exists(workflow.Worksheets[1].Plan.PresentationPath).Should().BeFalse("it never made a slide");
+		Directory.Exists(Path.Combine(harness.TempRoot, "working", "stop")).Should().BeFalse();
 		await harness.Store.FlushAsync();
 		(await harness.Store.LoadAllAsync()).Single().Jobs.Should().OnlyContain(job => job.Status == Status.Cancelled);
 	}

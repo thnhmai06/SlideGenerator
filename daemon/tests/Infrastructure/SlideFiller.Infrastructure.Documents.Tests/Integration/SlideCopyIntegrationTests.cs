@@ -350,9 +350,10 @@ public sealed class SlideCopyIntegrationTests : IDisposable
 	private string Join(string light)
 	{
 		var joined = Path.Combine(_folder, "joined.pptx");
-		var join = new ZipPictureJoiner()
-			.Open(new PictureJoinPaths(light, _folder, joined, Path.Combine(_folder, "join.directory")))!;
-		while (join.AddChunk()) join.MakeDurable();
+		using var presentation = _service.OpenPresentationAsync(new PresentationIdentifier(light), Ct).Result.Require();
+		using var file = new PresentationStore(new MustacheEngine()).Open(new PresentationPaths(joined, _folder));
+		file.Replace();
+		file.Save(presentation);
 		return joined;
 	}
 

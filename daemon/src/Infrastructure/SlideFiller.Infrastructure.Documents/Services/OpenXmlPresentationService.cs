@@ -95,8 +95,15 @@ internal sealed class OpenXmlPresentationService(ITemplateEngine templateEngine)
 
 	private Result<Presentation> Open(PresentationIdentifier identifier, bool isEditable)
 	{
-		if (!Read(identifier.Path).TryGet(out var content, out var problem)) return problem;
+		return Read(identifier.Path).TryGet(out var content, out var problem)
+			? Load(content, identifier, isEditable, templateEngine)
+			: problem;
+	}
 
+	/// <summary>Opens a presentation from its bytes, or says that they are none.</summary>
+	internal static Result<Presentation> Load(MemoryStream content, PresentationIdentifier identifier, bool isEditable,
+		ITemplateEngine templateEngine)
+	{
 		try
 		{
 			var document = PresentationDocument.Open(content, isEditable, new OpenSettings { AutoSave = false });
