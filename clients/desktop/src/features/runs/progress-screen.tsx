@@ -7,7 +7,7 @@ export function ProgressScreen() {
   const loading = useMirror((mirror) => mirror.runs === null);
   return (
     <div className="kit-page">
-      <PageHead icon="running" title={words.progress.title} subtitle={words.progress.subtitle} />
+      <PageHead icon="running" title={words.runs.progress.title} subtitle={words.runs.progress.subtitle} />
       {loading ? (
         <div className="kit-runlist" aria-busy="true" role="status" aria-label={words.common.loading}>
           {[0, 1, 2].map((row) => (

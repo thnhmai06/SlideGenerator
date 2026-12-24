@@ -7,7 +7,10 @@ export type WhyProps = {
   title: string;
   /** What the count means. */
   text: string;
-} & (({ onClick: () => void } & ComponentProps<"button">) | ({ onClick?: undefined } & ComponentProps<"strong">));
+} & (
+  | (ComponentProps<"button"> & Required<Pick<ComponentProps<"button">, "onClick">>)
+  | ({ onClick?: undefined } & ComponentProps<"strong">)
+);
 
 const WIDTH = 328;
 

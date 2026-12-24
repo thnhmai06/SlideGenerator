@@ -2,6 +2,7 @@ import { create } from "./en/create";
 import { log } from "./en/log";
 import { problems } from "./en/problems";
 import { rules } from "./en/rules";
+import { runs } from "./en/runs";
 
 /** Every text people read, in English, which is the default. `vi.ts` has the same shape, so a missing sentence does not compile. */
 export const en = {
@@ -22,8 +23,7 @@ export const en = {
   rules,
   log,
   problems,
-  progress: { title: "Progress", subtitle: "Follow the runs under way." },
-  results: { title: "Results", subtitle: "Look back at finished runs." },
+  runs,
 };
 
 export type Words = typeof en;
