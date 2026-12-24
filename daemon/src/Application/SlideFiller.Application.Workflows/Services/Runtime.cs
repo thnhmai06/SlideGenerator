@@ -219,28 +219,28 @@ public sealed class Runtime(
 	/// </summary>
 	public async Task<IReadOnlyList<Outcome>> DeleteAsync(IReadOnlyList<string> names)
 	{
-		var accepted = new List<(LiveRun Run, TaskCompletionSource Erased)>();
+		var accepted = new List<(LiveRun Run, bool AtWork, TaskCompletionSource Erased)>();
 		var outcomes = Command(names, name =>
 		{
 			if (!_runs.TryGetValue(name, out var run)) return Outcome.NotFound;
 
-			accepted.Add((run, Erasing(run)));
+			accepted.Add((run, run.Active > 0, Erasing(run)));
 			Delete(run);
 			return Outcome.Accepted;
 		});
 
 		try
 		{
-			foreach (var (run, _) in accepted) await store.DeleteAsync(run.Workflow.Name).ConfigureAwait(false);
+			foreach (var (run, _, _) in accepted) await store.DeleteAsync(run.Workflow.Name).ConfigureAwait(false);
 		}
 		finally
 		{
 			// All of them, also after a failure: a run that is never told so would keep the daemon from stopping.
-			foreach (var (_, erased) in accepted) erased.TrySetResult();
+			foreach (var (_, _, erased) in accepted) erased.TrySetResult();
 		}
 
-		foreach (var (run, _) in accepted)
-			if (run.Removed)
+		foreach (var (run, atWork, _) in accepted)
+			if (!atWork)
 				await run.Gone.Task.ConfigureAwait(false);
 
 		return outcomes;
@@ -824,16 +824,19 @@ public sealed class Runtime(
 	{
 		_busy++;
 		var previous = run.Idle;
-		run.Idle = Task.Run(() => IdleAsync(run, previous, over));
+		// Read here, under the lock: a clean-up that began before the deletion must not erase the run. The one of the
+		// deletion comes after it and would erase a new run that took the name in between.
+		var removed = run.Removed;
+		run.Idle = Task.Run(() => IdleAsync(run, previous, over, removed));
 	}
 
-	private async Task IdleAsync(LiveRun run, Task previous, bool over)
+	private async Task IdleAsync(LiveRun run, Task previous, bool over, bool removed)
 	{
 		await previous.ConfigureAwait(false);
 		try
 		{
 			await run.Workflow.OnIdleAsync(over).ConfigureAwait(false);
-			if (run.Removed)
+			if (removed)
 			{
 				Task[] erasing;
 				lock (_lock)
@@ -858,7 +861,7 @@ public sealed class Runtime(
 			logger.LogWarning(ex, "Workflow {Name} could not be cleaned up.", run.Workflow.Name);
 		}
 
-		if (run.Removed) run.Gone.TrySetResult();
+		if (removed) run.Gone.TrySetResult();
 		lock (_lock)
 		{
 			if (run.Active == 0) run.File.Close();

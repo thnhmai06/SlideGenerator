@@ -16,6 +16,7 @@ using System.Text;
 using FluentAssertions;
 using NSubstitute;
 using SlideFiller.Application.Workflows.Messages;
+using SlideFiller.Domain.Workflows.Control;
 using Xunit;
 
 namespace SlideFiller.Application.Workflows.Tests;
@@ -71,8 +72,10 @@ public sealed class RuntimeNameTests
 	[Fact]
 	public async Task DeleteAsync_StoreStillBusy_NameIsTakenUntilItIsDone()
 	{
-		var host = new Host(0);
-		await host.StartAs("same", "a");
+		var host = new Host(1);
+		var run = await host.StartAs("same", "a");
+		host.Runtime.Stop(["same"]);
+		await CleanUps(run, 1);
 		var gate = host.Store.DeleteGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
 		var deletion = host.Runtime.DeleteAsync(["same"]);
@@ -87,6 +90,49 @@ public sealed class RuntimeNameTests
 
 		host.Store.Runs.Should().ContainSingle();
 		host.Store.Jobs.Keys.Should().Equal(("same", "b"));
+	}
+
+	/// <summary>Deleting a run that waits for a place answers only when its unfinished work and its name are gone.</summary>
+	[Fact]
+	public async Task DeleteAsync_PendingRunStillDiscards_WaitsUntilTheNameIsFree()
+	{
+		var host = new Host(1);
+		await host.StartAs("first", "a");
+		var run = await host.StartAs("same", "a");
+		run["a"].Status.Should().Be(Status.Pending);
+		var gate = run["a"].DiscardGate = new TaskCompletionSource();
+
+		var deletion = host.Runtime.DeleteAsync(["same"]);
+		deletion.IsCompleted.Should().BeFalse();
+
+		gate.SetResult();
+		await deletion;
+		host.Runtime.IsTaken("same").Should().BeFalse();
+	}
+
+	/// <summary>
+	///     A run deleted while it still cleans up from being over is erased once, by its last clean-up. An earlier one would
+	///     free the name, and the last one would then erase a new run of the same name.
+	/// </summary>
+	[Fact]
+	public async Task DeleteAsync_RunStillCleaningUp_NameIsTakenUntilTheLastCleanUp()
+	{
+		var host = new Host(1);
+		var run = await host.StartAs("same", "a");
+		var first = run.IdleGate = new TaskCompletionSource();
+		host.Runtime.Stop(["same"]);
+		await CleanUps(run, 1);
+		var last = new TaskCompletionSource();
+		run.IdleGate = last;
+
+		var deletion = host.Runtime.DeleteAsync(["same"]);
+		first.SetResult();
+		await CleanUps(run, 2);
+		host.Runtime.IsTaken("same").Should().BeTrue();
+
+		last.SetResult();
+		await deletion;
+		host.Runtime.IsTaken("same").Should().BeFalse();
 	}
 
 	/// <summary>A store that fails on the first of several runs leaves none of them unfinished, so the daemon can stop.</summary>
@@ -143,5 +189,12 @@ public sealed class RuntimeNameTests
 
 		host.Runtime.IsTaken("same").Should().BeFalse();
 		host.Events.All.Should().NotContain(new WorkflowDeleted("late"));
+	}
+
+	// A clean-up publishes no event, so nothing would wake Host.Until.
+	private static async Task CleanUps(TestWorkflow run, int count)
+	{
+		using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+		while (run.Idles.Count < count) await Task.Delay(5, timeout.Token);
 	}
 }

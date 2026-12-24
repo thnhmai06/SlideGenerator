@@ -437,19 +437,7 @@ public sealed class DaemonTests
 	public async Task Connect_BrokenFrameThenDrop_LeavesNoUnobservedException()
 	{
 		await using var daemon = DaemonHarness.Start();
-		var unobserved = new List<Exception>();
-
-		void Record(object? sender, UnobservedTaskExceptionEventArgs e)
-		{
-			if (e.Exception.ToString().Contains("StreamJsonRpc", StringComparison.Ordinal))
-				lock (unobserved)
-				{
-					unobserved.Add(e.Exception);
-				}
-		}
-
-		TaskScheduler.UnobservedTaskException += Record;
-		try
+		var unobserved = await UnobservedAsync(async () =>
 		{
 			await using (var pipe = new NamedPipeClientStream(".", daemon.PipeName,
 				             PipeDirection.InOut, PipeOptions.CurrentUserOnly | PipeOptions.Asynchronous))
@@ -461,25 +449,35 @@ public sealed class DaemonTests
 			}
 
 			await Eventually(() => daemon.Server.ClientCount == 0);
-			for (var i = 0; i < 3; i++)
-			{
-				GC.Collect();
-				GC.WaitForPendingFinalizers();
-				await Task.Delay(50);
-			}
-		}
-		finally
-		{
-			TaskScheduler.UnobservedTaskException -= Record;
-		}
+		});
 
-		lock (unobserved)
-		{
-			unobserved.Should().BeEmpty();
-		}
+		unobserved.Should().BeEmpty();
 
 		await using var fresh = await daemon.ConnectAsync();
 		(await fresh.Client.ListRunsAsync()).Should().NotBeNull();
+	}
+
+	/// <summary>A client whose connection is cut in the middle of a message leaves no unobserved task exception behind.</summary>
+	[Fact]
+	public async Task Client_CutInTheMiddleOfAMessage_LeavesNoUnobservedException()
+	{
+		var unobserved = await UnobservedAsync(async () =>
+		{
+			var name = $"SlideFiller-test-{Guid.NewGuid().ToString("N")[..8]}";
+			var disconnected = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+			await using var pipe = new NamedPipeServerStream(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte,
+				PipeOptions.CurrentUserOnly | PipeOptions.Asynchronous);
+			var connected = pipe.WaitForConnectionAsync();
+			await using var client = await DaemonClient.ConnectAsync(name, DaemonHarness.Timeout);
+			client.Disconnected += () => disconnected.TrySetResult();
+			await connected;
+			await pipe.WriteAsync(new byte[] { 0, 0, 0, 100, (byte)'{' });
+			await pipe.FlushAsync();
+			await pipe.DisposeAsync();
+			await disconnected.Task.WaitAsync(DaemonHarness.Timeout);
+		});
+
+		unobserved.Should().BeEmpty();
 	}
 
 	/// <summary>
@@ -545,6 +543,42 @@ public sealed class DaemonTests
 
 		await using var client = await daemon.ConnectAsync();
 		(await client.Client.ListRunsAsync()).Runs.Should().BeEmpty();
+	}
+
+	// Every failure of a connection in this process that nobody looked at, also of a test that runs beside this one.
+	private static async Task<List<Exception>> UnobservedAsync(Func<Task> work)
+	{
+		var unobserved = new List<Exception>();
+
+		void Record(object? sender, UnobservedTaskExceptionEventArgs e)
+		{
+			if (e.Exception.ToString().Contains("StreamJsonRpc", StringComparison.Ordinal))
+				lock (unobserved)
+				{
+					unobserved.Add(e.Exception);
+				}
+		}
+
+		TaskScheduler.UnobservedTaskException += Record;
+		try
+		{
+			await work();
+			for (var i = 0; i < 3; i++)
+			{
+				GC.Collect();
+				GC.WaitForPendingFinalizers();
+				await Task.Delay(50);
+			}
+		}
+		finally
+		{
+			TaskScheduler.UnobservedTaskException -= Record;
+		}
+
+		lock (unobserved)
+		{
+			return [.. unobserved];
+		}
 	}
 
 	private static async Task<JsonRpc> RawAsync(DaemonHarness daemon)

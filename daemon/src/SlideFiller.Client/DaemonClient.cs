@@ -38,6 +38,8 @@ public sealed class DaemonClient : IAsyncDisposable
 		_rpc.AddLocalRpcTarget(new Receiver(this));
 		_rpc.Disconnected += (_, _) => Disconnected?.Invoke();
 		_rpc.StartListening();
+		// Nobody awaits the end of the connection, so its failure is observed here; Disconnected tells of it.
+		_ = _rpc.Completion.ContinueWith(static task => task.Exception, TaskContinuationOptions.OnlyOnFaulted);
 	}
 
 	/// <summary>Every event the daemon pushes: the records of <see cref="MessageCatalog.Events" />, in their order.</summary>
