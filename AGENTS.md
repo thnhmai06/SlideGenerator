@@ -309,8 +309,6 @@ version, put a line `Date: yyyy-MM-dd` before it and hand it to `vpk pack --rele
 `Domain.Updates` reads that form. It will pass the same date to the build as `RELEASE_DATE`, which `AppRelease` reads. A
 build that is not installed by Velopack has no updates: `update.*` always says `Idle`.
 
-Before merging into `main`, rewrite README and CONTRIBUTING: they still describe the old application.
-
 ## Workflows: a queue of independent jobs
 
 The examples below use one run throughout: workbook `DiemHK2.xlsx` with the worksheets Lop10A, Lop10B and Lop10C, one job
