@@ -9,7 +9,7 @@ import { Tip } from "@/components/ui/tip";
 import { movedIndex, moveItem, useDragOrder } from "@/components/ui/use-drag-order";
 import type { AnchorType, Crop, InterestType, Point } from "@/daemon/contract";
 import { formatPercent } from "@/lib/format";
-import { useWords } from "@/services/services";
+import { useServices, useWords } from "@/services/services";
 import { homePivot, retarget } from "./crops";
 import { NEW_CROP } from "./draft";
 
@@ -277,6 +277,7 @@ const REGION_AT = [
 
 /** The kept window has the shape's proportions; the rest of the picture is dimmed. */
 function RegionArt({ type, ratio }: { type: InterestType; ratio: number }) {
+  const { shell } = useServices();
   const words = useWords().rules.crop;
   const text = words.help[type];
   const whole = type === "All";
@@ -296,7 +297,14 @@ function RegionArt({ type, ratio }: { type: InterestType; ratio: number }) {
       </svg>
       <p className="small muted">
         {text}{" "}
-        <a className="kit-doclink" href={SMARTCROP + REGION_LINES[type]} target="_blank" rel="noreferrer">
+        <a
+          className="kit-doclink"
+          href={SMARTCROP + REGION_LINES[type]}
+          onClick={(event) => {
+            event.preventDefault();
+            void shell.openPage(event.currentTarget.href);
+          }}
+        >
           {words.details}
         </a>
         .

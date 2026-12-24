@@ -1,8 +1,11 @@
+import { about } from "./en/about";
 import { create } from "./en/create";
+import { desktop } from "./en/desktop";
 import { log } from "./en/log";
 import { problems } from "./en/problems";
 import { rules } from "./en/rules";
 import { runs } from "./en/runs";
+import { settings } from "./en/settings";
 
 /** Every text people read, in English, which is the default. `vi.ts` has the same shape, so a missing sentence does not compile. */
 export const en = {
@@ -24,6 +27,9 @@ export const en = {
   log,
   problems,
   runs,
+  settings,
+  about,
+  desktop,
 };
 
 export type Words = typeof en;

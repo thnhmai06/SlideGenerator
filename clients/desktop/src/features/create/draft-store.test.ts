@@ -62,7 +62,13 @@ function open() {
     getItem: (key: string) => stored.get(key) ?? null,
     setItem: (key: string, value: string) => void stored.set(key, value),
   } as Storage;
-  return createDraftStore({ client, mirror, files, storage, machine: { os: "linux", documents: "/home/me" } });
+  return createDraftStore({
+    client,
+    mirror,
+    files,
+    storage,
+    machine: { os: "linux", documents: "/home/me", tray: true },
+  });
 }
 const settle = () => vi.advanceTimersByTimeAsync(1000);
 const books = (draft: ReturnType<typeof open>) => draft.store.getState().draft.books;

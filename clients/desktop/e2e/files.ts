@@ -44,7 +44,7 @@ export class TestFiles {
   }
 
   private readonly calls = {
-    machine: () => ({ os: "linux", documents: this.documents }),
+    machine: () => ({ os: "linux", documents: this.documents, tray: true }),
     pick: () => this.answers.shift() ?? [],
     pickFolder: () => this.answers.shift() ?? null,
     savePreview: (preview: string) => {

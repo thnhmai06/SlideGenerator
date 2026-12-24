@@ -7,6 +7,7 @@ use std::{
     time::UNIX_EPOCH,
 };
 
+use crate::shell;
 use serde::Serialize;
 use tauri::{AppHandle, WebviewWindow, async_runtime::spawn_blocking};
 use tauri_plugin_dialog::{DialogExt, FilePath};
@@ -26,6 +27,7 @@ const OPENABLE: [&str; 9] = [
 pub struct Machine {
     os: &'static str,
     documents: PathBuf,
+    tray: bool,
 }
 
 /// A part of a log, and the byte to go on from.
@@ -122,6 +124,7 @@ pub fn machine() -> Machine {
     Machine {
         os: std::env::consts::OS,
         documents: documents(dirs::document_dir(), dirs::home_dir()),
+        tray: shell::has_tray(),
     }
 }
 

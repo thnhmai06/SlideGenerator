@@ -2699,6 +2699,15 @@
   background: var(--accent);
   vertical-align: middle;
 }
+.kit-topbar__right .sg-iconbtn {
+  position: relative;
+}
+.kit-topbar__right .kit-newdot {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  margin: 0;
+}
 /* What a red or yellow count stands for. */
 .kit-why {
   position: fixed;

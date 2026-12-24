@@ -20,6 +20,8 @@ export class FakePipe implements Pipe {
     if (result !== undefined) this.answer(index, result);
   }
 
+  async release(): Promise<void> {}
+
   connect(): void {
     this.listener?.opened();
   }

@@ -13,6 +13,9 @@ test("the dialogs answer what the test queued, and nothing without it", async ({
 });
 
 test("shows and saves a preview of the daemon, and no other file", async ({ app, files, daemon }) => {
+  // The daemon empties the folder of the previews when it starts: once it has answered, that is over.
+  await app.getByRole("tab", { name: "Progress" }).click();
+  await expect(app.getByText("No runs under way")).toBeVisible();
   const previews = join(daemon.folder, "Previews", "a");
   mkdirSync(previews, { recursive: true });
   const preview = join(previews, "1.png");

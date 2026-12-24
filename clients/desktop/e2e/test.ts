@@ -17,8 +17,9 @@ export const test = base.extend<{ daemon: TestDaemon; files: TestFiles; app: Pag
   },
   app: async ({ page, daemon, files }, use) => {
     const bridge = new Bridge(page, daemon);
-    await page.exposeFunction("bridgeOpen", () => bridge.open());
+    await page.exposeFunction("bridgeOpen", () => bridge.start());
     await page.exposeFunction("bridgeWrite", (message: string) => bridge.write(message));
+    await page.exposeFunction("bridgeRelease", () => bridge.release());
     await files.serve();
     await page.goto("/");
     await use(page);
@@ -38,7 +39,12 @@ class Bridge {
     private readonly daemon: TestDaemon,
   ) {}
 
-  open(): void {
+  start(): void {
+    this.over = false;
+    this.open();
+  }
+
+  private open(): void {
     let buffer = Buffer.alloc(0);
     let connected = false;
     const socket = this.daemon.connect();
@@ -68,6 +74,10 @@ class Bridge {
     const head = Buffer.alloc(4);
     head.writeUInt32BE(body.length);
     this.socket?.write(Buffer.concat([head, body]));
+  }
+
+  release(): void {
+    this.over = true;
   }
 
   close(): void {
