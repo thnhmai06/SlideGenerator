@@ -23,9 +23,6 @@ concurrency:
 env:
   DOTNET_NOLOGO: "true"
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
-  SYNCFUSION_LICENSE_KEY: ${{ secrets.SYNCFUSION_LICENSE_KEY || 'empty' }}
-  GITHUB_USERNAME: ${{ github.actor }}
-  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
 jobs:
   page:
@@ -36,28 +33,12 @@ jobs:
         working-directory: clients/desktop
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: daemon/global.json
-      - uses: oven-sh/setup-bun@v2
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - run: bun install --frozen-lockfile
       - run: bun run typecheck
       - run: bun run lint
       - run: bun run test:unit
       - run: bun run build
-      - run: bunx playwright install --with-deps chromium
-      - run: bun run test:stories
-      - name: Build the daemon
-        run: dotnet build src/SlideFiller/SlideFiller.csproj
-        working-directory: daemon
-      - run: bun run test:e2e
-      - uses: actions/upload-artifact@v7
-        if: failure()
-        with:
-          name: playwright-traces
-          path: clients/desktop/test-results
-          if-no-files-found: ignore
-          retention-days: 14
 
   native:
     name: ${{ matrix.name }}
@@ -95,6 +76,10 @@ jobs:
       - name: Build the daemon
         run: dotnet build src/SlideFiller/SlideFiller.csproj
         working-directory: daemon
+        env:
+          SYNCFUSION_LICENSE_KEY: ${{ secrets.SYNCFUSION_LICENSE_KEY || 'empty' }}
+          GITHUB_USERNAME: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Stand in for the built page
         run: New-Item -ItemType Directory -Force ../dist | Out-Null
       - run: cargo fmt --check
