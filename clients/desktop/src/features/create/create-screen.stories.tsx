@@ -101,7 +101,7 @@ export const AddAndSetUp: Story = {
     await waitFor(() => expect(canvas.getByRole("button", { name: /Data/ })).toBeVisible());
 
     dropped.dropped(["/data/A.xlsx", "/data/notes.txt"]);
-    await expect(await canvas.findByText(/Skipped 01 file that is not a workbook: notes.txt/)).toBeVisible();
+    await expect(await canvas.findByText(/Skipped 1 file that is not a workbook: notes.txt/)).toBeVisible();
 
     await userEvent.click(canvas.getByRole("button", { name: /Data/ }));
     await expect(await canvas.findByRole("checkbox", { name: "Use worksheet Class 1" })).toBeChecked();

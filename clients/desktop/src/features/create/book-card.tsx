@@ -7,6 +7,7 @@ import { Notice } from "@/components/ui/notice";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Why } from "@/components/ui/why";
 import type { Words } from "@/i18n/en";
+import { problemText } from "@/i18n/problem-text";
 import { formatCount } from "@/lib/format";
 import { nameKey } from "@/lib/names";
 import { EXTENSIONS, fileName, folderOf } from "@/lib/paths";
@@ -64,12 +65,11 @@ function Count({ level, count }: { level: Level; count: number }) {
   );
 }
 
-const unreadText = (words: Words, book: Book) => {
+const unreadText = (words: Words, { problem }: Book) => {
   const { failed } = words.create.book;
-  const type = book.problem?.type;
-  if (type === "Workbook.NotFound") return failed.missing;
-  if (type === "Workbook.Locked") return failed.busy;
-  return type === "Workbook.Corrupt" ? failed.corrupt : (book.problem?.message ?? failed.missing);
+  if (!problem || problem.type === "Workbook.NotFound") return failed.missing;
+  if (problem.type === "Workbook.Locked") return failed.busy;
+  return problem.type === "Workbook.Corrupt" ? failed.corrupt : problemText(words, problem);
 };
 
 function LockPanel({ book }: { book: Book }) {

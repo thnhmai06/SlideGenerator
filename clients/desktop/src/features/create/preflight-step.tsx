@@ -54,7 +54,9 @@ export function PreflightStep({ book }: { book: Book }) {
   if (!entries.length) return <p className="small muted">{text.none}</p>;
 
   const goRun = (path: string) => {
-    for (const run of mirror.getState().runs ?? []) {
+    // A run that is over can have made the same file before.
+    const runs = (mirror.getState().runs ?? []).toSorted((a, b) => Number(unfinished(b)) - Number(unfinished(a)));
+    for (const run of runs) {
       for (const workbook of run.workbooks) {
         const sheet = workbook.worksheets.find((other) => draft.samePath(other.presentation, path));
         if (!sheet) continue;
