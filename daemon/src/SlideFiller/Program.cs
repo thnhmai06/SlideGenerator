@@ -90,28 +90,28 @@ internal static partial class Program
 		}
 
 		// The lock guards only the daemon, and its scope is the pipe's.
-		using var instanceLock = new SingleInstanceLock(NameAndPaths.AppLocker.LockPath(pipe),
-			NameAndPaths.AppLocker.PidPath);
+		using var instanceLock = new SingleInstanceLock(NameAndPaths.AppLocker.LockPath(pipe));
 		if (!instanceLock.TryAcquire())
 		{
 			await Console.Error.WriteLineAsync(
-				$"{NameAndPaths.Application.Name} daemon is already running for this user (PID: {instanceLock.ReadPid()}). Exiting.");
+				$"{NameAndPaths.Application.Name} daemon is already running for this user. Exiting.");
 			return 0;
 		}
 
 		var systemLog = BootstrapSystemLogger(bootstrapConfiguration);
-		SystemLogs.Prune(Path.GetDirectoryName(systemLog.Path)!, systemLog.Path, SystemLogs.Kept);
-		NameAndPaths.InitializeDirectories();
-
-		Directory.CreateDirectory(NameAndPaths.DataFolder.FolderPath);
-		var database = new SqliteConnectionStringBuilder(NameAndPaths.DataFolder.DataFile.ConnectionString);
-		Registration.MigrateDatabase(database);
-
 		PrintMetadata();
 		RegisterExceptionHandlers();
 
 		try
 		{
+			SystemLogs.Prune(Path.GetDirectoryName(systemLog.Path)!, systemLog.Path, SystemLogs.Kept);
+			NameAndPaths.InitializeDirectories();
+
+			var database = new SqliteConnectionStringBuilder(NameAndPaths.RunsFolder.ConnectionString);
+			var damage = Registration.MigrateDatabase(database);
+			if (damage is not null)
+				Log.Error(damage, "The database was damaged: it is kept as Data.broken.db, and a new one was made.");
+
 			Log.Information("Daemon starting... (PID: {ProcessId})", Environment.ProcessId);
 			var services = new ServiceCollection();
 			Composition.Compose(services, bootstrapConfiguration, new DaemonOptions { PipeName = pipe }, systemLog);
@@ -129,7 +129,7 @@ internal static partial class Program
 				stop.Cancel();
 			});
 
-			await Daemon.RunAsync(provider, IdleTimeout, stop.Token).ConfigureAwait(false);
+			await Daemon.RunAsync(provider, IdleTimeout, stop.Token, damage is not null).ConfigureAwait(false);
 			return 0;
 		}
 		catch (Exception ex)

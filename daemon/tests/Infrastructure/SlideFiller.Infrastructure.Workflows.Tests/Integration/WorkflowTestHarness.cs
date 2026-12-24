@@ -179,7 +179,7 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 	public FakeSettingProvider Settings { get; }
 
 	/// <summary>The folder of a workflow's <c>.log</c> file.</summary>
-	public string LogFolder => _provider.GetRequiredService<IWorkspace>().WorkflowLogFolder;
+	public string LogFolder => _provider.GetRequiredService<IWorkspace>().RunLogFolder;
 
 	/// <inheritdoc />
 	public async ValueTask DisposeAsync()
@@ -484,13 +484,16 @@ internal sealed class HarnessWorkspace : IWorkspace
 	/// <param name="root">The harness' temp root.</param>
 	public HarnessWorkspace(string root)
 	{
-		TempRoot = Path.Combine(root, "cache");
-		WorkflowLogFolder = Path.Combine(root, "logs");
-		Directory.CreateDirectory(TempRoot);
-		Directory.CreateDirectory(WorkflowLogFolder);
+		CacheRoot = Path.Combine(root, "cache");
+		WorkingRoot = Path.Combine(root, "working");
+		RunLogFolder = Path.Combine(root, "logs");
+		Directory.CreateDirectory(CacheRoot);
+		Directory.CreateDirectory(RunLogFolder);
 	}
 
-	public string TempRoot { get; }
+	public string CacheRoot { get; }
 
-	public string WorkflowLogFolder { get; }
+	public string WorkingRoot { get; }
+
+	public string RunLogFolder { get; }
 }

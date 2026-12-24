@@ -30,9 +30,9 @@ public static class NameAndPaths
 	public static string BasePath => Path.GetFullPath(AppDomain.CurrentDomain.BaseDirectory);
 
 	/// <summary>
-	///     Gets the base path for user-specific application data.
+	///     Gets the SlideFiller folder of the user, which holds everything the application stores.
 	/// </summary>
-	private static string UserPath =>
+	public static string UserPath =>
 		Environment.GetEnvironmentVariable(UserPathVariable) is { Length: > 0 } overridden
 			? Path.GetFullPath(overridden)
 			: Path.GetFullPath(Path.Combine(
@@ -40,23 +40,19 @@ public static class NameAndPaths
 				Application.Name));
 
 	/// <summary>
-	///     Ensures that all required application directories (data, logs, assets) exist on the disk.
+	///     Ensures that all required application directories exist on the disk, and drops the slide previews of the
+	///     last run.
 	/// </summary>
 	public static void InitializeDirectories()
 	{
 		Directory.CreateDirectory(UserPath);
-
-		// Logs
+		Directory.CreateDirectory(SettingsFolder.FolderPath);
 		Directory.CreateDirectory(LogsFolder.SystemPath);
-		Directory.CreateDirectory(LogsFolder.WorkflowPath);
-
-		// Temp: per-workflow download caches, and slide previews (rebuilt on demand, so cleared at every start)
-		Directory.CreateDirectory(TempFolder.WorkflowsPath);
-		TempFolder.ClearPreviews();
-		Directory.CreateDirectory(TempFolder.PreviewsPath);
-
-		// Data
-		Directory.CreateDirectory(DataFolder.FolderPath);
+		Directory.CreateDirectory(LogsFolder.RunsPath);
+		Directory.CreateDirectory(RunsFolder.CachePath);
+		Directory.CreateDirectory(RunsFolder.WorkingPath);
+		PreviewsFolder.Clear();
+		Directory.CreateDirectory(PreviewsFolder.FolderPath);
 	}
 
 	/// <summary>
@@ -73,11 +69,6 @@ public static class NameAndPaths
 	/// </summary>
 	public static class AppLocker
 	{
-		/// <summary>
-		///     Gets the path to the single-instance PID lock file.
-		/// </summary>
-		public static string PidPath => Path.Combine(UserPath, "Instance.pid");
-
 		/// <summary>
 		///     Gets the lock file of the daemon that listens on <paramref name="pipeName" />. It sits under the
 		///     user's local application data whatever <c>UserPath</c> is, so its scope equals the pipe's: the same
@@ -96,51 +87,55 @@ public static class NameAndPaths
 	}
 
 	/// <summary>
-	///     Provides predefined folder paths for storing system and workflow logs.
+	///     Provides predefined folder paths for the logs of the daemon and of its runs.
 	/// </summary>
 	public static class LogsFolder
 	{
-		/// <summary>
-		///     Represents the path to the folder designated for storing system logs.
-		/// </summary>
+		/// <summary>Gets the folder of the daemon's own logs.</summary>
 		public static string SystemPath => Path.Combine(UserPath, "Logs", "System");
 
-		/// <summary>
-		///     Represents the predefined folder path for storing workflow logs.
-		/// </summary>
-		public static string WorkflowPath => Path.Combine(UserPath, "Logs", "Workflows");
+		/// <summary>Gets the folder of the logs of the runs.</summary>
+		public static string RunsPath => Path.Combine(UserPath, "Logs", "Runs");
 	}
 
 	/// <summary>
-	///     Provides the app-wide cache directories: the per-workflow download caches and the slide previews.
-	///     They live under the user's own data folder, not the shared OS temp folder, so other users of the
-	///     machine can neither read them nor plant files in them.
+	///     Provides what belongs to the runs: the database, and the folders each run keeps while it lasts.
 	/// </summary>
-	public static class TempFolder
+	public static class RunsFolder
 	{
-		/// <summary>
-		///     Gets the root directory of everything the application caches, inside <see cref="UserPath" />.
-		/// </summary>
-		public static string RootPath => Path.Combine(UserPath, "Cache");
+		/// <summary>Gets the folder of the runs.</summary>
+		public static string FolderPath => Path.Combine(UserPath, "Runs");
 
-		/// <summary>
-		///     Gets the directory holding one sub-directory of cached downloads per workflow.
-		/// </summary>
-		public static string WorkflowsPath => Path.Combine(RootPath, "Workflows");
+		/// <summary>Gets the shared SQLite database.</summary>
+		public static string DatabasePath => Path.Combine(FolderPath, "Data.db");
 
-		/// <summary>
-		///     Gets the directory holding the rendered slide previews, one sub-directory per presentation version.
-		/// </summary>
-		public static string PreviewsPath => Path.Combine(RootPath, "Previews");
+		/// <summary>Gets the SQLite connection string for the shared database.</summary>
+		public static string ConnectionString =>
+			new SqliteConnectionStringBuilder { DataSource = DatabasePath }.ConnectionString;
+
+		/// <summary>Gets the folder holding one sub-directory of downloads per run.</summary>
+		public static string CachePath => Path.Combine(FolderPath, "Cache");
+
+		/// <summary>Gets the folder holding one sub-directory of work in progress per run.</summary>
+		public static string WorkingPath => Path.Combine(FolderPath, "Working");
+	}
+
+	/// <summary>
+	///     Provides the folder of the rendered slide previews, one sub-directory per presentation version.
+	/// </summary>
+	public static class PreviewsFolder
+	{
+		/// <summary>Gets the folder of the previews.</summary>
+		public static string FolderPath => Path.Combine(UserPath, "Previews");
 
 		/// <summary>
 		///     Deletes every stored preview, best-effort: a preview that cannot be removed is rendered again later.
 		/// </summary>
-		public static void ClearPreviews()
+		public static void Clear()
 		{
 			try
 			{
-				if (Directory.Exists(PreviewsPath)) Directory.Delete(PreviewsPath, true);
+				if (Directory.Exists(FolderPath)) Directory.Delete(FolderPath, true);
 			}
 			catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
 			{
@@ -150,55 +145,14 @@ public static class NameAndPaths
 	}
 
 	/// <summary>
-	///     Provides predefined folder paths and connection settings for application data storage.
+	///     Provides the path of the settings file.
 	/// </summary>
-	public static class DataFolder
+	public static class SettingsFolder
 	{
-		/// <summary>
-		///     Gets the root directory path for application data files.
-		/// </summary>
-		public static string FolderPath => Path.Combine(UserPath, "Data");
+		/// <summary>Gets the folder of the settings.</summary>
+		public static string FolderPath => Path.Combine(UserPath, "Settings");
 
-		/// <summary>
-		///     Contains naming rules for the single shared SQLite database (<c>Recipes</c>/<c>Workflows</c>/
-		///     <c>Jobs</c> tables) — replaces the old per-purpose <c>Workflows.db</c>/<c>Recipes.db</c>/
-		///     <c>Cache.db</c>/<c>Studio.db</c> split.
-		/// </summary>
-		public static class DataFile
-		{
-			private const string FileName = "Data";
-
-			/// <summary>
-			///     Gets the SQLite connection string for the shared database.
-			/// </summary>
-			public static string ConnectionString =>
-				new SqliteConnectionStringBuilder { DataSource = FilePath }.ConnectionString;
-
-			/// <summary>
-			///     Gets the full path to the shared SQLite database.
-			/// </summary>
-			public static string FilePath => Path.Combine(FolderPath, $"{FileName}.db");
-		}
-
-		/// <summary>
-		///     Contains naming rules for the general application settings file.
-		/// </summary>
-		public static class SettingsFile
-		{
-			/// <summary>
-			///     The default base filename for the settings file.
-			/// </summary>
-			private const string FileName = "UserSettings";
-
-			/// <summary>
-			///     Calculates the full file path for the settings file with the specified extension.
-			/// </summary>
-			/// <param name="ext">The file extension to append.</param>
-			/// <returns>The complete path to the settings file.</returns>
-			public static string GetFilePath(string ext)
-			{
-				return Path.Combine(FolderPath, $"{FileName}{ext}");
-			}
-		}
+		/// <summary>Gets the settings file.</summary>
+		public static string FilePath => Path.Combine(FolderPath, "UserSettings.json");
 	}
 }

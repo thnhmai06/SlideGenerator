@@ -47,7 +47,7 @@ public sealed class GenerationRunLogTests
 		files.DirectoryExists(Arg.Any<string>()).Returns(true);
 		files.When(f => f.DeleteDirectory(Arg.Any<string>(), Arg.Any<bool>())).Do(_ => throw new IOException("busy"));
 		var workspace = Substitute.For<IWorkspace>();
-		workspace.TempRoot.Returns(Path.Combine(Path.GetTempPath(), "sg-workflow-log-tests"));
+		workspace.CacheRoot.Returns(Path.Combine(Path.GetTempPath(), "sg-workflow-log-tests"));
 		var caches = new ImageCacheFactory(files, Substitute.For<ICloudClient>(), Substitute.For<IImageLoader>(),
 			Substitute.For<IHttpClientFactory>(), Substitute.For<ISettingProvider>(), workspace);
 		var services = new SlideServices(Substitute.For<IWorkbookService>(), Substitute.For<IPresentationService>(),

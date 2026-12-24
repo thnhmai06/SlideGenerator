@@ -36,6 +36,13 @@ What users notice in each version. The format follows [Keep a Changelog](https:/
 - Errors say what is wrong and with which file, for example that a workbook is open in another program.
 - Pictures keep their own resolution. They are only cut to the shape of their frame, so presentations are larger.
 - A picture that already fits its frame goes in unchanged, without being compressed again.
+- Everything the app stores is in one folder, sorted into `Settings`, `Runs`, `Previews` and `Logs`. Runs and settings of
+  earlier builds are not moved there.
+- A damaged database no longer stops the app: it is kept aside and a new one is made. A run that cannot be read is left
+  out and the others are there.
+- A settings file that cannot be read is no longer overwritten, and one with a mistake in it is kept aside before the
+  defaults are written.
+- Downloads and unfinished work of runs that no longer exist are removed when the app starts.
 
 ### Deprecated
 

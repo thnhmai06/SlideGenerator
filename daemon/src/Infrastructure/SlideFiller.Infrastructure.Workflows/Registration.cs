@@ -24,10 +24,13 @@ namespace SlideFiller.Infrastructure.Workflows;
 /// <summary>Registers the persistence of workflows and their jobs.</summary>
 public static class Registration
 {
-	/// <summary>Applies the workflows' migrations to the shared <c>Data.db</c>.</summary>
-	public static void MigrateDatabase(SqliteConnectionStringBuilder builder)
+	/// <summary>
+	///     Applies the workflows' migrations to the shared <c>Data.db</c>. A damaged file is set aside and a new one made.
+	/// </summary>
+	/// <returns>What was wrong with the file that was set aside, or <see langword="null" />.</returns>
+	public static SqliteException? MigrateDatabase(SqliteConnectionStringBuilder builder)
 	{
-		WorkflowsDbContext.Migrate(builder);
+		return WorkflowsDbContext.Migrate(builder);
 	}
 
 	extension(IServiceCollection services)
@@ -35,7 +38,7 @@ public static class Registration
 		/// <summary>Registers the workflow store and the state codec.</summary>
 		public IServiceCollection AddWorkflowServices()
 		{
-			services.AddSingleton(new SqliteConnectionStringBuilder(NameAndPaths.DataFolder.DataFile.ConnectionString));
+			services.AddSingleton(new SqliteConnectionStringBuilder(NameAndPaths.RunsFolder.ConnectionString));
 			services.AddSingleton(sp =>
 				WorkflowsDbContext.CreateFactory(sp.GetRequiredService<SqliteConnectionStringBuilder>()));
 			services.AddSingleton<IWorkflowStore, WorkflowStore>();

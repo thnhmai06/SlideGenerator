@@ -238,7 +238,7 @@ internal sealed class MemoryStore : IWorkflowStore
 		return Task.CompletedTask;
 	}
 
-	public Task<IReadOnlyList<(WorkflowRecord Workflow, IReadOnlyList<JobRecord> Jobs)>> LoadAllAsync()
+	public Task<IReadOnlyList<(WorkflowRecord Workflow, IReadOnlyList<JobRecord> Jobs)>> LoadAllAsync(Action<string>? unreadable = null)
 	{
 		lock (_lock)
 		{
@@ -416,7 +416,9 @@ internal sealed class Host
 		Places = places;
 		Store = store ?? new MemoryStore();
 		var workspace = Substitute.For<IWorkspace>();
-		workspace.WorkflowLogFolder.Returns(Path.GetTempPath());
+		workspace.RunLogFolder.Returns(Path.GetTempPath());
+		workspace.CacheRoot.Returns("cache");
+		workspace.WorkingRoot.Returns("working");
 		var factory = Substitute.For<IWorkflowFactory>();
 		factory.Kind.Returns(TestWorkflow.KindName);
 		factory.Restore(Arg.Any<WorkflowRecord>()).Returns(call =>

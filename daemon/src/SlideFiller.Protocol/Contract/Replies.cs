@@ -97,9 +97,7 @@ public sealed record UpdateSnapshot(long Revision, UpdateState Update);
 
 /// <summary>What the daemon is and where it keeps things.</summary>
 /// <param name="LogPath">The log of this run of the daemon.</param>
-public sealed record DaemonInfo(string Version, DateTimeOffset ReleasedAt, string LogPath, DaemonFolders Folders);
-
-/// <summary>The folders of the daemon.</summary>
-public sealed record DaemonFolders(string Data, string App, string Logs);
+/// <param name="Folder">The SlideFiller folder of the user, which holds everything the daemon stores.</param>
+public sealed record DaemonInfo(string Version, DateTimeOffset ReleasedAt, string LogPath, string Folder);
 
 #endregion

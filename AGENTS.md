@@ -273,13 +273,17 @@ dependency a new constructor parameter needs: the compiler does not notice a mis
    scope equals the pipe's, so it does not depend on `UserPath` or the login session, and the operating system frees it
    when the process dies. The pipe name comes from `--pipe <name>` on the command line (no other source; default
    `PipeName.Current`) and may hold only letters, digits, `_` and `-`; tests use it to run a real daemon beside the
-   developer's own. A second daemon on the same pipe exits with code 0 and prints the PID that `Instance.pid` holds.
+   developer's own. A second daemon on the same pipe says that one is already running and exits with code 0.
 4. `BootstrapSystemLogger`: Serilog with a file of NDJSON and a **stderr** console sink; sets static `Log.Logger`. The
-   minimum level is `Logging:System:MinimumLevel` (`Information` by default). `SystemLogs.Prune` keeps the newest 20
-   files.
-5. Migrate `Data.db` (EF Core migrations; creates `Data/` first).
+   minimum level is `Logging:System:MinimumLevel` (`Information` by default). Everything after this runs inside the
+   `try` that flushes the log, so what fails is written.
+5. `SystemLogs.Prune` keeps the newest 20 files, the folders are made and `Previews` is cleared. `MigrateDatabase` applies
+   the EF Core migrations to `Runs/Data.db` and reads every row. Only when SQLite calls the file damaged or no database
+   (result codes 11 and 26) is it set aside, with its journals, as `Data.broken.db` and a new one made; a locked file, a
+   missing permission or a failing migration ends the daemon and leaves the file.
 6. `Daemon.RunAsync`: compose the container → attach the log to the event relay → load settings →
-   `Runtime.RecoverAsync()` → listen on the pipe (logs `Ready on pipe X`) → start the `Updater` (looks for an update at
+   `Runtime.RecoverAsync()` → `Runtime.DeleteOrphanFolders()` (the folders under `Runs/Cache` and `Runs/Working` of no
+   stored run; skipped when the database was just made anew or a run could not be read) → listen on the pipe (logs `Ready on pipe X`) → start the `Updater` (looks for an update at
    start and every six hours when `autoUpdate` is on).
 
 The daemon stops on SIGINT/SIGTERM, on `daemon.shutdown`, or after 5 minutes with no client and no run at work. The reason
@@ -503,7 +507,7 @@ than a rule that fits in one sentence.
   share that rule. They describe the file as it is: a slide made again is not counted twice, and
   `WorksheetState.Missing` keeps a name from being told twice after a resume.
 
-`ImageCache` is one per run, shared by its jobs, in `Cache/Workflows/{run folder name}`. Looking up and downloading a link happen once,
+`ImageCache` is one per run, shared by its jobs, in `Runs/Cache/{run folder name}`. Looking up and downloading a link happen once,
 with retries from `Network.Retry` (not for an answer that will not change, such as 404). At most 4 downloads run at once,
 capped by `MaxDownloadBytes`; a file is checked to be a real picture before it gets its final name. `Prefetch` warms the
 next 3 rows. The folder is deleted when the run is over.
@@ -546,13 +550,13 @@ file is found among comma, semicolon, tab and `|`, unless the request names one.
 
 `SummarizeWorkbookAsync` and `SummarizePresentationAsync` open a file, let the model describe itself and close it again.
 Previews are apart: `SfSlideRenderer`, the only code that uses Syncfusion, renders the requested slides into
-`Cache/Previews` and opens the file only when a PNG is missing. Each slide gets a path or a problem.
+`Previews` and opens the file only when a PNG is missing. Each slide gets a path or a problem.
 `Setting.Preview.FallbackFont` replaces fonts the machine lacks; it is part of the cache key and never changes the
 presentation. `Previews` is cleared at every start.
 
 ## Logs and persistence
 
-**The log of a run is a file of data**, `Logs/Workflows/{run folder name}.log`: one JSON object per line (`LogLine`). Clients read the
+**The log of a run is a file of data**, `Logs/Runs/{run folder name}.log`: one JSON object per line (`LogLine`). Clients read the
 file themselves, and the state of each finished slide comes from there. There is no second store of slides and no request
 to page through one.
 
@@ -572,7 +576,7 @@ The daemon's own log is `Logs/System/{start time}.log`, one file per run of the 
 announced after it; `ClientSession.Enqueue` cancels the session **before** it logs that the client fell behind; and a
 failure to announce a line is written to the file only.
 
-One SQLite database, `Data/Data.db`, is accessed with EF Core. `WorkflowsDbContext` owns the tables `Workflows` and `Jobs`
+One SQLite database, `Runs/Data.db`, is accessed with EF Core. `WorkflowsDbContext` owns the tables `Workflows` and `Jobs`
 and its migrations (`__EFMigrationsHistory_Workflows`). **No SQL in code**: every query, update and delete goes through EF
 Core; the one exception is `DatabaseMigrator`'s `PRAGMA journal_mode=WAL`, which has no EF Core API. A schema change is a
 **new EF migration in the module that owns the table**:
@@ -716,24 +720,26 @@ folder in the environment variable `SLIDEFILLER_USER_PATH` (the tests use it). B
 all derived paths inherit the sanitization. **Do not remove those wrappers.**
 
 `NameAndPaths` lives in `SlideFiller.Infrastructure.Storage/Services/NameAndPaths.cs`; Application code sees only
-`IWorkspace` (temp root, workflow log folder). Layout under `UserPath`:
+`IWorkspace` (cache root, working root, run log folder). Layout under `UserPath`, which is also what `daemon.getInfo`
+answers as `folder`:
 
 ```
-UserPath/
-├── Instance.pid           — SingleInstanceLock (PID of the running daemon, for the "already running" message; the lock itself is a file outside UserPath)
-├── Logs/System/           — LogsFolder.SystemPath (the log of the daemon, one file per run)
-├── Logs/Workflows/        — LogsFolder.WorkflowPath (one NDJSON file per run)
-└── Data/
-    ├── Data.db            — DataFolder.DataFile (SQLite: Workflows / Jobs)
-    └── UserSettings.*     — DataFolder.SettingsFile (user settings)
-
-UserPath/Cache/ (TempFolder.RootPath) — per-user, so other users of the machine cannot read or plant files in it
-(the shared OS temp folder is deliberately not used):
-Cache/Workflows/{run folder name}/{hash(url)}   (TempFolder.WorkflowsPath = IWorkspace.TempRoot; ImageCache). Shared by
-                                     the workflow's jobs, deleted when the run is over (`OnIdleAsync`); a paused
-                                     run keeps it.
-Cache/Previews/{hash(path)}/{ticks}-{hash(font)}/{n}.png (TempFolder.PreviewsPath; slide previews, see ISlideRenderer).
+UserPath/                  — per-user, so other users of the machine cannot read or plant files in it (the shared OS
+│                            temp folder is deliberately not used)
+├── Settings/UserSettings.json   — SettingsFolder (UserSettings.broken.json: the last file that was not valid)
+├── Runs/                        — RunsFolder
+│   ├── Data.db                  — SQLite: Workflows / Jobs (Data.broken.db: the last damaged one)
+│   ├── Cache/{run}/{hash(url)}  — IWorkspace.CacheRoot; ImageCache. Shared by the run's jobs, deleted when the run is
+│   │                              over (`OnIdleAsync`); a paused run keeps it
+│   └── Working/{run}/           — IWorkspace.WorkingRoot; nothing writes here yet
+├── Previews/{hash(path)}/{ticks}-{hash(font)}/{n}.png   — PreviewsFolder; slide previews, see ISlideRenderer
+├── Logs/System/                 — LogsFolder.SystemPath (the log of the daemon, one file per run)
+└── Logs/Runs/{run}.log          — LogsFolder.RunsPath (one NDJSON file per run)
 ```
+
+`{run}` is `Naming.FolderName(name)`. The single-instance lock is a file at
+`{LocalApplicationData}/SlideFiller/{pipe name}.lock`, whatever `UserPath` is. Nothing is moved from the folders of
+earlier builds (`Data/`, `Cache/`, `Logs/Workflows/`), and they are not deleted.
 
 ### Resource injection (`cs/resource-injection`)
 
@@ -805,5 +811,6 @@ for this; replicate the pattern in any new service that logs file paths from ext
 - [ ] Serilog never writes to stdout, stderr only
 - [ ] A path from a client is checked in `Routes/Paths`; any other path from outside goes through `Path.GetFullPath()`
 - [ ] SQLite connection strings use `SqliteConnectionStringBuilder`, not string interpolation
+- [ ] Only damage that SQLite reports sets the database aside; a settings file that cannot be read is never written over
 - [ ] No SQL in code, and schema changes are EF migrations in the module that owns the table
 - [ ] A deserialized stored input gets its `null` lists replaced by empty ones

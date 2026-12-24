@@ -34,6 +34,7 @@ public static class Registration
 		// Picked up by the run state codec, so a generation's input and worksheet state are stored in the same shape
 		// as a recipe.
 		services.AddSingleton<JsonConverter, ProblemJsonConverter>();
+		services.AddSingleton<JsonConverter, RecipeJsonConverter>();
 		services.AddSingleton<JsonConverter, ReadOnlySetJsonConverterFactory>();
 		services.AddSingleton<JsonConverter, RoiOptionJsonConverter>();
 		services.AddSingleton<JsonConverter, RowFilterJsonConverter>();

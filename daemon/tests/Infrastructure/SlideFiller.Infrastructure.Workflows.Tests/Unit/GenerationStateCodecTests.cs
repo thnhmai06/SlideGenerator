@@ -25,6 +25,7 @@ using SlideFiller.Domain.Images.Cropping;
 using SlideFiller.Infrastructure.Generation;
 using SlideFiller.Infrastructure.Workflows.Services;
 using Xunit;
+using System.Text.Json.Nodes;
 
 namespace SlideFiller.Infrastructure.Workflows.Tests.Unit;
 
@@ -94,6 +95,26 @@ public sealed class GenerationStateCodecTests
 		output.ImageInstructions.Single().Edit.RoiOptions.Should().HaveCount(2);
 		output.ImageInstructions.Single().Edit.RoiOptions[0].Should().BeOfType<AnchorOption>();
 		output.ImageInstructions.Single().FallbackImagePath.Should().Be(FallbackPath);
+	}
+
+	/// <summary>The <see langword="null" /> lists of a stored input are read as empty ones.</summary>
+	[Fact]
+	public void Read_InputWithNullLists_ReturnsEmptyLists()
+	{
+		var codec = CreateCodec();
+		var template = new PresentationSource(new PresentationIdentifier(Path.GetFullPath("template.pptx")),
+			new SlideIdentifier(1));
+		var stored = JsonNode.Parse(codec.Write(new GenerationInput(new GenerationRequest("run",
+			Path.GetFullPath("out"), OutputType.Pptx, false, false, new Recipe([new Mapping([], template, [], [])])),
+			[])))!;
+		var mapping = stored["Request"]!["Recipe"]!["Mappings"]![0]!;
+		mapping["Sources"] = mapping["Texts"] = mapping["Images"] = null;
+
+		var read = codec.Read<GenerationInput>(stored.ToJsonString()).Request.Recipe.Mappings.Single();
+
+		read.Sources.Should().BeEmpty();
+		read.Texts.Should().BeEmpty();
+		read.Images.Should().BeEmpty();
 	}
 
 	/// <summary>A slide job state keeps its position and the slide of each warning.</summary>

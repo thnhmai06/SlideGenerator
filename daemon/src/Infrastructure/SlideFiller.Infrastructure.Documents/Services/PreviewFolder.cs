@@ -31,7 +31,7 @@ internal static class PreviewFolder
 	public static string For(string path, string font)
 	{
 		path = Path.GetFullPath(path);
-		var root = Path.Combine(NameAndPaths.TempFolder.PreviewsPath, path.HashText());
+		var root = Path.Combine(NameAndPaths.PreviewsFolder.FolderPath, path.HashText());
 		var current = Path.Combine(root,
 			string.Create(CultureInfo.InvariantCulture, $"{File.GetLastWriteTimeUtc(path).Ticks}-{font.HashText()}"));
 		DeleteOtherVersions(root, current);

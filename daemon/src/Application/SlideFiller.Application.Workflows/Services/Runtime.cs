@@ -352,9 +352,11 @@ public sealed class Runtime(
 	#region Lifetime
 
 	/// <summary>Loads every stored run. What waited or ran is paused: nothing goes on by itself.</summary>
-	public async Task RecoverAsync(CancellationToken ct)
+	/// <returns><see langword="true" /> when every stored run could be read.</returns>
+	public async Task<bool> RecoverAsync(CancellationToken ct)
 	{
-		var stored = await store.LoadAllAsync().ConfigureAwait(false);
+		var all = true;
+		var stored = await store.LoadAllAsync(_ => all = false).ConfigureAwait(false);
 		lock (_lock)
 		{
 			_lastOrder = Math.Max(_lastOrder, stored.Max(run => run.Workflow.Order) ?? 0);
@@ -367,6 +369,7 @@ public sealed class Runtime(
 			if (!_factories.TryGetValue(record.Kind, out var factory))
 			{
 				logger.LogWarning("Workflow {Name} has the unknown kind {Kind} and was skipped.", record.Name, record.Kind);
+				all = false;
 				continue;
 			}
 
@@ -386,6 +389,7 @@ public sealed class Runtime(
 					if (!_taken.Add(Naming.FolderName(workflow.Name)))
 					{
 						logger.LogWarning("Workflow {Name} has the folder of another one and was skipped.", record.Name);
+						all = false;
 						continue;
 					}
 
@@ -410,10 +414,46 @@ public sealed class Runtime(
 			{
 				logger.LogError(ex, "Workflow {Name} of kind {Kind} could not be restored and was skipped.", record.Name,
 					record.Kind);
+				all = false;
 			}
 		}
 
 		logger.LogInformation("Recovered {Count} workflows.", recovered);
+		return all;
+	}
+
+	/// <summary>
+	///     Removes the download and working folders of no known run, best-effort. Only for start-up, after every stored
+	///     run was read and before a new one can be started.
+	/// </summary>
+	public void DeleteOrphanFolders()
+	{
+		foreach (var root in (string[])[workspace.CacheRoot, workspace.WorkingRoot])
+			TryClean(root, () =>
+			{
+				if (!files.DirectoryExists(root)) return;
+				foreach (var folder in files.GetDirectories(root))
+				{
+					lock (_lock)
+					{
+						if (_taken.Contains(Path.GetFileName(folder))) continue;
+					}
+
+					TryClean(folder, () => files.DeleteDirectory(folder, true));
+				}
+			});
+	}
+
+	private void TryClean(string folder, Action clean)
+	{
+		try
+		{
+			clean();
+		}
+		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+		{
+			logger.LogWarning(ex, "The folder {Folder} could not be cleaned.", folder.ReplaceLineEndings(" "));
+		}
 	}
 
 	/// <summary>Starts nothing any more, pauses what waits or runs, waits until it has saved, and flushes the store.</summary>
@@ -935,7 +975,7 @@ public sealed class Runtime(
 
 	private string LogPath(string name)
 	{
-		return WorkflowLog.PathOf(workspace.WorkflowLogFolder, name);
+		return WorkflowLog.PathOf(workspace.RunLogFolder, name);
 	}
 
 	private void Restore(Workflow workflow, WorkflowRecord record, IReadOnlyList<JobRecord> jobs)

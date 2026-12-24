@@ -93,14 +93,27 @@ internal sealed class WorkflowStore(IDbContextFactory<WorkflowsDbContext> factor
 		await db.Workflows.Where(w => w.Key == key).ExecuteDeleteAsync().ConfigureAwait(false);
 	}
 
-	public async Task<IReadOnlyList<(WorkflowRecord Workflow, IReadOnlyList<JobRecord> Jobs)>> LoadAllAsync()
+	public async Task<IReadOnlyList<(WorkflowRecord Workflow, IReadOnlyList<JobRecord> Jobs)>> LoadAllAsync(
+		Action<string>? unreadable = null)
 	{
 		await using var db = await factory.CreateDbContextAsync().ConfigureAwait(false);
 		var workflows = await db.Workflows.AsNoTracking().ToListAsync().ConfigureAwait(false);
 		var jobs = await db.Jobs.AsNoTracking().OrderBy(j => j.Order).ToListAsync().ConfigureAwait(false);
 		var byWorkflow = jobs.ToLookup(j => j.Workflow);
-		return
-			[.. workflows.Select(w => (FromRow(w), (IReadOnlyList<JobRecord>)[.. byWorkflow[w.Key].Select(job => FromRow(job, w.Name))]))];
+		var runs = new List<(WorkflowRecord, IReadOnlyList<JobRecord>)>();
+		foreach (var w in workflows)
+			try
+			{
+				runs.Add((FromRow(w), [.. byWorkflow[w.Key].Select(job => FromRow(job, w.Name))]));
+			}
+			catch (Exception ex) when (ex is FormatException or ArgumentException or OverflowException)
+			{
+				logger.LogError(ex, "A stored row of workflow {Name} could not be read; the workflow was skipped.",
+					w.Name);
+				unreadable?.Invoke(w.Name);
+			}
+
+		return runs;
 	}
 
 	Task IWorkflowStore.FlushAsync()

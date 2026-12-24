@@ -55,7 +55,7 @@ internal static class Registration
 		services.AddSingleton(log ?? new DaemonLog(""));
 		services.AddSingleton<ClientSessions>();
 		services.AddSingleton<ShutdownSignal>();
-		services.TryAddSingleton(new DaemonInfo("", default, "", new DaemonFolders("", "", "")));
+		services.TryAddSingleton(new DaemonInfo("", default, "", ""));
 		services.TryAddSingleton<Func<string, RunShape>>(provider => name => GenerationShapes.Of(
 			provider.GetRequiredService<Runtime>(), provider.GetRequiredService<IWorkspace>(), name));
 		services.AddSingleton(provider => new RunBoard(provider.GetRequiredService<Func<string, RunShape>>(),

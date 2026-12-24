@@ -14,6 +14,7 @@
 
 using System.Text;
 using FluentAssertions;
+using NSubstitute;
 using SlideFiller.Application.Workflows.Messages;
 using Xunit;
 
@@ -102,6 +103,24 @@ public sealed class RuntimeNameTests
 
 		await deletion.Should().ThrowAsync<IOException>();
 		await host.Runtime.ShutdownAsync().WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+	}
+
+	/// <summary>A root that cannot be listed or a folder that cannot be removed does not keep the others.</summary>
+	[Fact]
+	public async Task DeleteOrphanFolders_SomeCannotBeCleaned_RemovesTheRest()
+	{
+		var host = new Host(0);
+		await host.StartAs("mine", "a");
+		host.Files.DirectoryExists(Arg.Any<string>()).Returns(true);
+		host.Files.GetDirectories("cache").Returns(_ => throw new UnauthorizedAccessException());
+		string[] folders = [.. new[] { "stuck", "mine", "old" }.Select(name => Path.Combine("working", name))];
+		host.Files.GetDirectories("working").Returns(folders);
+		host.Files.When(files => files.DeleteDirectory(folders[0], true)).Do(_ => throw new IOException());
+
+		host.Runtime.DeleteOrphanFolders();
+
+		host.Files.Received().DeleteDirectory(folders[2], true);
+		host.Files.DidNotReceive().DeleteDirectory(folders[1], Arg.Any<bool>());
 	}
 
 	/// <summary>A job of a deleted run is still unwinding: the name stays taken and nothing it tells goes out.</summary>

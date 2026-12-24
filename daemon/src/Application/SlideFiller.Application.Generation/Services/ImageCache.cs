@@ -131,43 +131,6 @@ internal sealed class ImageCache(
 		_ = PrefetchAsync(source);
 	}
 
-	/// <summary>
-	///     Deletes every immediate sub-directory of <paramref name="rootPath" /> (when it exists) whose name
-	///     is not in <paramref name="activeFolders" /> (a case-insensitive set). Each folder
-	///     is removed
-	///     best-effort — a failed folder is logged and the next one continues.
-	/// </summary>
-	public static void DeleteOrphans(IFileStore files, string rootPath, IReadOnlySet<string> activeFolders)
-	{
-		if (!files.DirectoryExists(rootPath)) return;
-
-		string[] entries;
-		try
-		{
-			entries = files.GetDirectories(rootPath);
-		}
-		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-		{
-			// Cannot even list — leave the rest alone.
-			return;
-		}
-
-		foreach (var entry in entries)
-		{
-			var name = Path.GetFileName(entry);
-			if (activeFolders.Contains(name)) continue;
-
-			try
-			{
-				files.DeleteDirectory(entry, true);
-			}
-			catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-			{
-				// Best effort — log and continue with the next entry.
-			}
-		}
-	}
-
 	#region Private helpers
 
 	/// <summary>
@@ -395,8 +358,7 @@ internal sealed class ImageCache(
 }
 
 /// <summary>
-///     Builds <see cref="ImageCache" /> instances scoped to a run's temp folder and exposes the
-///     orphan-folder cleanup used at startup.
+///     Builds <see cref="ImageCache" /> instances scoped to a run's cache folder.
 /// </summary>
 internal sealed class ImageCacheFactory(
 	IFileStore files,
@@ -406,12 +368,12 @@ internal sealed class ImageCacheFactory(
 	ISettingProvider settingProvider,
 	IWorkspace workspace)
 {
-	/// <summary>Creates a new cache rooted at <c>%TEMP%\SlideFiller\{run}</c>.</summary>
+	/// <summary>Creates a new cache in the folder of the run under <see cref="IWorkspace.CacheRoot" />.</summary>
 	/// <param name="run">The run the cache serves.</param>
 	/// <param name="log">The log of the run; the cache is shared by its worksheets, so it writes at run level.</param>
 	public ImageCache Create(string run, ILog log)
 	{
-		var folder = Path.Combine(workspace.TempRoot, Naming.FolderName(run));
+		var folder = Path.Combine(workspace.CacheRoot, Naming.FolderName(run));
 		return new ImageCache(
 			files,
 			folder,
@@ -427,7 +389,7 @@ internal sealed class ImageCacheFactory(
 	/// <param name="log">The log of the run, told when the folder cannot be removed.</param>
 	public void DeleteFolder(string run, ILog log)
 	{
-		var folder = Path.Combine(workspace.TempRoot, Naming.FolderName(run));
+		var folder = Path.Combine(workspace.CacheRoot, Naming.FolderName(run));
 		try
 		{
 			if (files.DirectoryExists(folder)) files.DeleteDirectory(folder, true);
@@ -436,11 +398,5 @@ internal sealed class ImageCacheFactory(
 		{
 			log.Write(LogLevel.Warning, $"Failed to remove image cache folder '{folder}'.", ex);
 		}
-	}
-
-	/// <summary>Removes every run folder under the temp root that does not belong to an active run.</summary>
-	public void DeleteOrphans(IReadOnlySet<string> activeFolders)
-	{
-		ImageCache.DeleteOrphans(files, workspace.TempRoot, activeFolders);
 	}
 }

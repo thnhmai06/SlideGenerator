@@ -32,7 +32,9 @@ internal static class Daemon
 	/// <param name="services">The composed container; the database is already migrated.</param>
 	/// <param name="idleTimeout">How long to wait with nothing to do before stopping.</param>
 	/// <param name="stopRequested">Asks the daemon to stop; so does <c>daemon.shutdown</c>.</param>
-	public static async Task RunAsync(IServiceProvider services, TimeSpan idleTimeout, CancellationToken stopRequested)
+	/// <param name="newDatabase">The database was just made anew, so it says nothing about what the run folders hold.</param>
+	public static async Task RunAsync(IServiceProvider services, TimeSpan idleTimeout, CancellationToken stopRequested,
+		bool newDatabase = false)
 	{
 		var shutdown = services.GetRequiredService<ShutdownSignal>().Token;
 		using var stopped = CancellationTokenSource.CreateLinkedTokenSource(stopRequested, shutdown);
@@ -45,7 +47,7 @@ internal static class Daemon
 		var time = services.GetRequiredService<TimeProvider>();
 
 		await services.GetRequiredService<ISettingManager>().Load().ConfigureAwait(false);
-		await runtime.RecoverAsync(stop).ConfigureAwait(false);
+		if (await runtime.RecoverAsync(stop).ConfigureAwait(false) && !newDatabase) runtime.DeleteOrphanFolders();
 
 		using var stopServer = CancellationTokenSource.CreateLinkedTokenSource(stop);
 		var serving = server.RunAsync(stopServer.Token);

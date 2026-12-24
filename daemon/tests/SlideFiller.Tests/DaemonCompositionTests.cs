@@ -51,7 +51,7 @@ public sealed class DaemonCompositionTests : IDisposable
 	{
 		Environment.SetEnvironmentVariable(NameAndPaths.UserPathVariable, _userPath);
 		NameAndPaths.InitializeDirectories();
-		var database = new SqliteConnectionStringBuilder(NameAndPaths.DataFolder.DataFile.ConnectionString);
+		var database = new SqliteConnectionStringBuilder(NameAndPaths.RunsFolder.ConnectionString);
 		WorkflowsRegistration.MigrateDatabase(database);
 	}
 
@@ -149,8 +149,8 @@ public sealed class DaemonCompositionTests : IDisposable
 			(await client.GetSettingsAsync()).Settings.Should().NotBeNull();
 			(await client.GetUpdateAsync()).Update.Status.Should().Be(UpdateStatus.Idle);
 			var info = await client.GetInfoAsync();
-			info.Folders.Logs.Should().Be(Path.Combine(_userPath, "Logs"));
-			info.Version.Should().NotBeEmpty();
+			info.Folder.Should().Be(_userPath);
+			info.Version.Should().NotBeEmpty().And.NotContain("+");
 		}
 
 		await stop.CancelAsync();

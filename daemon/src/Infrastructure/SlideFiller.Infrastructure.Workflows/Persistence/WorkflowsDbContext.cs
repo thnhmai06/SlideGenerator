@@ -24,6 +24,10 @@ internal sealed class WorkflowsDbContext(DbContextOptions<WorkflowsDbContext> op
 {
 	private const string HistoryTable = "__EFMigrationsHistory_Workflows";
 
+	// SQLite result codes.
+	private const int Corrupt = 11;
+	private const int NotADatabase = 26;
+
 	/// <summary>The stored workflows.</summary>
 	public DbSet<WorkflowRow> Workflows => Set<WorkflowRow>();
 
@@ -43,11 +47,47 @@ internal sealed class WorkflowsDbContext(DbContextOptions<WorkflowsDbContext> op
 		return new Factory(OptionsFor(builder));
 	}
 
-	/// <summary>Applies the migrations.</summary>
-	public static void Migrate(SqliteConnectionStringBuilder builder)
+	/// <summary>
+	///     Applies the migrations and reads every row. A file that SQLite calls damaged, or no database at all, is set
+	///     aside as <c>*.broken.db</c> and a new one is made; any other failure is thrown and leaves the file.
+	/// </summary>
+	/// <returns>What was wrong with the file that was set aside, or <see langword="null" />.</returns>
+	public static SqliteException? Migrate(SqliteConnectionStringBuilder builder)
+	{
+		try
+		{
+			Open(builder);
+			return null;
+		}
+		catch (SqliteException damage) when (damage.SqliteErrorCode is Corrupt or NotADatabase)
+		{
+			SqliteConnection.ClearAllPools();
+			SetAside(Path.GetFullPath(builder.DataSource));
+			Open(builder);
+			return damage;
+		}
+	}
+
+	private static void Open(SqliteConnectionStringBuilder builder)
 	{
 		using var context = new WorkflowsDbContext(OptionsFor(builder));
 		DatabaseMigrator.Migrate(context);
+		// Damage can hide in pages that only reading the rows reaches. The keys are read from their indexes.
+		_ = context.Workflows.AsNoTracking().ToList();
+		_ = context.Jobs.AsNoTracking().ToList();
+		_ = context.Workflows.Select(row => row.Key).ToList();
+		_ = context.Jobs.Select(row => new { row.Workflow, row.Key }).ToList();
+	}
+
+	private static void SetAside(string database)
+	{
+		var broken = Path.ChangeExtension(database, ".broken.db");
+		// The journals go along: left behind, SQLite would apply them to the new database.
+		foreach (var suffix in (string[])["", "-wal", "-shm", "-journal"])
+		{
+			File.Delete(broken + suffix);
+			if (File.Exists(database + suffix)) File.Move(database + suffix, broken + suffix);
+		}
 	}
 
 	/// <inheritdoc />

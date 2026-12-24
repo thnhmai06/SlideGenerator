@@ -14,6 +14,7 @@
 
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using SlideFiller.Domain.Workflows.Control;
 using SlideFiller.Domain.Workflows.Jobs;
@@ -81,6 +82,36 @@ public sealed class WorkflowStoreTests : IAsyncLifetime
 
 		stored.Should().Be(run);
 		jobs.Should().Equal(first, second);
+	}
+
+	/// <summary>A row that cannot be read leaves out its run only, and a new run of that name replaces it.</summary>
+	[Theory]
+	[InlineData("Status")]
+	[InlineData("Updated")]
+	[InlineData("Created")]
+	public async Task Load_UnreadableRow_SkipsThatRunUntilItIsReplaced(string column)
+	{
+		var good = Run() with { Name = "good" };
+		await _store.AddAsync(good, [Job(good.Name, 1)]);
+		await _store.AddAsync(Run(), [Job("name", 1)]);
+		await using (var db = WorkflowsDbContext.CreateFactory(_builder).CreateDbContext())
+		{
+			var run = await db.Workflows.SingleAsync(row => row.Key == "NAME" || row.Key == "name");
+			var job = await db.Jobs.SingleAsync(row => row.Workflow == run.Key);
+			if (column == "Status") job.Status = "nonsense";
+			if (column == "Updated") job.Updated = "yesterday";
+			if (column == "Created") run.Created = "";
+			await db.SaveChangesAsync();
+		}
+
+		var skipped = new List<string>();
+		var stored = await _store.LoadAllAsync(skipped.Add);
+
+		stored.Select(run => run.Workflow.Name).Should().Equal("good");
+		skipped.Should().Equal("name");
+
+		await _store.AddAsync(Run(), [Job("name", 2)]);
+		(await _store.LoadAllAsync()).Should().HaveCount(2);
 	}
 
 	/// <summary>Saves take effect in the order of the calls, and a durable save is there when it completes.</summary>
