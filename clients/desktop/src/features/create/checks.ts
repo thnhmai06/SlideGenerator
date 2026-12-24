@@ -22,6 +22,7 @@ export const STEPS: Step[] = [1, 2, 3, 4, 5];
 
 /** What the daemon would do with one worksheet, from the last answer of `generation.compile`. */
 export type Entry = { sheet: string; result: CompiledWorksheet };
+export const NO_ENTRIES: Entry[] = [];
 
 /** Told where the user can put it right, so step 5 does not repeat it. */
 const TOLD_ELSEWHERE = new Set<Problem["type"]>([
@@ -90,7 +91,20 @@ export function countStep(book: Book, entries: Entry[], step: Step, level: Level
   return lostFallbacks(book, entries).length + book.images.filter((rule) => rule.gone || lacksAll(book, rule)).length;
 }
 
+/** Kept per book and answer, since neither changes: the totals ask for every workbook after each edit. */
+const counted = new WeakMap<Book, WeakMap<Entry[], Partial<Record<Level, number>>>>();
+
 export function countBook(book: Book, entries: Entry[], level: Level): number {
+  const byEntries = counted.get(book) ?? new WeakMap<Entry[], Partial<Record<Level, number>>>();
+  counted.set(book, byEntries);
+  const counts = byEntries.get(entries) ?? {};
+  byEntries.set(entries, counts);
+  const count = counts[level] ?? countAll(book, entries, level);
+  counts[level] = count;
+  return count;
+}
+
+function countAll(book: Book, entries: Entry[], level: Level): number {
   if (isReading(book)) return 0;
   // Its steps are not shown.
   if (isLocked(book) || isUnread(book)) return level === "block" ? 1 : 0;

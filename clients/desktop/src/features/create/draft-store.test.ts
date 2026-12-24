@@ -266,3 +266,14 @@ test("name_followsTheFirstWorkbook_pastTheOnesTaken", async () => {
   const { draft } = await ready();
   expect(draft.nameNow()).toBe("DiemHK2 (2)");
 });
+
+test("compile_theSameAnswerForAWorkbook_keepsItsEntries", async () => {
+  const { draft, id } = await ready();
+  const before = draft.store.getState().preflight.entries.get(id);
+
+  draft.change((now) => ({ ...now, name: "Again", named: true }));
+  await settle();
+
+  expect(sent("generation.compile").length).toBeGreaterThan(1);
+  expect(draft.store.getState().preflight.entries.get(id)).toBe(before);
+});

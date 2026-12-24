@@ -1,6 +1,9 @@
 import { formatCount, formatNumber } from "@/lib/format";
 
+/** For heads and totals. */
 const many = (count: number, one: string, more = `${one}s`) => `${formatCount(count)} ${count === 1 ? one : more}`;
+/** Inside a sentence. */
+const some = (count: number, one: string) => `${formatNumber(count)} ${one}${count === 1 ? "" : "s"}`;
 
 /** The screen of New: its workbooks, step 1, step 5 and the footer. */
 export const create = {
@@ -44,11 +47,11 @@ export const create = {
   pickKind: "Workbooks",
   pickFolderTitle: "Choose the save folder",
   skippedKind: (count: number, names: string[]) =>
-    `Skipped ${many(count, "file")} that ${count === 1 ? "is not a workbook" : "are not workbooks"}: ${names.slice(0, 3).join(", ")}${names.length > 3 ? "…" : ""}.`,
-  skippedKnown: (count: number) => `Skipped ${many(count, "workbook")} already in the list.`,
+    `Skipped ${some(count, "file")} that ${count === 1 ? "is not a workbook" : "are not workbooks"}: ${names.slice(0, 3).join(", ")}${names.length > 3 ? "…" : ""}.`,
+  skippedKnown: (count: number) => `Skipped ${some(count, "workbook")} already in the list.`,
   onlyOnce: "Each workbook can be added only once to a run.",
   reread: (books: number, templates: number) =>
-    `Read ${[books ? many(books, "workbook") : "", templates ? many(templates, "template") : ""].filter(Boolean).join(" and ")} again, saved since.`,
+    `Read ${[books ? some(books, "workbook") : "", templates ? some(templates, "template") : ""].filter(Boolean).join(" and ")} again, saved since.`,
 
   book: {
     path: "Workbook file path",
@@ -117,9 +120,9 @@ export const create = {
     noMatch: "No worksheet matches.",
     noData: "There is no data to go on with.",
     include: (name: string) => `Use worksheet ${name}`,
-    rows: (count: number) => `${formatNumber(count)} ${count === 1 ? "row" : "rows"}`,
+    rows: (count: number) => some(count, "row"),
     badFilter: "Invalid filter",
-    slides: (count: number) => `${formatNumber(count)} ${count === 1 ? "slide" : "slides"}`,
+    slides: (count: number) => some(count, "slide"),
     skipped: "Skipped",
     orphan: "The data of this worksheet is not used in step 3 or step 4.",
     oneColumn: "Only one column was read. Check the separator above.",
@@ -159,7 +162,6 @@ export const create = {
     hints: {
       workbookNotFound: "The workbook file is not there. Put it back, or remove this workbook and add another file.",
       templateNotFound: "No template is chosen, or its file is not there. Choose one in step 2.",
-      invalidSlide: "The template does not have the chosen slide. Choose another slide or template in step 2.",
       overwritesInput: "The file to make is also an input file. Change the save folder or leave this worksheet out.",
       usedByRun: " also writes this file. Wait for it to end, or change the save folder.",
       tooLong:
@@ -191,7 +193,7 @@ export const create = {
     onlyBooks: "Only remove the workbooks",
   },
   overwrite: {
-    title: (count: number) => `Replace ${many(count, "existing presentation")}?`,
+    title: (count: number) => `Replace ${some(count, "existing presentation")}?`,
     confirm: "Replace",
     text: "The old presentations are lost as soon as the first slides are saved.",
   },
@@ -220,7 +222,7 @@ export const create = {
     presentations: (count: number) => many(count, "presentation"),
     slides: (count: number) => many(count, "slide"),
     empty: "No workbook yet.",
-    reading: (count: number) => `Reading ${many(count, "workbook")}…`,
+    reading: (count: number) => `Reading ${some(count, "workbook")}…`,
     run: "Run",
     runTip: "Run (Ctrl+Enter)",
   },
