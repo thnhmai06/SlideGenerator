@@ -1,4 +1,9 @@
-use std::path::Path;
+use std::{
+    fs::OpenOptions,
+    path::Path,
+    thread,
+    time::{Duration, Instant},
+};
 
 use slidefiller_desktop_lib::daemon::{self, Launcher};
 
@@ -43,4 +48,40 @@ fn start_again_at_once_starts_no_second_daemon() {
 
     assert!(first.is_some());
     assert_eq!(launcher.pid(), first);
+}
+
+#[test]
+fn the_lock_is_waited_for_until_the_daemon_lets_it_go() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = daemon::lock_file(Some(folder.path().into()), "P");
+    assert!(path.ends_with("SlideFiller/P.lock"));
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+
+    // No daemon ever ran.
+    let start = Instant::now();
+    daemon::wait_for_exit(&path, Duration::from_secs(20));
+    assert!(start.elapsed() < Duration::from_secs(5));
+
+    let mut options = OpenOptions::new();
+    options.write(true).create(true);
+    #[cfg(windows)]
+    std::os::windows::fs::OpenOptionsExt::share_mode(&mut options, 0);
+    let held = options.open(&path).unwrap();
+    #[cfg(unix)]
+    held.lock().unwrap();
+
+    let short = Duration::from_millis(300);
+    let start = Instant::now();
+    daemon::wait_for_exit(&path, short);
+    assert!(start.elapsed() >= short, "it gives up in the end");
+
+    let start = Instant::now();
+    let holder = thread::spawn(move || {
+        thread::sleep(Duration::from_millis(400));
+        drop(held);
+    });
+    daemon::wait_for_exit(&path, Duration::from_secs(20));
+    assert!(start.elapsed() >= Duration::from_millis(400));
+    assert!(start.elapsed() < Duration::from_secs(10));
+    holder.join().unwrap();
 }

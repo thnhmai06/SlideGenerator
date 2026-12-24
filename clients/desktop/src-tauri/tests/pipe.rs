@@ -346,3 +346,27 @@ async fn connect_to_the_pipe_of_another_user_is_refused() {
 
     assert_eq!(error.kind(), std::io::ErrorKind::PermissionDenied);
 }
+
+#[tokio::test]
+async fn a_released_pipe_keeps_its_connection_and_starts_no_daemon_after_it() {
+    let fixture = fixture();
+    let launches = Arc::new(AtomicUsize::new(0));
+    let counter = launches.clone();
+    let mut server = Server::bind(&fixture.address);
+    let pipe = Pipe::new(fixture.address.clone(), move || {
+        counter.fetch_add(1, Ordering::Relaxed);
+    });
+    let mut events = open(&pipe).await;
+    let mut connection = accept(&mut server).await;
+    assert_eq!(next(&mut events).await, PipeMessage::Opened);
+
+    pipe.release();
+    pipe.write("stop".into());
+    assert_eq!(read_frame(&mut connection).await, "stop");
+    drop((connection, server));
+
+    assert_eq!(next(&mut events).await, PipeMessage::Closed);
+    // The task has ended and with it the sender.
+    assert_eq!(timeout(PATIENCE, events.recv()).await.unwrap(), None);
+    assert_eq!(launches.load(Ordering::Relaxed), 0);
+}

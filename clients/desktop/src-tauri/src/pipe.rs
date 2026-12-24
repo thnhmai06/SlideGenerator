@@ -4,7 +4,10 @@ use std::{
     ffi::OsString,
     io,
     path::{Path, PathBuf},
-    sync::{Arc, Mutex},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
+    },
     time::Duration,
 };
 
@@ -61,6 +64,7 @@ pub struct Pipe {
     address: PathBuf,
     launch: Arc<dyn Fn() + Send + Sync>,
     queue: Queue,
+    released: Arc<AtomicBool>,
     task: tokio::sync::Mutex<Option<JoinHandle<()>>>,
 }
 
@@ -71,6 +75,7 @@ impl Pipe {
             address,
             launch: Arc::new(launch),
             queue: Queue::default(),
+            released: Arc::default(),
             task: Default::default(),
         }
     }
@@ -84,10 +89,12 @@ impl Pipe {
             let _ = earlier.await;
             replace(&self.queue, None);
         }
+        self.released.store(false, Ordering::Relaxed);
         *task = Some(tokio::spawn(keep_connected(
             self.address.clone(),
             self.launch.clone(),
             self.queue.clone(),
+            self.released.clone(),
             deliver,
         )));
     }
@@ -101,6 +108,12 @@ impl Pipe {
             let _ = queue.send(message);
         }
     }
+
+    /// Keeps the current connection but neither connects nor starts a daemon after it, so that one that is told to stop
+    /// stays stopped.
+    pub fn release(&self) {
+        self.released.store(true, Ordering::Relaxed);
+    }
 }
 
 fn replace(queue: &Queue, next: Option<UnboundedSender<String>>) {
@@ -113,10 +126,11 @@ async fn keep_connected(
     address: PathBuf,
     launch: Arc<dyn Fn() + Send + Sync>,
     queue: Queue,
+    released: Arc<AtomicBool>,
     deliver: impl Fn(PipeMessage),
 ) {
     let mut refused = false;
-    loop {
+    while !released.load(Ordering::Relaxed) {
         match connect(&address).await {
             Ok(connection) => {
                 let (sender, queued) = unbounded_channel();
@@ -213,4 +227,10 @@ pub async fn pipe_open(pipe: State<'_, Pipe>, channel: Channel<PipeMessage>) -> 
 #[tauri::command]
 pub fn pipe_write(pipe: State<'_, Pipe>, message: String) {
     pipe.write(message);
+}
+
+/// [`Pipe::release`] for the page.
+#[tauri::command]
+pub fn pipe_release(pipe: State<'_, Pipe>) {
+    pipe.release();
 }

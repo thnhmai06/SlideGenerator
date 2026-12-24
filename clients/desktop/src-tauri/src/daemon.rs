@@ -1,5 +1,7 @@
 use std::{
     ffi::OsString,
+    fs::{File, OpenOptions},
+    io,
     path::{Path, PathBuf},
     process::{Command, Stdio},
     thread::{self, JoinHandle},
@@ -93,5 +95,37 @@ impl Launcher {
         self.child
             .as_ref()
             .is_some_and(|(_, reaper)| !reaper.is_finished())
+    }
+}
+
+/// The lock file of the daemon this app talks to, kept for the restart.
+pub struct Lock(pub PathBuf);
+
+/// The file a daemon on that pipe holds open for as long as it runs.
+pub fn lock_file(local_data: Option<PathBuf>, pipe: &str) -> PathBuf {
+    local_data
+        .unwrap_or_default()
+        .join("SlideFiller")
+        .join(format!("{pipe}.lock"))
+}
+
+/// Waits until no daemon holds `lock`, for at most `patience`. It disconnects its clients before it has saved everything,
+/// so a lost connection does not say that it is gone.
+pub fn wait_for_exit(lock: &Path, patience: Duration) {
+    let start = Instant::now();
+    while is_held(lock) && start.elapsed() < patience {
+        thread::sleep(Duration::from_millis(100));
+    }
+}
+
+/// .NET opens the file with `FileShare.None`: a sharing mode on Windows and `flock` elsewhere.
+fn is_held(lock: &Path) -> bool {
+    let mut options = OpenOptions::new();
+    options.read(true);
+    #[cfg(windows)]
+    std::os::windows::fs::OpenOptionsExt::share_mode(&mut options, 0);
+    match options.open(lock) {
+        Ok(file) => cfg!(unix) && File::try_lock(&file).is_err(),
+        Err(error) => error.kind() != io::ErrorKind::NotFound,
     }
 }
