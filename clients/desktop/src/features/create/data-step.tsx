@@ -1,4 +1,4 @@
-import { type ClipboardEvent, type InputEvent, memo, useEffect, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dropdown } from "@/components/ui/dropdown";
 import { Field } from "@/components/ui/field";
@@ -8,6 +8,7 @@ import { Leaving } from "@/components/ui/leaving";
 import { Notice } from "@/components/ui/notice";
 import { SearchField } from "@/components/ui/search-field";
 import { Segmented } from "@/components/ui/segmented";
+import { WHOLE_ONLY } from "@/components/ui/whole-only";
 import type { PreviewRow, Problem } from "@/daemon/contract";
 import type { Words } from "@/i18n/en";
 import { problemText } from "@/i18n/problem-text";
@@ -200,24 +201,12 @@ const SheetRow = memo(function SheetRow(props: RowProps) {
   );
 });
 
-/* Digits only: a number field would otherwise take signs, dots and exponents. */
-const whole = {
-  inputMode: "numeric" as const,
-  step: 1,
-  onBeforeInput: (event: InputEvent<HTMLInputElement>) => {
-    if (event.data && /\D/.test(event.data)) event.preventDefault();
-  },
-  onPaste: (event: ClipboardEvent) => {
-    if (/\D/.test(event.clipboardData.getData("text"))) event.preventDefault();
-  },
-};
-
 function FilterEditor({ sheet, onChange }: { sheet: Sheet; onChange: (filter: Filter) => void }) {
   const text = useWords().create.data;
   const { filter } = sheet;
   const field = (key: "from" | "to" | "part" | "parts", label: string, width = 64) => (
     <input
-      {...whole}
+      {...WHOLE_ONLY}
       className="kit-num"
       type="number"
       min="1"

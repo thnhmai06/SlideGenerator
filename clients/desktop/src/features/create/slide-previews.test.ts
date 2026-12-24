@@ -89,3 +89,15 @@ describe("slide previews", () => {
     expect(previews.get(deck, 1)).toBe("/p/1.png");
   });
 });
+
+test("a daemon that starts again has emptied its folder, so the pictures are asked for anew", async () => {
+  const { pipe, previews, asked, reply } = setup();
+  want(previews, [2]);
+  await vi.runAllTimersAsync();
+  await reply(0);
+  pipe.disconnect();
+  expect(previews.get(deck, 2)).toBe("/p/2.png");
+  pipe.connect();
+  await vi.runAllTimersAsync();
+  expect(asked()).toEqual([[2], [2]]);
+});

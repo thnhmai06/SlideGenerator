@@ -55,7 +55,12 @@ export function createSlidePreviews(client: DaemonClient) {
   const soon = (state: State) => setTimeout(() => void drain(state));
 
   client.onConnection((connected) => {
-    if (connected) for (const state of states.values()) soon(state);
+    if (!connected) return;
+    for (const state of states.values()) {
+      // A daemon empties the folder of the pictures when it starts.
+      state.known.clear();
+      soon(state);
+    }
   });
 
   return {

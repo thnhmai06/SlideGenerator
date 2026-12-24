@@ -1,10 +1,11 @@
-import { type ComponentProps, memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AtRoot } from "@/components/ui/at-root";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Icon } from "@/components/ui/icon";
 import type { SlideShape } from "@/components/ui/slide-canvas";
 import { SlideThumb } from "@/components/ui/slide-thumb";
+import { WHOLE_ONLY } from "@/components/ui/whole-only";
 import type { SlideSummary } from "@/daemon/contract";
 import { formatCount, formatNumber } from "@/lib/format";
 import { stem } from "@/lib/paths";
@@ -12,18 +13,6 @@ import { useServices, useWords } from "@/services/services";
 import { type Deck, useInView, useSlidePreview } from "./slide-previews";
 import { framesOf, ShapeList, SlideStage, slideRatio } from "./slide-stage";
 
-/** A number input takes e, signs and separators unless they are refused before they land. */
-export const WHOLE_ONLY: ComponentProps<"input"> = {
-  inputMode: "numeric",
-  step: 1,
-  onBeforeInput: (event) => {
-    const { data } = event.nativeEvent as InputEvent;
-    if (data && /\D/.test(data)) event.preventDefault();
-  },
-  onPaste: (event) => {
-    if (/\D/.test(event.clipboardData.getData("text"))) event.preventDefault();
-  },
-};
 const percentText = new Intl.NumberFormat(undefined, { style: "percent" });
 export const formatPercent = (value: number) => percentText.format(value);
 

@@ -1,4 +1,5 @@
-import { resolve } from "node:path";
+import { existsSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { expect, test } from "./test";
 
 const fixtures = resolve("../../daemon/tests/fixtures/data");
@@ -30,4 +31,24 @@ test("adds workbooks, reads their worksheets and says what a path lacks", async 
   await path.fill(`${fixtures}/Nothing.xlsx`);
   await path.press("Enter");
   await expect(app.getByText("The file does not exist or cannot be reached.")).toBeVisible();
+});
+
+test("runs what was prepared, and the presentation is there", async ({ app, files }) => {
+  files.next([`${fixtures}/Data.xlsx`]);
+  await app.getByRole("button", { name: "Add workbook" }).click();
+  files.next([`${fixtures}/Template.pptx`]);
+  await app.getByRole("button", { name: "Choose template" }).click();
+  await expect(app.getByRole("button", { name: /^Slide 2/ })).toBeVisible();
+
+  await app.getByRole("button", { name: /Replace text/ }).click();
+  const columns = app.getByRole("combobox", { name: "Columns filling Provider" });
+  await columns.fill("Provider");
+  await columns.press("Enter");
+
+  const run = app.getByRole("button", { name: "Run", exact: true });
+  await expect(run).toBeEnabled();
+  await run.click();
+  await expect(app.getByRole("heading", { name: "Progress" })).toBeVisible();
+  const made = join(files.documents, "SlideFiller/Data/Data.pptx");
+  await expect.poll(() => existsSync(made), { timeout: 20_000 }).toBe(true);
 });

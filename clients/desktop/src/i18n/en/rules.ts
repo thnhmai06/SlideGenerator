@@ -4,7 +4,7 @@ import { formatCount, formatNumber } from "@/lib/format";
 export const rules = {
   template: {
     none: "No template yet. Choose a template file to continue.",
-    notChosen: "none",
+    notChosen: "not chosen",
     choose: "Choose template",
     path: "Template file path",
     kind: "PowerPoint template",
