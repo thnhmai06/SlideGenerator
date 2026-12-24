@@ -508,8 +508,8 @@ than a rule that fits in one sentence.
 - **What stays.** A pause, a failure and a crash keep the working folder. Stop and delete remove it and the partial file
   (`DiscardAsync`). The folder of the run goes with its cache when the run is over or deleted, and a new run starts with
   both folders of its name empty.
-- **Memory.** Pictures and zip chunks are large buffers that are soon garbage, so the exe sets
-  `System.GC.ConserveMemory` (measured with 3,000 pictures of 800 MB: a peak of 450 MB, 580 MB without it).
+- **Memory.** A run of 3,000 rows with 800 MB of pictures peaks at about 580 MB. `System.GC.ConserveMemory` = 9 gave 450
+  MB for a third more time, and was left out for that.
 - **A full disk** fails the worksheet with `Daemon.DiskFull` (`DiskFullProblem.Caused` reads the `HResult`). What is
   durable stays, and a resume goes on.
 - **The database is never ahead of the file.** `SaveAsync` runs only after a save, so slides made after the stored

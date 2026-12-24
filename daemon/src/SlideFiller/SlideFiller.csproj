@@ -14,11 +14,6 @@
 	</PropertyGroup>
 
 
-	<!-- A presentation with many pictures allocates large buffers that go to waste: compact them instead of growing. -->
-	<ItemGroup>
-		<RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="9" Trim="false"/>
-	</ItemGroup>
-
 	<ItemGroup Condition="'$(RELEASE_DATE)' != ''">
 		<AssemblyMetadata Include="ReleaseDate" Value="$(RELEASE_DATE)"/>
 	</ItemGroup>
