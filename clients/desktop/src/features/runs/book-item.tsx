@@ -91,7 +91,7 @@ export const BookItem = memo(function BookItem(props: BookItemProps) {
               ) : null
             }
             onToggle={() => view.openIn(openKey.workbook(run), open ? null : name)}
-            grab={draggable && reorder.grab ? (event) => reorder.grab?.(name, event) : undefined}
+            grab={draggable ? (event) => reorder.grab(name, event) : undefined}
             onStep={draggable ? (by, at) => reorder.step(name, by, at) : undefined}
             files={
               sheets.every(hasEnded) && sheets[0] ? (

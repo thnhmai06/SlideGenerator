@@ -149,7 +149,7 @@ export const RunItem = memo(function RunItem(props: RunItemProps) {
               tip={tip}
               open={open}
               onToggle={() => view.toggleRun(tab, run.name)}
-              grab={draggable && reorder.grab ? (event) => reorder.grab?.(run.name, event) : undefined}
+              grab={draggable ? (event) => reorder.grab(run.name, event) : undefined}
               onStep={draggable ? (by, place) => reorder.step(run.name, by, place) : undefined}
               after={
                 <span

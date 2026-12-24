@@ -63,7 +63,7 @@ export const SheetItem = memo(function SheetItem(props: SheetItemProps) {
             tip={sheet.presentation}
             open={open}
             onToggle={() => view.openIn(openKey.worksheet(run, workbook), open ? null : name)}
-            grab={draggable && reorder.grab ? (event) => reorder.grab?.(name, event) : undefined}
+            grab={draggable ? (event) => reorder.grab(name, event) : undefined}
             onStep={draggable ? (by, at) => reorder.step(name, by, at) : undefined}
             files={
               <>

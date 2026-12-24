@@ -23,7 +23,7 @@ import {
   stopConfirm,
 } from "./run-dialogs";
 import { RunItem } from "./run-item";
-import { isError, isWarning, rowsOf, startedOver } from "./run-log";
+import { isWarning, rowsOf, startedOver } from "./run-log";
 import {
   type Age,
   ageOf,
@@ -66,7 +66,7 @@ function warningsIn(view: RunsStore, run: Name, sheets: Sheet[]): Place[] {
       places.push({ sheet, line: line.number, id: `${sheet.key}\nline${line.number}` });
     }
     for (const { row, lines } of rowsOf(log, sheet, live[sheet.key])) {
-      if (lines.some(isWarning) && !lines.some(isError)) places.push({ sheet, row, id: `${sheet.key}\n${row}` });
+      if (lines.some(isWarning)) places.push({ sheet, row, id: `${sheet.key}\n${row}` });
     }
     return places;
   });
@@ -261,8 +261,9 @@ export function RunFrame({ tab, empty }: { tab: RunTab; empty: ReactNode }) {
   usePinned(bar, hasBar);
 
   const items = found.runs.map((run) => ({ id: run.name, run }));
+  const inQueue = new Set(queue);
   const item = ({ run }: { run: Run }) => {
-    const queued = queue.includes(run.name);
+    const queued = inQueue.has(run.name);
     return (
       <RunItem
         run={run}

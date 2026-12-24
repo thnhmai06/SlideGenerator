@@ -15,7 +15,7 @@ import { underWay, useRuns, useRunsView } from "./runs-view";
 /** What the handles of a list do. The object never changes. */
 export type Reorder = {
   step: (id: string, by: -1 | 1, at: HTMLElement) => void;
-  grab?: (id: string, event: PointerEvent<HTMLElement>) => void;
+  grab: (id: string, event: PointerEvent<HTMLElement>) => void;
 };
 
 /** `ids` as a set, from one string so that a memo can compare it. */
