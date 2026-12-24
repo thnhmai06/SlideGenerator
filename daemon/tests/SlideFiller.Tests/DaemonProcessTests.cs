@@ -424,7 +424,7 @@ public sealed class DaemonProcessTests : IAsyncLifetime
 			{
 				WorkbookName = "data", Name = "Sheet1"
 			};
-			var input = new GenerationInput(new GenerationRequest(name, InUser("out"), ResultType.Pptx, false, false,
+			var input = new GenerationInput(new GenerationRequest(name, InUser("out"), ResultType.Pptx, false,
 				new Recipe([])), [plan]);
 			await store.AddAsync(
 				new WorkflowRecord(name, GenerationRun.KindName, readable ? codec.Write(input) : "{", 1, 1, now, null),

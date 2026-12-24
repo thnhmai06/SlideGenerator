@@ -102,11 +102,11 @@ internal sealed class CompileFiles : IDisposable
 	{
 		return new Mapping(sources,
 			new PresentationSource(new PresentationIdentifier(template), new SlideIdentifier(slide)),
-			[new TextInstruction(new HashSet<string> { "Provider" }, [new ColumnIdentifier("Provider")])], []);
+			[new TextInstruction(new HashSet<string> { "Provider" }, [new ColumnIdentifier("Provider")])], [], false);
 	}
 
 	public GenerationRequest Request(params Mapping[] mappings)
 	{
-		return new GenerationRequest("run", Output, ResultType.Pptx, false, false, new Recipe(mappings));
+		return new GenerationRequest("run", Output, ResultType.Pptx, false, new Recipe(mappings));
 	}
 }

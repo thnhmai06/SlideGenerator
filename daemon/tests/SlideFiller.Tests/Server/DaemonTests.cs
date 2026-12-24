@@ -161,7 +161,7 @@ public sealed class DaemonTests
 		await using var daemon = DaemonHarness.Start();
 		await using var client = await daemon.ConnectAsync();
 		var mapping = new Mapping([new SheetSource(new WorkbookFile("a.xlsx"), "S")],
-			new TemplateSlide(Path.GetFullPath("a.pptx"), 1), [], []);
+			new TemplateSlide(Path.GetFullPath("a.pptx"), 1), [], [], false);
 
 		var act = () => client.Client.RunAsync(Request(mapping));
 
@@ -193,12 +193,12 @@ public sealed class DaemonTests
 		const string id = "x";
 		daemon.Port<IGenerator>().RunAsync(Arg.Is<AppRequest>(r => r.Recipe.Mappings.Count == 0 &&
 		                                                          r.SaveFolder == folder &&
-		                                                          r.AllowLocalPaths && r.FillNotes))
+		                                                          r.AllowLocalPaths))
 			.Returns(id);
 		var body = JsonSerializer.SerializeToElement(new
 		{
 			recipe = new { mappings = Array.Empty<object>() }, name = "x", presentationType = "Ppsx", saveFolder = folder,
-			allowLocalPaths = true, fillNotes = true
+			allowLocalPaths = true
 		});
 
 		var answer = await raw.InvokeAsync<JsonElement>(RpcContract.SendMethod, "generation.run", body);
@@ -307,7 +307,7 @@ public sealed class DaemonTests
 			[
 				new ImageMapping(["p"], ["B"],
 					[new AnchorCrop(new Point(0, 0), new Point(0, 0), AnchorType.Face), new InterestCrop(InterestType.All)])
-			]);
+			], true);
 		var calls = new Func<Task>[]
 		{
 			() => client.ListRunsAsync(), () => client.PauseRunsAsync(["a"]),
@@ -616,7 +616,7 @@ public sealed class DaemonTests
 	private static GenerationRequest Request(params Mapping[] mappings)
 	{
 		return new GenerationRequest("x", Path.GetFullPath(Path.GetTempPath()), Protocol.Contract.ResultType.Pptx, false,
-			false, new Protocol.Contract.Recipe(mappings));
+			new Protocol.Contract.Recipe(mappings));
 	}
 
 	private static Task<JsonElement> ListAsync(JsonRpc raw)

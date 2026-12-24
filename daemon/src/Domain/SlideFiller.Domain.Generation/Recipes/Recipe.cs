@@ -32,11 +32,13 @@ public sealed record Recipe(IReadOnlyList<Mapping> Mappings);
 /// <param name="Template">Identifies the template slide this mapping renders into.</param>
 /// <param name="Texts">Rules for mapping worksheet columns to slide text placeholders.</param>
 /// <param name="Images">Rules for mapping worksheet columns to slide image shapes.</param>
+/// <param name="FillNotes">Whether placeholders in the speaker notes are replaced.</param>
 public sealed record Mapping(
 	IReadOnlyList<WorksheetSource> Sources,
 	PresentationSource Template,
 	IReadOnlyList<TextInstruction> Texts,
-	IReadOnlyList<ImageInstruction> Images)
+	IReadOnlyList<ImageInstruction> Images,
+	bool FillNotes)
 {
 }
 

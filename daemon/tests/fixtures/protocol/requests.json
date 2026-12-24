@@ -90,7 +90,6 @@
     "saveFolder": "/out",
     "presentationType": "Pptx",
     "allowLocalPaths": true,
-    "fillNotes": false,
     "recipe": {
       "mappings": [
         {
@@ -141,7 +140,8 @@
               ],
               "fallbackImagePath": "/in/none.png"
             }
-          ]
+          ],
+          "fillNotes": false
         }
       ]
     }
@@ -151,7 +151,6 @@
     "saveFolder": "/out",
     "presentationType": "Ppsx",
     "allowLocalPaths": false,
-    "fillNotes": true,
     "recipe": {
       "mappings": [
         {
@@ -174,7 +173,8 @@
               "columns": [],
               "crops": []
             }
-          ]
+          ],
+          "fillNotes": true
         }
       ]
     }
@@ -184,7 +184,6 @@
     "saveFolder": "/out",
     "presentationType": "Pptx",
     "allowLocalPaths": false,
-    "fillNotes": false,
     "recipe": {
       "mappings": []
     }

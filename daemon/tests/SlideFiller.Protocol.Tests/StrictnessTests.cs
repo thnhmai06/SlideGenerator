@@ -38,9 +38,9 @@ public sealed class StrictnessTests
 	[InlineData("document.workbook.previewRows",
 		"""{"workbook": {"path": "/a"}, "worksheet": "a", "rowFilter": {}}""")]
 	[InlineData("generation.run",
-		"""{"name": "n", "saveFolder": "/o", "presentationType": 1, "allowLocalPaths": true, "fillNotes": true, "recipe": {"mappings": []}}""")]
+		"""{"name": "n", "saveFolder": "/o", "presentationType": 1, "allowLocalPaths": true, "recipe": {"mappings": []}}""")]
 	[InlineData("generation.run",
-		"""{"name": "n", "saveFolder": "/o", "presentationType": "Pptx", "allowLocalPaths": true, "recipe": {"mappings": []}}""")]
+		"""{"name": "n", "saveFolder": "/o", "presentationType": "Pptx", "allowLocalPaths": true, "recipe": {"mappings": [{"sources": [], "template": {"path": "/a", "slide": 1}, "texts": [], "images": []}]}}""")]
 	public void Request_Broken_IsRefused(string message, string body)
 	{
 		var read = () => JsonSerializer.Deserialize(body, MessageCatalog.Requests[message].Request, ProtocolJson.Options);

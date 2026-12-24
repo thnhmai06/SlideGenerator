@@ -235,7 +235,7 @@ Reordering:
 ```ts
 type GenerationRequest = {
   name: string, saveFolder: string, presentationType: "Pptx" | "Ppsx",
-  allowLocalPaths: boolean, fillNotes: boolean,
+  allowLocalPaths: boolean,
   recipe: { mappings: Mapping[] }
 }
 type Mapping = {
@@ -243,7 +243,8 @@ type Mapping = {
              usedColumns?: string[], rowFilter?: RowFilter }[],
   template: { path: string, slide: number },                 // slide from 1
   texts:  { placeholders: string[], columns: string[] }[],
-  images: { shapes: string[], columns: string[], crops: Crop[], fallbackImagePath?: string }[]
+  images: { shapes: string[], columns: string[], crops: Crop[], fallbackImagePath?: string }[],
+  fillNotes: boolean                                         // replace placeholders in the speaker notes too
 }
 type WorkbookFile = { path: string, password?: string, separator?: string }
                              // separator of a .csv; left out: found among , ; | and tab
@@ -514,6 +515,8 @@ has its `type` and `message`.
 | `Generation.CompileFailed` | `problems: Problem[]`, `worksheets: CompiledWorksheet[]` | The run was not started |
 | `Settings.OutOfRange` | `fields: string[]` | Values that are not allowed |
 | `Update.CheckFailed`, `Update.DownloadFailed` | | |
+
+The `column` of a `Picture.*` problem is `null` for the fallback picture.
 | `Protocol.UnknownMessage`, `Protocol.InvalidBody` | | A mistake of the client |
 | `Daemon.DiskFull` | `path` | A disk is full, so this file or folder could not be written. What was saved stays: free space and resume |
 | `Daemon.Failed` | | Anything unexpected; `message` says what |

@@ -77,10 +77,11 @@ public sealed class GeneratorTests : IAsyncDisposable
 		var book = _files.Workbook("book.xlsx", ("A", 2));
 		var request = _files.Request(_files.Map(CompileFiles.Source(book, "A")) with
 		{
-			Texts = [new TextInstruction(new HashSet<string> { "name" }, [new ColumnIdentifier("Provider")])]
+			Texts = [new TextInstruction(new HashSet<string> { "name" }, [new ColumnIdentifier("Provider")])],
+			FillNotes = fill
 		});
 
-		(await Generator.RunAsync(request with { PresentationType = ResultType.Ppsx, FillNotes = fill })).Require();
+		(await Generator.RunAsync(request with { PresentationType = ResultType.Ppsx })).Require();
 		await _harness.IdleAsync();
 
 		_harness.Runtime.All.Single().Jobs.Single().Error.Should().BeNull();
@@ -94,6 +95,30 @@ public sealed class GeneratorTests : IAsyncDisposable
 				.Contain(fill ? $"Say {{{{speech}}}} to P{i + 2}" : "Say {{speech}} to {{name}}");
 			slides[i].Slide!.InnerText.Should().Contain($"P{i + 2}").And.NotContain("{{name}}");
 			slides[i].GetPartsOfType<PowerPointCommentPart>().Should().BeEmpty();
+		}
+	}
+
+	/// <summary>Of the mappings of one request, only the one that asks for it has its notes filled.</summary>
+	[Fact]
+	public async Task RunAsync_NotesAskedByOneMapping_FillsOnlyItsPresentation()
+	{
+		File.Copy(Path.Combine("fixtures", "data", "Layouts.pptx"), _files.Template, true);
+		var book = _files.Workbook("book.xlsx", ("A", 1), ("B", 1));
+		IReadOnlyList<TextInstruction> texts =
+			[new TextInstruction(new HashSet<string> { "name" }, [new ColumnIdentifier("Provider")])];
+
+		(await Generator.RunAsync(_files.Request(
+			_files.Map(CompileFiles.Source(book, "A")) with { Texts = texts, FillNotes = true },
+			_files.Map(CompileFiles.Source(book, "B")) with { Texts = texts }))).Require();
+		await _harness.IdleAsync();
+
+		Notes("A").Should().Contain("Say {{speech}} to P2");
+		Notes("B").Should().Contain("Say {{speech}} to {{name}}");
+
+		string Notes(string sheet)
+		{
+			using var made = PresentationDocument.Open(Path.Combine(_files.Output, "book", $"{sheet}.pptx"), false);
+			return CommentedTemplate.Slides(made).Single().Part.NotesSlidePart!.NotesSlide!.InnerText;
 		}
 	}
 

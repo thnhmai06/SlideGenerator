@@ -66,13 +66,13 @@ export type Mapping = {
   template: { path: string; slide: number };
   texts: TextInstruction[];
   images: ImageInstruction[];
+  fillNotes: boolean;
 };
 export type GenerationRequest = {
   name: string;
   saveFolder: string;
   presentationType: "Pptx" | "Ppsx";
   allowLocalPaths: boolean;
-  fillNotes: boolean;
   recipe: { mappings: Mapping[] };
 };
 
