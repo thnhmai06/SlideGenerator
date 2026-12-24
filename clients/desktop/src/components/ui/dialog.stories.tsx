@@ -3,6 +3,7 @@ import { useState } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { Button } from "@/components/ui/button";
 import { Dialog, type DialogProps } from "@/components/ui/dialog";
+import { Dropdown } from "@/components/ui/dropdown";
 import { Icon } from "@/components/ui/icon";
 import { dark, keptColors } from "@/components/ui/story-setup";
 
@@ -19,6 +20,8 @@ function Opener({ onDismiss, ...props }: DialogProps) {
     </div>
   );
 }
+
+const onTop = fn();
 
 const meta = {
   component: Dialog,
@@ -96,5 +99,27 @@ export const Dark: Story = {
   ...dark,
   play: async ({ canvasElement }) => {
     await open(canvasElement);
+  },
+};
+
+export const EscapeClosesTheTopOne: Story = {
+  render: (args) => (
+    <>
+      <Dialog {...args} />
+      <Dialog title="Hủy thay đổi?" closeLabel="Đóng hộp trên" onDismiss={onTop}>
+        <Dropdown value="" label="Chọn" placeholder="Chọn" options={["Một", "Hai"]} />
+      </Dialog>
+    </>
+  ),
+  play: async ({ args, canvasElement }) => {
+    onTop.mockClear();
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "Chọn" }));
+    await userEvent.keyboard("{Escape}");
+    await expect(within(canvasElement).queryByRole("listbox")).toBeNull();
+    await expect(onTop).not.toHaveBeenCalled();
+
+    await userEvent.keyboard("{Escape}");
+    await expect(onTop).toHaveBeenCalledOnce();
+    await expect(args.onDismiss).not.toHaveBeenCalled();
   },
 };

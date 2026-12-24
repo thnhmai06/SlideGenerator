@@ -38,7 +38,9 @@ export function Dialog({
 }: DialogProps) {
   const ref = useRef<HTMLDivElement>(null);
   const onEscape = useEffectEvent((event: KeyboardEvent) => {
-    if (event.key !== "Escape") return;
+    // Every open dialog hears the key; only the one on top acts on it.
+    const onTop = [...document.querySelectorAll('.sg-dialog[aria-modal="true"]')].at(-1) === ref.current;
+    if (event.key !== "Escape" || !onTop) return;
     event.stopPropagation();
     onDismiss();
   });

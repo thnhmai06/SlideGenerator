@@ -54,8 +54,10 @@ export function Dropdown({ value, options, onChange, label, placeholder, classNa
       }
       return;
     }
-    if (key === "Escape") setOpen(false);
-    else if (key === "ArrowDown") setActive((index) => Math.min(items.length - 1, index + 1));
+    if (key === "Escape") {
+      event.stopPropagation(); // a dialog around the menu stays open
+      setOpen(false);
+    } else if (key === "ArrowDown") setActive((index) => Math.min(items.length - 1, index + 1));
     else if (key === "ArrowUp") setActive((index) => Math.max(0, index - 1));
     else if (key === "Home") setActive(0);
     else if (key === "End") setActive(items.length - 1);
