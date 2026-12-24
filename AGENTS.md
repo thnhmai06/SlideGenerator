@@ -533,9 +533,10 @@ than a rule that fits in one sentence.
   `http`/`https` URL with a dotted DNS or IP host (a value without `://` gets `https://` first), or nothing usable. The
   fallback picture belongs to the author of the request and is exempt.
 - **Warnings** are missing pictures, removed links to other slides, and the names the recipe uses that the files do not
-  have (`MissingNames`: column, duplicate column, picture shape, placeholder), and nothing else. The compiler and the job
-  share that rule. They describe the file as it is: a slide made again is not counted twice, and
-  `WorksheetState.Missing` keeps a name from being told twice after a resume.
+  have (`MissingNames`: column, duplicate column, picture shape, placeholder), and nothing else. A missing column counts
+  only when the worksheet has none of the columns of its instruction. The compiler and the job share that rule. They
+  describe the file as it is: a slide made again is not counted twice, and `WorksheetState.Missing` keeps a name from
+  being told twice after a resume.
 
 `ImageCache` is one per run, shared by its jobs, in `Runs/Cache/{run folder name}`. Looking up and downloading a link happen once,
 with retries from `Network.Retry` (not for an answer that will not change, such as 404). At most 4 downloads run at once,
