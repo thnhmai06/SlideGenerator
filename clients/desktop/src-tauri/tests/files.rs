@@ -122,3 +122,17 @@ fn a_log_is_only_read_from_the_logs_folder() {
     let climbed = folder.path().join("Logs/../secret.log");
     assert!(files::read_log(folder.path(), &climbed, 0).is_err());
 }
+
+#[test]
+fn browsable_judges_the_real_folder() {
+    let folder = tempfile::tempdir().unwrap();
+    let program = folder.path().join("Tool.app");
+    fs::create_dir_all(program.join("Contents")).unwrap();
+    let hidden = program.join("Contents/..");
+
+    assert!(files::browsable(folder.path().parent().unwrap(), true).is_some());
+    assert_eq!(files::browsable(&program, true), None);
+    assert_eq!(files::browsable(&hidden, true), None);
+    assert!(files::browsable(&hidden, false).is_some());
+    assert_eq!(files::browsable(&program.join("none"), false), None);
+}

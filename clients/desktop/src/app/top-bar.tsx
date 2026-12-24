@@ -4,9 +4,9 @@ import { IconButton } from "@/components/ui/icon-button";
 import { LogoAnimation } from "@/components/ui/logo-animation";
 import { TabPill } from "@/components/ui/tab-pill";
 import { formatNumber } from "@/lib/format";
+import { type DialogName, type Tab, unfinished } from "@/services/navigation";
 import { THEMES } from "@/services/preferences";
 import { useMirror, useWords } from "@/services/services";
-import { type DialogName, type Tab, unfinished } from "./navigation";
 import type { useTheme } from "./theme";
 
 type TopBarProps = {

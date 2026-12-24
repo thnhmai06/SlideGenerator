@@ -212,19 +212,27 @@ pub async fn open_file(app: AppHandle, path: String) -> Result<(), String> {
         .map_err(|error| error.to_string())
 }
 
+/// The folder to open in the file manager, or nothing when the item may only be shown in the folder around it.
+///
+/// On macOS a folder with an extension can be a program or another package, which opening would run. The real path is
+/// judged and opened, so a link or a `..` cannot hide what it is.
+pub fn browsable(path: &Path, mac: bool) -> Option<PathBuf> {
+    let real = path.canonicalize().ok()?;
+    if !path.is_absolute() || !real.is_dir() || (mac && real.extension().is_some()) {
+        return None;
+    }
+    // The real path of Windows has a form its file manager does not take.
+    Some(if cfg!(windows) { path.into() } else { real })
+}
+
 /// Shows a file in the file manager, or opens the folder when the path is one.
 #[tauri::command]
 pub async fn reveal(app: AppHandle, path: PathBuf) -> Result<(), String> {
     blocking(move || {
-        // On macOS a `.app` folder is a program: it is shown, never opened.
-        let program = path
-            .extension()
-            .is_some_and(|end| end.eq_ignore_ascii_case("app"));
-        match path.to_str() {
-            Some(folder) if path.is_absolute() && path.is_dir() && !program => {
-                app.opener().open_path(folder, None::<&str>)
-            }
-            _ => app.opener().reveal_item_in_dir(&path),
+        let folder = browsable(&path, cfg!(target_os = "macos"));
+        match folder.as_deref().and_then(Path::to_str) {
+            Some(folder) => app.opener().open_path(folder, None::<&str>),
+            None => app.opener().reveal_item_in_dir(&path),
         }
     })
     .await?
