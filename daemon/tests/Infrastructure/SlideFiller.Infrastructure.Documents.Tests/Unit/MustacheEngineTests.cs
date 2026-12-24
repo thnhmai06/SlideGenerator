@@ -27,6 +27,23 @@ public sealed class MustacheEngineTests
 {
 	private readonly MustacheEngine _engine = new(NullLogger<MustacheEngine>.Instance);
 
+	#region Plain placeholders
+
+	/// <summary>A value that looks like an array or JSON is printed as the cell holds it in a plain placeholder.</summary>
+	[Theory]
+	[InlineData("[12]")]
+	[InlineData("[2024, 2025]")]
+	[InlineData("{1, 2, 3}")]
+	[InlineData("{\"a\":1}")]
+	public void Render_ArrayOrJsonInPlainPlaceholder_PrintsCellText(string value)
+	{
+		var result = _engine.Render("{{v}} {{{v}}}", new Dictionary<string, string> { ["v"] = value });
+
+		result.Should().Be($"{value} {value}");
+	}
+
+	#endregion
+
 	#region ScanPlaceholders
 
 	/// <summary>

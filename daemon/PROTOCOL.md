@@ -11,7 +11,7 @@ the same time, every client receives every event, and a client that disconnects 
 
 **The daemon decides, a client shows.** Order, status, progress and counting happen in the daemon. A client sends what the
 user did and draws what the daemon says. With two windows open, or after a crash, only one place knows the truth. When the
-user drags a file up, the client sends "put this file before that one". It does not send a list of new positions, because
+user drags a file up, the client sends "put this worksheet before that one". It does not send a list of new positions, because
 its list may already be old. Searching and filtering stay in the client, since they change only what one window shows.
 
 **Shared state arrives by event, a passing question gets an answer.** If several clients were open, would they all show
@@ -20,16 +20,22 @@ request with an answer, like REST. Sending everything by event would force the d
 looking at. So the reply to a command only says whether it was accepted, and what changed arrives as events, also to the
 client that asked.
 
-**Whatever events keep up to date can also be read whole.** `workflow.list`, `settings.get` and `update.get` give the full
+**Whatever events keep up to date can also be read whole.** `run.list`, `settings.get` and `update.get` give the full
 state. You use them at the first connection and after losing it, so there is one way to get the state and it is used every
 day. The daemon sends no snapshot event at connection, which would be a second way to do the same thing.
 
-**Who it is, where it stands and how urgent it is are three things.** A run, a workbook and a file each have a random id
-that never changes and is never reused. An address reads from the oldest ancestor down: `{workflow, workbook, job, slide}`.
+**Who it is, where it stands and how urgent it is are three things.** A run, a workbook and a worksheet are known by
+their names, which never change. An address reads from the oldest ancestor down: `{run, workbook, worksheet, row}`.
 `order` says how urgent it is, and the user changes it at any time. An index that also meant priority would change its
-meaning when the user drags, and a command on its way would hit another file.
+meaning when the user drags, and a command on its way would hit another worksheet.
 
-**Order is priority.** The list the user sees is the queue. The files at the top run.
+A name is unique inside its parent only. The user names a run. A workbook is named after its file without the extension,
+and a worksheet after its sheet; when one run holds two workbooks of one name, or one sheet twice, the later ones are
+`DiemHK2 (1)` or `Lop10A (1)`. Names are told apart composed the same way (NFC) and ignoring case, in events as in
+requests. The name of a run is also taken by any name that would give the same folder (`a?b` and `a*b`), and it is free
+again only when a deleted run has stopped and its log and cache are gone.
+
+**Order is priority.** The list the user sees is the queue. The worksheets at the top run.
 
 **Data, not sentences.** An error or a log line is a type with data, and you write the sentence in your user's language.
 Each one also carries `message`, one English sentence, for whoever reads the log in a text editor. Given `Workbook.Locked`
@@ -37,7 +43,7 @@ with a path, one client writes "DiemHK2.xlsx đang mở trong chương trình kh
 searches in text.
 
 **The log file is the record.** The daemon writes the log of a run to a file and tells you where it is. You read the file
-yourself. The state of each finished slide comes from there, so no request pages through slides.
+yourself. The state of each finished row comes from there, so no request pages through rows.
 
 ## Connecting
 
@@ -72,7 +78,7 @@ A request calls the method `send` with the message name and its body. The body i
 fields:
 
 ```json
-{"jsonrpc":"2.0","id":1,"method":"send","params":["workflow.pause",{"workflows":["01a28523-57a1-79ed-9600-dce19da8e3c8"]}]}
+{"jsonrpc":"2.0","id":1,"method":"send","params":["run.pause",{"runs":["Diem HK2"]}]}
 ```
 
 The answer carries the same `id` and either `result` or `error`. Answers may arrive in another order than the requests.
@@ -80,7 +86,7 @@ The answer carries the same `id` and either `result` or `error`. Answers may arr
 An event is a notification without `id`. It can arrive at any moment, also between a request and its answer:
 
 ```json
-{"jsonrpc":"2.0","method":"event","params":["workflow.deleted",{"revision":12,"workflow":"01a28523-57a1-79ed-9600-dce19da8e3c8","timestamp":"2026-12-17T17:55:23.16+00:00"}]}
+{"jsonrpc":"2.0","method":"event","params":["run.deleted",{"revision":12,"run":"01a28523-57a1-79ed-9600-dce19da8e3c8","timestamp":"2026-12-17T17:55:23.16+00:00"}]}
 ```
 
 A broken frame ends the connection. So does falling 10,000 events behind: read all the time, also while you wait for an
@@ -89,7 +95,7 @@ answer.
 ## Conventions
 
 - Field names are camelCase and enum values PascalCase strings. Times are ISO 8601.
-- An id is a plain string. Names are flat: `"worksheet": "Lop10C"`.
+- A name is a plain string. Addresses are flat: `"worksheet": "Lop10C"`.
 - A field marked `?` may be left out of a request. In a reply or an event every field is present, and `null` means that
   there is no value.
 - Paths are absolute. A path that is not is refused.
@@ -102,32 +108,35 @@ The shapes below use TypeScript notation because it is short.
 ## Shared types
 
 ```ts
-type Id = string
+type Name = string
 type Time = string
 
-type JobRef = { workflow: Id, workbook: Id, job: Id }
-type At = { workflow: Id, workbook: Id | null, job: Id | null, slide: number | null }
+type WorksheetName = { workbook: Name, worksheet: Name }   // inside one run
+type WorksheetRef = { run: Name, workbook: Name, worksheet: Name }
+type At = { run: Name, workbook: Name | null, worksheet: Name | null, row: number | null }
 
 type Status = "Pending" | "Running" | "Paused" | "Complete" | "Failed" | "Cancelled"
 type Outcome = "Accepted" | "NotAllowed" | "NotFound"
 
-type Workflow = {                           // a run
-  id: Id, name: string, status: Status,
+type Run = {
+  name: Name, status: Status,
   order: number | null,                     // null: it is not in the queue
   created: Time, finished: Time | null,
   saveFolder: string, logPath: string,
-  warnings: number,                         // the sum of its files
+  warnings: number,                         // the sum of its worksheets
   workbooks: Workbook[]
 }
 type Workbook = {
-  id: Id, path: string, status: Status,
-  warnings: number,                         // the sum of its files
-  jobs: Job[]
+  name: Name, path: string, status: Status,
+  warnings: number,                         // the sum of its worksheets
+  worksheets: Worksheet[]
 }
-type Job = {                                // a file
-  id: Id, worksheet: string, output: string,
+type Worksheet = {
+  name: Name,
+  source: string,                           // the name of the sheet in the workbook
+  presentation: string,                     // the path of the result
   status: Status, order: number | null,
-  current: number, total: number | null,    // slides made; total is null until it is known
+  current: number, total: number | null,    // rows made; total is null until it is known
   warnings: number, finished: Time | null,
   error: Problem | null                     // why it is Failed
 }
@@ -135,11 +144,11 @@ type Job = {                                // a file
 
 `order` is for comparing: a smaller number comes first. Numbers may have gaps, so do not count with them.
 
-`error` is stored. It is still there after a restart of the daemon, and it is cleared when the file goes on.
+`error` is stored. It is still there after a restart of the daemon, and it is cleared when the worksheet goes on.
 
 ## Status
 
-| Status of a file | Meaning | How it goes on |
+| Status of a worksheet | Meaning | How it goes on |
 |---|---|---|
 | `Pending` | It waits for a place | by itself |
 | `Running` | It is being made | |
@@ -150,70 +159,73 @@ type Job = {                                // a file
 
 `Pending` goes on by itself. `Paused` waits for the user. Never show one as the other.
 
-The status of a workbook and of a run follows from their files. The first line that fits counts: some file is `Running`,
-then `Pending`, then `Paused`, then `Failed`; then `Cancelled` when some file is cancelled and none is complete; otherwise
+The status of a workbook and of a run follows from their worksheets. The first line that fits counts: some worksheet is `Running`,
+then `Pending`, then `Paused`, then `Failed`; then `Cancelled` when some worksheet is cancelled and none is complete; otherwise
 `Complete`.
 
 ## Reading runs
 
 ```ts
-workflow.list  {}  ->  { revision: number, workflows: Workflow[] }
+run.list  {}  ->  { revision: number, runs: Run[] }
 ```
 
-Every run with its whole tree. There is no filter. Slides are not in the tree: the finished ones are lines of the log file.
+Every run with its whole tree. There is no filter. Rows are not in the tree: the finished ones are lines of the log file.
 
 ```mermaid
 flowchart LR
     R["run: Bảng điểm HK2"] --> W["workbook: DiemHK2.xlsx"]
-    W --> A["file: Lop10A, Complete"]
-    W --> B["file: Lop10B, Running"]
-    W --> C["file: Lop10C, Pending, 9 of 32"]
-    C -.-> S["slides 1 to 9: log file"]
+    W --> A["worksheet: Lop10A, Complete"]
+    W --> B["worksheet: Lop10B, Running"]
+    W --> C["worksheet: Lop10C, Pending, 9 of 32"]
+    C -.-> S["rows 1 to 9: log file"]
 ```
 
-## Commands on runs and files
+## Commands on runs and worksheets
 
 ```ts
-workflow.pause | resume | stop | delete
-  { workflows: Id[] }  ->  { workflow: Id, outcome: Outcome }[]
+run.pause | resume | stop | delete
+  { runs: Name[] }  ->  { run: Name, outcome: Outcome }[]
 
-workflow.job.pause | resume | stop | delete
-  { jobs: JobRef[] }   ->  { workflow: Id, workbook: Id, job: Id, outcome: Outcome }[]
+run.worksheet.pause | resume | stop | delete
+  { worksheets: WorksheetRef[] }  ->  { run: Name, workbook: Name, worksheet: Name, outcome: Outcome }[]
 
-workflow.reorder      { workflows: Id[], before: Id | null }            ->  Outcome
-workflow.job.reorder  { workflow: Id, jobs: Id[], before: Id | null }   ->  Outcome
+run.reorder            { runs: Name[], before: Name | null }              ->  Outcome
+run.worksheet.reorder  { run: Name, worksheets: WorksheetName[], before: WorksheetName | null }  ->  Outcome
 ```
 
 The daemon judges every item on its own and answers in the order of the request. One refused item does not affect the
-others. There is no command for a workbook: send all its files.
+others. There is no command for a workbook: send all its worksheets.
 
-| Command | Accepted for a file that is | Accepted for a run that has |
+| Command | Accepted for a worksheet that is | Accepted for a run that has |
 |---|---|---|
-| pause | `Pending`, `Running` | such a file |
-| resume | `Paused`, `Failed` | such a file |
-| stop | `Pending`, `Running`, `Paused`, `Failed` | such a file |
+| pause | `Pending`, `Running` | such a worksheet |
+| resume | `Paused`, `Failed` | such a worksheet |
+| stop | `Pending`, `Running`, `Paused`, `Failed` | such a worksheet |
 | delete | `Complete`, `Failed`, `Cancelled` | any status: a run that is not over is stopped first |
 
-- `NotFound`: the id is unknown, or the address does not fit together (the file is not in that workbook or that run).
-- `Accepted` means that the daemon took the command, not that the work already stopped. Events tell the rest.
-- Deleting removes the item from the lists and never deletes a finished presentation. A deleted `Failed` file leaves no
+- `NotFound`: the name is unknown, or the address does not fit together (the worksheet is not in that workbook or that run).
+- `Accepted` means that the daemon took the command, not that the work already stopped. Events tell the rest. Only
+  `run.delete` answers after the runs have stopped and their names are free, which can take as long as the slide under way.
+- Deleting removes the item from the lists and never deletes a finished presentation. A deleted `Failed` worksheet leaves no
   working file behind. A deleted run takes its log file and its picture cache with it, and stays deleted after a restart.
-- Deleting the last file of a workbook deletes the workbook, and deleting the last file of a run deletes the run. The
-  events follow from the inside out: `workflow.job.deleted`, `workflow.workbook.deleted`, `workflow.deleted`.
+- Deleting the last worksheet of a workbook deletes the workbook, and deleting the last worksheet of a run deletes the run. The
+  events follow from the inside out: `run.worksheet.deleted`, `run.workbook.deleted`, `run.deleted`.
+- While a worksheet adds its pictures at the end, `{name}.partial.pptx` (or `.ppsx`) lies beside its presentation. A pause
+  or a failure leaves it there to go on from; stopping or deleting removes it.
 
 Reordering:
 
 - The named items move together, in the order given, to just before `before`. `null` puts them at the end. When the order
-  is A, B, C, D, then `{"workflows": ["C", "D"], "before": "A"}` gives C, D, A, B.
-- It is all or nothing. An unknown id gives `NotFound`. An item without a place in the queue, or a `before` that is one of
+  is A, B, C, D, then `{"runs": ["C", "D"], "before": "A"}` gives C, D, A, B.
+- It is all or nothing. An unknown name gives `NotFound`. An item without a place in the queue, or a `before` that is one of
   the moved items, gives `NotAllowed`. Either way nothing moves.
-- To drag a workbook, send all its files. A workbook stands where its first file stands.
+- To drag a workbook, send all its worksheets. A workbook stands where its first worksheet stands.
 
 ## Making presentations
 
 ```ts
 type GenerationRequest = {
-  name: string, saveFolder: string, outputType: "Pptx" | "Ppsx",
+  name: string, saveFolder: string, presentationType: "Pptx" | "Ppsx",
   allowLocalPaths: boolean, fillNotes: boolean,
   recipe: { mappings: Mapping[] }
 }
@@ -228,7 +240,7 @@ type WorkbookFile = { path: string, password?: string, separator?: string }
                              // separator of a .csv; left out: found among , ; | and tab
 type RowFilter =
   | { mode: "All" }
-  | { mode: "IndexRange", start: number, end: number }       // records, from 1, both included
+  | { mode: "IndexRange", start: number, end: number }       // rows, from 1, both included
   | { mode: "PartitionBlock", partitionIndex: number, partitionCount: number }  // index from 0
 type Point = { x: number, y: number }
 type Crop =
@@ -236,47 +248,54 @@ type Crop =
       anchorType: "Image" | "Face" | "Eyes" | "LeftEye" | "RightEye"
                 | "Nose" | "Mouth" | "LeftMouth" | "RightMouth" }
   | { type: "Interest", interestType: "Attention" | "Entropy" | "Low" | "High" | "All" }
+// A crop only cuts a picture to the proportions of its shape: the resolution stays. Every picture goes into
+// the presentation as a PNG without metadata.
 
-type CompiledJob = {
-  workbook: string, worksheet: string, output: string,
-  records: number | null,                                    // after the filter; null when unreadable
+type CompiledWorksheet = {
+  workbook: string, worksheet: string, presentation: string,
+  rows: number | null,                                       // after the filter; null when unreadable
   problems: Problem[],                                       // block the run
   warnings: Problem[]                                        // do not
 }
+type Compilation = {
+  problems: Problem[],                   // of the whole run: Generation.NameMissing, Generation.NameTaken
+  worksheets: CompiledWorksheet[]
+}
 
-generation.compile  GenerationRequest  ->  CompiledJob[]
-generation.run      GenerationRequest  ->  { workflow: Id }
+generation.compile  GenerationRequest  ->  Compilation
+generation.run      GenerationRequest  ->  { run: Name }
 ```
 
-- `generation.compile` answers "if I started now, which files would be made and what is in the way?". It creates nothing
+- `generation.compile` answers "if I started now, which presentations would be made and what is in the way?". It creates nothing
   and remembers nothing. It returns one item for each chosen worksheet, in the order of the recipe, with all its problems.
-- `generation.run` compiles again, because files may have changed since. If any item has a problem it starts nothing and
-  fails with `Generation.CompileFailed`, which carries the list. Otherwise it starts the run and returns its id.
+- `generation.run` compiles again, because files may have changed since. If any item has a problem, or the run has one, it starts
+  nothing and fails with `Generation.CompileFailed`, which carries both lists. Otherwise it starts the run and returns its
+  name. Of two clients asking for one name, one gets it.
 - The daemon does not watch files or remember a form. It becomes responsible at `generation.run`, with the input it gets
   there.
 - The new run is last in the queue. Its input is stored, so later changes to the form do not touch it.
-- When the connection breaks after you sent `generation.run`, do not send it again. Look in `workflow.list`.
+- When the connection breaks after you sent `generation.run`, do not send it again. Look in `run.list`.
 
 ## Reading documents for the form
 
 ```ts
 document.workbook.summarize      WorkbookFile
-  -> { sheets: { name: string, records: number, headers: string[] }[] }
+  -> { sheets: { name: string, rows: number, headers: string[] }[] }
 
 document.workbook.previewRows    { workbook: WorkbookFile, worksheet: string, rowFilter: RowFilter }
-  -> { total: number, rows: { record: number, values: string[] }[] }
+  -> { total: number, rows: { row: number, values: string[] }[] }
 
-document.presentation.summarize  { path: string }
+document.template.summarize  { path: string }
   -> { slides: { slide: number, width: number, height: number,
                  placeholders: string[], notePlaceholders: string[],
                  shapes: { name: string, x: number, y: number, width: number, height: number }[] }[] }
 
-document.presentation.previewSlides  { path: string, slides: number[] }
+document.template.previewSlides  { path: string, slides: number[] }
   -> { slide: number, path: string | null, error: Problem | null }[]
 ```
 
-- `previewRows` returns at most 20 rows, those the filter keeps. `total` is how many it keeps. `record` is the number in
-  the worksheet, not in the filtered list. `values` follow the order of `headers`.
+- `previewRows` returns at most 20 rows, those the filter keeps. `total` is how many it keeps. `row` is the number in
+  the worksheet, header not counted, not in the filtered list. It is the `row` of the log and of `run.row.progressed`. `values` follow the order of `headers`.
 - `shapes` are those that can take a picture, listed from back to front. Sizes and positions are pixels at 96 dpi.
 - `placeholders` come from every text box of the slide: shapes, cells of tables, SmartArt graphics, and the titles, labels
   and text boxes of charts. `notePlaceholders` come from the speaker notes and are filled only with `fillNotes`. Both are
@@ -290,7 +309,7 @@ document.presentation.previewSlides  { path: string, slides: number[] }
 |---|---|
 | Workbook | `.xls`, `.xlsx`, `.xltx`, `.xlsb`, `.csv`, `.tsv` |
 | Template | `.pptx`, `.potx` |
-| Output | `.pptx`, `.ppsx` |
+| Presentation | `.pptx`, `.ppsx` |
 
 Another extension gives `Protocol.InvalidBody`.
 
@@ -298,7 +317,7 @@ Another extension gives `Protocol.InvalidBody`.
 
 ```ts
 type Settings = {
-  performance: { maxConcurrentJobs: number },
+  performance: { maxConcurrentWorksheets: number },
   network: {
     proxy: { useProxy: boolean, proxyAddress: string, domain: string, username: string, password: string },
     retry: { maxRetries: number, timeout: number, maxRetryDelay: number },     // seconds
@@ -313,12 +332,14 @@ settings.getDefaults  {}                 ->  Settings
 settings.update       Partial<Settings>  ->  {}
 ```
 
-- `settings.update` takes only what changed, on every level. `{"performance": {"maxConcurrentJobs": 3}}` leaves the rest
+- `settings.update` takes only what changed, on every level. `{"performance": {"maxConcurrentWorksheets": 3}}` leaves the rest
   as it is, so two clients that edit different fields do not undo each other's work.
 - Values out of range are refused with `Settings.OutOfRange`, which names every bad field by its path
-  (`"performance.maxConcurrentJobs"`), and nothing is stored. `maxConcurrentJobs` and `timeout` are at least 1, all other
+  (`"performance.maxConcurrentWorksheets"`), and nothing is stored. `maxConcurrentWorksheets` and `timeout` are at least 1, all other
   numbers at least 0. An unknown field gives `Protocol.InvalidBody`.
 - To restore the defaults, send what `settings.getDefaults` answers to `settings.update`.
+- A settings file that cannot be read is left as it is: the daemon runs on the defaults, and `settings.update` answers
+  `Daemon.Failed` until the file can be read again. A file that is not valid JSON is replaced by the defaults.
 - `settings.changed` and `settings.get` carry the proxy password. The pipe is open only to the same user.
 
 ## Updates of the app
@@ -351,58 +372,65 @@ update.download  {}  ->  {}
 ## The daemon
 
 ```ts
-daemon.getInfo   {}  ->  { version: string, releasedAt: Time, logPath: string,
-                           folders: { data: string, app: string, logs: string } }
+daemon.getInfo   {}  ->  { version: string, releasedAt: Time, logPath: string, folder: string }
 daemon.shutdown  {}  ->  {}
 ```
 
-`logPath` is the log file of the current run of the daemon. `daemon.shutdown` pauses the runs, saves and exits. The pipe
+`version` is the version number alone. `logPath` is the log file of the current run of the daemon, and `folder` is the
+SlideFiller folder of the user, which holds everything the daemon stores.
+
+At start a damaged database is deleted and a new one is made, so `run.list` is empty. The logs and unfinished work of its
+runs go too, and finished presentations stay. A stored run that
+cannot be read is left out of `run.list`, and a new run of its name replaces it. Both are lines of the daemon's log.
+
+`daemon.shutdown` pauses the runs, saves and exits. The pipe
 may close before the answer arrives, which counts as success. Paused runs are still there at the next start, and none
 resumes by itself.
 
 ## Events
 
 ```ts
-"workflow.added"             { revision, workflow: Workflow }                      // the whole tree
-"workflow.changed"           { revision, workflow: Workflow without workbooks }
-"workflow.deleted"           { revision, workflow: Id }
-"workflow.reordered"         { revision, workflows: Id[] }                         // the whole queue
-"workflow.logWritten"        { workflow: Id, line: LogLine }
+"run.added"             { revision, run: Run }                      // the whole tree
+"run.changed"           { revision, run: Run without workbooks }
+"run.deleted"           { revision, run: Name }
+"run.reordered"         { revision, runs: Name[] }                            // the whole queue
+"run.logged"            { run: Name, line: LogLine }
 
-"workflow.workbook.changed"  { revision, workflow: Id, workbook: Workbook without jobs }
-"workflow.workbook.deleted"  { revision, workflow: Id, workbook: Id }
+"run.workbook.changed"  { revision, run: Name, workbook: Workbook without worksheets }
+"run.workbook.deleted"  { revision, run: Name, workbook: Name }
 
-"workflow.job.changed"       { revision, workflow: Id, workbook: Id, job: Job }
-"workflow.job.deleted"       { revision, workflow: Id, workbook: Id, job: Id }
-"workflow.job.reordered"     { revision, workflow: Id, jobs: Id[] }                // the whole queue of the run
+"run.worksheet.changed"    { revision, run: Name, workbook: Name, worksheet: Worksheet }
+"run.worksheet.deleted"    { revision, run: Name, workbook: Name, worksheet: Name }
+"run.worksheet.reordered"  { revision, run: Name, worksheets: WorksheetName[] } // the whole queue of the run
 
-"workflow.slide.progressed"  { workflow: Id, workbook: Id, job: Id, slide: number,
+"run.row.progressed"  { run: Name, workbook: Name, worksheet: Name, row: number, slide: number | null,
                                status: "Processing" | "Done",
-                               stage: "None" | "Downloading" | "CroppingImage" | "SavingOutput" }
+                               stage: "None" | "Downloading" | "CroppingImage" | "SavingSlide" }
 
 "settings.changed"           { revision, settings: Settings }
 "update.changed"             { revision, update: UpdateState }
-"daemon.logWritten"          { line: SystemLine }
+"daemon.logged"         { line: SystemLine }
 ```
 
 - `changed` carries the whole row after the change, never a difference. Replace what you have.
-- On `workflow.reordered` and `workflow.job.reordered`, give each listed item its position in the list, from 1, as its
+- On `run.reordered` and `run.worksheet.reordered`, give each listed item its position in the list, from 1, as its
   `order`.
 - Progress may skip numbers: `current` may go from 14 to 17. A change of status is never skipped.
-- One change of a file is told for the file, then its workbook, then its run.
-- `workflow.slide.progressed` is about the slide being made right now. It is not stored, so it has no `revision`. When a
-  file stops being `Running`, forget its unfinished slide.
+- One change of a worksheet is told for the worksheet, then its workbook, then its run.
+- `run.row.progressed` is about the row being made right now. It is not stored, so it has no `revision`. When a
+  worksheet stops being `Running`, forget its unfinished row.
+- `row` is the row of the worksheet, and `slide` the slide it became, known once the row is `Done`.
 
 ## Revision, connecting and losing the connection
 
-`revision` grows with every change. The runs (with workbooks and files), the settings and the update state each have their
+`revision` grows with every change. The runs (with workbooks and worksheets), the settings and the update state each have their
 own, and each starts over when the daemon starts. A state read with revision *n* holds every change up to *n* and none
 after it, and events arrive in the order of their revisions.
 
 When you connect, for the first time or again:
 
 1. Start reading and keep the events you get.
-2. Ask `workflow.list`, `settings.get`, `update.get` and `daemon.getInfo`.
+2. Ask `run.list`, `settings.get`, `update.get` and `daemon.getInfo`.
 3. Draw from the answers, apply the kept events whose `revision` is larger, and drop the others.
 4. Read again the log files you have open.
 5. Repeat the compile you are showing.
@@ -414,7 +442,7 @@ sequenceDiagram
     participant D as Daemon
     C->>D: connect
     D-->>C: event, revision 41 (kept)
-    C->>D: workflow.list
+    C->>D: run.list
     D-->>C: event, revision 42 (kept)
     D->>C: the whole tree, revision 42
     Note over C: draws the tree, drops 41 and 42
@@ -436,7 +464,7 @@ A failed request answers a JSON-RPC error whose `data` is a `Problem`.
 type Problem = { type: string, message: string, ...data of the type }
 ```
 
-The same type is used for the error of a file, for a finding of the compiler and in the log. A type you do not know still
+The same type is used for the error of a worksheet, for a finding of the compiler and in the log. A type you do not know still
 has its `type` and `message`.
 
 | Type | Data | Meaning |
@@ -446,32 +474,39 @@ has its `type` and `message`.
 | `Workbook.Corrupt` | `path` | It cannot be read as a workbook |
 | `Workbook.PasswordRequired` | `path` | It needs a password and none was given |
 | `Workbook.WrongPassword` | `path` | The password does not open it |
-| `Workbook.NoRecords` | `path` | None of its chosen worksheets has a record |
+| `Workbook.NoRows` | `path` | None of its chosen worksheets has a row |
 | `Worksheet.NotFound` | `path`, `worksheet` | The workbook has no such worksheet |
 | `Worksheet.InvalidRowFilter` | `path`, `worksheet` | The filter makes no sense, such as an end before its start |
-| `Worksheet.NoRecords` | `path`, `worksheet` | This worksheet has no record, and others of its workbook do |
+| `Worksheet.NoRows` | `path`, `worksheet` | This worksheet has no row, and others of its workbook do |
+| `Worksheet.ColumnNotFound` | `path`, `worksheet`, `column` | A column the recipe uses is not there |
+| `Worksheet.DuplicateColumn` | `path`, `worksheet`, `column` | Two columns have this header; the first is used |
 | `Template.NotFound` | `path` | It does not exist or cannot be reached |
 | `Template.Locked` | `path` | Another program holds it |
 | `Template.Corrupt` | `path` | It cannot be read as a presentation |
 | `Template.PasswordProtected` | `path` | It needs a password, which is not supported |
 | `Template.InvalidSlide` | `path`, `slide` | It has no such slide |
 | `Template.NothingToReplace` | `path`, `slide` | No text and no picture is to be replaced |
-| `Template.Changed` | `path`, `slide` | It was edited during the run and does not fit the unfinished file any more |
-| `Output.Locked` | `path` | The old result is open in another program |
-| `Output.FolderNotWritable` | `path` | The folder cannot be created or written to |
-| `Output.OverwritesInput` | `path` | The output is also an input of this run |
-| `Output.UsedByAnotherRun` | `path` | A run that is not over makes the same file |
-| `Output.WillOverwrite` | `path` | A file is there and will be replaced |
+| `Template.ShapeNotFound` | `path`, `slide`, `shape` | The slide has no picture shape of this name |
+| `Template.PlaceholderNotFound` | `path`, `slide`, `placeholder` | The slide does not hold it (with `fillNotes`, nor do its notes) |
+| `Template.Changed` | `path`, `slide` | It was edited during the run and does not fit the unfinished presentation any more |
+| `Presentation.Locked` | `path` | The old result, or the unfinished presentation beside it, is open in another program |
+| `Presentation.FolderNotWritable` | `path` | The folder cannot be created or written to |
+| `Presentation.OverwritesInput` | `path` | The presentation is also an input of this run |
+| `Presentation.UsedByAnotherRun` | `path` | A run that is not over makes the same presentation |
+| `Presentation.WillOverwrite` | `path` | A file is there and will be replaced |
 | `Picture.LinkUnreachable` | `column`, `source`, `status` | The link or the local file cannot be reached |
 | `Picture.NotAPicture` | `column`, `source` | What is there is not a picture |
 | `Picture.TooLarge` | `column`, `source` | It is larger than `maxDownloadBytes` |
 | `Picture.PathNotFull` | `column`, `source` | A local path that is not absolute |
-| `Picture.CropFailed` | `column`, `source` | None of the crops works on it |
+| `Picture.CropFailed` | `column`, `source` | None of the crops works on it, or cutting or writing it failed |
 | `Picture.FallbackNotFound` | `path` | The fallback picture does not exist |
-| `Generation.CompileFailed` | `jobs: CompiledJob[]` | The run was not started |
+| `Generation.NameMissing` | | The run has no name |
+| `Generation.NameTaken` | `name` | A run of this name, or with the same folder, is there, or a deleted one has not stopped yet |
+| `Generation.CompileFailed` | `problems: Problem[]`, `worksheets: CompiledWorksheet[]` | The run was not started |
 | `Settings.OutOfRange` | `fields: string[]` | Values that are not allowed |
 | `Update.CheckFailed`, `Update.DownloadFailed` | | |
 | `Protocol.UnknownMessage`, `Protocol.InvalidBody` | | A mistake of the client |
+| `Daemon.DiskFull` | `path` | A disk is full, so this file or folder could not be written. What was saved stays: free space and resume |
 | `Daemon.Failed` | | Anything unexpected; `message` says what |
 
 ## Log files
@@ -481,7 +516,7 @@ Both logs are NDJSON with the extension `.log`: UTF-8, one JSON object per line,
 ```ts
 type Level = "Trace" | "Debug" | "Information" | "Warning" | "Error" | "Critical"
 
-type LogLine = {                    // of a run: Workflow.logPath
+type LogLine = {                    // of a run: Run.logPath
   number: number, timestamp: Time, level: Level,
   at: At, attempt: number,
   content: Content | null,          // null: a technical line
@@ -496,10 +531,10 @@ type SystemLine = {                 // of the daemon: daemon.getInfo().logPath
 trace.
 
 - `at` is the level the line belongs to. "Cannot open DiemHK2.xlsx" belongs to the workbook and is written once, not on
-  each of its files. The files themselves fail with that problem in `Job.error`.
-- `attempt` counts how often the item in `at` was set going (for a slide: its file): 1 at first, and one more each time it
+  each of its worksheets. The worksheets themselves fail with that problem in `Worksheet.error`.
+- `attempt` counts how often the item in `at` was set going (for a row: its worksheet): 1 at first, and one more each time it
   goes on after a pause, a failure or a crash. Draw "resumed at …" where it changes and dim older errors. Giving a place to
-  another file and getting it back is the same attempt.
+  another worksheet and getting it back is the same attempt.
 - `number` starts at 1 and has no gaps in the file. It goes on when the file is opened again.
 - A line is in the file before its event is sent. You may read while the daemon writes, and may hold the file open when a
   run is deleted.
@@ -513,27 +548,32 @@ Content of the log of a run (▲: counted as a warning):
 
 | Level | Type | Data | When |
 |---|---|---|---|
-| run | `Workflow.Started` | `files` | |
-| run | `Workflow.Paused`, `Workflow.Resumed`, `Workflow.Stopped` | | |
-| run | `Workflow.Finished` | `files`, `warnings`, `failed` | the last line, a summary |
+| run | `Run.Started` | `worksheets` | |
+| run | `Run.Paused`, `Run.Resumed`, `Run.Stopped` | | |
+| run | `Run.Finished` | `worksheets`, `warnings`, `failed` | the last line, a summary |
 | workbook | `Workbook.Opened` | | |
-| file | `Job.Waiting` | | it wants to run and has no place |
-| file | `Job.Started`, `Job.Resumed` | | |
-| file | `Job.Paused`, `Job.Stopped` | | the user did it to this file alone |
-| file | `Job.Read` | `records` | |
-| file | `Job.RecordsChanged` | `before`, `after` | the total differs from the last attempt |
-| file | `Job.StartedOver` | | the saved slides are gone, so it begins at slide 1 |
-| file | `Job.SlideLinksRemoved` ▲ | | the template links to other slides; once per file |
-| file | `Job.Saved` | `path` | the result is in place |
-| file | `Job.NothingToCreate` | | no record was left and no slide was made |
-| slide | `Slide.TextsFilled` | `count` | |
-| slide | `Picture.Placed` | `shape`, `column`, `crop` | |
-| slide | `Picture.Missing` ▲ | `shape`, `usedFallback`, `causes: Problem[]` | once per picture, whatever was tried |
-| slide | `Slide.Done` | | |
+| worksheet | `Worksheet.Waiting` | | it wants to run and has no place |
+| worksheet | `Worksheet.Started`, `Worksheet.Resumed` | | |
+| worksheet | `Worksheet.Paused`, `Worksheet.Stopped` | | the user did it to this worksheet alone |
+| worksheet | `Worksheet.Read` | `rows` | |
+| worksheet | `Worksheet.RowsChanged` | `before`, `after` | the total differs from the last attempt |
+| worksheet | `Worksheet.StartedOver` | | the saved slides are gone, so it begins at slide 1 |
+| worksheet | `Worksheet.SlideLinksRemoved` ▲ | | the template links to other slides; once per worksheet |
+| worksheet | `Worksheet.Saved` | `path` | the result is in place |
+| worksheet | `Worksheet.NothingToCreate` | | no row was left and no slide was made |
+| row | `Row.TextsFilled` | `count` | |
+| row | `Picture.Placed` | `shape`, `column`, `crop` | |
+| row | `Picture.Missing` ▲ | `shape`, `usedFallback`, `causes: Problem[]` | once per picture, whatever was tried |
+| row | `Row.Done` | `slide` | |
 
 An error is written once, on its own level, as a line whose content is the `Problem`. The end of the run only summarizes
-it. To build the list of slides of a file, read this log: for a slide that appears more than once, the last lines count,
-and slides after `Job.current` are not done, whatever older lines say.
+it. To build the list of rows of a worksheet, read this log: for a row that appears more than once the last `Row.Done`
+counts, and `Worksheet.StartedOver` clears the rows before it. A `Row.Done` whose `slide` is after
+`Worksheet.current` is not done, whatever older lines say.
+
+The warnings `Worksheet.ColumnNotFound`, `Worksheet.DuplicateColumn`, `Template.ShapeNotFound` and
+`Template.PlaceholderNotFound` are looked for again when a worksheet runs, in the files as they are then, and each is
+written once on the worksheet and counted in `warnings`.
 
 ## Example
 
@@ -573,8 +613,8 @@ def send(message, /, **body):
             return answer["result"]
 
 
-listed = send("workflow.list")
-for run in listed["workflows"]:
+listed = send("run.list")
+for run in listed["runs"]:
     print(run["name"], run["status"])
 print("revision", listed["revision"], flush=True)
 
@@ -582,7 +622,7 @@ try:
     while True:
         event, body = kept.pop(0) if kept else read()["params"]
         # An event of the runs that the list already holds is dropped.
-        if event.startswith("workflow.") and body.get("revision", listed["revision"] + 1) <= listed["revision"]:
+        if event.startswith("run.") and body.get("revision", listed["revision"] + 1) <= listed["revision"]:
             continue
         print(event, body, flush=True)
 except EOFError:

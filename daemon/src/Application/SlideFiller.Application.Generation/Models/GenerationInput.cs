@@ -16,7 +16,7 @@ using SlideFiller.Domain.Generation.Jobs;
 
 namespace SlideFiller.Application.Generation.Models;
 
-/// <summary>Everything a generation workflow needs to run and to resume, with no lookup of a recipe or a workbook.</summary>
+/// <summary>Everything a generation run needs to run and to resume, with no lookup of a recipe or a workbook.</summary>
 /// <param name="Request">What the user asked for.</param>
-/// <param name="Outputs">One entry per output file, every value already resolved.</param>
-public sealed record GenerationInput(GenerationRequest Request, IReadOnlyList<OutputPlan> Outputs);
+/// <param name="Presentations">One entry per presentation file, every value already resolved.</param>
+public sealed record GenerationInput(GenerationRequest Request, IReadOnlyList<PresentationPlan> Presentations);

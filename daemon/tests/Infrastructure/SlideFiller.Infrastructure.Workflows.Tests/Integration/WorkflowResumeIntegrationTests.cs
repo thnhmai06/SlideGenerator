@@ -39,8 +39,8 @@ public sealed class WorkflowResumeIntegrationTests
 	{
 		await using var first = new WorkflowTestHarness();
 		var workflow = await first.StartAsync([first.BuildSpec()], "crash");
-		var outputPath = workflow.Slides[0].Output.OutputPath;
-		await WorkflowTestHarness.WaitUntilAsync(() => workflow.Slides[0].State.Saved >= 1, TestTimeout,
+		var outputPath = workflow.Worksheets[0].Plan.PresentationPath;
+		await WorkflowTestHarness.WaitUntilAsync(() => workflow.Worksheets[0].State.Saved >= 1, TestTimeout,
 			"the job saved a row", Ct);
 
 		// The process dies mid-run: nothing but what reached the database survives.
@@ -48,34 +48,34 @@ public sealed class WorkflowResumeIntegrationTests
 		await first.ForceRunningRowsAsync(Ct);
 		var persistedRow = Persisted(await first.Store.LoadAllAsync(), first).Saved;
 		persistedRow.Should().BeGreaterThanOrEqualTo(1);
-		var linesBefore = first.ReadLog(workflow.Id).Split('\n').Length;
+		var linesBefore = first.ReadLog(workflow.Name).Split('\n').Length;
 
 		await using var second = WorkflowTestHarness.OpenRecoveredOn(first);
 		await second.Runtime.RecoverAsync(Ct);
 
-		var recovered = second.Find(workflow.Id).Should().BeOfType<GenerationWorkflow>().Subject;
+		var recovered = second.Find(workflow.Name).Should().BeOfType<GenerationRun>().Subject;
 		recovered.Status.Should().Be(Status.Paused, "recovery never runs anything by itself");
-		recovered.Slides[0].Status.Should().Be(Status.Paused);
-		recovered.Slides[0].State.Saved.Should().Be(persistedRow);
+		recovered.Worksheets[0].Status.Should().Be(Status.Paused);
+		recovered.Worksheets[0].State.Saved.Should().Be(persistedRow);
 		File.Exists(outputPath).Should().BeFalse();
 
-		second.Runtime.Resume([recovered.Id]).Should().Equal(Outcome.Accepted);
+		second.Runtime.Resume([recovered.Name]).Should().Equal(Outcome.Accepted);
 		// Idle comes after the final status is stored; the status in memory changes just before that.
 		await second.IdleAsync();
 
-		recovered.Status.Should().Be(Status.Complete, second.ReadLog(workflow.Id));
-		recovered.Slides[0].Status.Should().Be(Status.Complete);
+		recovered.Status.Should().Be(Status.Complete, second.ReadLog(workflow.Name));
+		recovered.Worksheets[0].Status.Should().Be(Status.Complete);
 				File.Exists(outputPath).Should().BeTrue();
 		File.Exists(Path.ChangeExtension(outputPath, ".partial.pptx")).Should().BeFalse();
-		second.ReadLog(workflow.Id).Split('\n').Length.Should().BeGreaterThan(linesBefore,
+		second.ReadLog(workflow.Name).Split('\n').Length.Should().BeGreaterThan(linesBefore,
 			"the recovered run appends to the same log file");
 		await second.Store.FlushAsync();
 		(await second.Store.LoadAllAsync()).Single().Jobs.Should().OnlyContain(job => job.Status == Status.Complete);
 	}
 
-	private static SlideJobState Persisted(
+	private static WorksheetState Persisted(
 		IReadOnlyList<(WorkflowRecord Workflow, IReadOnlyList<JobRecord> Jobs)> all, WorkflowTestHarness harness)
 	{
-		return harness.Codec.Read<SlideJobState>(all.Single().Jobs.Single().State);
+		return harness.Codec.Read<WorksheetState>(all.Single().Jobs.Single().State);
 	}
 }

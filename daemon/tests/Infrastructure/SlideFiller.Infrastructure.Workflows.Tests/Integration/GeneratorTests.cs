@@ -15,6 +15,7 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using FluentAssertions;
+using SlideFiller.Domain.Workflows.Workflows;
 using SlideFiller.Application.Generation.Models;
 using SlideFiller.Application.Generation.Services;
 using SlideFiller.Domain.Documents.Workbooks;
@@ -51,10 +52,9 @@ public sealed class GeneratorTests : IAsyncDisposable
 		var run = (await Generator.RunAsync(request)).Require();
 		await _harness.IdleAsync();
 
-		var workflow = _harness.Find(run.Workflow).Should().BeOfType<GenerationWorkflow>().Subject;
-		workflow.Slides.Select(job => job.Output.Source.Worksheet.Name).Should().Equal("A", "C");
-		workflow.Slides.Select(job => job.Output.WorkbookId).Distinct().Should().ContainSingle()
-			.Which.Should().NotBeEmpty();
+		var workflow = _harness.Find(run).Should().BeOfType<GenerationRun>().Subject;
+		workflow.Worksheets.Select(job => job.Plan.Source.Worksheet.Name).Should().Equal("A", "C");
+		workflow.Worksheets.Select(job => job.Name).Should().Equal("book/A", "book/C");
 		File.Exists(Path.Combine(_files.Output, "book", "A.pptx")).Should().BeTrue();
 		File.Exists(Path.Combine(_files.Output, "book", "B.pptx")).Should().BeFalse();
 	}
@@ -80,7 +80,7 @@ public sealed class GeneratorTests : IAsyncDisposable
 			Texts = [new TextInstruction(new HashSet<string> { "name" }, [new ColumnIdentifier("Provider")])]
 		});
 
-		(await Generator.RunAsync(request with { OutputType = OutputType.Ppsx, FillNotes = fill })).Require();
+		(await Generator.RunAsync(request with { PresentationType = ResultType.Ppsx, FillNotes = fill })).Require();
 		await _harness.IdleAsync();
 
 		_harness.Runtime.All.Single().Jobs.Single().Error.Should().BeNull();
@@ -106,7 +106,7 @@ public sealed class GeneratorTests : IAsyncDisposable
 
 		var run = await Generator.RunAsync(request);
 
-		run.Problem.Should().BeOfType<CompileFailed>().Which.Jobs.Should().HaveCount(2);
+		run.Problem.Should().BeOfType<CompileFailed>().Which.Worksheets.Should().HaveCount(2);
 		_harness.Runtime.All.Should().BeEmpty();
 	}
 
@@ -127,8 +127,24 @@ public sealed class GeneratorTests : IAsyncDisposable
 
 		runs.Count(run => run.Value is not null).Should().Be(1);
 		runs.Where(run => run.Value is null).Should().AllSatisfy(run =>
-			run.Problem.Should().BeOfType<CompileFailed>().Which.Jobs.Single().Problems.Should()
-				.Equal(new OutputProblem.UsedByAnotherRun(output)));
+			run.Problem.Should().BeOfType<CompileFailed>().Which.Worksheets.Single().Problems.Should()
+				.Equal(new PresentationProblem.UsedByAnotherRun(output)));
 		_harness.Runtime.All.Should().ContainSingle();
+	}
+
+	/// <summary>Of two clients that ask for one name at once, exactly one gets the run.</summary>
+	[Fact]
+	public async Task RunAsync_SameNameAtOnce_OneIsRefused()
+	{
+		var book = _files.Workbook("book.xlsx", ("A", 1));
+		var request = _files.Request(_files.Map(CompileFiles.Source(book, "A")));
+
+		var results = await Task.WhenAll(Generator.RunAsync(request),
+			Generator.RunAsync(request with { Name = "RUN" }));
+		await _harness.IdleAsync();
+
+		results.Should().ContainSingle(result => result.Problem == null);
+		results.Single(result => result.Problem != null).Problem.Should().BeOfType<CompileFailed>()
+			.Which.Problems.Should().ContainSingle().Which.Should().BeOfType<GenerationProblem.NameTaken>();
 	}
 }

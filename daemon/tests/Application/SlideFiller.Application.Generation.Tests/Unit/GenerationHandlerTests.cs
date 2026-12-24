@@ -30,17 +30,17 @@ namespace SlideFiller.Application.Generation.Tests.Unit;
 public sealed class GenerationHandlerTests
 {
 	private static readonly GenerationRequest Request =
-		new("Test", Path.GetTempPath(), OutputType.Pptx, false, false, new Recipe([]));
+		new("Test", Path.GetTempPath(), ResultType.Pptx, false, false, new Recipe([]));
 
 	private readonly IGenerator _generator = Substitute.For<IGenerator>();
 
 	private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-	/// <summary>A started run is answered with its id.</summary>
+	/// <summary>A started run is answered with its name.</summary>
 	[Fact]
 	public async Task Handle_RunGenerationStarted_ReturnsTheRun()
 	{
-		var run = new GenerationRun(WorkflowId.New());
+		const string run = "t";
 		_generator.RunAsync(Request).Returns(run);
 
 		var result = await new RunGenerationHandler(_generator).Handle(new RunGeneration(Request), Ct);
@@ -52,7 +52,7 @@ public sealed class GenerationHandlerTests
 	[Fact]
 	public async Task Handle_RunGenerationBlocked_ThrowsTheProblem()
 	{
-		Result<GenerationRun> failed = new CompileFailed([]);
+		Result<string> failed = new CompileFailed([], []);
 		_generator.RunAsync(Request).Returns(failed);
 
 		var act = async () => await new RunGenerationHandler(_generator).Handle(new RunGeneration(Request), Ct);

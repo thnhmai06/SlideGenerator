@@ -44,17 +44,19 @@ using SlideFiller.Domain.Settings;
 using SlideFiller.Domain.Workflows.Workflows;
 using SlideFiller.Infrastructure.Cloud;
 using SlideFiller.Infrastructure.Documents;
+using SlideFiller.Infrastructure.Documents.Services;
 using SlideFiller.Infrastructure.Generation;
 using SlideFiller.Infrastructure.Images;
 using SlideFiller.Infrastructure.Logging;
 using SlideFiller.Infrastructure.Storage;
 using Workflow = SlideFiller.Application.Workflows.Services.Workflow;
+using SlideFiller.Shared;
 
 namespace SlideFiller.Infrastructure.Workflows.Tests.Integration;
 
 /// <summary>
 ///     Shared fixture of the generation integration tests. Wires the real <see cref="Runtime" />,
-///     <see cref="GenerationWorkflow" />, <see cref="SlideJob" />, <see cref="PlaceLimit" />, the SQLite
+///     <see cref="GenerationRun" />, <see cref="WorksheetJob" />, <see cref="PlaceLimit" />, the SQLite
 ///     <see cref="IWorkflowStore" /> and the state codec over a temp-file database; only the cloud client and the
 ///     face detector are stubbed (network and native models, see AGENTS.md "What NOT to unit test").
 /// </summary>
@@ -124,6 +126,9 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 		services.AddCloudServices();
 		services.AddCloudApplication();
 		services.AddDocumentServices();
+		// The real joiner, a picture to a chunk, so that a test can stop between two.
+		Joiner = new SteppedJoiner(new ZipPictureJoiner(1), Time);
+		services.AddSingleton<IPictureJoiner>(Joiner);
 		services.AddGenerationServices();
 		services.AddGenerationApplication();
 		services.AddImageServices();
@@ -171,14 +176,17 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 	/// <summary>Every event the runtime published.</summary>
 	public RecordingEvents Events { get; }
 
+	/// <summary>The joiner of the pictures, with a hook after each chunk.</summary>
+	public SteppedJoiner Joiner { get; private set; } = null!;
+
 	/// <summary>The clock of the daemon; its timestamps stand still unless advanced.</summary>
 	public StepTime Time { get; } = new();
 
-	/// <summary>Fake settings, so tests can flip <c>MaxConcurrentJobs</c> between calls.</summary>
+	/// <summary>Fake settings, so tests can flip <c>MaxConcurrentWorksheets</c> between calls.</summary>
 	public FakeSettingProvider Settings { get; }
 
 	/// <summary>The folder of a workflow's <c>.log</c> file.</summary>
-	public string LogFolder => _provider.GetRequiredService<IWorkspace>().WorkflowLogFolder;
+	public string LogFolder => _provider.GetRequiredService<IWorkspace>().RunLogFolder;
 
 	/// <inheritdoc />
 	public async ValueTask DisposeAsync()
@@ -245,23 +253,23 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 		return new WorkflowTestHarness(previous.DbPath);
 	}
 
-	/// <summary>Builds the standard Data.xlsx + Template.pptx <see cref="OutputPlan" /> with the given row range.</summary>
+	/// <summary>Builds the standard Data.xlsx + Template.pptx <see cref="PresentationPlan" /> with the given row range.</summary>
 	/// <param name="worksheetName">Worksheet name; <c>"NonExistent"</c> deliberately triggers a job-level failure.</param>
 	/// <param name="rowRange">Optional inclusive 1-based row range; <see langword="null" /> means all rows.</param>
 	/// <param name="outputPath">
 	///     Output <c>.pptx</c> path. Defaults to a unique file under <see cref="TempRoot" /> so multiple jobs of
 	///     one workflow can write to distinct files without colliding.
 	/// </param>
-	public OutputPlan BuildSpec(
+	public PresentationPlan BuildSpec(
 		string worksheetName = "Data",
 		IndexRangeFilter? rowRange = null,
 		string? outputPath = null)
 	{
 		outputPath ??= Path.Combine(TempRoot, $"{Guid.NewGuid():N}.pptx");
 
-		// Keep this OutputPlan aligned with SlideJobIntegrationTests: it is the minimum set of
+		// Keep this PresentationPlan aligned with WorksheetJobIntegrationTests: it is the minimum set of
 		// TextInstructions that exercises Phase C's Mustache composition against the fixture's placeholders.
-		return new OutputPlan(
+		return new PresentationPlan(
 			new WorksheetSource(new WorkbookIdentifier(WorkbookPath), new WorksheetIdentifier(worksheetName),
 				null, rowRange),
 			new PresentationSource(new PresentationIdentifier(TemplatePath), new SlideIdentifier(1)),
@@ -274,17 +282,17 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 				new TextInstruction(new HashSet<string> { "Url" }, [new ColumnIdentifier("Url")])
 			],
 			[],
-			outputPath);
+			outputPath) { WorkbookName = "book", Name = Path.GetFileNameWithoutExtension(outputPath) };
 	}
 
 	/// <summary>Starts a generation workflow of the given outputs through the real runtime.</summary>
 	/// <returns>The running workflow.</returns>
-	public async Task<GenerationWorkflow> StartAsync(IReadOnlyList<OutputPlan> specs, string? name = null)
+	public async Task<GenerationRun> StartAsync(IReadOnlyList<PresentationPlan> specs, string? name = null)
 	{
-		var factory = _provider.GetRequiredService<GenerationWorkflowFactory>();
-		var request = new GenerationRequest(name ?? "test", TempRoot, OutputType.Pptx, false, false, new Recipe([]));
+		var factory = _provider.GetRequiredService<GenerationRunFactory>();
+		var request = new GenerationRequest(name ?? (Runtime.IsTaken("test") ? $"test-{Guid.NewGuid():N}" : "test"), TempRoot, ResultType.Pptx, false, false, new Recipe([]));
 		var workflow = factory.Create(new GenerationInput(request, specs));
-		return (GenerationWorkflow)await Runtime.StartAsync(workflow).ConfigureAwait(false);
+		return (GenerationRun)await Runtime.StartAsync(workflow).ConfigureAwait(false);
 	}
 
 	/// <summary>Polls <paramref name="condition" /> until it is true, or throws after <paramref name="timeout" />.</summary>
@@ -306,7 +314,7 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 		CancellationToken ct = default)
 	{
 		return WaitUntilAsync(() => workflow.Status == status, timeout,
-			$"workflow {workflow.Id} reaches {status} (now {workflow.Status})", ct);
+			$"workflow {workflow.Name} reaches {status} (now {workflow.Status})", ct);
 	}
 
 	/// <summary>Waits until no job is at work.</summary>
@@ -323,22 +331,36 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 	{
 		Events.On = @event =>
 		{
-			if (@event is not SlideProgressed { Status: SlideStatus.Done } done || done.Slide != slide) return;
+			if (@event is not RowProgressed { Status: RowStatus.Done } done || done.Slide != slide) return;
 			Events.On = null;
-			Runtime.Pause([done.Id]).Should().Equal(Outcome.Accepted);
+			Runtime.Pause([done.Run]).Should().Equal(Outcome.Accepted);
 		};
 	}
 
-	/// <summary>The live workflow of an identifier, or <see langword="null" />.</summary>
-	public Workflow? Find(WorkflowId id)
+	/// <summary>
+	///     Has the workflow that joins paused from inside the job as it has appended this many chunks, the last of them
+	///     not durable yet. Wait with <see cref="IdleAsync" />.
+	/// </summary>
+	public void PauseAtChunk(int chunk)
 	{
-		return Runtime.All.SingleOrDefault(workflow => workflow.Id == id);
+		Joiner.AfterChunk = appended =>
+		{
+			if (appended != chunk) return;
+			Joiner.AfterChunk = null;
+			Runtime.Pause([Runtime.All.Single().Name]).Should().Equal(Outcome.Accepted);
+		};
+	}
+
+	/// <summary>The live workflow of a name, or <see langword="null" />.</summary>
+	public Workflow? Find(string name)
+	{
+		return Runtime.All.SingleOrDefault(workflow => workflow.Name == name);
 	}
 
 	/// <summary>The contents of the workflow's <c>.log</c> file, or an empty text when there is none.</summary>
-	public string ReadLog(WorkflowId id)
+	public string ReadLog(string name)
 	{
-		var path = Path.Combine(LogFolder, $"{id.Value}.log");
+		var path = Path.Combine(LogFolder, $"{Naming.FolderName(name)}.log");
 		if (!File.Exists(path)) return "";
 
 		using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
@@ -347,9 +369,9 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 	}
 
 	/// <summary>The lines announced for the workflow's log, in publish order.</summary>
-	public IReadOnlyList<LogLine> Announced(WorkflowId id)
+	public IReadOnlyList<LogLine> Announced(string name)
 	{
-		return [.. Events.All.OfType<WorkflowLogWritten>().Where(e => e.Id == id).Select(e => e.Line)];
+		return [.. Events.All.OfType<WorkflowLogWritten>().Where(e => e.Workflow == name).Select(e => e.Line)];
 	}
 
 	/// <summary>
@@ -374,7 +396,7 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 
 	#region Test doubles
 
-	/// <summary>An <see cref="ISettingProvider" /> whose <c>MaxConcurrentJobs</c> tests can flip between calls.</summary>
+	/// <summary>An <see cref="ISettingProvider" /> whose <c>MaxConcurrentWorksheets</c> tests can flip between calls.</summary>
 	internal sealed class FakeSettingProvider : ISettingProvider
 	{
 		private readonly Lock _lock = new();
@@ -392,7 +414,7 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 		}
 
 		/// <summary>The current cap used by <see cref="PlaceLimit" /> — must be ≥ 1.</summary>
-		public int MaxConcurrentJobs
+		public int MaxConcurrentWorksheets
 		{
 			get
 			{
@@ -413,7 +435,7 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 		/// <inheritdoc />
 		public Setting Current => new()
 		{
-			Performance = new Setting.PerformanceSetting { MaxConcurrentJobs = (uint)MaxConcurrentJobsValue }
+			Performance = new Setting.PerformanceSetting { MaxConcurrentWorksheets = (uint)MaxConcurrentJobsValue }
 		};
 	}
 
@@ -446,13 +468,55 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 		{
 			_events.Enqueue(@event);
 			// Told before the slide is made, so the save that follows it is due.
-			if (@event is SlideProgressed { Status: SlideStatus.Processing, Stage: SlideStage.None } started &&
-			    SavesAfter(started.Slide))
+			if (@event is RowProgressed { Status: RowStatus.Processing, Stage: RowStage.None } started &&
+			    SavesAfter(started.Row))
 				time.Advance(TimeSpan.FromMinutes(5));
 			// Slide reports are published outside the runtime's lock, so pacing them blocks only their own job.
-			if (Paced && @event is SlideProgressed { Status: SlideStatus.Done }) Thread.Sleep(SlidePace);
+			if (Paced && @event is RowProgressed { Status: RowStatus.Done }) Thread.Sleep(SlidePace);
 			On?.Invoke(@event);
 			Holding?.Invoke(@event)?.Wait(TimeSpan.FromSeconds(30));
+		}
+	}
+
+	/// <summary>A joiner that tells of every chunk it has appended.</summary>
+	internal sealed class SteppedJoiner(IPictureJoiner real, StepTime time) : IPictureJoiner
+	{
+		private int _appended;
+
+		/// <summary>Runs inside the job after a chunk, with the number of chunks so far.</summary>
+		public Action<int>? AfterChunk { get; set; }
+
+		/// <summary>Whether a save is due after every chunk.</summary>
+		public bool SavesEveryChunk { get; set; }
+
+		/// <summary>How often a join was opened.</summary>
+		public int Opened { get; private set; }
+
+		public IPictureJoin? Open(PictureJoinPaths paths)
+		{
+			Opened++;
+			return real.Open(paths) is { } join ? new Stepped(join, this, time) : null;
+		}
+
+		public bool TakeBack(PictureJoinPaths paths)
+		{
+			return real.TakeBack(paths);
+		}
+
+		private sealed class Stepped(IPictureJoin real, SteppedJoiner owner, StepTime time) : IPictureJoin
+		{
+			public bool AddChunk()
+			{
+				if (!real.AddChunk()) return false;
+				if (owner.SavesEveryChunk) time.Advance(TimeSpan.FromMinutes(5));
+				owner.AfterChunk?.Invoke(++owner._appended);
+				return true;
+			}
+
+			public void MakeDurable()
+			{
+				real.MakeDurable();
+			}
 		}
 	}
 
@@ -483,13 +547,16 @@ internal sealed class HarnessWorkspace : IWorkspace
 	/// <param name="root">The harness' temp root.</param>
 	public HarnessWorkspace(string root)
 	{
-		TempRoot = Path.Combine(root, "cache");
-		WorkflowLogFolder = Path.Combine(root, "logs");
-		Directory.CreateDirectory(TempRoot);
-		Directory.CreateDirectory(WorkflowLogFolder);
+		CacheRoot = Path.Combine(root, "cache");
+		WorkingRoot = Path.Combine(root, "working");
+		RunLogFolder = Path.Combine(root, "logs");
+		Directory.CreateDirectory(CacheRoot);
+		Directory.CreateDirectory(RunLogFolder);
 	}
 
-	public string TempRoot { get; }
+	public string CacheRoot { get; }
 
-	public string WorkflowLogFolder { get; }
+	public string WorkingRoot { get; }
+
+	public string RunLogFolder { get; }
 }

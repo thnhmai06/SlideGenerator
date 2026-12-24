@@ -45,7 +45,7 @@ internal static class Daemon
 		var time = services.GetRequiredService<TimeProvider>();
 
 		await services.GetRequiredService<ISettingManager>().Load().ConfigureAwait(false);
-		await runtime.RecoverAsync(stop).ConfigureAwait(false);
+		if (await runtime.RecoverAsync(stop).ConfigureAwait(false)) runtime.DeleteOrphans();
 
 		using var stopServer = CancellationTokenSource.CreateLinkedTokenSource(stop);
 		var serving = server.RunAsync(stopServer.Token);

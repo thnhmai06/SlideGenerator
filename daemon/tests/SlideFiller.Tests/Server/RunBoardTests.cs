@@ -21,7 +21,7 @@ using SlideFiller.Protocol.Contract;
 using SlideFiller.Server;
 using Xunit;
 using Told = SlideFiller.Application.Workflows.Messages;
-using JobRef = SlideFiller.Protocol.Contract.JobRef;
+using WorksheetRef = SlideFiller.Protocol.Contract.WorksheetRef;
 
 namespace SlideFiller.Tests.Server;
 
@@ -40,11 +40,11 @@ public sealed class RunBoardTests
 		told.Clear();
 
 		run.Jobs[0] = run.Jobs[0] with { Status = Status.Running, Warnings = 1 };
-		board.Apply(new Told.JobChanged(run.Id, run.Jobs[0]));
+		board.Apply(new Told.JobChanged(run.Name, run.Jobs[0]));
 		board.Apply(new Told.WorkflowChanged(run.View() with { Jobs = [] }));
 
 		told.Select(t => t.Name).Should()
-			.Equal("workflow.job.changed", "workflow.workbook.changed", "workflow.changed");
+			.Equal("run.worksheet.changed", "run.workbook.changed", "run.changed");
 		told.Select(t => ((dynamic)t.Body).Revision).Cast<long>().Should().Equal(2, 3, 4);
 		var workbook = ((WorkbookChanged)told[1].Body).Workbook;
 		workbook.Status.Should().Be(Status.Running);
@@ -62,9 +62,9 @@ public sealed class RunBoardTests
 		board.Apply(runs.Added(run));
 		told.Clear();
 
-		board.Apply(new Told.JobChanged(run.Id, run.Jobs[0] with { Current = 3 }));
+		board.Apply(new Told.JobChanged(run.Name, run.Jobs[0] with { Current = 3 }));
 
-		told.Should().Equal("workflow.job.changed");
+		told.Should().Equal("run.worksheet.changed");
 	}
 
 	/// <summary>The last file of a workbook and of a run takes them with it, from the inside out.</summary>
@@ -78,27 +78,29 @@ public sealed class RunBoardTests
 		board.Apply(runs.Added(run));
 		told.Clear();
 
-		board.Apply(new Told.JobDeleted(run.Id, run.Jobs[0].Id));
-		board.Apply(new Told.WorkflowDeleted(run.Id));
+		board.Apply(new Told.JobDeleted(run.Name, run.Jobs[0].Name));
+		board.Apply(new Told.WorkflowDeleted(run.Name));
 
-		told.Should().Equal("workflow.job.deleted", "workflow.workbook.deleted", "workflow.deleted");
-		board.List().Workflows.Should().BeEmpty();
+		told.Should().Equal("run.worksheet.deleted", "run.workbook.deleted", "run.deleted");
+		board.List().Runs.Should().BeEmpty();
 	}
 
 	/// <summary>An address fits when the file is in that workbook of that run.</summary>
 	[Fact]
-	public void Fits_ChecksTheWholeAddress()
+	public void Find_ChecksTheWholeAddress()
 	{
 		var runs = new FakeRuns();
 		var board = new RunBoard(runs.Shape, (_, _) => { });
 		var run = runs.Add(2, 1);
 		board.Apply(runs.Added(run));
-		var files = board.List().Workflows[0].Workbooks;
-		var job = files[0].Jobs[0].Id;
+		var files = board.List().Runs[0].Workbooks;
+		var sheet = files[0].Worksheets[0].Name;
 
-		board.Fits(new JobRef(run.Id.ToString(), files[0].Id, job)).Should().BeTrue();
-		board.Fits(new JobRef(run.Id.ToString(), files[1].Id, job)).Should().BeFalse();
-		board.Fits(new JobRef("x", files[0].Id, job)).Should().BeFalse();
+		board.Find(new WorksheetRef(run.Name, files[0].Name, sheet)).Should().Be($"{files[0].Name}/{sheet}");
+		board.Find(new WorksheetRef(run.Name.ToUpperInvariant(), files[0].Name.ToLowerInvariant(), sheet)).Should()
+			.NotBeNull("names are told apart ignoring case");
+		board.Find(new WorksheetRef(run.Name, "gone", sheet)).Should().BeNull();
+		board.Find(new WorksheetRef("x", files[0].Name, sheet)).Should().BeNull();
 	}
 
 	/// <summary>
@@ -156,32 +158,33 @@ public sealed class RunBoardTests
 	/// <summary>Stands in for the runtime: runs of thirty files that change, with the events it would publish.</summary>
 	private sealed class FakeRuns
 	{
-		private readonly Dictionary<WorkflowId, FakeRun> _runs = [];
-		private readonly Dictionary<WorkflowId, RunShape> _shapes = [];
+		private readonly Dictionary<string, FakeRun> _runs = [];
+		private int _added;
+		private readonly Dictionary<string, RunShape> _shapes = [];
 
-		public RunShape Shape(WorkflowId id)
+		public RunShape Shape(string name)
 		{
-			return _shapes[id];
+			return _shapes[name];
 		}
 
 		public FakeRun Add(int workbooks, int files)
 		{
-			var run = new FakeRun(WorkflowId.New());
-			var shape = new Dictionary<JobId, FileShape>();
+			var run = new FakeRun($"Run {++_added}");
+			var shape = new Dictionary<string, WorksheetShape>();
 			for (var book = 0; book < workbooks; book++)
 			{
-				var workbook = Guid.NewGuid().ToString();
+				var workbook = $"Book {book}";
 				for (var file = 0; file < files; file++)
 				{
-					var job = new JobView(JobId.New(), "test", Status.Pending, run.Jobs.Count + 1, null, 1, 0, null, 0,
+					var job = new JobView($"{workbook}/S{file}", "test", Status.Pending, run.Jobs.Count + 1, null, 1, 0, null, 0,
 						null);
 					run.Jobs.Add(job);
-					shape.Add(job.Id, new FileShape(workbook, $"/in/{book}.xlsx", $"S{file}", $"/out/{book}/{file}.pptx"));
+					shape.Add(job.Name, new WorksheetShape(workbook, $"S{file}", $"/in/{book}.xlsx", $"S{file}", $"/out/{book}/{file}.pptx"));
 				}
 			}
 
-			_runs.Add(run.Id, run);
-			_shapes.Add(run.Id, new RunShape("/out", $"/logs/{run.Id}.log", shape));
+			_runs.Add(run.Name, run);
+			_shapes.Add(run.Name, new RunShape("/out", $"/logs/{run.Name}.log", shape));
 			return run;
 		}
 
@@ -206,14 +209,14 @@ public sealed class RunBoardTests
 				case 0:
 					var gone = run.Jobs[at];
 					run.Jobs.RemoveAt(at);
-					board.Apply(new Told.JobDeleted(run.Id, gone.Id));
+					board.Apply(new Told.JobDeleted(run.Name, gone.Name));
 					if (run.Jobs.Count > 0) board.Apply(new Told.WorkflowChanged(run.View() with { Jobs = [] }));
 					else Delete(run, board);
 					break;
 				case 1:
 					var moved = run.Jobs.OrderBy(_ => random.Next()).ToList();
 					for (var i = 0; i < moved.Count; i++) run.Jobs[run.Jobs.IndexOf(moved[i])] = moved[i] with { Order = i + 1 };
-					board.Apply(new Told.JobsReordered(run.Id, [.. moved.Select(job => job.Id)]));
+					board.Apply(new Told.JobsReordered(run.Name, [.. moved.Select(job => job.Name)]));
 					break;
 				case 2:
 					board.Apply(new Told.WorkflowsReordered([.. _runs.Keys.OrderBy(_ => random.Next())]));
@@ -232,7 +235,7 @@ public sealed class RunBoardTests
 						Warnings = random.Next(3)
 					};
 					run.Jobs[at] = job;
-					board.Apply(new Told.JobChanged(run.Id, job));
+					board.Apply(new Told.JobChanged(run.Name, job));
 					board.Apply(new Told.WorkflowChanged(run.View() with { Jobs = [] }));
 					break;
 			}
@@ -240,20 +243,20 @@ public sealed class RunBoardTests
 
 		private void Delete(FakeRun run, RunBoard board)
 		{
-			_runs.Remove(run.Id);
-			board.Apply(new Told.WorkflowDeleted(run.Id));
+			_runs.Remove(run.Name);
+			board.Apply(new Told.WorkflowDeleted(run.Name));
 		}
 	}
 
-	private sealed class FakeRun(WorkflowId id)
+	private sealed class FakeRun(string name)
 	{
-		public WorkflowId Id { get; } = id;
+		public string Name { get; } = name;
 
 		public List<JobView> Jobs { get; } = [];
 
 		public WorkflowView View()
 		{
-			return new WorkflowView(Id, "test", "Run", Jobs.Select(job => job.Status).Combine(), 1,
+			return new WorkflowView(Name, "test", Jobs.Select(job => job.Status).Combine(), 1,
 				DateTimeOffset.UnixEpoch, null, 1, Jobs.Sum(job => job.Warnings), [.. Jobs]);
 		}
 	}

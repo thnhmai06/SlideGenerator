@@ -21,7 +21,6 @@ using SlideFiller.Application.Workflows.Services;
 using SlideFiller.Application.Settings.Ports;
 using SlideFiller.Application.Storage.Ports;
 using SlideFiller.Application.Updates.Services;
-using SlideFiller.Domain.Workflows.Workflows;
 using SlideFiller.Protocol.Contract;
 using SlideFiller.Server.Routes;
 using Settings = SlideFiller.Protocol.Contract.Settings;
@@ -56,10 +55,10 @@ internal static class Registration
 		services.AddSingleton(log ?? new DaemonLog(""));
 		services.AddSingleton<ClientSessions>();
 		services.AddSingleton<ShutdownSignal>();
-		services.TryAddSingleton(new DaemonInfo("", default, "", new DaemonFolders("", "", "")));
-		services.TryAddSingleton<Func<WorkflowId, RunShape>>(provider => id => GenerationShapes.Of(
-			provider.GetRequiredService<Runtime>(), provider.GetRequiredService<IWorkspace>(), id));
-		services.AddSingleton(provider => new RunBoard(provider.GetRequiredService<Func<WorkflowId, RunShape>>(),
+		services.TryAddSingleton(new DaemonInfo("", default, "", ""));
+		services.TryAddSingleton<Func<string, RunShape>>(provider => name => GenerationShapes.Of(
+			provider.GetRequiredService<Runtime>(), provider.GetRequiredService<IWorkspace>(), name));
+		services.AddSingleton(provider => new RunBoard(provider.GetRequiredService<Func<string, RunShape>>(),
 			provider.GetRequiredService<ClientSessions>().Send));
 		services.AddSingleton(provider => new Latest<Settings>(() =>
 			WireModels.Of(provider.GetRequiredService<ISettingManager>().Current)));
@@ -77,7 +76,7 @@ internal static class Registration
 	{
 		var router = new Router();
 		var sender = services.GetRequiredService<ISender>();
-		WorkflowRoutes.Add(router, sender, services.GetRequiredService<RunBoard>());
+		RunRoutes.Add(router, sender, services.GetRequiredService<RunBoard>());
 		GenerationRoutes.Add(router, sender);
 		DocumentRoutes.Add(router, sender);
 		AppRoutes.Add(router, sender, services.GetRequiredService<Latest<Settings>>(),

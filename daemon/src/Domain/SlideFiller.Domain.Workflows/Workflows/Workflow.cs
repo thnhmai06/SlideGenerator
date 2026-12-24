@@ -18,12 +18,11 @@ using SlideFiller.Domain.Workflows.Jobs;
 namespace SlideFiller.Domain.Workflows.Workflows;
 
 /// <summary>A run: jobs that do not depend on each other, in the order of their priority.</summary>
-public sealed class Workflow(WorkflowId id, string name, string kind, object input)
+public sealed class Workflow(string name, string kind, object input)
 {
 	private readonly List<Job> _jobs = [];
 
 	/// <summary>Identifier.</summary>
-	public WorkflowId Id { get; } = id;
 
 	/// <summary>Name.</summary>
 	public string Name { get; } = name;
@@ -74,9 +73,9 @@ public sealed class Workflow(WorkflowId id, string name, string kind, object inp
 		_jobs.Sort((left, right) => left.Order.CompareTo(right.Order));
 	}
 
-	internal Outcome Move(IReadOnlyList<JobId> moved, JobId? before)
+	internal Outcome Move(IReadOnlyList<string> moved, string? before)
 	{
-		var outcome = Queue.Move(_jobs, job => job.Id, moved, before, job => job.Status.IsQueued);
+		var outcome = Queue.Move(_jobs, job => job.Name, moved, before, job => job.Status.IsQueued);
 		if (outcome == Outcome.Accepted)
 			for (var i = 0; i < _jobs.Count; i++)
 				_jobs[i].Order = i + 1;

@@ -34,10 +34,16 @@ internal sealed class ProblemJsonConverter : JsonConverter<Problem>
 		["Workbook.Corrupt"] = typeof(WorkbookProblem.Corrupt),
 		["Workbook.PasswordRequired"] = typeof(WorkbookProblem.PasswordRequired),
 		["Workbook.WrongPassword"] = typeof(WorkbookProblem.WrongPassword),
-		["Workbook.NoRecords"] = typeof(WorkbookProblem.NoRecords),
+		["Workbook.NoRows"] = typeof(WorkbookProblem.NoRows),
 		["Worksheet.NotFound"] = typeof(WorksheetProblem.NotFound),
 		["Worksheet.InvalidRowFilter"] = typeof(WorksheetProblem.InvalidRowFilter),
-		["Worksheet.NoRecords"] = typeof(WorksheetProblem.NoRecords),
+		["Worksheet.NoRows"] = typeof(WorksheetProblem.NoRows),
+		["Worksheet.ColumnNotFound"] = typeof(WorksheetProblem.ColumnNotFound),
+		["Worksheet.DuplicateColumn"] = typeof(WorksheetProblem.DuplicateColumn),
+		["Template.ShapeNotFound"] = typeof(TemplateProblem.ShapeNotFound),
+		["Template.PlaceholderNotFound"] = typeof(TemplateProblem.PlaceholderNotFound),
+		["Generation.NameMissing"] = typeof(GenerationProblem.NameMissing),
+		["Generation.NameTaken"] = typeof(GenerationProblem.NameTaken),
 		["Template.NotFound"] = typeof(TemplateProblem.NotFound),
 		["Template.Locked"] = typeof(TemplateProblem.Locked),
 		["Template.Corrupt"] = typeof(TemplateProblem.Corrupt),
@@ -45,24 +51,25 @@ internal sealed class ProblemJsonConverter : JsonConverter<Problem>
 		["Template.InvalidSlide"] = typeof(TemplateProblem.InvalidSlide),
 		["Template.NothingToReplace"] = typeof(TemplateProblem.NothingToReplace),
 		["Template.Changed"] = typeof(TemplateProblem.Changed),
-		["Output.Locked"] = typeof(OutputProblem.Locked),
-		["Output.FolderNotWritable"] = typeof(OutputProblem.FolderNotWritable),
-		["Output.OverwritesInput"] = typeof(OutputProblem.OverwritesInput),
-		["Output.UsedByAnotherRun"] = typeof(OutputProblem.UsedByAnotherRun),
-		["Output.WillOverwrite"] = typeof(OutputProblem.WillOverwrite),
+		["Presentation.Locked"] = typeof(PresentationProblem.Locked),
+		["Presentation.FolderNotWritable"] = typeof(PresentationProblem.FolderNotWritable),
+		["Presentation.OverwritesInput"] = typeof(PresentationProblem.OverwritesInput),
+		["Presentation.UsedByAnotherRun"] = typeof(PresentationProblem.UsedByAnotherRun),
+		["Presentation.WillOverwrite"] = typeof(PresentationProblem.WillOverwrite),
 		["Picture.LinkUnreachable"] = typeof(PictureProblem.LinkUnreachable),
 		["Picture.NotAPicture"] = typeof(PictureProblem.NotAPicture),
 		["Picture.TooLarge"] = typeof(PictureProblem.TooLarge),
 		["Picture.PathNotFull"] = typeof(PictureProblem.PathNotFull),
 		["Picture.CropFailed"] = typeof(PictureProblem.CropFailed),
 		["Picture.FallbackNotFound"] = typeof(FallbackNotFound),
+		["Daemon.DiskFull"] = typeof(DiskFullProblem),
 		["Daemon.Failed"] = typeof(UnexpectedProblem)
 	};
 
 	/// <inheritdoc />
 	public override void Write(Utf8JsonWriter writer, Problem value, JsonSerializerOptions options)
 	{
-		// This runs while a job ends, so a type that is not listed must not throw.
+		// This runs while a worksheet ends, so a type that is not listed must not throw.
 		if (!Types.Values.Contains(value.GetType())) value = new UnexpectedProblem(value.Message);
 		var type = value.GetType();
 		writer.WriteStartObject();

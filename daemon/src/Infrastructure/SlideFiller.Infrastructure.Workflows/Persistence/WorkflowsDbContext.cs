@@ -24,6 +24,10 @@ internal sealed class WorkflowsDbContext(DbContextOptions<WorkflowsDbContext> op
 {
 	private const string HistoryTable = "__EFMigrationsHistory_Workflows";
 
+	// SQLite result codes.
+	private const int Corrupt = 11;
+	private const int NotADatabase = 26;
+
 	/// <summary>The stored workflows.</summary>
 	public DbSet<WorkflowRow> Workflows => Set<WorkflowRow>();
 
@@ -43,11 +47,42 @@ internal sealed class WorkflowsDbContext(DbContextOptions<WorkflowsDbContext> op
 		return new Factory(OptionsFor(builder));
 	}
 
-	/// <summary>Applies the migrations.</summary>
-	public static void Migrate(SqliteConnectionStringBuilder builder)
+	/// <summary>
+	///     Applies the migrations and reads every row. A file that SQLite calls damaged, or no database at all, is
+	///     deleted and a new one is made; any other failure is thrown and leaves the file.
+	/// </summary>
+	/// <returns>What was wrong with the file that was deleted, or <see langword="null" />.</returns>
+	public static SqliteException? Migrate(SqliteConnectionStringBuilder builder)
+	{
+		try
+		{
+			Open(builder);
+			return null;
+		}
+		catch (SqliteException damage) when (damage.SqliteErrorCode is Corrupt or NotADatabase)
+		{
+			SqliteConnection.ClearAllPools();
+			Delete(Path.GetFullPath(builder.DataSource));
+			Open(builder);
+			return damage;
+		}
+	}
+
+	private static void Open(SqliteConnectionStringBuilder builder)
 	{
 		using var context = new WorkflowsDbContext(OptionsFor(builder));
 		DatabaseMigrator.Migrate(context);
+		// Damage can hide in pages that only reading the rows reaches. The keys are read from their indexes.
+		_ = context.Workflows.AsNoTracking().ToList();
+		_ = context.Jobs.AsNoTracking().ToList();
+		_ = context.Workflows.Select(row => row.Key).ToList();
+		_ = context.Jobs.Select(row => new { row.Workflow, row.Key }).ToList();
+	}
+
+	private static void Delete(string database)
+	{
+		// The journals go along: left behind, SQLite would apply them to the new database.
+		foreach (var suffix in (string[])["", "-wal", "-shm", "-journal"]) File.Delete(database + suffix);
 	}
 
 	/// <inheritdoc />
@@ -56,12 +91,12 @@ internal sealed class WorkflowsDbContext(DbContextOptions<WorkflowsDbContext> op
 		modelBuilder.Entity<WorkflowRow>(e =>
 		{
 			e.ToTable("Workflows");
-			e.HasKey(r => r.Id);
+			e.HasKey(r => r.Key);
 		});
 		modelBuilder.Entity<JobRow>(e =>
 		{
 			e.ToTable("Jobs");
-			e.HasKey(r => new { r.WorkflowId, r.Id });
+			e.HasKey(r => new { r.Workflow, r.Key });
 		});
 	}
 
@@ -87,7 +122,8 @@ internal sealed class WorkflowsDbContext(DbContextOptions<WorkflowsDbContext> op
 /// <summary>A row of the <c>Workflows</c> table.</summary>
 internal sealed class WorkflowRow
 {
-	public string Id { get; set; } = "";
+	// The name as names are told apart: SQLite compares letters outside ASCII exactly.
+	public string Key { get; set; } = "";
 	public string Kind { get; set; } = "";
 	public string Name { get; set; } = "";
 	public string Input { get; set; } = "";
@@ -99,8 +135,9 @@ internal sealed class WorkflowRow
 
 internal sealed class JobRow
 {
-	public string WorkflowId { get; set; } = "";
-	public string Id { get; set; } = "";
+	public string Workflow { get; set; } = "";
+	public string Key { get; set; } = "";
+	public string Name { get; set; } = "";
 	public string Kind { get; set; } = "";
 	public string Status { get; set; } = "";
 	public long Order { get; set; }

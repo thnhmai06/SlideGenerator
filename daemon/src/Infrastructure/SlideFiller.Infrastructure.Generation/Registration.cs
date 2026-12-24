@@ -31,15 +31,18 @@ public static class Registration
 	/// <returns>The updated service collection.</returns>
 	public static IServiceCollection AddGenerationServices(this IServiceCollection services)
 	{
-		// Picked up by the workflow state codec, so a generation's input and job state are stored in the same shape
+		// Picked up by the run state codec, so a generation's input and worksheet state are stored in the same shape
 		// as a recipe.
 		services.AddSingleton<JsonConverter, ProblemJsonConverter>();
+		services.AddSingleton<JsonConverter, RecipeJsonConverter>();
 		services.AddSingleton<JsonConverter, ReadOnlySetJsonConverterFactory>();
 		services.AddSingleton<JsonConverter, RoiOptionJsonConverter>();
 		services.AddSingleton<JsonConverter, RowFilterJsonConverter>();
 		services.AddSingleton<JsonConverter, ImageEditInstructionJsonConverter>();
 		services.AddSingleton<Action<JsonTypeInfo>>(ImageEditInstructionJsonConverter.ConfigureModel);
+		// The default loggers write every address, and a download address may hold a token.
 		services.AddHttpClient(HttpClients.Download)
+			.RemoveAllLoggers()
 			.ConfigurePrimaryHttpMessageHandler(sp =>
 			{
 				var proxy = sp.GetRequiredService<ISettingProvider>().Current.Network.Proxy;

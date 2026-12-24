@@ -37,11 +37,11 @@ internal sealed class EventRelay
 		On<Told.JobDeleted>(board.Apply);
 		On<Told.JobsReordered>(board.Apply);
 		// Log lines and slide progress carry no revision and stay clear of the board's lock: logging must not wait for it.
-		On<Told.WorkflowLogWritten>(e => sessions.Send("workflow.logWritten", new WorkflowLogWritten(
-			e.Id.ToString(), WireModels.Line(e.Line, e.Id.ToString(), board.WorkbookOf), e.Timestamp)));
-		On<Application.Generation.Messages.SlideProgressed>(e => sessions.Send("workflow.slide.progressed",
-			new Protocol.Contract.SlideProgressed(e.Id.ToString(), e.Workbook.ToString(), e.Job.ToString(), e.Slide,
-				e.Status, e.Stage, e.Timestamp)));
+		On<Told.WorkflowLogWritten>(e => sessions.Send("run.logged",
+			new RunLogged(e.Workflow, WireModels.Line(e.Line, e.Workflow), e.Timestamp)));
+		On<Application.Generation.Messages.RowProgressed>(e => sessions.Send("run.row.progressed",
+			new Protocol.Contract.RowProgressed(e.Run, e.Workbook, e.Worksheet, e.Row, e.Slide, e.Status, e.Stage,
+				e.Timestamp)));
 		On<Application.Settings.Messages.SettingsChanged>(e =>
 		{
 			var next = WireModels.Of(e.Setting);
@@ -70,7 +70,7 @@ internal sealed class EventRelay
 	/// <summary>Tells a line of the daemon's own log, once it is in the file.</summary>
 	public void Announce(SystemLine line)
 	{
-		_sessions.Send("daemon.logWritten", new DaemonLogWritten(WireModels.Line(line), line.Timestamp));
+		_sessions.Send("daemon.logged", new DaemonLogged(WireModels.Line(line), line.Timestamp));
 	}
 
 	private void On<T>(Action<T> relay) where T : Told.Event

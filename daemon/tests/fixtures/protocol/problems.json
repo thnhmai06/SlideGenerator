@@ -24,8 +24,8 @@
     "message": "m",
     "path": "/in/a.xlsx"
   },
-  "Workbook.NoRecords": {
-    "type": "Workbook.NoRecords",
+  "Workbook.NoRows": {
+    "type": "Workbook.NoRows",
     "message": "m",
     "path": "/in/a.xlsx"
   },
@@ -41,8 +41,8 @@
     "path": "/in/a.xlsx",
     "worksheet": "S"
   },
-  "Worksheet.NoRecords": {
-    "type": "Worksheet.NoRecords",
+  "Worksheet.NoRows": {
+    "type": "Worksheet.NoRows",
     "message": "m",
     "path": "/in/a.xlsx",
     "worksheet": "S"
@@ -85,28 +85,28 @@
     "path": "/in/t.pptx",
     "slide": 2
   },
-  "Output.Locked": {
-    "type": "Output.Locked",
+  "Presentation.Locked": {
+    "type": "Presentation.Locked",
     "message": "m",
     "path": "/out/a.pptx"
   },
-  "Output.FolderNotWritable": {
-    "type": "Output.FolderNotWritable",
+  "Presentation.FolderNotWritable": {
+    "type": "Presentation.FolderNotWritable",
     "message": "m",
     "path": "/out/a.pptx"
   },
-  "Output.OverwritesInput": {
-    "type": "Output.OverwritesInput",
+  "Presentation.OverwritesInput": {
+    "type": "Presentation.OverwritesInput",
     "message": "m",
     "path": "/out/a.pptx"
   },
-  "Output.UsedByAnotherRun": {
-    "type": "Output.UsedByAnotherRun",
+  "Presentation.UsedByAnotherRun": {
+    "type": "Presentation.UsedByAnotherRun",
     "message": "m",
     "path": "/out/a.pptx"
   },
-  "Output.WillOverwrite": {
-    "type": "Output.WillOverwrite",
+  "Presentation.WillOverwrite": {
+    "type": "Presentation.WillOverwrite",
     "message": "m",
     "path": "/out/a.pptx"
   },
@@ -156,12 +156,19 @@
   "Generation.CompileFailed": {
     "type": "Generation.CompileFailed",
     "message": "m",
-    "jobs": [
+    "problems": [
+      {
+        "type": "Generation.NameTaken",
+        "message": "m",
+        "name": "Điểm HK2"
+      }
+    ],
+    "worksheets": [
       {
         "workbook": "/in/DiemHK2.xlsx",
         "worksheet": "Lop10C",
-        "output": "/out/DiemHK2/Lop10C.pptx",
-        "records": null,
+        "presentation": "/out/DiemHK2/Lop10C.pptx",
+        "rows": null,
         "problems": [
           {
             "type": "Workbook.PasswordRequired",
@@ -171,7 +178,7 @@
         ],
         "warnings": [
           {
-            "type": "Output.WillOverwrite",
+            "type": "Presentation.WillOverwrite",
             "message": "m",
             "path": "/out/DiemHK2/Lop10C.pptx"
           }
@@ -183,7 +190,7 @@
     "type": "Settings.OutOfRange",
     "message": "m",
     "fields": [
-      "performance.maxConcurrentJobs",
+      "performance.maxConcurrentWorksheets",
       "network.retry.timeout"
     ]
   },
@@ -203,8 +210,50 @@
     "type": "Protocol.InvalidBody",
     "message": "m"
   },
+  "Daemon.DiskFull": {
+    "type": "Daemon.DiskFull",
+    "message": "m",
+    "path": "/out/a.partial.pptx"
+  },
   "Daemon.Failed": {
     "type": "Daemon.Failed",
     "message": "m"
+  },
+  "Generation.NameMissing": {
+    "type": "Generation.NameMissing",
+    "message": "m"
+  },
+  "Generation.NameTaken": {
+    "type": "Generation.NameTaken",
+    "message": "m",
+    "name": "Điểm HK2"
+  },
+  "Worksheet.ColumnNotFound": {
+    "type": "Worksheet.ColumnNotFound",
+    "message": "m",
+    "path": "/in/DiemHK2.xlsx",
+    "worksheet": "Lop10C",
+    "column": "Anh"
+  },
+  "Worksheet.DuplicateColumn": {
+    "type": "Worksheet.DuplicateColumn",
+    "message": "m",
+    "path": "/in/DiemHK2.xlsx",
+    "worksheet": "Lop10C",
+    "column": "Anh"
+  },
+  "Template.ShapeNotFound": {
+    "type": "Template.ShapeNotFound",
+    "message": "m",
+    "path": "/in/a.pptx",
+    "slide": 1,
+    "shape": "Photo"
+  },
+  "Template.PlaceholderNotFound": {
+    "type": "Template.PlaceholderNotFound",
+    "message": "m",
+    "path": "/in/a.pptx",
+    "slide": 1,
+    "placeholder": "Name"
   }
 }

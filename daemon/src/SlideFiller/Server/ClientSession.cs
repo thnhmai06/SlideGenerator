@@ -132,6 +132,8 @@ internal sealed class ClientSession : IAsyncDisposable
 		}
 		catch (OperationCanceledException) when (_stop.IsCancellationRequested)
 		{
+			// Nobody awaits a write that is given up, so its failure is observed here.
+			_ = write.ContinueWith(static task => task.Exception, TaskContinuationOptions.OnlyOnFaulted);
 			await write.WaitAsync(LastWrite).ConfigureAwait(false);
 		}
 	}

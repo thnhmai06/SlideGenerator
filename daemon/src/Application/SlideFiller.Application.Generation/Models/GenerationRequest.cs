@@ -19,14 +19,14 @@ namespace SlideFiller.Application.Generation.Models;
 /// <summary>The presentations to make.</summary>
 /// <param name="Name">The display name of the run.</param>
 /// <param name="SaveFolder">The folder the presentations are saved under.</param>
-/// <param name="OutputType">The type of the presentations.</param>
+/// <param name="PresentationType">The type of the presentations.</param>
 /// <param name="AllowLocalPaths">Whether a cell may name a picture on this computer.</param>
 /// <param name="FillNotes">Whether placeholders in the speaker notes are replaced.</param>
 /// <param name="Recipe">The mappings from worksheets to template slides.</param>
 public sealed record GenerationRequest(
 	string Name,
 	string SaveFolder,
-	OutputType OutputType,
+	ResultType PresentationType,
 	bool AllowLocalPaths,
 	bool FillNotes,
 	Recipe Recipe)
@@ -68,7 +68,7 @@ public sealed record GenerationRequest(
 }
 
 /// <summary>The types presentations are written as.</summary>
-public enum OutputType : byte
+public enum ResultType : byte
 {
 	/// <summary>A presentation.</summary>
 	Pptx,

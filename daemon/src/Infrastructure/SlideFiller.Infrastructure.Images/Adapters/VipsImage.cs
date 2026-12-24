@@ -34,11 +34,6 @@ internal sealed class VipsImage(NetVipsImage core) : Image
 		return new VipsImage(core.ExtractArea(r.X, r.Y, r.Width, r.Height));
 	}
 
-	public override Image Resize(Size s)
-	{
-		return new VipsImage(core.ThumbnailImage(s.Width, s.Height, NetVipsEnums.Size.Force));
-	}
-
 	public override ImagePixels ToPixels()
 	{
 		// Only 1, 3 or 4 bands are exposed: drop the alpha of grey+alpha and any bands beyond RGBA.
@@ -57,9 +52,9 @@ internal sealed class VipsImage(NetVipsImage core) : Image
 		core.WriteToFile(path);
 	}
 
-	public override void ToPng(Stream destination)
+	public override void Encode(Stream destination)
 	{
-		core.WriteToStream(destination, ".png");
+		core.PngsaveStream(destination, keep: NetVipsEnums.ForeignKeep.None);
 	}
 
 	public override void Dispose()

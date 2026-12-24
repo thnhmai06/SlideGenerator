@@ -36,11 +36,11 @@ namespace SlideFiller.Infrastructure.Documents.Services;
 ///         <item>Partials: {{>key}}</item>
 ///         <item>Comments: {{!comment}}</item>
 ///     </list>
-///     <para>Data types are intelligently parsed from string values:</para>
+///     <para>A value used in a section or with property access is parsed; any other stays as written:</para>
 ///     <list type="bullet">
 ///         <item>Excel arrays: {v1, v2, v3} → List of strings</item>
 ///         <item>JSON objects: {{...}} with colons → Parsed JSON structure</item>
-///         <item>Comma-separated (complex keys only): v1,v2,v3 → List of strings</item>
+///         <item>Comma-separated: v1,v2,v3 → List of strings</item>
 ///     </list>
 /// </remarks>
 internal sealed partial class MustacheEngine(ILogger<MustacheEngine>? logger = null) : ITemplateEngine
@@ -172,15 +172,16 @@ internal sealed partial class MustacheEngine(ILogger<MustacheEngine>? logger = n
 	/// <param name="value">The string value to parse.</param>
 	/// <param name="isComplex">Whether this value is used in complex contexts (affects parsing strategy).</param>
 	/// <returns>
-	///     Parsed value as the appropriate type:
+	///     The original string for a value that is only shown. For a complex one:
 	///     - Excel array ({v1, v2}) → List of string
 	///     - JSON object or array → Dictionary of string, object or List of object
-	///     - Comma-separated (complex only) → List of string
+	///     - Comma-separated → List of string
 	///     - Other → Original string value
 	/// </returns>
 	private static object SmartParse(string value, bool isComplex)
 	{
-		if (string.IsNullOrWhiteSpace(value)) return value;
+		// A plain placeholder shows the cell as it is: an object would show the name of its type.
+		if (!isComplex || string.IsNullOrWhiteSpace(value)) return value;
 		var trimmed = value.Trim();
 
 		// 1. Excel Array Check: {v1, v2} and NO :
@@ -204,8 +205,8 @@ internal sealed partial class MustacheEngine(ILogger<MustacheEngine>? logger = n
 				// Not valid JSON, fall through
 			}
 
-		// 3. Comma-Separated Array Check (Context-dependent)
-		if (isComplex && trimmed.Contains(',') && !trimmed.Contains(':'))
+		// 3. Comma-Separated Array Check
+		if (trimmed.Contains(',') && !trimmed.Contains(':'))
 			return trimmed.Split(',')
 				.Select(s => s.Trim())
 				.ToList();

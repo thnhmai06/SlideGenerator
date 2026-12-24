@@ -53,8 +53,9 @@ public interface IRunLogFactory
 {
 	/// <summary>Opens the log at <paramref name="path" />, going on after the lines it holds.</summary>
 	/// <param name="path">The log file.</param>
+	/// <param name="run">The run every line belongs to; <see langword="null" /> for a log of no run.</param>
 	/// <param name="written">
 	///	 Receives each line of <see cref="LogLevel.Information" /> and higher once it can be read, in the order of the file.
 	/// </param>
-	IRunLog Open(string path, Action<LogLine> written);
+	IRunLog Open(string path, string? run, Action<LogLine> written);
 }

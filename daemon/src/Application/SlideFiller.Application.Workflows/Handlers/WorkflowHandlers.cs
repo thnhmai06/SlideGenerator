@@ -25,7 +25,7 @@ public sealed class PauseWorkflowsHandler(Runtime runtime) : IRequestHandler<Pau
 	/// <inheritdoc />
 	public ValueTask<IReadOnlyList<Outcome>> Handle(PauseWorkflows request, CancellationToken ct)
 	{
-		return ValueTask.FromResult(runtime.Pause(request.Ids));
+		return ValueTask.FromResult(runtime.Pause(request.Names));
 	}
 }
 
@@ -35,7 +35,7 @@ public sealed class ResumeWorkflowsHandler(Runtime runtime) : IRequestHandler<Re
 	/// <inheritdoc />
 	public ValueTask<IReadOnlyList<Outcome>> Handle(ResumeWorkflows request, CancellationToken ct)
 	{
-		return ValueTask.FromResult(runtime.Resume(request.Ids));
+		return ValueTask.FromResult(runtime.Resume(request.Names));
 	}
 }
 
@@ -45,7 +45,7 @@ public sealed class StopWorkflowsHandler(Runtime runtime) : IRequestHandler<Stop
 	/// <inheritdoc />
 	public ValueTask<IReadOnlyList<Outcome>> Handle(StopWorkflows request, CancellationToken ct)
 	{
-		return ValueTask.FromResult(runtime.Stop(request.Ids));
+		return ValueTask.FromResult(runtime.Stop(request.Names));
 	}
 }
 
@@ -55,7 +55,7 @@ public sealed class DeleteWorkflowsHandler(Runtime runtime) : IRequestHandler<De
 	/// <inheritdoc />
 	public async ValueTask<IReadOnlyList<Outcome>> Handle(DeleteWorkflows request, CancellationToken ct)
 	{
-		return await runtime.DeleteAsync(request.Ids).ConfigureAwait(false);
+		return await runtime.DeleteAsync(request.Names).ConfigureAwait(false);
 	}
 }
 
@@ -65,7 +65,7 @@ public sealed class ReorderWorkflowsHandler(Runtime runtime) : IRequestHandler<R
 	/// <inheritdoc />
 	public ValueTask<Outcome> Handle(ReorderWorkflows request, CancellationToken ct)
 	{
-		return ValueTask.FromResult(runtime.Reorder(request.Ids, request.Before));
+		return ValueTask.FromResult(runtime.Reorder(request.Names, request.Before));
 	}
 }
 
@@ -115,6 +115,6 @@ public sealed class ReorderJobsHandler(Runtime runtime) : IRequestHandler<Reorde
 	/// <inheritdoc />
 	public ValueTask<Outcome> Handle(ReorderJobs request, CancellationToken ct)
 	{
-		return ValueTask.FromResult(runtime.ReorderJobs(request.Workflow, request.Ids, request.Before));
+		return ValueTask.FromResult(runtime.ReorderJobs(request.Workflow, request.Names, request.Before));
 	}
 }

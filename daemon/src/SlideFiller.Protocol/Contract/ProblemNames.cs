@@ -39,13 +39,28 @@ public static class ProblemNames
 		Add("Workbook.Corrupt", (string n, WorkbookProblem.Corrupt p) => new PathProblem(n, p.Message, p.Path));
 		Add("Workbook.PasswordRequired", (string n, WorkbookProblem.PasswordRequired p) => new PathProblem(n, p.Message, p.Path));
 		Add("Workbook.WrongPassword", (string n, WorkbookProblem.WrongPassword p) => new PathProblem(n, p.Message, p.Path));
-		Add("Workbook.NoRecords", (string n, WorkbookProblem.NoRecords p) => new PathProblem(n, p.Message, p.Path));
+		Add("Workbook.NoRows", (string n, WorkbookProblem.NoRows p) => new PathProblem(n, p.Message, p.Path));
 		Add("Worksheet.NotFound",
 			(string n, WorksheetProblem.NotFound p) => new SheetProblem(n, p.Message, p.Path, p.Worksheet));
 		Add("Worksheet.InvalidRowFilter",
 			(string n, WorksheetProblem.InvalidRowFilter p) => new SheetProblem(n, p.Message, p.Path, p.Worksheet));
-		Add("Worksheet.NoRecords",
-			(string n, WorksheetProblem.NoRecords p) => new SheetProblem(n, p.Message, p.Path, p.Worksheet));
+		Add("Worksheet.NoRows",
+			(string n, WorksheetProblem.NoRows p) => new SheetProblem(n, p.Message, p.Path, p.Worksheet));
+		Add("Worksheet.ColumnNotFound",
+			(string n, WorksheetProblem.ColumnNotFound p) =>
+				new ColumnProblem(n, p.Message, p.Path, p.Worksheet, p.Column));
+		Add("Worksheet.DuplicateColumn",
+			(string n, WorksheetProblem.DuplicateColumn p) =>
+				new ColumnProblem(n, p.Message, p.Path, p.Worksheet, p.Column));
+		Add("Template.ShapeNotFound",
+			(string n, TemplateProblem.ShapeNotFound p) => new ShapeProblem(n, p.Message, p.Path, p.Slide, p.Shape));
+		Add("Template.PlaceholderNotFound",
+			(string n, TemplateProblem.PlaceholderNotFound p) =>
+				new PlaceholderProblem(n, p.Message, p.Path, p.Slide, p.Placeholder));
+		Add("Generation.NameMissing",
+			(string n, GenerationProblem.NameMissing p) => new PlainProblem(n, p.Message));
+		Add("Generation.NameTaken",
+			(string n, GenerationProblem.NameTaken p) => new NameProblem(n, p.Message, p.Name));
 		Add("Template.NotFound", (string n, TemplateProblem.NotFound p) => new PathProblem(n, p.Message, p.Path));
 		Add("Template.Locked", (string n, TemplateProblem.Locked p) => new PathProblem(n, p.Message, p.Path));
 		Add("Template.Corrupt", (string n, TemplateProblem.Corrupt p) => new PathProblem(n, p.Message, p.Path));
@@ -56,11 +71,11 @@ public static class ProblemNames
 			(string n, TemplateProblem.NothingToReplace p) => new SlideProblem(n, p.Message, p.Path, p.Slide));
 		Add("Template.Changed",
 			(string n, TemplateProblem.Changed p) => new SlideProblem(n, p.Message, p.Path, p.Slide));
-		Add("Output.Locked", (string n, OutputProblem.Locked p) => new PathProblem(n, p.Message, p.Path));
-		Add("Output.FolderNotWritable", (string n, OutputProblem.FolderNotWritable p) => new PathProblem(n, p.Message, p.Path));
-		Add("Output.OverwritesInput", (string n, OutputProblem.OverwritesInput p) => new PathProblem(n, p.Message, p.Path));
-		Add("Output.UsedByAnotherRun", (string n, OutputProblem.UsedByAnotherRun p) => new PathProblem(n, p.Message, p.Path));
-		Add("Output.WillOverwrite", (string n, OutputProblem.WillOverwrite p) => new PathProblem(n, p.Message, p.Path));
+		Add("Presentation.Locked", (string n, PresentationProblem.Locked p) => new PathProblem(n, p.Message, p.Path));
+		Add("Presentation.FolderNotWritable", (string n, PresentationProblem.FolderNotWritable p) => new PathProblem(n, p.Message, p.Path));
+		Add("Presentation.OverwritesInput", (string n, PresentationProblem.OverwritesInput p) => new PathProblem(n, p.Message, p.Path));
+		Add("Presentation.UsedByAnotherRun", (string n, PresentationProblem.UsedByAnotherRun p) => new PathProblem(n, p.Message, p.Path));
+		Add("Presentation.WillOverwrite", (string n, PresentationProblem.WillOverwrite p) => new PathProblem(n, p.Message, p.Path));
 		Add("Picture.LinkUnreachable",
 			(string n, PictureProblem.LinkUnreachable p) => new LinkProblem(n, p.Message, p.Column, p.Source, p.Status));
 		Add("Picture.NotAPicture",
@@ -76,11 +91,13 @@ public static class ProblemNames
 			(string n, SettingProblem.OutOfRange p) => new FieldsProblem(n, p.Message, p.Fields.Select(CamelCased).ToList()));
 		Add("Update.CheckFailed", (string n, UpdateProblem.CheckFailed p) => new PlainProblem(n, p.Message));
 		Add("Update.DownloadFailed", (string n, UpdateProblem.DownloadFailed p) => new PlainProblem(n, p.Message));
+		Add("Daemon.DiskFull", (string n, DiskFullProblem p) => new PathProblem(n, p.Message, p.Path));
 		Add(Unforeseen, (string n, UnexpectedProblem p) => new PlainProblem(n, p.Message));
 
 		Add("Generation.CompileFailed", (string n, CompileFailed p) => new CompileProblem(n, p.Message,
-			p.Jobs.Select(job => new CompiledJob(job.Workbook, job.Worksheet, job.Output, job.Records,
-				job.Problems.Select(ToWire).ToList(), job.Warnings.Select(ToWire).ToList())).ToList()));
+			p.Problems.Select(ToWire).ToList(),
+			p.Worksheets.Select(sheet => new CompiledWorksheet(sheet.Workbook, sheet.Worksheet, sheet.Presentation, sheet.Rows,
+				sheet.Problems.Select(ToWire).ToList(), sheet.Warnings.Select(ToWire).ToList())).ToList()));
 		ProblemShapes.Add("Protocol.UnknownMessage", typeof(PlainProblem));
 		ProblemShapes.Add("Protocol.InvalidBody", typeof(PlainProblem));
 	}
@@ -91,25 +108,25 @@ public static class ProblemNames
 	/// <summary>The shape of each log content that is not a problem.</summary>
 	public static IReadOnlyDictionary<string, Type> Contents { get; } = new Dictionary<string, Type>
 	{
-		["Workflow.Paused"] = typeof(PlainContent),
-		["Workflow.Resumed"] = typeof(PlainContent),
-		["Workflow.Stopped"] = typeof(PlainContent),
+		["Run.Paused"] = typeof(PlainContent),
+		["Run.Resumed"] = typeof(PlainContent),
+		["Run.Stopped"] = typeof(PlainContent),
 		["Workbook.Opened"] = typeof(PlainContent),
-		["Job.Waiting"] = typeof(PlainContent),
-		["Job.Started"] = typeof(PlainContent),
-		["Job.Resumed"] = typeof(PlainContent),
-		["Job.Paused"] = typeof(PlainContent),
-		["Job.Stopped"] = typeof(PlainContent),
-		["Job.StartedOver"] = typeof(PlainContent),
-		["Job.SlideLinksRemoved"] = typeof(PlainContent),
-		["Job.NothingToCreate"] = typeof(PlainContent),
-		["Slide.Done"] = typeof(PlainContent),
-		["Workflow.Started"] = typeof(FilesContent),
-		["Workflow.Finished"] = typeof(SummaryContent),
-		["Job.Read"] = typeof(RecordsContent),
-		["Job.RecordsChanged"] = typeof(ChangeContent),
-		["Job.Saved"] = typeof(SavedContent),
-		["Slide.TextsFilled"] = typeof(CountContent),
+		["Worksheet.Waiting"] = typeof(PlainContent),
+		["Worksheet.Started"] = typeof(PlainContent),
+		["Worksheet.Resumed"] = typeof(PlainContent),
+		["Worksheet.Paused"] = typeof(PlainContent),
+		["Worksheet.Stopped"] = typeof(PlainContent),
+		["Worksheet.StartedOver"] = typeof(PlainContent),
+		["Worksheet.SlideLinksRemoved"] = typeof(PlainContent),
+		["Worksheet.NothingToCreate"] = typeof(PlainContent),
+		["Row.Done"] = typeof(SlideContent),
+		["Run.Started"] = typeof(WorksheetsContent),
+		["Run.Finished"] = typeof(SummaryContent),
+		["Worksheet.Read"] = typeof(RowsContent),
+		["Worksheet.RowsChanged"] = typeof(ChangeContent),
+		["Worksheet.Saved"] = typeof(SavedContent),
+		["Row.TextsFilled"] = typeof(CountContent),
 		["Picture.Placed"] = typeof(PlacedContent),
 		["Picture.Missing"] = typeof(MissingContent)
 	};

@@ -135,6 +135,34 @@ public sealed class TextComposerTests
 		parts[1].Text.Should().Be("lice");
 	}
 
+	/// <summary>A share that would end inside a character made of several code units takes the whole character.</summary>
+	[Theory]
+	[InlineData("\U0001F389", "ab")] // surrogate pair
+	[InlineData("\U0001F44D\U0001F3FD", "abcdef")] // modifier
+	[InlineData("\U0001F468\u200D\U0001F469\u200D\U0001F467", "abc")] // ZWJ sequence
+	[InlineData("e\u0301", "abc")] // combining mark
+	public void Compose_ShareEndsInsideGrapheme_GraphemeIsKeptWhole(string grapheme, string rest)
+	{
+		var shape = ShapeWithParagraphs(["{{", "name}}"]);
+
+		_composer.Compose(shape, Values(("name", grapheme + rest)));
+
+		var parts = shape.Paragraphs.Cast<FakeParagraph>().Single().TextParts.Cast<FakeTextPart>();
+		parts.Select(p => p.Text).Should().Equal(grapheme, rest);
+	}
+
+	/// <summary>A tag like a paragraph break whose number is too large is ordinary text.</summary>
+	[Fact]
+	public void Compose_ParagraphBreakNumberTooLarge_IsPlainText()
+	{
+		var shape = ShapeWithParagraphs(["{{name}}"]);
+
+		_composer.Compose(shape, Values(("name", "a<pb_99999999999/>b")));
+
+		var parts = shape.Paragraphs.Cast<FakeParagraph>().Single().TextParts.Cast<FakeTextPart>();
+		string.Concat(parts.Select(p => p.Text)).Should().Be("a<pb_99999999999/>b");
+	}
+
 	/// <summary>
 	///     Verifies that a paragraph with multiple text parts containing separate placeholders
 	///     has all placeholders replaced independently.

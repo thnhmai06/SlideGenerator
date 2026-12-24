@@ -51,7 +51,7 @@ public sealed class DaemonCompositionTests : IDisposable
 	{
 		Environment.SetEnvironmentVariable(NameAndPaths.UserPathVariable, _userPath);
 		NameAndPaths.InitializeDirectories();
-		var database = new SqliteConnectionStringBuilder(NameAndPaths.DataFolder.DataFile.ConnectionString);
+		var database = new SqliteConnectionStringBuilder(NameAndPaths.RunsFolder.ConnectionString);
 		WorkflowsRegistration.MigrateDatabase(database);
 	}
 
@@ -78,8 +78,8 @@ public sealed class DaemonCompositionTests : IDisposable
 		await using var provider = Compose();
 		var sender = provider.GetRequiredService<ISender>();
 
-		(await sender.Send(new CompileGeneration(new GenerationRequest("x", Path.GetTempPath(), OutputType.Pptx, false,
-			false, new Recipe([]))))).Should().BeEmpty();
+		(await sender.Send(new CompileGeneration(new GenerationRequest("x", Path.GetTempPath(), ResultType.Pptx, false,
+			false, new Recipe([]))))).Worksheets.Should().BeEmpty();
 		(await sender.Send(new GetSettings())).Should().NotBeNull();
 		await sender.Send(new CheckUpdate());
 		(await sender.Send(new GetUpdate())).Status.Should().Be(UpdateStatus.Idle);
@@ -92,14 +92,14 @@ public sealed class DaemonCompositionTests : IDisposable
 		await using var provider = Compose();
 		var run = Guid.NewGuid().ToString();
 		var path = Path.Combine(_userPath, $"{run}.log");
-		using (var log = provider.GetRequiredService<IRunLogFactory>().Open(path, _ => { }))
+		using (var log = provider.GetRequiredService<IRunLogFactory>().Open(path, run, _ => { }))
 		{
-			log.At("job", "j").Write(LogLevel.Information, new WorkflowStarted(3));
+			log.At("worksheet", "j").Write(LogLevel.Information, new WorkflowStarted(3));
 		}
 
 		(await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken)).Should()
-			.Contain($"\"workflow\":\"{run}\"").And.Contain("""
-				"job":"j","workbook":null,"slide":null},"attempt":1,"content":{"type":"Workflow.Started","files":3}
+			.Contain($"\"run\":\"{run}\"").And.Contain("""
+				"worksheet":"j","workbook":null,"row":null},"attempt":1,"content":{"type":"Run.Started","worksheets":3}
 				""");
 	}
 
@@ -145,12 +145,12 @@ public sealed class DaemonCompositionTests : IDisposable
 
 		await using (var client = await DaemonClient.ConnectAsync(pipe, TimeSpan.FromSeconds(10)))
 		{
-			(await client.ListWorkflowsAsync()).Workflows.Should().BeEmpty();
+			(await client.ListRunsAsync()).Runs.Should().BeEmpty();
 			(await client.GetSettingsAsync()).Settings.Should().NotBeNull();
 			(await client.GetUpdateAsync()).Update.Status.Should().Be(UpdateStatus.Idle);
 			var info = await client.GetInfoAsync();
-			info.Folders.Logs.Should().Be(Path.Combine(_userPath, "Logs"));
-			info.Version.Should().NotBeEmpty();
+			info.Folder.Should().Be(_userPath);
+			info.Version.Should().NotBeEmpty().And.NotContain("+");
 		}
 
 		await stop.CancelAsync();

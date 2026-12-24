@@ -19,9 +19,12 @@ namespace SlideFiller.Application.Storage.Ports;
 /// </summary>
 public interface IWorkspace
 {
-	/// <summary>Gets the folder that holds one image-cache folder per workflow.</summary>
-	string TempRoot { get; }
+	/// <summary>Gets the folder holding one sub-folder of downloads per run.</summary>
+	string CacheRoot { get; }
 
-	/// <summary>Gets the folder that holds one <c>.log</c> file per workflow.</summary>
-	string WorkflowLogFolder { get; }
+	/// <summary>Gets the folder holding one sub-folder of work in progress per run.</summary>
+	string WorkingRoot { get; }
+
+	/// <summary>Gets the folder holding the log of each run.</summary>
+	string RunLogFolder { get; }
 }

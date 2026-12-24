@@ -36,13 +36,15 @@ public interface IWorkflowStore
 	Task SaveNowAsync(JobRecord job);
 
 	/// <summary>Deletes a run with its jobs.</summary>
-	Task DeleteAsync(WorkflowId id);
+	Task DeleteAsync(string workflow);
 
 	/// <summary>Deletes jobs of a run.</summary>
-	Task DeleteJobsAsync(WorkflowId id, IReadOnlyList<JobId> jobs);
+	Task DeleteJobsAsync(string workflow, IReadOnlyList<string> jobs);
 
-	/// <summary>Gets everything that is stored.</summary>
-	Task<IReadOnlyList<(WorkflowRecord Workflow, IReadOnlyList<JobRecord> Jobs)>> LoadAllAsync();
+	/// <summary>Gets everything that is stored and can be read.</summary>
+	/// <param name="unreadable">Told the name of each run that was left out because a row of it cannot be read.</param>
+	Task<IReadOnlyList<(WorkflowRecord Workflow, IReadOnlyList<JobRecord> Jobs)>> LoadAllAsync(
+		Action<string>? unreadable = null);
 
 	/// <summary>Stores every change taken so far.</summary>
 	Task FlushAsync();

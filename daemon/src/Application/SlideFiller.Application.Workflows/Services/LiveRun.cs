@@ -33,6 +33,12 @@ internal sealed class LiveRun(Workflow workflow, RunFile file)
 
 	public bool Removed { get; set; }
 
+	// Deletions from the store that are under way; the name stays taken until they are done.
+	public List<Task> Erasing { get; } = [];
+
+	// Completes when the name of a removed run is free again.
+	public TaskCompletionSource Gone { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
 	// Whether its end was already written.
 	public bool Over { get; set; }
 

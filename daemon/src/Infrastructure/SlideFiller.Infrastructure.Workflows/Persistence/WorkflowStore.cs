@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using SlideFiller.Shared;
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -27,24 +28,32 @@ namespace SlideFiller.Infrastructure.Workflows.Persistence;
 ///     row, so a late write cannot bring back a deleted one.
 /// </summary>
 internal sealed class WorkflowStore(IDbContextFactory<WorkflowsDbContext> factory, ILogger<WorkflowStore> logger)
-	: BufferedRepository<(WorkflowId Workflow, JobId? Job), object>(logger), IWorkflowStore
+	: BufferedRepository<(string Workflow, string? Job), object>(logger), IWorkflowStore
 {
-	public async Task AddAsync(WorkflowRecord workflow, IReadOnlyList<JobRecord> jobs)
+	public Task AddAsync(WorkflowRecord workflow, IReadOnlyList<JobRecord> jobs)
 	{
-		await using var db = await factory.CreateDbContextAsync().ConfigureAwait(false);
-		db.Workflows.Add(ToRow(workflow));
-		db.Jobs.AddRange(jobs.Select(ToRow));
-		await db.SaveChangesAsync().ConfigureAwait(false);
+		var key = Naming.Key(workflow.Name);
+		return ForgetAsync(item => item.Workflow == key, async () =>
+		{
+			await using var db = await factory.CreateDbContextAsync().ConfigureAwait(false);
+			await using var tx = await db.Database.BeginTransactionAsync().ConfigureAwait(false);
+			// Rows of a run of this name that could not be read give way.
+			await DeleteRowsAsync(db, key).ConfigureAwait(false);
+			db.Workflows.Add(ToRow(workflow));
+			db.Jobs.AddRange(jobs.Select(ToRow));
+			await db.SaveChangesAsync().ConfigureAwait(false);
+			await tx.CommitAsync().ConfigureAwait(false);
+		});
 	}
 
 	public void Save(WorkflowRecord workflow)
 	{
-		Enqueue((workflow.Id, null), workflow);
+		Enqueue((Naming.Key(workflow.Name), null), workflow);
 	}
 
 	public void Save(JobRecord job)
 	{
-		Enqueue((job.WorkflowId, job.Id), job);
+		Enqueue((Naming.Key(job.Workflow), Naming.Key(job.Name)), job);
 	}
 
 	public Task SaveNowAsync(JobRecord job)
@@ -54,32 +63,57 @@ internal sealed class WorkflowStore(IDbContextFactory<WorkflowsDbContext> factor
 		return Task.Run(() => FlushAsync());
 	}
 
-	public async Task DeleteAsync(WorkflowId id)
+	public Task DeleteAsync(string workflow)
 	{
-		var key = id.ToString();
-		await using var db = await factory.CreateDbContextAsync().ConfigureAwait(false);
-		await using var tx = await db.Database.BeginTransactionAsync().ConfigureAwait(false);
-		await db.Jobs.Where(j => j.WorkflowId == key).ExecuteDeleteAsync().ConfigureAwait(false);
-		await db.Workflows.Where(w => w.Id == key).ExecuteDeleteAsync().ConfigureAwait(false);
-		await tx.CommitAsync().ConfigureAwait(false);
+		var key = Naming.Key(workflow);
+		return ForgetAsync(item => item.Workflow == key, async () =>
+		{
+			await using var db = await factory.CreateDbContextAsync().ConfigureAwait(false);
+			await using var tx = await db.Database.BeginTransactionAsync().ConfigureAwait(false);
+			await DeleteRowsAsync(db, key).ConfigureAwait(false);
+			await tx.CommitAsync().ConfigureAwait(false);
+		});
 	}
 
-	public async Task DeleteJobsAsync(WorkflowId id, IReadOnlyList<JobId> jobs)
+	public Task DeleteJobsAsync(string workflow, IReadOnlyList<string> jobs)
 	{
-		var key = id.ToString();
-		var ids = jobs.Select(job => job.ToString()).ToList();
-		await using var db = await factory.CreateDbContextAsync().ConfigureAwait(false);
-		await db.Jobs.Where(j => j.WorkflowId == key && ids.Contains(j.Id)).ExecuteDeleteAsync().ConfigureAwait(false);
+		var key = Naming.Key(workflow);
+		var keys = jobs.Select(Naming.Key).ToList();
+		return ForgetAsync(item => item.Workflow == key && keys.Contains(item.Job!), async () =>
+		{
+			await using var db = await factory.CreateDbContextAsync().ConfigureAwait(false);
+			await db.Jobs.Where(j => j.Workflow == key && keys.Contains(j.Key)).ExecuteDeleteAsync()
+				.ConfigureAwait(false);
+		});
 	}
 
-	public async Task<IReadOnlyList<(WorkflowRecord Workflow, IReadOnlyList<JobRecord> Jobs)>> LoadAllAsync()
+	private static async Task DeleteRowsAsync(WorkflowsDbContext db, string key)
+	{
+		await db.Jobs.Where(j => j.Workflow == key).ExecuteDeleteAsync().ConfigureAwait(false);
+		await db.Workflows.Where(w => w.Key == key).ExecuteDeleteAsync().ConfigureAwait(false);
+	}
+
+	public async Task<IReadOnlyList<(WorkflowRecord Workflow, IReadOnlyList<JobRecord> Jobs)>> LoadAllAsync(
+		Action<string>? unreadable = null)
 	{
 		await using var db = await factory.CreateDbContextAsync().ConfigureAwait(false);
 		var workflows = await db.Workflows.AsNoTracking().ToListAsync().ConfigureAwait(false);
 		var jobs = await db.Jobs.AsNoTracking().OrderBy(j => j.Order).ToListAsync().ConfigureAwait(false);
-		var byWorkflow = jobs.ToLookup(j => j.WorkflowId);
-		return
-			[.. workflows.Select(w => (FromRow(w), (IReadOnlyList<JobRecord>)[.. byWorkflow[w.Id].Select(FromRow)]))];
+		var byWorkflow = jobs.ToLookup(j => j.Workflow);
+		var runs = new List<(WorkflowRecord, IReadOnlyList<JobRecord>)>();
+		foreach (var w in workflows)
+			try
+			{
+				runs.Add((FromRow(w), [.. byWorkflow[w.Key].Select(job => FromRow(job, w.Name))]));
+			}
+			catch (Exception ex) when (ex is FormatException or ArgumentException or OverflowException)
+			{
+				logger.LogError(ex, "A stored row of workflow {Name} could not be read; the workflow was skipped.",
+					w.Name);
+				unreadable?.Invoke(w.Name);
+			}
+
+		return runs;
 	}
 
 	Task IWorkflowStore.FlushAsync()
@@ -102,7 +136,7 @@ internal sealed class WorkflowStore(IDbContextFactory<WorkflowsDbContext> factor
 
 	private static Task UpdateAsync(WorkflowsDbContext db, JobRow r, CancellationToken ct)
 	{
-		return db.Jobs.Where(j => j.WorkflowId == r.WorkflowId && j.Id == r.Id)
+		return db.Jobs.Where(j => j.Workflow == r.Workflow && j.Key == r.Key)
 			.ExecuteUpdateAsync(s => s
 				.SetProperty(j => j.Status, r.Status)
 				.SetProperty(j => j.Order, r.Order)
@@ -116,7 +150,7 @@ internal sealed class WorkflowStore(IDbContextFactory<WorkflowsDbContext> factor
 
 	private static Task UpdateAsync(WorkflowsDbContext db, WorkflowRow r, CancellationToken ct)
 	{
-		return db.Workflows.Where(w => w.Id == r.Id)
+		return db.Workflows.Where(w => w.Key == r.Key)
 			.ExecuteUpdateAsync(s => s
 				.SetProperty(w => w.Order, r.Order)
 				.SetProperty(w => w.Attempt, r.Attempt)
@@ -129,7 +163,7 @@ internal sealed class WorkflowStore(IDbContextFactory<WorkflowsDbContext> factor
 	{
 		return new WorkflowRow
 		{
-			Id = w.Id.ToString(), Kind = w.Kind, Name = w.Name, Input = w.Input, Order = w.Order, Attempt = w.Attempt,
+			Key = Naming.Key(w.Name), Name = w.Name, Kind = w.Kind, Input = w.Input, Order = w.Order, Attempt = w.Attempt,
 			Created = FormatUtc(w.Created), Finished = w.Finished is { } f ? FormatUtc(f) : null
 		};
 	}
@@ -138,7 +172,7 @@ internal sealed class WorkflowStore(IDbContextFactory<WorkflowsDbContext> factor
 	{
 		return new JobRow
 		{
-			WorkflowId = j.WorkflowId.ToString(), Id = j.Id.ToString(), Kind = j.Kind, Status = j.Status.ToString(),
+			Workflow = Naming.Key(j.Workflow), Key = Naming.Key(j.Name), Name = j.Name, Kind = j.Kind, Status = j.Status.ToString(),
 			Order = j.Order, Attempt = j.Attempt, Warnings = j.Warnings,
 			Finished = j.Finished is { } f ? FormatUtc(f) : null, Error = j.Error, State = j.State,
 			Updated = FormatUtc(j.Updated)
@@ -147,13 +181,13 @@ internal sealed class WorkflowStore(IDbContextFactory<WorkflowsDbContext> factor
 
 	private static WorkflowRecord FromRow(WorkflowRow r)
 	{
-		return new WorkflowRecord(new WorkflowId(Guid.Parse(r.Id)), r.Kind, r.Name, r.Input, r.Order, r.Attempt,
+		return new WorkflowRecord(r.Name, r.Kind, r.Input, r.Order, r.Attempt,
 			ParseUtc(r.Created), r.Finished is null ? null : ParseUtc(r.Finished));
 	}
 
-	private static JobRecord FromRow(JobRow r)
+	private static JobRecord FromRow(JobRow r, string workflow)
 	{
-		return new JobRecord(new WorkflowId(Guid.Parse(r.WorkflowId)), new JobId(Guid.Parse(r.Id)), r.Kind,
+		return new JobRecord(workflow, r.Name, r.Kind,
 			Enum.Parse<Status>(r.Status), r.Order, r.Attempt, r.Warnings,
 			r.Finished is null ? null : ParseUtc(r.Finished), r.Error, r.State, ParseUtc(r.Updated));
 	}

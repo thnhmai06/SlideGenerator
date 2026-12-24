@@ -14,7 +14,7 @@ partial class WorkflowsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223171457_Queue";
+    public override string LastMigrationId => "20261224055108_InitialCreate";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -23,10 +23,10 @@ partial class WorkflowsDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("SlideFiller.Infrastructure.Workflows.Persistence.JobRow", b =>
             {
-                b.Property<string>("WorkflowId")
+                b.Property<string>("Workflow")
                     .HasColumnType("TEXT");
 
-                b.Property<string>("Id")
+                b.Property<string>("Key")
                     .HasColumnType("TEXT");
 
                 b.Property<int>("Attempt")
@@ -39,6 +39,10 @@ partial class WorkflowsDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("TEXT");
 
                 b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Name")
                     .IsRequired()
                     .HasColumnType("TEXT");
 
@@ -60,14 +64,14 @@ partial class WorkflowsDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("Warnings")
                     .HasColumnType("INTEGER");
 
-                b.HasKey("WorkflowId", "Id");
+                b.HasKey("Workflow", "Key");
 
                 b.ToTable("Jobs");
             });
 
         modelBuilder.Entity("SlideFiller.Infrastructure.Workflows.Persistence.WorkflowRow", b =>
             {
-                b.Property<string>("Id")
+                b.Property<string>("Key")
                     .HasColumnType("TEXT");
 
                 b.Property<int>("Attempt")
@@ -95,7 +99,7 @@ partial class WorkflowsDbContextModelSnapshot : ModelSnapshot
                 b.Property<long?>("Order")
                     .HasColumnType("INTEGER");
 
-                b.HasKey("Id");
+                b.HasKey("Key");
 
                 b.ToTable("Workflows");
             });

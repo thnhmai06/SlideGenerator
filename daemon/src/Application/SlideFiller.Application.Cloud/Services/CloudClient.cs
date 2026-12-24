@@ -149,7 +149,7 @@ internal sealed class CloudClient(
 				await using var source = await response.Content
 					.ReadAsStreamAsync(cancellationToken)
 					.ConfigureAwait(false);
-				await using var target = await OnDisk(() => Task.FromResult(files.CreateFile(savePath)))
+				await using var target = await OnDisk(savePath, () => Task.FromResult(files.CreateFile(savePath)))
 					.ConfigureAwait(false);
 
 				var buffer = new byte[81920];
@@ -172,14 +172,14 @@ internal sealed class CloudClient(
 						throw new InvalidDataException($"Download exceeds the {maxBytes} byte limit: {uri}");
 
 					var count = read;
-					await OnDisk(async () =>
+					await OnDisk(savePath, async () =>
 					{
 						await target.WriteAsync(buffer.AsMemory(0, count), cancellationToken).ConfigureAwait(false);
 						return count;
 					}).ConfigureAwait(false);
 				}
 
-				await OnDisk(async () =>
+				await OnDisk(savePath, async () =>
 				{
 					await target.FlushAsync(cancellationToken).ConfigureAwait(false);
 					return 0;
@@ -202,7 +202,7 @@ internal sealed class CloudClient(
 	#region Private helpers
 
 	// A disk that cannot be written is no fault of the server, so it must not pass for one.
-	private static async Task<T> OnDisk<T>(Func<Task<T>> write)
+	private static async Task<T> OnDisk<T>(string path, Func<Task<T>> write)
 	{
 		try
 		{
@@ -210,7 +210,9 @@ internal sealed class CloudClient(
 		}
 		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
 		{
-			throw new ProblemException(new UnexpectedProblem($"A picture cannot be written to disk. {ex.Message}"));
+			throw new ProblemException(DiskFullProblem.Caused(ex)
+				? new DiskFullProblem(path)
+				: new UnexpectedProblem($"A picture cannot be written to disk. {ex.Message}"));
 		}
 	}
 

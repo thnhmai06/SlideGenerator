@@ -25,32 +25,32 @@ public sealed record WorkbookOpened : LogContent
 	public override string Message => "Workbook opened.";
 }
 
-/// <summary>The records of a job were counted.</summary>
-/// <param name="Records">How many there are after the row filter.</param>
-public sealed record JobRead(int Records) : LogContent
+/// <summary>The rows of a worksheet were counted.</summary>
+/// <param name="Rows">How many there are after the row filter.</param>
+public sealed record WorksheetRead(int Rows) : LogContent
 {
 	/// <inheritdoc />
-	public override string Message => $"Read {Records} records.";
+	public override string Message => $"Read {Rows} rows.";
 }
 
-/// <summary>The source has another number of records than at the last attempt.</summary>
+/// <summary>The source has another number of rows than at the last attempt.</summary>
 /// <param name="Before">The number of the last attempt.</param>
 /// <param name="After">The number now.</param>
-public sealed record JobRecordsChanged(int Before, int After) : LogContent
+public sealed record WorksheetRowsChanged(int Before, int After) : LogContent
 {
 	/// <inheritdoc />
-	public override string Message => $"The records changed: {Before} records before, {After} now.";
+	public override string Message => $"The rows changed: {Before} rows before, {After} now.";
 }
 
-/// <summary>The saved slides are gone, so the job begins at the first one.</summary>
-public sealed record JobStartedOver : LogContent
+/// <summary>The saved slides are gone, so the worksheet begins at the first one.</summary>
+public sealed record WorksheetStartedOver : LogContent
 {
 	/// <inheritdoc />
-	public override string Message => "The saved slides are gone, so the file starts over.";
+	public override string Message => "The saved slides are gone, so the worksheet starts over.";
 }
 
 /// <summary>The links to other slides are left out of the file.</summary>
-public sealed record JobSlideLinksRemoved : LogContent
+public sealed record WorksheetSlideLinksRemoved : LogContent
 {
 	/// <inheritdoc />
 	public override string Message => "The links to other slides are left out.";
@@ -58,22 +58,22 @@ public sealed record JobSlideLinksRemoved : LogContent
 
 /// <summary>The result is in place.</summary>
 /// <param name="Path">The result.</param>
-public sealed record JobSaved(string Path) : LogContent
+public sealed record WorksheetSaved(string Path) : LogContent
 {
 	/// <inheritdoc />
 	public override string Message => $"Saved '{Path}'.";
 }
 
-/// <summary>There was no record, so no file is made.</summary>
-public sealed record JobNothingToCreate : LogContent
+/// <summary>There was no row, so no file is made.</summary>
+public sealed record WorksheetNothingToCreate : LogContent
 {
 	/// <inheritdoc />
-	public override string Message => "There is no record, so there is nothing to make.";
+	public override string Message => "There is no row, so there is nothing to make.";
 }
 
 /// <summary>The texts of a slide were filled.</summary>
 /// <param name="Count">How many placeholders were filled.</param>
-public sealed record SlideTextsFilled(int Count) : LogContent
+public sealed record RowTextsFilled(int Count) : LogContent
 {
 	/// <inheritdoc />
 	public override string Message => $"Filled {Count} placeholders.";
@@ -100,9 +100,10 @@ public sealed record PictureMissing(string Shape, bool UsedFallback, IReadOnlyLi
 		$"No picture for '{Shape}': {string.Join(" ", Causes.Select(cause => cause.Message.ReplaceLineEndings(" ")))}";
 }
 
-/// <summary>A slide is finished.</summary>
-public sealed record SlideDone : LogContent
+/// <summary>A row has its slide.</summary>
+/// <param name="Slide">The slide of the row, from 1.</param>
+public sealed record RowDone(int Slide) : LogContent
 {
 	/// <inheritdoc />
-	public override string Message => "Slide done.";
+	public override string Message => $"Row done on slide {Slide}.";
 }

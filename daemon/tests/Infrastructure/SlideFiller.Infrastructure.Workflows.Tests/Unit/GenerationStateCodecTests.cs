@@ -25,12 +25,13 @@ using SlideFiller.Domain.Images.Cropping;
 using SlideFiller.Infrastructure.Generation;
 using SlideFiller.Infrastructure.Workflows.Services;
 using Xunit;
+using System.Text.Json.Nodes;
 
 namespace SlideFiller.Infrastructure.Workflows.Tests.Unit;
 
 /// <summary>
 ///     The workflow state codec, wired with the converters <c>Infrastructure.Generation</c> registers, stores a whole
-///     <see cref="GenerationInput" /> and a <see cref="SlideJobState" /> and reads them back.
+///     <see cref="GenerationInput" /> and a <see cref="WorksheetState" /> and reads them back.
 /// </summary>
 public sealed class GenerationStateCodecTests
 {
@@ -49,7 +50,7 @@ public sealed class GenerationStateCodecTests
 	public void Read_AfterWriteOfGenerationInput_ReturnsTheSameInput()
 	{
 		var codec = CreateCodec();
-		var plan = new OutputPlan(
+		var plan = new PresentationPlan(
 			new WorksheetSource(new WorkbookIdentifier(Path.GetFullPath("data.xlsx")),
 				new WorksheetIdentifier("Sheet1"),
 				new HashSet<ColumnIdentifier> { new("Name") }, new PartitionBlockFilter(1, 3)),
@@ -68,8 +69,11 @@ public sealed class GenerationStateCodecTests
 					FallbackPath)
 			],
 			Path.GetFullPath("out.pptx"),
-			true);
-		var input = new GenerationInput(new GenerationRequest("run", Path.GetFullPath("out"), OutputType.Ppsx, true, true,
+			true)
+		{
+			WorkbookName = "data", Name = "Sheet1"
+		};
+		var input = new GenerationInput(new GenerationRequest("run", Path.GetFullPath("out"), ResultType.Ppsx, true, true,
 				new Recipe([new Mapping([plan.Source], plan.Template, plan.TextInstructions, plan.ImageInstructions)])),
 			[plan]);
 
@@ -78,11 +82,12 @@ public sealed class GenerationStateCodecTests
 
 		codec.Write(back).Should().Be(json);
 		back.Request.Name.Should().Be(input.Request.Name);
-		back.Request.OutputType.Should().Be(OutputType.Ppsx);
+		back.Request.PresentationType.Should().Be(ResultType.Ppsx);
 		back.Request.FillNotes.Should().BeTrue();
 		back.Request.Recipe.Mappings.Should().ContainSingle();
-		var output = back.Outputs.Should().ContainSingle().Subject;
-		output.OutputPath.Should().Be(plan.OutputPath);
+		var output = back.Presentations.Should().ContainSingle().Subject;
+		output.PresentationPath.Should().Be(plan.PresentationPath);
+		(output.WorkbookName, output.Name).Should().Be(("data", "Sheet1"));
 		output.AllowLocalPaths.Should().BeTrue();
 		output.Source.RowFilter.Should().Be(new PartitionBlockFilter(1, 3));
 		output.Source.UsedColumns.Should().BeEquivalentTo(plan.Source.UsedColumns);
@@ -92,14 +97,34 @@ public sealed class GenerationStateCodecTests
 		output.ImageInstructions.Single().FallbackImagePath.Should().Be(FallbackPath);
 	}
 
+	/// <summary>The <see langword="null" /> lists of a stored input are read as empty ones.</summary>
+	[Fact]
+	public void Read_InputWithNullLists_ReturnsEmptyLists()
+	{
+		var codec = CreateCodec();
+		var template = new PresentationSource(new PresentationIdentifier(Path.GetFullPath("template.pptx")),
+			new SlideIdentifier(1));
+		var stored = JsonNode.Parse(codec.Write(new GenerationInput(new GenerationRequest("run",
+			Path.GetFullPath("out"), ResultType.Pptx, false, false, new Recipe([new Mapping([], template, [], [])])),
+			[])))!;
+		var mapping = stored["Request"]!["Recipe"]!["Mappings"]![0]!;
+		mapping["Sources"] = mapping["Texts"] = mapping["Images"] = null;
+
+		var read = codec.Read<GenerationInput>(stored.ToJsonString()).Request.Recipe.Mappings.Single();
+
+		read.Sources.Should().BeEmpty();
+		read.Texts.Should().BeEmpty();
+		read.Images.Should().BeEmpty();
+	}
+
 	/// <summary>A slide job state keeps its position and the slide of each warning.</summary>
 	[Fact]
-	public void Read_AfterWriteOfSlideJobState_ReturnsTheSameState()
+	public void Read_AfterWriteOfWorksheetState_ReturnsTheSameState()
 	{
 		var codec = CreateCodec();
 
-		var back = codec.Read<SlideJobState>(codec.Write(new SlideJobState(10, 18, "AB", [0, 3, 3])));
+		var back = codec.Read<WorksheetState>(codec.Write(new WorksheetState(10, 18, "AB", [0, 3, 3], ["Column:Url"])));
 
-		back.Should().BeEquivalentTo(new SlideJobState(10, 18, "AB", [0, 3, 3]));
+		back.Should().BeEquivalentTo(new WorksheetState(10, 18, "AB", [0, 3, 3], ["Column:Url"]));
 	}
 }

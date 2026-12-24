@@ -32,17 +32,15 @@ namespace SlideFiller.Application.Workflows.Tests;
 
 internal readonly record struct Step(int Done);
 
-internal sealed record TestInput(Guid[] Ids, string[] Names);
+internal sealed record TestInput(string[] Names);
 
 /// <summary>A job that does what the test tells it, when the test tells it.</summary>
-internal sealed class FakeJob(Guid id, string name, TestWorkflow owner) : Services.Job<Step>(new JobId(id), "test.job",
+internal sealed class FakeJob(string name, TestWorkflow owner) : Services.Job<Step>(name, "test.job",
 	state => new JobProgress(state.Done, 10))
 {
 	private readonly SemaphoreSlim _starts = new(0);
 	private TaskCompletionSource<Problem?> _finish = Unfinished();
 	private CancellationToken _token;
-
-	public string Name { get; } = name;
 
 	/// <summary>Ignores its token: the test decides how and when it ends.</summary>
 	public bool Slow { get; set; }
@@ -61,6 +59,12 @@ internal sealed class FakeJob(Guid id, string name, TestWorkflow owner) : Servic
 	public bool Cancelled => _token.IsCancellationRequested;
 
 	public Step Saved => State;
+
+	/// <summary>Tells something about the job, as a job does while it runs.</summary>
+	public void Tell(Event @event)
+	{
+		Announce(@event);
+	}
 
 	public override async Task<Problem?> RunAsync(CancellationToken ct)
 	{
@@ -141,11 +145,11 @@ internal sealed class TestWorkflow : Services.Workflow
 {
 	public const string KindName = "test";
 
-	public TestWorkflow(WorkflowId id, TestInput input, Action<FakeJob>? entered = null)
-		: base(id, "run", KindName, input)
+	public TestWorkflow(string name, TestInput input, Action<FakeJob>? entered = null)
+		: base(name, KindName, input)
 	{
 		OnEntered = entered;
-		foreach (var (jobId, name) in input.Ids.Zip(input.Names)) Add(new FakeJob(jobId, name, this));
+		foreach (var job in input.Names) Add(new FakeJob(job, this));
 	}
 
 	private Action<FakeJob>? OnEntered { get; }
@@ -171,18 +175,22 @@ internal sealed class TestWorkflow : Services.Workflow
 internal sealed class MemoryStore : IWorkflowStore
 {
 	private readonly Lock _lock = new();
-	public Dictionary<WorkflowId, WorkflowRecord> Runs { get; } = [];
-	public Dictionary<JobId, JobRecord> Jobs { get; } = [];
+	public Dictionary<string, WorkflowRecord> Runs { get; } = new(Naming.Names);
+	public Dictionary<(string Run, string Job), JobRecord> Jobs { get; } = [];
 	public Exception? SaveFailure { get; set; }
 	public Exception? AddFailure { get; set; }
+
+	/// <summary>Holds back the deletions of whole runs until it is completed.</summary>
+	public TaskCompletionSource? DeleteGate { get; set; }
 
 	public Task AddAsync(WorkflowRecord workflow, IReadOnlyList<JobRecord> jobs)
 	{
 		if (AddFailure is { } failure) return Task.FromException(failure);
 		lock (_lock)
 		{
-			Runs.Add(workflow.Id, workflow);
-			foreach (var job in jobs) Jobs.Add(job.Id, job);
+			Forget(workflow.Name);
+			Runs.Add(workflow.Name, workflow);
+			foreach (var job in jobs) Jobs.Add((job.Workflow, job.Name), job);
 		}
 
 		return Task.CompletedTask;
@@ -192,7 +200,7 @@ internal sealed class MemoryStore : IWorkflowStore
 	{
 		lock (_lock)
 		{
-			if (Runs.ContainsKey(workflow.Id)) Runs[workflow.Id] = workflow;
+			if (Runs.ContainsKey(workflow.Name)) Runs[workflow.Name] = workflow;
 		}
 	}
 
@@ -200,7 +208,7 @@ internal sealed class MemoryStore : IWorkflowStore
 	{
 		lock (_lock)
 		{
-			if (Jobs.ContainsKey(job.Id)) Jobs[job.Id] = job;
+			if (Jobs.ContainsKey((job.Workflow, job.Name))) Jobs[(job.Workflow, job.Name)] = job;
 		}
 	}
 
@@ -211,35 +219,33 @@ internal sealed class MemoryStore : IWorkflowStore
 		return Task.CompletedTask;
 	}
 
-	public Task DeleteAsync(WorkflowId id)
+	public async Task DeleteAsync(string workflow)
+	{
+		if (DeleteGate is { } gate) await gate.Task;
+		lock (_lock)
+		{
+			Forget(workflow);
+		}
+	}
+
+	public Task DeleteJobsAsync(string workflow, IReadOnlyList<string> jobs)
 	{
 		lock (_lock)
 		{
-			Runs.Remove(id);
-			foreach (var job in Jobs.Values.Where(j => j.WorkflowId == id).ToList()) Jobs.Remove(job.Id);
+			foreach (var job in jobs) Jobs.Remove((workflow, job));
 		}
 
 		return Task.CompletedTask;
 	}
 
-	public Task DeleteJobsAsync(WorkflowId id, IReadOnlyList<JobId> jobs)
-	{
-		lock (_lock)
-		{
-			foreach (var job in jobs) Jobs.Remove(job);
-		}
-
-		return Task.CompletedTask;
-	}
-
-	public Task<IReadOnlyList<(WorkflowRecord Workflow, IReadOnlyList<JobRecord> Jobs)>> LoadAllAsync()
+	public Task<IReadOnlyList<(WorkflowRecord Workflow, IReadOnlyList<JobRecord> Jobs)>> LoadAllAsync(Action<string>? unreadable = null)
 	{
 		lock (_lock)
 		{
 			return Task.FromResult<IReadOnlyList<(WorkflowRecord, IReadOnlyList<JobRecord>)>>(
 			[
 				.. Runs.Values.Select(run =>
-					(run, (IReadOnlyList<JobRecord>)[.. Jobs.Values.Where(j => j.WorkflowId == run.Id)]))
+					(run, (IReadOnlyList<JobRecord>)[.. Jobs.Values.Where(j => j.Workflow == run.Name)]))
 			]);
 		}
 	}
@@ -247,6 +253,12 @@ internal sealed class MemoryStore : IWorkflowStore
 	public Task FlushAsync()
 	{
 		return Task.CompletedTask;
+	}
+
+	private void Forget(string workflow)
+	{
+		Runs.Remove(workflow);
+		foreach (var key in Jobs.Keys.Where(key => Naming.Names.Equals(key.Run, workflow)).ToList()) Jobs.Remove(key);
 	}
 }
 
@@ -345,7 +357,7 @@ internal sealed class FakeLogs : IRunLogFactory
 	public bool Broken { get; set; }
 	public int Open_ { get; private set; }
 
-	public IRunLog Open(string path, Action<LogLine> written)
+	public IRunLog Open(string path, string? run, Action<LogLine> written)
 	{
 		if (Broken) throw new UnauthorizedAccessException("no log");
 		lock (Lines)
@@ -404,13 +416,15 @@ internal sealed class Host
 		Places = places;
 		Store = store ?? new MemoryStore();
 		var workspace = Substitute.For<IWorkspace>();
-		workspace.WorkflowLogFolder.Returns(Path.GetTempPath());
+		workspace.RunLogFolder.Returns(Path.GetTempPath());
+		workspace.CacheRoot.Returns("cache");
+		workspace.WorkingRoot.Returns("working");
 		var factory = Substitute.For<IWorkflowFactory>();
 		factory.Kind.Returns(TestWorkflow.KindName);
 		factory.Restore(Arg.Any<WorkflowRecord>()).Returns(call =>
 		{
 			var record = call.Arg<WorkflowRecord>();
-			return new TestWorkflow(record.Id, Codec.Read<TestInput>(record.Input), Entered);
+			return new TestWorkflow(record.Name, Codec.Read<TestInput>(record.Input), Entered);
 		});
 		Files = Substitute.For<IFileStore>();
 		Runtime = new Runtime(Store, Codec, Events, Logs, workspace, Files, () => Places, TimeProvider.System,
@@ -430,6 +444,8 @@ internal sealed class Host
 
 	private ConcurrentBag<TestWorkflow> Started { get; } = [];
 
+	private int _started;
+
 	private void Entered(FakeJob job)
 	{
 		var running = Started.SelectMany(run => run.Jobs.Cast<FakeJob>()).Count(j => j.Running);
@@ -440,8 +456,12 @@ internal sealed class Host
 
 	public async Task<TestWorkflow> Start(params string[] names)
 	{
-		var run = new TestWorkflow(WorkflowId.New(),
-			new TestInput([.. names.Select(_ => Guid.CreateVersion7())], names), Entered);
+		return await StartAs($"run{Interlocked.Increment(ref _started)}", names);
+	}
+
+	public async Task<TestWorkflow> StartAs(string name, params string[] jobs)
+	{
+		var run = new TestWorkflow(name, new TestInput(jobs), Entered);
 		Started.Add(run);
 		await Runtime.StartAsync(run);
 		return run;
@@ -459,7 +479,7 @@ internal sealed class Host
 
 	public JobRef Ref(TestWorkflow run, string name)
 	{
-		return new JobRef(run.Id, run[name].Id);
+		return new JobRef(run.Name, run[name].Name);
 	}
 
 	public Outcome Pause(TestWorkflow run, string name)

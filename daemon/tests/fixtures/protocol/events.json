@@ -1,9 +1,8 @@
 {
-  "workflow.added": {
+  "run.added": {
     "revision": 1,
-    "workflow": {
-      "id": "w1",
-      "name": "n",
+    "run": {
+      "name": "Điểm HK2",
       "status": "Pending",
       "order": 1,
       "created": "2026-12-24T09:15:00+07:00",
@@ -15,11 +14,10 @@
     },
     "timestamp": "2026-12-24T09:15:00.25+07:00"
   },
-  "workflow.changed": {
+  "run.changed": {
     "revision": 2,
-    "workflow": {
-      "id": "w1",
-      "name": "n",
+    "run": {
+      "name": "Điểm HK2",
       "status": "Complete",
       "order": null,
       "created": "2026-12-24T09:15:00+07:00",
@@ -30,66 +28,66 @@
     },
     "timestamp": "2026-12-24T09:15:00.25+07:00"
   },
-  "workflow.deleted": {
+  "run.deleted": {
     "revision": 3,
-    "workflow": "w1",
+    "run": "Điểm HK2",
     "timestamp": "2026-12-24T09:15:00.25+07:00"
   },
-  "workflow.reordered": {
+  "run.reordered": {
     "revision": 4,
-    "workflows": [
-      "w2",
-      "w1"
+    "runs": [
+      "Đợt 2",
+      "Điểm HK2"
     ],
     "timestamp": "2026-12-24T09:15:00.25+07:00"
   },
-  "workflow.logWritten": {
-    "workflow": "w1",
+  "run.logged": {
+    "run": "Điểm HK2",
     "line": {
       "number": 1,
       "timestamp": "2026-12-24T09:15:00+07:00",
       "level": "Information",
       "at": {
-        "workflow": "w1",
+        "run": "Điểm HK2",
         "workbook": null,
-        "job": null,
-        "slide": null
+        "worksheet": null,
+        "row": null
       },
       "attempt": 1,
       "content": {
-        "type": "Workflow.Started",
-        "files": 2
+        "type": "Run.Started",
+        "worksheets": 2
       },
       "message": "Started with 2 files.",
       "error": null
     },
     "timestamp": "2026-12-24T09:15:00.25+07:00"
   },
-  "workflow.workbook.changed": {
+  "run.workbook.changed": {
     "revision": 5,
-    "workflow": "w1",
+    "run": "Điểm HK2",
     "workbook": {
-      "id": "b1",
+      "name": "DiemHK2",
       "path": "/in/DiemHK2.xlsx",
       "status": "Paused",
       "warnings": 1
     },
     "timestamp": "2026-12-24T09:15:00.25+07:00"
   },
-  "workflow.workbook.deleted": {
+  "run.workbook.deleted": {
     "revision": 6,
-    "workflow": "w1",
-    "workbook": "b1",
+    "run": "Điểm HK2",
+    "workbook": "DiemHK2",
     "timestamp": "2026-12-24T09:15:00.25+07:00"
   },
-  "workflow.job.changed": {
+  "run.worksheet.changed": {
     "revision": 7,
-    "workflow": "w1",
-    "workbook": "b1",
-    "job": {
-      "id": "j1",
-      "worksheet": "Lop10C",
-      "output": "/out/DiemHK2/Lop10C.pptx",
+    "run": "Điểm HK2",
+    "workbook": "DiemHK2",
+    "worksheet": {
+      "name": "Lop10C",
+      "source": "Lop10C",
+      "presentation": "/out/DiemHK2/Lop10C.pptx",
       "status": "Failed",
       "order": null,
       "current": 14,
@@ -97,43 +95,51 @@
       "warnings": 2,
       "finished": "2026-12-24T09:20:00+07:00",
       "error": {
-        "type": "Output.Locked",
+        "type": "Presentation.Locked",
         "message": "The file is open.",
         "path": "/out/DiemHK2/Lop10C.pptx"
       }
     },
     "timestamp": "2026-12-24T09:15:00.25+07:00"
   },
-  "workflow.job.deleted": {
+  "run.worksheet.deleted": {
     "revision": 8,
-    "workflow": "w1",
-    "workbook": "b1",
-    "job": "j1",
+    "run": "Điểm HK2",
+    "workbook": "DiemHK2",
+    "worksheet": "Lop10C",
     "timestamp": "2026-12-24T09:15:00.25+07:00"
   },
-  "workflow.job.reordered": {
+  "run.worksheet.reordered": {
     "revision": 9,
-    "workflow": "w1",
-    "jobs": [
-      "j2",
-      "j1"
+    "run": "Điểm HK2",
+    "worksheets": [
+      {
+        "workbook": "DiemHK2",
+        "worksheet": "Lop11A"
+      },
+      {
+        "workbook": "DiemHK2",
+        "worksheet": "Lop10C"
+      }
     ],
     "timestamp": "2026-12-24T09:15:00.25+07:00"
   },
-  "workflow.slide.progressed": {
-    "workflow": "w1",
-    "workbook": "b1",
-    "job": "j1",
-    "slide": 15,
+  "run.row.progressed": {
+    "run": "Điểm HK2",
+    "workbook": "DiemHK2",
+    "worksheet": "Lop10C",
+    "row": 15,
+    "slide": null,
     "status": "Processing",
     "stage": "CroppingImage",
     "timestamp": "2026-12-24T09:15:00.25+07:00"
   },
-  "workflow.slide.progressed (done)": {
-    "workflow": "w1",
-    "workbook": "b1",
-    "job": "j1",
-    "slide": 15,
+  "run.row.progressed (done)": {
+    "run": "Điểm HK2",
+    "workbook": "DiemHK2",
+    "worksheet": "Lop10C",
+    "row": 15,
+    "slide": 6,
     "status": "Done",
     "stage": "None",
     "timestamp": "2026-12-24T09:15:00.25+07:00"
@@ -142,7 +148,7 @@
     "revision": 2,
     "settings": {
       "performance": {
-        "maxConcurrentJobs": 5
+        "maxConcurrentWorksheets": 5
       },
       "network": {
         "proxy": {
@@ -193,7 +199,7 @@
     },
     "timestamp": "2026-12-24T09:15:00.25+07:00"
   },
-  "daemon.logWritten": {
+  "daemon.logged": {
     "line": {
       "number": 4,
       "timestamp": "2026-12-24T09:15:00+07:00",

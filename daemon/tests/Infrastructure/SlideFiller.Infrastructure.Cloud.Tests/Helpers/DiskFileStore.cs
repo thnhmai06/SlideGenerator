@@ -68,6 +68,11 @@ internal sealed class DiskFileStore : IFileStore
 	}
 
 	/// <inheritdoc />
+	public string[] GetFiles(string path)
+	{
+		return Directory.GetFiles(path);
+	}
+
 	public string[] GetDirectories(string path)
 	{
 		throw new NotSupportedException();

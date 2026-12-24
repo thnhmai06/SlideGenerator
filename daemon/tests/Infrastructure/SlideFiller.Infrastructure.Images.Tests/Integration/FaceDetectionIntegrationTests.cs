@@ -18,6 +18,7 @@ using NSubstitute;
 using SlideFiller.Domain.Images;
 using SlideFiller.Infrastructure.Images.Adapters;
 using SlideFiller.Infrastructure.Images.Tests.Integration.Fixtures;
+using SlideFiller.Infrastructure.Images.Adapters;
 using Xunit;
 
 namespace SlideFiller.Infrastructure.Images.Tests.Integration;
@@ -107,9 +108,9 @@ public sealed class FaceDetectionIntegrationTests(FaceDatasetFixture dataset, Im
 			if (largeFaces.Count != 1) continue;
 
 			var factor = 250d / Math.Max(large.Metadata.Size.Width, large.Metadata.Size.Height);
-			using var small = large.Resize(new Size(
+			using var small = new VipsImage(((VipsImage)large).Native.ThumbnailImage(
 				(int)Math.Round(large.Metadata.Size.Width * factor),
-				(int)Math.Round(large.Metadata.Size.Height * factor)));
+				height: (int)Math.Round(large.Metadata.Size.Height * factor), size: NetVips.Enums.Size.Force));
 			var smallFaces = await services.FaceDetector.DetectAsync(small);
 			if (smallFaces.Count != 1) continue;
 

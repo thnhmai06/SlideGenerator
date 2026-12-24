@@ -37,12 +37,12 @@ internal static class DocumentRoutes
 				GenerationRoutes.Translate(query.RowFilter));
 			return () => sender.Send(message).AsTask();
 		});
-		router.On<PresentationPath, PresentationSummary>("document.presentation.summarize", query =>
+		router.On<TemplatePath, PresentationSummary>("document.template.summarize", query =>
 		{
 			var message = new SummarizePresentation(Paths.Template(query.Path));
 			return () => sender.Send(message).AsTask();
 		});
-		router.On<SlidesQuery, IReadOnlyList<SlidePreview>>("document.presentation.previewSlides", query =>
+		router.On<SlidesQuery, IReadOnlyList<SlidePreview>>("document.template.previewSlides", query =>
 		{
 			var message = new RenderSlidePreviews(Paths.Template(query.Path),
 				[.. query.Slides.Select(slide => new SlideIdentifier(slide))]);

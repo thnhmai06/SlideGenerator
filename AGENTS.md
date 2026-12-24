@@ -88,8 +88,8 @@ dotnet test tests/Application/SlideFiller.Application.Generation.Tests/SlideFill
 
 - SDK: .NET 11.0 (`daemon/global.json` pins `11.0.100`, `rollForward: latestMajor`, prerelease allowed) and the
   `Microsoft.Testing.Platform` test runner. The solution uses the XML-based `SlideFiller.slnx` (no `.sln`).
-- CI (`.github/workflows/ci.yml`) restores and builds the solution, then runs `dotnet test` **per test project**
-  (`--report-trx`) on 6 OS/arch runners.
+- CI (`.github/workflows/ci.yml`) restores and builds the solution in Release, then runs `dotnet test`
+  **per test project** (`--report-trx`) on 6 OS/arch runners.
 - **Syncfusion license**: only the slide previews use Syncfusion. The `GenerateLicenseKey` target in
   `SlideFiller.Infrastructure.Documents.csproj` reads `SYNCFUSION_LICENSE_KEY` from `.env` at the repository root (copy
   `.env.example`; takes precedence) or from the environment and bakes it (XOR-obfuscated) into a generated
@@ -118,11 +118,11 @@ named `SlideFiller.{Layer}.{Module}`.
 │   │   ├── Domain/                     — business rules, no I/O
 │   │   │   ├── Cloud, Images, Settings, Updates
 │   │   │   ├── Documents      presentations, workbooks, RowFilter, and the problems both can have
-│   │   │   ├── Generation     Recipes/ (the input of a run), Jobs/ (OutputPlan, SlideJobState, CompiledJob, output problems), Pictures/
+│   │   │   ├── Generation     Recipes/ (the input of a run), Jobs/ (PresentationPlan, WorksheetState, CompiledWorksheet, output problems), Pictures/
 │   │   │   └── Workflows      Workflows/ (Workflow, Queue), Jobs/ (Job, Job<TState>), Control/ (Status, Outcome)
 │   │   ├── Application/                — the runtime: live objects, services, ports, messages and handlers
 │   │   │   ├── Cloud, Documents, Images, Logging, Storage, Settings, Updates
-│   │   │   ├── Generation     Compiler, Generator, GenerationWorkflow, SlideJob, Continuation, PicturePicker, ImageCache
+│   │   │   ├── Generation     Compiler, Generator, GenerationRun, WorksheetJob, Continuation, PicturePicker, ImageCache
 │   │   │   └── Workflows      Runtime, live Workflow and Job/Job<TState>, store/codec/factory ports
 │   │   ├── Infrastructure/             — implementations of Application ports that depend on a third-party library
 │   │   │   ├── Cloud, Documents (Open XML SDK + ExcelDataReader + Stubble, Syncfusion for previews), Images (NetVips + OpenCV), Logging, Settings, Storage, Updates (Velopack)
@@ -181,8 +181,9 @@ that breaks.
 **The daemon wants the final input.** While the user fills in a form the daemon answers questions and remembers nothing.
 It becomes responsible at `generation.run`, and stores the input it got there.
 
-**A result is whole or it is not there.** A presentation is made in a working file and moved into place at the end. A file
-with the final name is always a finished one, and an older result stays until the new one is ready.
+**A result is whole or it is not there.** A presentation is made in the working folder, joined into a partial file and
+moved into place at the end. A file with the final name is always a finished one, and an older result stays until the
+new one is ready.
 
 ### What each ring holds
 
@@ -249,7 +250,7 @@ Infrastructure module; an Infrastructure module registers only the contracts it 
 | Infrastructure.Workflows | `AddWorkflowServices()` — `IWorkflowStore`, `IStateCodec` |
 | Infrastructure.Updates | `AddUpdateServices()` — `IUpdateSource` (`VelopackSource`) |
 | Application.Workflows | `AddWorkflowRuntime()` — `Runtime` |
-| Application.Generation | `AddGenerationApplication()` — `ICompiler`, `IGenerator`, `GenerationWorkflowFactory`, image cache, text composer |
+| Application.Generation | `AddGenerationApplication()` — `ICompiler`, `IGenerator`, `GenerationRunFactory`, image cache, text composer |
 | Application.Images | `AddImageApplication()` — `ICropper`, `IAnchorCropper` |
 | Application.Cloud | `AddCloudApplication()` — `ICloudClient`, `BandwidthLimiter` |
 | Application.Updates | `AddUpdateApplication()` — `Updater` |
@@ -273,14 +274,18 @@ dependency a new constructor parameter needs: the compiler does not notice a mis
    scope equals the pipe's, so it does not depend on `UserPath` or the login session, and the operating system frees it
    when the process dies. The pipe name comes from `--pipe <name>` on the command line (no other source; default
    `PipeName.Current`) and may hold only letters, digits, `_` and `-`; tests use it to run a real daemon beside the
-   developer's own. A second daemon on the same pipe exits with code 0 and prints the PID that `Instance.pid` holds.
+   developer's own. A second daemon on the same pipe says that one is already running and exits with code 0.
 4. `BootstrapSystemLogger`: Serilog with a file of NDJSON and a **stderr** console sink; sets static `Log.Logger`. The
-   minimum level is `Logging:System:MinimumLevel` (`Information` by default). `SystemLogs.Prune` keeps the newest 20
-   files.
-5. Migrate `Data.db` (EF Core migrations; creates `Data/` first).
+   minimum level is `Logging:System:MinimumLevel` (`Information` by default). Everything after this runs inside the
+   `try` that flushes the log, so what fails is written.
+5. `SystemLogs.Prune` keeps the newest 20 files, the folders are made and `Previews` is cleared. `MigrateDatabase` applies
+   the EF Core migrations to `Runs/Data.db` and reads every row. Only when SQLite calls the file damaged or no database
+   (result codes 11 and 26) is it deleted, with its journals, and a new one made; a locked file, a
+   missing permission or a failing migration ends the daemon and leaves the file.
 6. `Daemon.RunAsync`: compose the container → attach the log to the event relay → load settings →
-   `Runtime.RecoverAsync()` → listen on the pipe (logs `Ready on pipe X`) → start the `Updater` (looks for an update at
-   start and every six hours when `autoUpdate` is on).
+   `Runtime.RecoverAsync()` → `Runtime.DeleteOrphans()` (the folders under `Runs/Cache` and `Runs/Working` and the logs in
+   `Logs/Runs` of no stored run; skipped when a run could not be read) → listen on the pipe (logs `Ready on pipe X`) →
+   start the `Updater` (looks for an update at start and every six hours when `autoUpdate` is on).
 
 The daemon stops on SIGINT/SIGTERM, on `daemon.shutdown`, or after 5 minutes with no client and no run at work. The reason
 is logged as `Stopping: ...`. It disconnects the clients first, then `Runtime.ShutdownAsync()` **pauses** every run and
@@ -305,12 +310,10 @@ version, put a line `Date: yyyy-MM-dd` before it and hand it to `vpk pack --rele
 `Domain.Updates` reads that form. It will pass the same date to the build as `RELEASE_DATE`, which `AppRelease` reads. A
 build that is not installed by Velopack has no updates: `update.*` always says `Idle`.
 
-Before merging into `main`, rewrite README and CONTRIBUTING: they still describe the old application.
-
 ## Workflows: a queue of independent jobs
 
 The examples below use one run throughout: workbook `DiemHK2.xlsx` with the worksheets Lop10A, Lop10B and Lop10C, one job
-per worksheet, 32 records each, 9 slides of Lop10C saved.
+per worksheet, 32 rows each, 9 slides of Lop10C saved.
 
 The model lives in `Domain.Workflows`; the live objects and the executor in `Application.Workflows`. The live `Workflow`
 and `Job`/`Job<TState>` have the **same names** as their Domain models (another namespace) and wrap them as `Model`. The
@@ -327,10 +330,19 @@ setters of the models are `internal`: only `Runtime` writes a status, an order o
   `OnIdleAsync(over)` runs when none of its jobs is at work, `LogOf(job)` places a job in the log, and `LogFailure`
   decides on which level a problem is written.
 
+### Names
+
+There are no ids. A run is known by its name and a job by its name inside its run; the workflow module sees only strings.
+One rule, `Naming.Names` in `Shared`, tells names apart (NFC, ignoring case), and `Naming.FolderName` names the log and
+cache of a run. A name whose folder form is taken is refused, and it is free again only when the old run has stopped and
+its row, log and folder are gone. `IWorkflowStore` drops the buffered writes of what it deletes, and `Job.Announce`
+publishes nothing once the job has left, so nothing late reaches a new run of the same name. `Generation` names a job
+`{workbook name}/{worksheet name}` and keeps both parts in its `PresentationPlan`; the job name is never parsed.
+
 ### Order is priority
 
 The list a user sees is the queue: the order of the runs and, within a run, the order of its jobs. There is no separate
-priority. Of the jobs that are `Running` or `Pending`, the first `maxConcurrentJobs` have the places (`Queue.Placed`).
+priority. Of the jobs that are `Running` or `Pending`, the first `maxConcurrentWorksheets` have the places (`Queue.Placed`).
 `Runtime.Dispatch` applies this after every change: a reorder, a resume, a pause, a job that ends, a new run, a new limit.
 
 A job that loses its place is interrupted with `Interruption.Yield`. It drops the slide under way, saves the finished
@@ -388,7 +400,7 @@ stateDiagram-v2
 - **`attempt`** counts how often a user or a failure set a job going again. Giving a place up does not raise it.
 - **After a crash** what was `Running` or `Pending` is `Paused`, exactly as after a normal stop. Nothing goes on by
   itself.
-- `Runtime.Rebalance()` applies a new `maxConcurrentJobs` at once; `RebalanceHandler` calls it when the settings change.
+- `Runtime.Rebalance()` applies a new `maxConcurrentWorksheets` at once; `RebalanceHandler` calls it when the settings change.
 
 ## Messages and events
 
@@ -407,9 +419,9 @@ On the wire there are other types, defined in `SlideFiller.Protocol/Contract`. `
   the work starts, and an `ArgumentException` in it (a path that is not absolute, an extension that is not accepted) is
   `Protocol.InvalidBody`. Paths go through `Routes/Paths`.
 - **`EventRelay`** turns internal events into wire events. An internal event it does not know stays inside.
-- **`RunBoard`** keeps the tree run → workbook → file that a client draws, built from the events. It gives every change its
-  revision and sends it under one lock, so `workflow.list` holds exactly the changes up to the revision it names. A client
-  that connects while files run ends with the same tree as one that was there all the time. `Latest<T>` does the same for
+- **`RunBoard`** keeps the tree run → workbook → worksheet that a client draws, built from the events. It gives every change its
+  revision and sends it under one lock, so `run.list` holds exactly the changes up to the revision it names. A client
+  that connects while worksheets run ends with the same tree as one that was there all the time. `Latest<T>` does the same for
   the settings and the update.
 - **`WireModels`** gives log lines, settings and updates their wire form.
 
@@ -427,15 +439,17 @@ client that falls 10,000 events behind is disconnected and reads again. A client
 ### Before a run
 
 `generation.compile` opens every workbook and template of the request once and reports every finding (`Compiler`): one
-`CompiledJob` per mapping × worksheet, with the output path, the number of records, the problems that block and the
-warnings. `generation.run` compiles again, starts nothing when there is a problem (`Generation.CompileFailed`, with the
-same list), and else starts one `GenerationWorkflow`. Runs are started one at a time (`Generator`), so two requests cannot
-take the same output name.
+`CompiledWorksheet` per mapping × worksheet, with the presentation path, the number of rows, the problems that block and the
+warnings, and beside them the problems of the whole run (`Generation.NameMissing`, `Generation.NameTaken`).
+`generation.run` compiles again, starts nothing when there is a problem (`Generation.CompileFailed`, with both lists),
+and else starts one `GenerationRun`. Runs are started one at a time (`Generator`), so two requests cannot take the same
+run name or presentation name.
 
-- The output is `{saveFolder}/{workbook name}/{worksheet name}{ext}`. When several outputs of one request get the same
-  path, the later ones get ` (1)`, ` (2)`. Paths are compared ignoring case.
-- A worksheet without records beside others that have some is a warning and gets no job.
-- A run that is `Pending`, `Running`, `Paused` or `Failed` owns its output names, because it may go on.
+- The presentation is `{saveFolder}/{workbook name}/{worksheet name}{ext}`. Only presentations whose names give the same
+  path after forbidden characters are replaced are numbered. A file already there is the warning
+  `Presentation.WillOverwrite`, never a reason for a new number.
+- A worksheet without rows beside others that have some is a warning and gets no job.
+- A run that is `Pending`, `Running`, `Paused` or `Failed` owns its presentation names, because it may go on.
 - What can only be found later, such as a workbook that is open in Excel when the job starts, becomes the error of the
   job.
 
@@ -443,38 +457,69 @@ The input of a run (`GenerationInput`) is stored with it, so later changes to a 
 
 ### Where a job goes on
 
-`SlideJob` compares its `SlideJobState` with the files, and `Continuation.Of` decides. No case is an error.
+`WorksheetJob` compares its `WorksheetState` with the files, and `Continuation.Of` decides. No case is an error.
+
+The slides are made in a **light presentation** in the working folder of the worksheet, which only names its pictures.
+The **partial file** `{name}.partial{ext}` beside the result exists only once joining has begun.
 
 | Saved state | What exists | What the job does |
 |---|---|---|
-| nothing | nothing, or a working file left by something else | makes a new working file, slide 1 |
-| 9 slides | a working file with 9 slides | goes on at 10 |
-| 9 slides | a working file with 12: it crashed before the state was saved | drops 3, goes on at 10 |
-| 9 slides | a working file with 5 slides | goes on at 6 |
-| 9 slides | no working file, or one that cannot be read | makes a new one, slide 1, logs `Job.StartedOver` |
-| all slides | the working file | only moves it into place |
-| all slides | no working file, but the result | is done |
-| all slides | neither | makes a new working file, slide 1, logs `Job.StartedOver` |
+| nothing | nothing, or files left by something else | removes them, makes a new light presentation, slide 1 |
+| 9 slides | a light presentation with 9 slides | goes on at 10 |
+| 9 slides | a light presentation with 12: it crashed before the state was saved | drops 3, goes on at 10 |
+| 9 slides | a light presentation with 5 slides | goes on at 6 |
+| 9 slides | no light presentation, or one that cannot be read | makes a new one, slide 1, logs `Worksheet.StartedOver` |
+| all slides | the light presentation | joins the pictures, or goes on joining, and moves the file into place |
+| all slides | no light presentation, but the result | is done |
+| all slides | no partial file, but the result: it crashed after the move | is done, removes the working folder |
+| all slides | neither | makes a new light presentation, slide 1, logs `Worksheet.StartedOver` |
 
 To tell its own result from an older one, the job stores the hash of the file it is about to replace right before the move
-(`SlideJobState.Replacing`).
+(`WorksheetState.Replacing`). A result with another hash and no partial file left is the one it moved.
+
+Once joining has begun, pictures may only be in the partial file. When the workbook has more rows than there are slides,
+the job takes the pictures back into the working folder (`IPictureJoiner.TakeBack`), deletes the partial file and goes on
+with the new rows. Fewer rows keep the slides and finish.
+
+The job makes every slide again, logs `Worksheet.StartedOver` and resets the warnings, all within the same run, when:
+
+- the partial file was deleted or changed, or a picture is nowhere (`IPictureJoiner.Open` answers `null`,
+  `TakeBack` answers `false`);
+- a picture file is not what its name says (`InvalidDataException`; a power cut can leave one empty).
+
+A second such answer directly after is an unexpected error, never a loop.
 
 It goes on **from a position, not from content**. The workbook and the template are read as they are now, and positions
-count after the row filter. With 50 records instead of 32 it goes on from 10 to 50; with 5 it keeps its 9 slides and is
-complete; a row inserted at the top can make a record appear twice. Guessing what the user meant by an edit would be worse
+count after the row filter. With 50 rows instead of 32 it goes on from 10 to 50; with 5 it keeps its 9 slides and is
+complete; a row inserted at the top can make a row appear twice. Guessing what the user meant by an edit would be worse
 than a rule that fits in one sentence.
 
 ### Making the slides
 
-- **Records are read once.** The columns in use and the selected rows are read into memory and the workbook is closed
+- **Rows are read once.** The columns in use and the selected rows are read into memory and the workbook is closed
   before any slide work.
-- **Working file.** The job writes `{name}.partial.pptx` beside its output and moves it onto the final path at the end.
-  Each save goes through `{name}.partial.saving.pptx`, so a crash in the middle of a save leaves the last good file.
-  Stopping removes both.
+- **Working folder.** `{WorkingRoot}/{run}/{workbook}/{worksheet}`, each level `Naming.FolderName`; where two
+  worksheets of a run give the same folder, the later one is numbered. It holds the light presentation
+  `{worksheet}{ext}`, the pictures `{SHA-256 of the bytes}.png` and the saved zip directory of the join. A save goes
+  through `{worksheet}.saving{ext}`, so a crash in the middle of one leaves the last good file. A picture is written to a
+  temporary file and renamed, and equal pictures are one file.
+- **Joining.** After the last slide the job saves, then appends the pictures to the partial file chunk by chunk
+  (`IPictureJoiner`), checking the cancellation between chunks. When it saves is `SaveClock` again. A pause, or giving the
+  place up, makes the chunk under way durable and leaves the partial file. Then the job stores `Replacing`, moves the
+  partial file onto the result and deletes the working folder. A partial file another program holds is
+  `Presentation.Locked`.
+- **What stays.** A pause, a failure and a crash keep the working folder. Stop and delete remove it and the partial file
+  (`DiscardAsync`). The folder of the run goes with its cache when the run is over or deleted, and a new run starts with
+  both folders of its name empty.
+- **Memory.** A run of 3,000 rows with 800 MB of pictures peaks at about 580 MB. `System.GC.ConserveMemory` = 9 gave 450
+  MB for a third more time, and was left out for that.
+- **A full disk** fails the worksheet with `Daemon.DiskFull` (`DiskFullProblem.Caused` reads the `HResult`). What is
+  durable stays, and a resume goes on.
 - **The database is never ahead of the file.** `SaveAsync` runs only after a save, so slides made after the stored
   position are made again after a crash.
-- **When it saves.** A save writes the whole file, so its cost grows with the file. `SaveClock` waits 20 times as long as
-  the last save took, at least 30 seconds and at most 5 minutes. A pause, giving the place up and the end save at once.
+- **When it saves.** A save writes the whole light file, so its cost grows with the file. `SaveClock` waits 20 times as
+  long as the last save took, at least 30 seconds and at most 5 minutes. A pause, giving the place up and the end save at
+  once.
 - **One slide at a time**: copy the template slide, fill the text (`TextComposer`, on every `TextBox` of the slide, and on
   the speaker notes when `fillNotes` is on), then place the pictures. `ct.ThrowIfCancellationRequested()` is called before each slide.
   A slide interrupted in the middle is dropped.
@@ -487,13 +532,15 @@ than a rule that fits in one sentence.
 - **What a cell may mean** is decided by `ImageSourcePolicy` alone: a full local path (only with `allowLocalPaths`), an
   `http`/`https` URL with a dotted DNS or IP host (a value without `://` gets `https://` first), or nothing usable. The
   fallback picture belongs to the author of the request and is exempt.
-- **Warnings** are missing pictures and removed links to other slides, and nothing else. They describe the file as it is:
-  a slide made again is not counted twice.
+- **Warnings** are missing pictures, removed links to other slides, and the names the recipe uses that the files do not
+  have (`MissingNames`: column, duplicate column, picture shape, placeholder), and nothing else. The compiler and the job
+  share that rule. They describe the file as it is: a slide made again is not counted twice, and
+  `WorksheetState.Missing` keeps a name from being told twice after a resume.
 
-`ImageCache` is one per run, shared by its jobs, in `Cache/Workflows/{id}`. Looking up and downloading a link happen once,
+`ImageCache` is one per run, shared by its jobs, in `Runs/Cache/{run folder name}`. Looking up and downloading a link happen once,
 with retries from `Network.Retry` (not for an answer that will not change, such as 404). At most 4 downloads run at once,
 capped by `MaxDownloadBytes`; a file is checked to be a real picture before it gets its final name. `Prefetch` warms the
-next 3 records. The folder is deleted when the run is over.
+next 3 rows. The folder is deleted when the run is over.
 
 Downloads share one speed limit, `Network.MaxBytesPerSecond` (0 = unlimited). `CloudClient` asks for it for every part of
 a body, so a change applies at once. `BandwidthLimiter` reserves the time each part takes, holds no lock while it waits,
@@ -509,8 +556,10 @@ template:
 
 - Relationship ids are kept, so the XML of the slide is copied as it is.
 - The copy uses the output's own layout and notes master, found by URI.
-- Template pictures and media are stored once and shared by all copies. `Shape.SetImage` therefore adds a new part and
-  never writes into the shared one.
+- Template pictures and media are stored once and shared by all copies. `Shape.LinkImage` therefore gives a shape another
+  part and never writes into the shared one.
+- A template picture is also held by the slide master while the presentation is open, so that replacing it on a new slide
+  does not destroy it and write it again for the next one. A save lets it go.
 - Charts, diagrams, embedded objects and notes are copied for each slide. Comments, classic and modern, are left out
   without a word, together with the list of their authors.
 - Links to other slides are left out and count as one warning per file.
@@ -518,6 +567,16 @@ template:
 **A run can have 50,000 slides**, so nothing done per slide may walk all slides or all parts. `AddSlide` returns the new
 slide (never look it up by index), remembers the count and the next id, and writes the slide before it into the package and
 lets its XML tree go. The trees took ten times the memory of the file. `Part.GetParentParts()` walks the whole package.
+
+**Pictures can stay out of the file until the end.** `Shape.LinkImage` gives a shape an image part that holds only
+`sf-picture:{hash}.jpg|png`, one part for each picture. `IPictureJoiner` writes the whole presentation from it: first
+every other entry of the zip, then the pictures appended without compression, in chunks, because `ZipArchive` keeps what
+it adds in memory. The earlier bytes are never touched, only the zip directory at the end, so it is saved in the working
+folder before each batch. `MakeDurable` flushes, reads the new entries back (.NET checks their CRC), records the new
+state and only then deletes those pictures. After a crash the target is cut back to that state and the directory put
+back. `Open` returns `null`, start over, when a picture is nowhere, or when the target or the presentation changed after
+pictures had moved. A target with no batch under way is checked by its length and directory only: bytes changed in place
+inside an entry go unnoticed.
 
 A `TextBox` is any element that holds paragraphs, so `OpenXmlTextBox.In` finds shapes, table cells and both forms of an
 `mc:AlternateContent` alike. `OpenXmlSlide.WrittenParts` adds the parts beside the slide: charts (titles, labels and the
@@ -533,23 +592,23 @@ file is found among comma, semicolon, tab and `|`, unless the request names one.
 
 `SummarizeWorkbookAsync` and `SummarizePresentationAsync` open a file, let the model describe itself and close it again.
 Previews are apart: `SfSlideRenderer`, the only code that uses Syncfusion, renders the requested slides into
-`Cache/Previews` and opens the file only when a PNG is missing. Each slide gets a path or a problem.
+`Previews` and opens the file only when a PNG is missing. Each slide gets a path or a problem.
 `Setting.Preview.FallbackFont` replaces fonts the machine lacks; it is part of the cache key and never changes the
 presentation. `Previews` is cleared at every start.
 
 ## Logs and persistence
 
-**The log of a run is a file of data**, `Logs/Workflows/{id}.log`: one JSON object per line (`LogLine`). Clients read the
+**The log of a run is a file of data**, `Logs/Runs/{run folder name}.log`: one JSON object per line (`LogLine`). Clients read the
 file themselves, and the state of each finished slide comes from there. There is no second store of slides and no request
 to page through one.
 
-- `at` says where a line belongs (`workflow`, `workbook`, `job`, `slide`), `attempt` how often that item was set going,
+- `at` says where a line belongs (`run`, `workbook`, `worksheet`, `row`), `attempt` how often that item was set going,
   `content` is a typed `LogContent` or `Problem`, and `message` one English sentence.
 - `ILog.At(level, id)` goes one level deeper; the workflow module does not know what the levels mean. `Generation` writes a
   problem of a workbook once, on the workbook, even when it stops three jobs.
 - `LineFile` numbers a line, writes it, flushes it, and only then announces it, so a line that an event announced can be
   read. A file opened again goes on after its last line; a line torn by a crash is ended first.
-- Lines of `Information` and higher are sent as `workflow.logWritten`. `workflow.slide.progressed` is live only and is
+- Lines of `Information` and higher are sent as `run.logged`. `run.row.progressed` is live only and is
   written nowhere.
 - A log that cannot be opened or written costs its lines, never the run.
 - **No cell text and no password in any log.** A link from a cell may appear, in a `PictureProblem`.
@@ -559,7 +618,7 @@ The daemon's own log is `Logs/System/{start time}.log`, one file per run of the 
 announced after it; `ClientSession.Enqueue` cancels the session **before** it logs that the client fell behind; and a
 failure to announce a line is written to the file only.
 
-One SQLite database, `Data/Data.db`, is accessed with EF Core. `WorkflowsDbContext` owns the tables `Workflows` and `Jobs`
+One SQLite database, `Runs/Data.db`, is accessed with EF Core. `WorkflowsDbContext` owns the tables `Workflows` and `Jobs`
 and its migrations (`__EFMigrationsHistory_Workflows`). **No SQL in code**: every query, update and delete goes through EF
 Core; the one exception is `DatabaseMigrator`'s `PRAGMA journal_mode=WAL`, which has no EF Core API. A schema change is a
 **new EF migration in the module that owns the table**:
@@ -585,16 +644,26 @@ An input read from the database goes through `RecipeNormalization`, which turns 
 
 `SlideFiller.Infrastructure.Images` uses **NetVips** (the Domain's abstract `Image`, implemented by `VipsImage`), loaded via
 `IImageLoader.Open(path)`. The crop pipeline is fully in-memory and the result goes straight into
-`Shape.SetImage(Stream)` — never to a disk file.
+the working folder of the worksheet (`Shape.LinkImage` names the file).
+
+- **A picture keeps its own resolution.** It is cut to the proportions of the shape frame, never made smaller and never
+  enlarged. The target size of `ICropper` says the proportions; `InterestOption` also chooses its region on a copy that
+  just covers that size.
+- `Open` gives an upright 8-bit image in sRGB, or grey: other profiles, CMYK and 16 bit are converted. A file cut off in
+  the middle is an error, at the latest when its pixels are read.
+- **What goes into the slide** (`PicturePicker`) is always a PNG without metadata (`Image.Encode`), so nothing is compressed
+  with loss a second time. When less than one pixel would be cut off, the whole picture is taken and no crop is looked
+  for, so a face crop of such a picture succeeds without a face.
+- A file that does not open is `Picture.NotAPicture`, a failure after that `Picture.CropFailed`; the message of the
+  library goes to the run log on `Debug`, without the path.
 
 - `ICropper.CropAsync(Image, Size targetSize, params RoiOption[] options)` → `Image?` — tries each `RoiOption` in
   order (`AnchorOption` via `IAnchorCropper`, `InterestOption` via `IInterestCropper`) and returns the first that
   succeeds; `null` if none do or `targetSize` is invalid.
-- `Image.ToPng(Stream)` writes the PNG into a stream; image data travels as `Stream` (`ReadOnlyShape.OpenImage()`,
-  `Shape.SetImage(Stream)`). 
+- Image data travels as `Stream` (`ReadOnlyShape.OpenImage()`, `Shape.LinkImage(name)`).
 - Face detection: `IFaceDetector.DetectAsync` (OpenCV YuNet; returns `DetectedFace` = `Face` + score), pooled via
   `YuNetPool` (generic `Pool<T>`, bounded by
-  `Environment.ProcessorCount` — CPU-bound native work; unrelated to `MaxConcurrentJobs`).
+  `Environment.ProcessorCount` — CPU-bound native work; unrelated to `MaxConcurrentWorksheets`).
 - Always `using` for `Image`.
 
 ## Testing
@@ -622,12 +691,12 @@ versions already used in the sibling test projects. `Directory.Build.props` adds
 
 ### What NOT to unit test
 
-`SlideJob` needs real `.xlsx`/`.pptx` files and real NetVips/OpenCV work, so it is covered by integration tests
-(`Infrastructure.Workflows.Tests/Integration`), which run the real `Runtime` and `GenerationWorkflow`: pause, stop, resume,
+`WorksheetJob` needs real `.xlsx`/`.pptx` files and real NetVips/OpenCV work, so it is covered by integration tests
+(`Infrastructure.Workflows.Tests/Integration`), which run the real `Runtime` and `GenerationRun`: pause, stop, resume,
 every row of the table in *Where a job goes on*, changed sources, crashes. Do not write unit stubs that bypass that
 behaviour. The image tests skip when the faces fixtures are not downloaded.
 
-Safe to unit test directly: `Continuation`, `SaveClock`, `JobOutput`, `ImageSourcePolicy`, `ImageCache` with fake ports,
+Safe to unit test directly: `Continuation`, `SaveClock`, `WorksheetFiles`, `ImageSourcePolicy`, `ImageCache` with fake ports,
 `BufferedRepository`, `WorkflowStore` and `StateCodec` against a real SQLite file, `Runtime` with fake jobs and an
 in-memory store, `RunBoard`, and the message handlers.
 
@@ -693,24 +762,26 @@ folder in the environment variable `SLIDEFILLER_USER_PATH` (the tests use it). B
 all derived paths inherit the sanitization. **Do not remove those wrappers.**
 
 `NameAndPaths` lives in `SlideFiller.Infrastructure.Storage/Services/NameAndPaths.cs`; Application code sees only
-`IWorkspace` (temp root, workflow log folder). Layout under `UserPath`:
+`IWorkspace` (cache root, working root, run log folder). Layout under `UserPath`, which is also what `daemon.getInfo`
+answers as `folder`:
 
 ```
-UserPath/
-├── Instance.pid           — SingleInstanceLock (PID of the running daemon, for the "already running" message; the lock itself is a file outside UserPath)
-├── Logs/System/           — LogsFolder.SystemPath (the log of the daemon, one file per run)
-├── Logs/Workflows/        — LogsFolder.WorkflowPath (one NDJSON file per run)
-└── Data/
-    ├── Data.db            — DataFolder.DataFile (SQLite: Workflows / Jobs)
-    └── UserSettings.*     — DataFolder.SettingsFile (user settings)
-
-UserPath/Cache/ (TempFolder.RootPath) — per-user, so other users of the machine cannot read or plant files in it
-(the shared OS temp folder is deliberately not used):
-Cache/Workflows/{workflowId}/{hash(url)}   (TempFolder.WorkflowsPath = IWorkspace.TempRoot; ImageCache). Shared by
-                                     the workflow's jobs, deleted when the run is over (`OnIdleAsync`); a paused
-                                     run keeps it.
-Cache/Previews/{hash(path)}/{ticks}-{hash(font)}/{n}.png (TempFolder.PreviewsPath; slide previews, see ISlideRenderer).
+UserPath/                  — per-user, so other users of the machine cannot read or plant files in it (the shared OS
+│                            temp folder is deliberately not used)
+├── Settings/UserSettings.json   — SettingsFolder
+├── Runs/                        — RunsFolder
+│   ├── Data.db                  — SQLite: Workflows / Jobs
+│   ├── Cache/{run}/{hash(url)}  — IWorkspace.CacheRoot; ImageCache. Shared by the run's jobs, deleted when the run is
+│   │                              over (`OnIdleAsync`); a paused run keeps it
+│   └── Working/{run}/{workbook}/{worksheet}/ — IWorkspace.WorkingRoot; light presentation and pictures of a worksheet
+├── Previews/{hash(path)}/{ticks}-{hash(font)}/{n}.png   — PreviewsFolder; slide previews, see ISlideRenderer
+├── Logs/System/                 — LogsFolder.SystemPath (the log of the daemon, one file per run)
+└── Logs/Runs/{run}.log          — LogsFolder.RunsPath (one NDJSON file per run)
 ```
+
+`{run}` is `Naming.FolderName(name)`. The single-instance lock is a file at
+`{LocalApplicationData}/SlideFiller/{pipe name}.lock`, whatever `UserPath` is. Nothing is moved from the folders of
+earlier builds (`Data/`, `Cache/`, `Logs/Workflows/`), and they are not deleted.
 
 ### Resource injection (`cs/resource-injection`)
 
@@ -730,9 +801,9 @@ for this; replicate the pattern in any new service that logs file paths from ext
 
 ## Known gaps (verified in code — don't "fix" silently, raise with the user)
 
-- A record inserted or deleted above the saved position during a pause shifts the rest, so a record can appear twice or be
+- A row inserted or deleted above the saved position during a pause shifts the rest, so a row can appear twice or be
   missing. This is intended (see *Where a job goes on*).
-- A slide counts as made when it is in the working file. After a crash, the slides since the last save are made again, up to
+- A slide counts as made when it is in the light presentation. After a crash, the slides since the last save are made again, up to
   5 minutes of work with a very large file.
 - A formula saved without its result (some tools write such files) reads as an empty cell; nothing is calculated.
 - The names of the series and categories of a chart come from its data sheet and are not filled. The newer chart types
@@ -740,13 +811,15 @@ for this; replicate the pattern in any new service that logs file paths from ext
 - A filled SmartArt graphic keeps the text sizes and the layout of the template until someone edits it in PowerPoint.
 - The slide preview does not draw a SmartArt graphic of a file the daemon made: the Open XML SDK writes absolute part names,
   and Syncfusion looks for relative ones. Both are allowed by the format, and templates from PowerPoint are drawn.
+- A name used both as `{{v}}` and as a section `{{#v}}` in one text box can still print the name of a .NET type.
 - A dot in the name of a placeholder reads a property: `{{S.T.T}}` is offered as `S`. A column header with dots needs a
   placeholder without them.
 - The password of a workbook is stored in plain text in the database, as part of the input of the run.
 - An image URL that points to a private network or the local machine is allowed: `ImageSourcePolicy` checks only the
   scheme and the host shape.
-- A full disk fails the job with `Daemon.Failed` and a clear message; the contract has no problem type for it.
-- When a job had no older result, its last move failed, and someone then deletes the working file and puts another file at
+- A full disk is told as `Daemon.DiskFull` only where the daemon writes files of a run; the database and the settings
+  still give `Daemon.Failed`.
+- When a job had no older result, its last move failed, and someone then deletes the partial file and puts another file at
   the output path, the job takes that file for its own.
 - StreamJsonRpc sets no message-size limit; the pipe is protected only by `CurrentUserOnly`.
 - Installing an update has not been tried with the Tauri client and the daemon in one package.
@@ -763,11 +836,12 @@ for this; replicate the pattern in any new service that logs file paths from ext
 - [ ] Only `Runtime` writes a status, an order or an attempt, and only under its lock; nothing is awaited in that lock
 - [ ] There are never more jobs running than places, not even while one takes over from another
 - [ ] A job is run in one way only; nothing tells it whether it ran before
-- [ ] `SlideJob` calls `ct.ThrowIfCancellationRequested()` before every slide, never in the middle of one
-- [ ] The stored position is never ahead of the working file; a `.partial` is never treated as a result, and the output is
-  only replaced by moving a complete working file
+- [ ] `WorksheetJob` calls `ct.ThrowIfCancellationRequested()` before every slide, never in the middle of one
+- [ ] The stored position is never ahead of the light presentation; a `.partial` is never treated as a result, and the
+  output is only replaced by moving a complete partial file
+- [ ] A picture is deleted from the working folder only after it is durable in the partial file
 - [ ] Nothing done per slide walks all slides or all parts of the file
-- [ ] Every change of a run is sent with a new revision under the lock of `RunBoard`, and `workflow.list` reads under it
+- [ ] Every change of a run is sent with a new revision under the lock of `RunBoard`, and `run.list` reads under it
 - [ ] Every wire name is listed by hand in `MessageCatalog` or `ProblemNames` (no `Type.GetType` on wire input)
 - [ ] An expected failure is a `Problem` with a wire name, not an exception
 - [ ] No text for users in the daemon, and nothing depends on the wording of `Message`
@@ -782,5 +856,6 @@ for this; replicate the pattern in any new service that logs file paths from ext
 - [ ] Serilog never writes to stdout, stderr only
 - [ ] A path from a client is checked in `Routes/Paths`; any other path from outside goes through `Path.GetFullPath()`
 - [ ] SQLite connection strings use `SqliteConnectionStringBuilder`, not string interpolation
+- [ ] Only damage that SQLite reports deletes the database; a settings file that cannot be read is never written over
 - [ ] No SQL in code, and schema changes are EF migrations in the module that owns the table
 - [ ] A deserialized stored input gets its `null` lists replaced by empty ones

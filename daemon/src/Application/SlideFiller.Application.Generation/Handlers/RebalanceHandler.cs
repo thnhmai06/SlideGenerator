@@ -18,7 +18,7 @@ using SlideFiller.Application.Workflows.Services;
 
 namespace SlideFiller.Application.Generation.Handlers;
 
-/// <summary>Applies a new number of places to the jobs that are running.</summary>
+/// <summary>Applies a new number of places to the worksheets that are running.</summary>
 public sealed class RebalanceHandler(Runtime runtime) : INotificationHandler<SettingsChanged>
 {
 	/// <inheritdoc />

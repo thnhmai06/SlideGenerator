@@ -26,7 +26,7 @@ public static class Registration
 	extension(IServiceCollection services)
 	{
 		/// <summary>
-		///     Registers <see cref="GenerationWorkflow" />'s factory, the compiler and the generator. The runtime
+		///     Registers <see cref="GenerationRun" />'s factory, the compiler and the generator. The runtime
 		///     itself comes from <c>AddWorkflowRuntime</c>.
 		/// </summary>
 		public IServiceCollection AddGenerationApplication()
@@ -35,12 +35,12 @@ public static class Registration
 			services.AddSingleton(sp =>
 			{
 				var settings = sp.GetRequiredService<ISettingProvider>();
-				return new PlaceLimit(() => (int)settings.Current.Performance.MaxConcurrentJobs);
+				return new PlaceLimit(() => (int)settings.Current.Performance.MaxConcurrentWorksheets);
 			});
 			services.AddSingleton<ImageCacheFactory>();
-			services.AddSingleton<SlideServices>();
-			services.AddSingleton<GenerationWorkflowFactory>();
-			services.AddSingleton<IWorkflowFactory>(sp => sp.GetRequiredService<GenerationWorkflowFactory>());
+			services.AddSingleton<WorksheetServices>();
+			services.AddSingleton<GenerationRunFactory>();
+			services.AddSingleton<IWorkflowFactory>(sp => sp.GetRequiredService<GenerationRunFactory>());
 			services.AddSingleton<ICompiler, Compiler>();
 			services.AddSingleton<IGenerator, Generator>();
 			return services;

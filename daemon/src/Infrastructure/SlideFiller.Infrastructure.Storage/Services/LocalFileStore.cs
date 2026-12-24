@@ -82,6 +82,12 @@ internal sealed class LocalFileStore : IFileStore
 	}
 
 	/// <inheritdoc />
+	public string[] GetFiles(string path)
+	{
+		return Directory.GetFiles(path);
+	}
+
+	/// <inheritdoc />
 	public void CopyFile(string source, string destination, bool overwrite)
 	{
 		File.Copy(source, destination, overwrite);

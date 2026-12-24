@@ -1,9 +1,8 @@
 {
-  "workflow.list": {
+  "run.list": {
     "revision": 7,
-    "workflows": [
+    "runs": [
       {
-        "id": "w1",
         "name": "Điểm HK2",
         "status": "Running",
         "order": 1,
@@ -14,15 +13,15 @@
         "warnings": 2,
         "workbooks": [
           {
-            "id": "b1",
+            "name": "DiemHK2",
             "path": "/in/DiemHK2.xlsx",
             "status": "Running",
             "warnings": 2,
-            "jobs": [
+            "worksheets": [
               {
-                "id": "j1",
-                "worksheet": "Lop10C",
-                "output": "/out/DiemHK2/Lop10C.pptx",
+                "name": "Lop10C",
+                "source": "Lop10C",
+                "presentation": "/out/DiemHK2/Lop10C.pptx",
                 "status": "Failed",
                 "order": null,
                 "current": 14,
@@ -30,15 +29,15 @@
                 "warnings": 2,
                 "finished": "2026-12-24T09:20:00+07:00",
                 "error": {
-                  "type": "Output.Locked",
+                  "type": "Presentation.Locked",
                   "message": "The file is open.",
                   "path": "/out/DiemHK2/Lop10C.pptx"
                 }
               },
               {
-                "id": "j2",
-                "worksheet": "Lop11A",
-                "output": "/out/DiemHK2/Lop11A.pptx",
+                "name": "Lop11A",
+                "source": "Lop11A",
+                "presentation": "/out/DiemHK2/Lop11A.pptx",
                 "status": "Pending",
                 "order": 2,
                 "current": 0,
@@ -53,94 +52,103 @@
       }
     ]
   },
-  "workflow.pause": [
+  "run.pause": [
     {
-      "workflow": "w1",
+      "run": "Điểm HK2",
       "outcome": "Accepted"
     },
     {
-      "workflow": "w2",
+      "run": "Đợt 2",
       "outcome": "NotFound"
     }
   ],
-  "workflow.resume": [
+  "run.resume": [
     {
-      "workflow": "w1",
+      "run": "Điểm HK2",
       "outcome": "NotAllowed"
     }
   ],
-  "workflow.stop": [
+  "run.stop": [
     {
-      "workflow": "w1",
+      "run": "Điểm HK2",
       "outcome": "Accepted"
     }
   ],
-  "workflow.delete": [],
-  "workflow.reorder": "Accepted",
-  "workflow.job.pause": [
+  "run.delete": [],
+  "run.reorder": "Accepted",
+  "run.worksheet.pause": [
     {
-      "workflow": "w1",
-      "workbook": "b1",
-      "job": "j1",
-      "outcome": "Accepted"
-    }
-  ],
-  "workflow.job.resume": [
-    {
-      "workflow": "w1",
-      "workbook": "b1",
-      "job": "j1",
-      "outcome": "Accepted"
-    }
-  ],
-  "workflow.job.stop": [
-    {
-      "workflow": "w1",
-      "workbook": "b1",
-      "job": "j1",
-      "outcome": "Accepted"
-    }
-  ],
-  "workflow.job.delete": [],
-  "workflow.job.reorder": "NotAllowed",
-  "generation.compile": [
-    {
-      "workbook": "/in/DiemHK2.xlsx",
+      "run": "Điểm HK2",
+      "workbook": "DiemHK2",
       "worksheet": "Lop10C",
-      "output": "/out/DiemHK2/Lop10C.pptx",
-      "records": null,
-      "problems": [
-        {
-          "type": "Workbook.PasswordRequired",
-          "message": "m",
-          "path": "/in/DiemHK2.xlsx"
-        }
-      ],
-      "warnings": [
-        {
-          "type": "Output.WillOverwrite",
-          "message": "m",
-          "path": "/out/DiemHK2/Lop10C.pptx"
-        }
-      ]
-    },
-    {
-      "workbook": "/in/a.csv",
-      "worksheet": "a",
-      "output": "/out/a/a.pptx",
-      "records": 3,
-      "problems": [],
-      "warnings": []
+      "outcome": "Accepted"
     }
   ],
+  "run.worksheet.resume": [
+    {
+      "run": "Điểm HK2",
+      "workbook": "DiemHK2",
+      "worksheet": "Lop10C",
+      "outcome": "Accepted"
+    }
+  ],
+  "run.worksheet.stop": [
+    {
+      "run": "Điểm HK2",
+      "workbook": "DiemHK2",
+      "worksheet": "Lop10C",
+      "outcome": "Accepted"
+    }
+  ],
+  "run.worksheet.delete": [],
+  "run.worksheet.reorder": "NotAllowed",
+  "generation.compile": {
+    "problems": [
+      {
+        "type": "Generation.NameTaken",
+        "message": "m",
+        "name": "Điểm HK2"
+      }
+    ],
+    "worksheets": [
+      {
+        "workbook": "/in/DiemHK2.xlsx",
+        "worksheet": "Lop10C",
+        "presentation": "/out/DiemHK2/Lop10C.pptx",
+        "rows": null,
+        "problems": [
+          {
+            "type": "Workbook.PasswordRequired",
+            "message": "m",
+            "path": "/in/DiemHK2.xlsx"
+          }
+        ],
+        "warnings": [
+          {
+            "type": "Presentation.WillOverwrite",
+            "message": "m",
+            "path": "/out/DiemHK2/Lop10C.pptx"
+          }
+        ]
+      },
+      {
+        "workbook": "/in/a.csv",
+        "worksheet": "a",
+        "presentation": "/out/a/a.pptx",
+        "rows": 3,
+        "problems": [],
+        "warnings": []
+      }
+    ]
+  },
   "generation.run": {
-    "workflow": "w1"
+    "run": "Điểm HK2"
   },
   "document.workbook.summarize": {
     "sheets": [
       {
         "name": "Lop10C",
-        "records": 32,
+        "rows": 32,
         "headers": [
           "Name",
           "Photo"
@@ -152,7 +160,7 @@
     "total": 32,
     "rows": [
       {
-        "record": 1,
+        "row": 1,
         "values": [
           "An",
           ""
@@ -160,7 +168,7 @@
       }
     ]
   },
-  "document.presentation.summarize": {
+  "document.template.summarize": {
     "slides": [
       {
         "slide": 1,
@@ -182,7 +190,7 @@
       }
     ]
   },
-  "document.presentation.previewSlides": [
+  "document.template.previewSlides": [
     {
       "slide": 1,
       "path": "/cache/1.png",
@@ -203,7 +211,7 @@
     "revision": 1,
     "settings": {
       "performance": {
-        "maxConcurrentJobs": 5
+        "maxConcurrentWorksheets": 5
       },
       "network": {
         "proxy": {
@@ -231,7 +239,7 @@
   },
   "settings.getDefaults": {
     "performance": {
-      "maxConcurrentJobs": 5
+      "maxConcurrentWorksheets": 5
     },
     "network": {
       "proxy": {
@@ -299,11 +307,7 @@
     "version": "2.0.0",
     "releasedAt": "2026-12-20T00:00:00+00:00",
     "logPath": "/logs/system.log",
-    "folders": {
-      "data": "/data",
-      "app": "/app",
-      "logs": "/logs"
-    }
+    "folder": "/slidefiller"
   },
   "daemon.shutdown": {}
 }

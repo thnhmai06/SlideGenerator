@@ -117,29 +117,24 @@ public sealed class VipsImageLoaderTests : IDisposable
 
 	/// <summary>
 	///     Verifies that an image with EXIF orientation 6 is opened upright: dimensions swapped and
-	///     pixels rotated (the left half ends up at the top), from a path and from a stream.
+	///     pixels rotated (the left half ends up at the top).
 	/// </summary>
 	[Fact]
 	public void Open_ExifOrientation6_ReturnsRotatedImage()
 	{
 		var path = CreateRotatedJpeg();
 
-		using var fromPath = _loader.Open(path);
-		using var stream = File.OpenRead(path);
-		using var fromStream = _loader.Open(stream);
+		using var image = _loader.Open(path);
 
-		foreach (var image in new[] { fromPath, fromStream })
-		{
-			image.Metadata.Size.Should().Be(new Size(20, 40));
-			var pixels = image.ToPixels();
-			var data = pixels.Data.Span;
-			var top = (5 * 20 + 10) * 3;
-			var bottom = (35 * 20 + 10) * 3;
-			data[top].Should().BeGreaterThan(200);
-			data[top + 2].Should().BeLessThan(50);
-			data[bottom].Should().BeLessThan(50);
-			data[bottom + 2].Should().BeGreaterThan(200);
-		}
+		image.Metadata.Size.Should().Be(new Size(20, 40));
+		var pixels = image.ToPixels();
+		var data = pixels.Data.Span;
+		var top = (5 * 20 + 10) * 3;
+		var bottom = (35 * 20 + 10) * 3;
+		data[top].Should().BeGreaterThan(200);
+		data[top + 2].Should().BeLessThan(50);
+		data[bottom].Should().BeLessThan(50);
+		data[bottom + 2].Should().BeGreaterThan(200);
 	}
 
 	#endregion

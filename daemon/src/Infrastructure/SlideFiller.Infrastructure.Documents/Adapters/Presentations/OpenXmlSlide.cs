@@ -26,7 +26,13 @@ namespace SlideFiller.Infrastructure.Documents.Adapters.Presentations;
 /// <param name="index">The 1-based position of the slide.</param>
 /// <param name="size">The size of every slide of the presentation.</param>
 /// <param name="templateEngine">Finds the placeholders in the texts.</param>
-internal sealed class OpenXmlSlide(SlidePart core, int index, SizeF size, ITemplateEngine templateEngine) : Slide
+/// <param name="pictures">The pictures the presentation only names.</param>
+internal sealed class OpenXmlSlide(
+	SlidePart core,
+	int index,
+	SizeF size,
+	ITemplateEngine templateEngine,
+	LinkedPictures pictures) : Slide
 {
 	internal SlidePart Core { get; } = core;
 
@@ -35,7 +41,7 @@ internal sealed class OpenXmlSlide(SlidePart core, int index, SizeF size, ITempl
 	public override SizeF Size { get; } = size;
 
 	public override IEnumerable<Shape> Shapes => Flatten(Core.Slide?.CommonSlideData?.ShapeTree)
-		.Select(element => new OpenXmlShape(element, Core));
+		.Select(element => new OpenXmlShape(element, Core, pictures));
 
 	public override IReadOnlyList<TextBox> TextBoxes => WrittenParts(Core).Select(OpenXmlElement? (part) => part.RootElement)
 		.Prepend(Core.Slide?.CommonSlideData?.ShapeTree)

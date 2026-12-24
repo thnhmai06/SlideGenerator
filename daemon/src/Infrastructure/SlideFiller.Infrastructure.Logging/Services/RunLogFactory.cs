@@ -23,15 +23,14 @@ namespace SlideFiller.Infrastructure.Logging.Services;
 
 internal sealed class RunLogFactory(ContentWriter content, TimeProvider time) : IRunLogFactory
 {
-	public IRunLog Open(string path, Action<LogLine> written)
+	public IRunLog Open(string path, string? run, Action<LogLine> written)
 	{
 		var file = new LineFile(path, (writer, number, exception) => Fields(writer,
 			new LogLine(0, time.GetLocalNow(), LogLevel.Error, [], 1, null,
 				$"Could not announce entry {number}", exception.ToString())));
-		// The log of a run is named after it, and every line of it belongs to it.
-		var name = Path.GetFileNameWithoutExtension(path);
+		// Every line of the log of a run belongs to it.
 		IReadOnlyList<KeyValuePair<string, object>> at =
-			Guid.TryParse(name, out _) ? [new KeyValuePair<string, object>("workflow", name)] : [];
+			run is null ? [] : [new KeyValuePair<string, object>("run", run)];
 		return new RunLog(this, file, written, at, 1);
 	}
 
@@ -55,8 +54,8 @@ internal sealed class RunLogFactory(ContentWriter content, TimeProvider time) : 
 			}
 
 		// A line of a run names every level, so a reader of the file finds the shape of the wire.
-		if (line.At.Any(level => level.Key == "workflow"))
-			foreach (var level in (ReadOnlySpan<string>)["workbook", "job", "slide"])
+		if (line.At.Any(level => level.Key == "run"))
+			foreach (var level in (ReadOnlySpan<string>)["workbook", "worksheet", "row"])
 			{
 				var named = false;
 				foreach (var written in line.At) named |= written.Key == level;

@@ -23,7 +23,7 @@ namespace SlideFiller.Infrastructure.Settings.Services;
 
 /// <summary>
 ///     Manages the loading, saving, and state of the application's <see cref="Setting" /> configuration.
-///     Persists to <c>UserSettings.json</c> (in the same folder as <see cref="NameAndPaths.DataFolder.DataFile" />)
+///     Persists to <c>UserSettings.json</c> (see <see cref="NameAndPaths.SettingsFolder" />)
 ///     under the <c>"Application"</c> section.
 /// </summary>
 /// <param name="logger">The logger instance.</param>
@@ -37,19 +37,23 @@ internal sealed class SettingManager(ILogger<SettingManager>? logger = null, str
 	private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 	private readonly SemaphoreSlim _gate = new(1, 1);
 
+	// The stored file could not be read: it is not written over before it has been.
+	private bool _unread;
+
 	/// <summary>
 	///     Gets the full file path where settings are stored.
 	/// </summary>
-	private string FilePath => filePath ?? NameAndPaths.DataFolder.SettingsFile.GetFilePath(".json");
+	private string FilePath => filePath ?? NameAndPaths.SettingsFolder.FilePath;
 
 	/// <inheritdoc />
 	public Setting Current { get; private set; } = new();
 
 	/// <summary>
 	///     Asynchronously loads settings from the disk. If the file does not exist, creates it with
-	///     default settings.
+	///     default settings. A file that cannot be read is left alone and the defaults are used; one that is not valid
+	///     is replaced by the defaults.
 	/// </summary>
-	/// <returns>True if an existing settings file was loaded; false if a new default file was created.</returns>
+	/// <returns>True if an existing settings file was loaded; false if the defaults are in use.</returns>
 	public async Task<bool> Load()
 	{
 		if (!File.Exists(FilePath))
@@ -62,19 +66,23 @@ internal sealed class SettingManager(ILogger<SettingManager>? logger = null, str
 		try
 		{
 			logger?.LogDebug("Loading settings from {Path}", L(FilePath));
-			var source = await File.ReadAllTextAsync(FilePath).ConfigureAwait(false);
-			var root = JsonSerializer.Deserialize<AppSettingsRoot>(source, JsonOptions);
-			Current = root?.Application ?? new Setting();
+			Current = await Read().ConfigureAwait(false);
 			logger?.LogInformation("Successfully loaded settings from {Path}", L(FilePath));
+			return true;
+		}
+		catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+		{
+			logger?.LogError(e, "Cannot read the settings at {Path}. Using the defaults.", L(FilePath));
+			Current = new Setting();
+			_unread = true;
 		}
 		catch (Exception e)
 		{
-			logger?.LogError(e, "Error loading settings from {Path}. Resetting to defaults.", L(FilePath));
+			logger?.LogError(e, "Invalid settings at {Path}. Replacing them with the defaults.", L(FilePath));
 			await StoreDefaults().ConfigureAwait(false);
-			return false;
 		}
 
-		return true;
+		return false;
 	}
 
 	/// <inheritdoc />
@@ -83,6 +91,7 @@ internal sealed class SettingManager(ILogger<SettingManager>? logger = null, str
 		await _gate.WaitAsync().ConfigureAwait(false);
 		try
 		{
+			await ReadUnread().ConfigureAwait(false);
 			await Write(Current).ConfigureAwait(false);
 		}
 		finally
@@ -97,8 +106,9 @@ internal sealed class SettingManager(ILogger<SettingManager>? logger = null, str
 		await _gate.WaitAsync().ConfigureAwait(false);
 		try
 		{
+			var reread = await ReadUnread().ConfigureAwait(false);
 			var result = Current.Apply(patch);
-			if (result.Value is not { } setting || setting == Current) return result;
+			if (result.Value is not { } setting || (setting == Current && !reread)) return result;
 
 			await Write(setting).ConfigureAwait(false);
 			Current = setting;
@@ -111,10 +121,32 @@ internal sealed class SettingManager(ILogger<SettingManager>? logger = null, str
 		}
 	}
 
+	// A start goes on without its settings file; Write has logged why it could not be made.
 	private async Task StoreDefaults()
 	{
 		Current = new Setting();
-		await Save().ConfigureAwait(false);
+		try
+		{
+			await Save().ConfigureAwait(false);
+		}
+		catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+		{
+		}
+	}
+
+	private async Task<Setting> Read()
+	{
+		var source = await File.ReadAllTextAsync(FilePath).ConfigureAwait(false);
+		return JsonSerializer.Deserialize<AppSettingsRoot>(source, JsonOptions)?.Application ?? new Setting();
+	}
+
+	/// <summary>Takes up the file that could not be read before; it throws while the file still cannot be.</summary>
+	private async Task<bool> ReadUnread()
+	{
+		if (!_unread) return false;
+		if (File.Exists(FilePath)) Current = await Read().ConfigureAwait(false);
+		_unread = false;
+		return true;
 	}
 
 	/// <summary>Replaces the file in one step, so a crash leaves either the old content or the new one.</summary>

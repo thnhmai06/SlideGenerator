@@ -20,7 +20,7 @@ namespace SlideFiller.Protocol.Contract;
 #region Request
 
 /// <summary>The kind of presentation a run makes.</summary>
-public enum OutputType
+public enum ResultType
 {
 	/// <summary>A presentation.</summary>
 	Pptx,
@@ -33,7 +33,7 @@ public enum OutputType
 public sealed record GenerationRequest(
 	string Name,
 	string SaveFolder,
-	OutputType OutputType,
+	ResultType PresentationType,
 	bool AllowLocalPaths,
 	bool FillNotes,
 	Recipe Recipe);
@@ -83,17 +83,17 @@ public sealed record ImageMapping(
 
 #region Row filter
 
-/// <summary>Which records of a worksheet are used.</summary>
+/// <summary>Which rows of a worksheet are used.</summary>
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "mode")]
 [JsonDerivedType(typeof(AllRowFilter), "All")]
 [JsonDerivedType(typeof(IndexRangeFilter), "IndexRange")]
 [JsonDerivedType(typeof(PartitionBlockFilter), "PartitionBlock")]
 public abstract record RowFilter;
 
-/// <summary>Every record.</summary>
+/// <summary>Every row.</summary>
 public sealed record AllRowFilter : RowFilter;
 
-/// <summary>The records from <paramref name="Start" /> to <paramref name="End" />, both included; the first is 1.</summary>
+/// <summary>The rows from <paramref name="Start" /> to <paramref name="End" />, both included; the first is 1.</summary>
 public sealed record IndexRangeFilter(int Start, int End) : RowFilter;
 
 /// <summary>One of <paramref name="PartitionCount" /> equal blocks; the first block is 0.</summary>
@@ -122,15 +122,20 @@ public sealed record InterestCrop(InterestType InterestType) : Crop;
 
 #region Compile
 
-/// <summary>A file a run would make and what is in the way.</summary>
-/// <param name="Records">The records left after the filter; <c>null</c> when the worksheet cannot be read.</param>
+/// <summary>What a request would give.</summary>
+/// <param name="Problems">What is wrong with the whole run.</param>
+/// <param name="Worksheets">One entry for each chosen worksheet, in the order of the recipe.</param>
+public sealed record CompileResult(IReadOnlyList<Problem> Problems, IReadOnlyList<CompiledWorksheet> Worksheets);
+
+/// <summary>The presentation a run would make and what is in the way.</summary>
+/// <param name="Rows">The rows left after the filter; <c>null</c> when the worksheet cannot be read.</param>
 /// <param name="Problems">What blocks the run.</param>
 /// <param name="Warnings">What does not.</param>
-public sealed record CompiledJob(
+public sealed record CompiledWorksheet(
 	string Workbook,
 	string Worksheet,
-	string Output,
-	int? Records,
+	string Presentation,
+	int? Rows,
 	IReadOnlyList<Problem> Problems,
 	IReadOnlyList<Problem> Warnings);
 

@@ -17,6 +17,9 @@ What users notice in each version. The format follows [Keep a Changelog](https:/
 - Before a run starts you see every file it will make and everything that stands in the way, all at once.
 - You can change the order of runs and files while they work. What is higher in the list goes first.
 - Two windows can be open at the same time and show the same work.
+- Each run has a name you give it. A name can be used again once the run of that name is deleted.
+- Before a run starts you are told about columns, picture shapes and placeholders your choices name but the files do not have, and about columns with the same header.
+- Results and messages refer to a row by its number in the worksheet, also when only some rows are used.
 - Release notes are shown in the app, with the date and the size of the update.
 
 ### Changed
@@ -31,6 +34,17 @@ What users notice in each version. The format follows [Keep a Changelog](https:/
 - Cells are read as Excel shows them, with their date and number formats.
 - The app is one portable package, and its data is kept in your user folder, so an update does not touch it.
 - Errors say what is wrong and with which file, for example that a workbook is open in another program.
+- Pictures keep their own resolution. They are only cut to the shape of their frame, so presentations are larger.
+- Pictures are stored as PNG and never compressed with loss again. The camera, the time and the place a photo tells are left out.
+- Presentations with many large pictures need much less memory. The pictures are added at the end, and until then
+  `{name}.partial.pptx` does not appear beside the result.
+- A full disk is reported as such, with what could not be written. Free some space and resume.
+- Everything the app stores is in one folder, sorted into `Settings`, `Runs`, `Previews` and `Logs`. Runs and settings of
+  earlier builds are not moved there.
+- A damaged database no longer stops the app: it is deleted with its runs, and a new one is made. Finished presentations
+  stay. A run that cannot be read is left out and the others are there.
+- A settings file that cannot be read is no longer overwritten. One with a mistake in it is replaced by the defaults.
+- Downloads, logs and unfinished work of runs that no longer exist are removed when the app starts.
 
 ### Deprecated
 
@@ -40,6 +54,13 @@ What users notice in each version. The format follows [Keep a Changelog](https:/
 - Runs, settings and exported configurations of SlideGenerator 1.x are not carried over.
 
 ### Fixed
+
+- A cell such as `[2024, 2025]` or `{1, 2, 3}` is written on the slide as it is, not as a technical name.
+- Emoji and accented letters are no longer broken where the text of a placeholder changes its formatting.
+- 16-bit, grey and CMYK pictures, and pictures with their own colour profile, keep their colours. A 16-bit picture no
+  longer turns white.
+- A file that is not a picture and a picture that cannot be cropped are told apart, and the log of the run says why.
+- A cell that looks like an internal tag, such as `<pb_99999999999/>`, no longer stops the worksheet.
 
 ### Security
 

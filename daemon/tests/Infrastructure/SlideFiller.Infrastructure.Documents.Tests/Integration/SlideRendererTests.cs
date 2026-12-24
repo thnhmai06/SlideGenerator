@@ -13,13 +13,13 @@
  */
 
 using FluentAssertions;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using SlideFiller.Application.Settings.Ports;
 using SlideFiller.Domain.Documents.Presentations;
 using SlideFiller.Domain.Settings;
 using SlideFiller.Infrastructure.Documents.Services;
-using Syncfusion.Licensing;
 using Xunit;
 
 namespace SlideFiller.Infrastructure.Documents.Tests.Integration;
@@ -37,7 +37,8 @@ public sealed class SlideRendererTests : IDisposable
 	/// <summary>Registers the Syncfusion license and copies the template.</summary>
 	public SlideRendererTests()
 	{
-		SyncfusionLicenseProvider.RegisterLicense(SyncfusionLicense.Key);
+		// Not through SyncfusionLicense itself: a Release build renames it.
+		new ServiceCollection().AddDocumentServices();
 		File.Copy(Path.Combine("fixtures", "data", "Template.pptx"), _presentation.Path);
 		_settings.Current.Returns(new Setting());
 		_renderer = new SfSlideRenderer(_settings, NullLogger<SfSlideRenderer>.Instance);

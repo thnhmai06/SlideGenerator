@@ -36,11 +36,11 @@ public sealed class WorkflowControlIntegrationTests
 	public async Task Pause_HaltsProgress_ThenResumeCompletes()
 	{
 		await using var harness = new WorkflowTestHarness();
-		harness.Settings.MaxConcurrentJobs = 1;
+		harness.Settings.MaxConcurrentWorksheets = 1;
 		harness.PauseAfter(1);
 		var workflow = await harness.StartAsync([harness.BuildSpec(), harness.BuildSpec()], "pause");
-		var first = workflow.Slides[0];
-		var second = workflow.Slides[1];
+		var first = workflow.Worksheets[0];
+		var second = workflow.Worksheets[1];
 
 		await harness.IdleAsync();
 
@@ -55,11 +55,11 @@ public sealed class WorkflowControlIntegrationTests
 		first.State.Saved.Should().Be(parkedAt);
 		harness.Events.All.Count.Should().Be(eventCount, "nothing happens while paused");
 
-		harness.Runtime.Resume([workflow.Id]).Should().Equal(Outcome.Accepted);
+		harness.Runtime.Resume([workflow.Name]).Should().Equal(Outcome.Accepted);
 		await WorkflowTestHarness.WaitForStatusAsync(workflow, Status.Complete, TestTimeout, Ct);
 
 		workflow.Jobs.Should().OnlyContain(job => job.Status == Status.Complete);
-		workflow.Slides.Should().OnlyContain(job => job.State.Saved == 18);
+		workflow.Worksheets.Should().OnlyContain(job => job.State.Saved == 18);
 	}
 
 	/// <summary>
@@ -70,14 +70,14 @@ public sealed class WorkflowControlIntegrationTests
 	public async Task StopWhilePaused_CancelsEveryJobAndRemovesTheWorkingFile()
 	{
 		await using var harness = new WorkflowTestHarness();
-		harness.Settings.MaxConcurrentJobs = 1;
+		harness.Settings.MaxConcurrentWorksheets = 1;
 		harness.PauseAfter(1);
 		var workflow = await harness.StartAsync([harness.BuildSpec(), harness.BuildSpec()], "stop");
-		var firstOutput = workflow.Slides[0].Output.OutputPath;
+		var firstOutput = workflow.Worksheets[0].Plan.PresentationPath;
 
 		await harness.IdleAsync();
 
-		harness.Runtime.Stop([workflow.Id]).Should().Equal(Outcome.Accepted);
+		harness.Runtime.Stop([workflow.Name]).Should().Equal(Outcome.Accepted);
 		await harness.IdleAsync();
 
 		workflow.Status.Should().Be(Status.Cancelled);
@@ -94,15 +94,15 @@ public sealed class WorkflowControlIntegrationTests
 	{
 		await using var harness = new WorkflowTestHarness();
 		var workflow = await harness.StartAsync([harness.BuildSpec()], "delete");
-		await WorkflowTestHarness.WaitUntilAsync(() => workflow.Slides[0].Status == Status.Running, TestTimeout,
+		await WorkflowTestHarness.WaitUntilAsync(() => workflow.Worksheets[0].Status == Status.Running, TestTimeout,
 			"the job is running", Ct);
 
-		(await harness.Runtime.DeleteAsync([workflow.Id])).Should().Equal(Outcome.Accepted);
+		(await harness.Runtime.DeleteAsync([workflow.Name])).Should().Equal(Outcome.Accepted);
 		await harness.IdleAsync();
 
-		harness.Find(workflow.Id).Should().BeNull();
+		harness.Find(workflow.Name).Should().BeNull();
 		(await harness.Store.LoadAllAsync()).Should().BeEmpty();
-		(await harness.Runtime.DeleteAsync([workflow.Id])).Should().Equal([Outcome.NotFound],
+		(await harness.Runtime.DeleteAsync([workflow.Name])).Should().Equal([Outcome.NotFound],
 			"it is no longer in the runtime");
 	}
 }

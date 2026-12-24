@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using SlideFiller.Application.Documents.Ports;
@@ -313,8 +314,8 @@ public sealed partial class TextComposer(ITemplateEngine templateEngine)
 
 		foreach (Match match in ParagraphBreakRegex.Matches(rendered))
 		{
-			var paraIndex = int.Parse(match.Groups[1].Value);
-			if (!validParaIndices.Contains(paraIndex)) continue; // fake index
+			if (!int.TryParse(match.Groups[1].Value, out var paraIndex) || !validParaIndices.Contains(paraIndex))
+				continue; // fake index
 			if (IsInsideValidMarker(match.Index)) continue; // nested in marker content
 
 			result.Add((paraIndex, rendered[lastEnd..match.Index]));
@@ -411,12 +412,16 @@ public sealed partial class TextComposer(ITemplateEngine templateEngine)
 		var total = content.Length;
 		var allocated = 0;
 		var ratio = 0d;
+		var graphemes = StringInfo.ParseCombiningCharacters(content);
 
 		for (var i = 0; i < coverages.Count; i++)
 		{
 			// Rounding the running total, not each share, keeps the shares inside the content.
 			ratio += coverages[i].Ratio;
 			var end = i == coverages.Count - 1 ? total : Math.Min(total, (int)Math.Round(ratio * total));
+			// A share that ends inside a grapheme takes the whole of it.
+			var next = Array.BinarySearch(graphemes, end);
+			if (next < 0) end = ~next < graphemes.Length ? graphemes[~next] : total;
 			var charCount = end - allocated;
 			result.Add((coverages[i].Source, content.Substring(allocated, charCount)));
 			allocated += charCount;

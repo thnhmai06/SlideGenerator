@@ -26,35 +26,35 @@ public interface IGenerator
 	/// <summary>Compiles a request again and starts its run.</summary>
 	/// <param name="request">What the user asks for.</param>
 	/// <returns>The new run, or <see cref="CompileFailed" /> with what is in the way.</returns>
-	Task<Result<GenerationRun>> RunAsync(GenerationRequest request);
+	Task<Result<string>> RunAsync(GenerationRequest request);
 }
 
 /// <inheritdoc cref="IGenerator" />
 internal sealed class Generator(
 	ICompiler compiler,
 	Runtime runtime,
-	GenerationWorkflowFactory factory,
+	GenerationRunFactory factory,
 	ILogger<Generator> logger) : IGenerator
 {
 	private readonly SemaphoreSlim _runLock = new(1, 1);
 
 	/// <inheritdoc />
-	public async Task<Result<GenerationRun>> RunAsync(GenerationRequest request)
+	public async Task<Result<string>> RunAsync(GenerationRequest request)
 	{
-		// From the check of the output names until the run owns them, no other run may be checked.
+		// From the check of the presentation names until the run owns them, no other run may be checked.
 		await _runLock.WaitAsync().ConfigureAwait(false);
 		try
 		{
-			var compiled = await compiler.CompileAsync(request).ConfigureAwait(false);
-			if (compiled.Count == 0 || compiled.Any(job => job.Problems.Count > 0))
-				return new CompileFailed(compiled);
+			var (problems, compiled) = await compiler.CompileAsync(request).ConfigureAwait(false);
+			if (problems.Count > 0 || compiled.Count == 0 || compiled.Any(job => job.Problems.Count > 0))
+				return new CompileFailed(problems, compiled);
 
-			var outputs = PlanOutputs(request, compiled);
+			var outputs = PlanPresentations(request, compiled);
 			var workflow = await runtime.StartAsync(factory.Create(new GenerationInput(request, outputs)))
 				.ConfigureAwait(false);
-			logger.LogInformation("Request started | WorkflowId: {WorkflowId} | Jobs: {Count}", workflow.Id,
+			logger.LogInformation("Request started | Run: {Run} | Worksheets: {Count}", workflow.Name,
 				outputs.Count);
-			return new GenerationRun(workflow.Id);
+			return workflow.Name;
 		}
 		finally
 		{
@@ -62,23 +62,22 @@ internal sealed class Generator(
 		}
 	}
 
-	private static IReadOnlyList<OutputPlan> PlanOutputs(GenerationRequest request,
-		IReadOnlyList<CompiledJob> compiled)
+	private static IReadOnlyList<PresentationPlan> PlanPresentations(GenerationRequest request,
+		IReadOnlyList<CompiledWorksheet> compiled)
 	{
 		var chosen = request.Recipe.Mappings
 			.SelectMany(mapping => mapping.Sources.Select(source => (Mapping: mapping, Source: source)));
-		var workbooks = new Dictionary<(string, string?), Guid>();
 
 		return
 		[
-			.. chosen.Zip(compiled).Where(pair => pair.Second.Records != 0).Select(pair =>
+			.. chosen.Zip(compiled).Where(pair => pair.Second.Rows != 0).Select(pair =>
 			{
-				var ((mapping, source), job) = pair;
-				var key = (source.Workbook.Path.ToUpperInvariant(), source.Workbook.Password);
-				if (!workbooks.TryGetValue(key, out var workbook)) workbooks[key] = workbook = Guid.CreateVersion7();
-
-				return new OutputPlan(source, mapping.Template, mapping.Texts, mapping.Images, job.Output,
-					request.AllowLocalPaths) { WorkbookId = workbook, FillNotes = request.FillNotes };
+				var ((mapping, source), sheet) = pair;
+				return new PresentationPlan(source, mapping.Template, mapping.Texts, mapping.Images, sheet.Presentation,
+					request.AllowLocalPaths)
+				{
+					WorkbookName = sheet.WorkbookName, Name = sheet.Name, FillNotes = request.FillNotes
+				};
 			})
 		];
 	}

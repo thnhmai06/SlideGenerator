@@ -42,7 +42,7 @@ public sealed class SettingPatchTests
 				Proxy = new SettingPatch.ProxyPatch { UseProxy = true },
 				Retry = new SettingPatch.RetryPatch { Timeout = 7 }
 			},
-			Performance = new SettingPatch.PerformancePatch { MaxConcurrentJobs = 3 }
+			Performance = new SettingPatch.PerformancePatch { MaxConcurrentWorksheets = 3 }
 		});
 
 		result.Value.Should().Be(setting with
@@ -52,7 +52,7 @@ public sealed class SettingPatchTests
 				Proxy = setting.Network.Proxy with { UseProxy = true },
 				Retry = setting.Network.Retry with { Timeout = 7 }
 			},
-			Performance = new Setting.PerformanceSetting { MaxConcurrentJobs = 3 }
+			Performance = new Setting.PerformanceSetting { MaxConcurrentWorksheets = 3 }
 		});
 	}
 
@@ -72,7 +72,7 @@ public sealed class SettingPatchTests
 				MaxDownloadBytes = 4,
 				MaxBytesPerSecond = 5
 			},
-			Performance = new SettingPatch.PerformancePatch { MaxConcurrentJobs = 6 },
+			Performance = new SettingPatch.PerformancePatch { MaxConcurrentWorksheets = 6 },
 			Preview = new SettingPatch.PreviewPatch { FallbackFont = "f" },
 			Update = new SettingPatch.UpdatePatch { AutoUpdate = false }
 		});
@@ -89,7 +89,7 @@ public sealed class SettingPatchTests
 				MaxDownloadBytes = 4,
 				MaxBytesPerSecond = 5
 			},
-			Performance = new Setting.PerformanceSetting { MaxConcurrentJobs = 6 },
+			Performance = new Setting.PerformanceSetting { MaxConcurrentWorksheets = 6 },
 			Preview = new Setting.PreviewSetting { FallbackFont = "f" },
 			Update = new Setting.UpdateSetting { AutoUpdate = false }
 		});
@@ -97,7 +97,7 @@ public sealed class SettingPatchTests
 
 	/// <summary>Each number is refused just outside its range and accepted on both ends of it.</summary>
 	[Theory]
-	[InlineData("Performance.MaxConcurrentJobs", 1L, uint.MaxValue)]
+	[InlineData("Performance.MaxConcurrentWorksheets", 1L, uint.MaxValue)]
 	[InlineData("Network.Retry.Timeout", 1L, int.MaxValue)]
 	[InlineData("Network.Retry.MaxRetries", 0L, int.MaxValue)]
 	[InlineData("Network.Retry.MaxRetryDelay", 0L, int.MaxValue)]
@@ -120,12 +120,12 @@ public sealed class SettingPatchTests
 		var result = new Setting().Apply(new SettingPatch
 		{
 			Network = new SettingPatch.NetworkPatch { MaxDownloadBytes = -1 },
-			Performance = new SettingPatch.PerformancePatch { MaxConcurrentJobs = 0 }
+			Performance = new SettingPatch.PerformancePatch { MaxConcurrentWorksheets = 0 }
 		});
 
 		result.Value.Should().BeNull();
 		result.Problem.Should().BeOfType<SettingProblem.OutOfRange>().Which.Fields.Should()
-			.BeEquivalentTo("Network.MaxDownloadBytes", "Performance.MaxConcurrentJobs");
+			.BeEquivalentTo("Network.MaxDownloadBytes", "Performance.MaxConcurrentWorksheets");
 	}
 
 	private static SettingPatch Patch(string field, long value)
@@ -134,8 +134,8 @@ public sealed class SettingPatchTests
 		var retry = new SettingPatch.RetryPatch();
 		return field switch
 		{
-			"Performance.MaxConcurrentJobs" => new SettingPatch
-				{ Performance = new SettingPatch.PerformancePatch { MaxConcurrentJobs = value } },
+			"Performance.MaxConcurrentWorksheets" => new SettingPatch
+				{ Performance = new SettingPatch.PerformancePatch { MaxConcurrentWorksheets = value } },
 			"Network.Retry.Timeout" => new SettingPatch { Network = network with { Retry = retry with { Timeout = value } } },
 			"Network.Retry.MaxRetries" => new SettingPatch
 				{ Network = network with { Retry = retry with { MaxRetries = value } } },

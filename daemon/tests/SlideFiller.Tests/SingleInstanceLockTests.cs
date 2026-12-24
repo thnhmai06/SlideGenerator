@@ -31,65 +31,46 @@ public sealed class SingleInstanceLockTests : IDisposable
 		if (Directory.Exists(_folder)) Directory.Delete(_folder, true);
 	}
 
-	private SingleInstanceLock Create(string name = "a")
+	private SingleInstanceLock Create()
 	{
-		return new SingleInstanceLock(Path.Combine(_folder, "test.lock"), Path.Combine(_folder, $"{name}.pid"));
+		return new SingleInstanceLock(Path.Combine(_folder, "test.lock"));
 	}
 
-	/// <summary>
-	///     A fresh lock with no competing instance must acquire successfully and report its PID.
-	/// </summary>
+	/// <summary>A fresh lock with no competing instance must acquire successfully.</summary>
 	[Fact]
-	public void TryAcquire_NoCompetingInstance_AcquiresAndReportsPid()
+	public void TryAcquire_NoCompetingInstance_Acquires()
 	{
 		using var first = Create();
 
 		first.TryAcquire().Should().BeTrue();
-
-		first.ReadPid().Should().Be(Environment.ProcessId);
 	}
 
-	/// <summary>
-	///     A second lock on the same file must fail while the first is held, and must see the first one's PID.
-	/// </summary>
+	/// <summary>A second lock on the same file must fail while the first is held, also after it was disposed.</summary>
 	[Fact]
 	public void TryAcquire_SecondInstance_IsRejected()
 	{
 		using var first = Create();
-		using var second = Create();
 		first.TryAcquire().Should().BeTrue();
+		using (var second = Create())
+		{
+			second.TryAcquire().Should().BeFalse();
+		}
 
-		second.TryAcquire().Should().BeFalse();
-
-		second.ReadPid().Should().Be(Environment.ProcessId);
+		using var third = Create();
+		third.TryAcquire().Should().BeFalse();
 	}
 
 	/// <summary>
-	///     A rejected instance that is disposed must leave the owner's PID file alone.
+	///     After <see cref="SingleInstanceLock.Dispose" /> the lock must be free again and the lock file kept.
 	/// </summary>
 	[Fact]
-	public void Dispose_RejectedInstance_KeepsOwnerPidFile()
-	{
-		using var first = Create();
-		first.TryAcquire().Should().BeTrue();
-		Create().Dispose();
-
-		first.ReadPid().Should().Be(Environment.ProcessId);
-	}
-
-	/// <summary>
-	///     After <see cref="SingleInstanceLock.Dispose" /> the lock must be free again, the PID file removed and
-	///     the lock file kept.
-	/// </summary>
-	[Fact]
-	public void Dispose_ReleasesLockAndRemovesPidFile()
+	public void Dispose_ReleasesLockAndKeepsTheFile()
 	{
 		var first = Create();
 		first.TryAcquire().Should().BeTrue();
 
 		first.Dispose();
 
-		File.Exists(Path.Combine(_folder, "a.pid")).Should().BeFalse();
 		File.Exists(Path.Combine(_folder, "test.lock")).Should().BeTrue();
 		using var second = Create();
 		second.TryAcquire().Should().BeTrue();

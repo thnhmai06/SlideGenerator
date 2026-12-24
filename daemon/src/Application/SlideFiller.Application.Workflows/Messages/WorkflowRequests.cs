@@ -20,19 +20,19 @@ using SlideFiller.Domain.Workflows.Workflows;
 namespace SlideFiller.Application.Workflows.Messages;
 
 /// <summary>Pauses runs; answers in request order.</summary>
-public sealed record PauseWorkflows(IReadOnlyList<WorkflowId> Ids) : IRequest<IReadOnlyList<Outcome>>;
+public sealed record PauseWorkflows(IReadOnlyList<string> Names) : IRequest<IReadOnlyList<Outcome>>;
 
 /// <summary>Resumes runs; answers in request order.</summary>
-public sealed record ResumeWorkflows(IReadOnlyList<WorkflowId> Ids) : IRequest<IReadOnlyList<Outcome>>;
+public sealed record ResumeWorkflows(IReadOnlyList<string> Names) : IRequest<IReadOnlyList<Outcome>>;
 
 /// <summary>Stops runs; answers in request order.</summary>
-public sealed record StopWorkflows(IReadOnlyList<WorkflowId> Ids) : IRequest<IReadOnlyList<Outcome>>;
+public sealed record StopWorkflows(IReadOnlyList<string> Names) : IRequest<IReadOnlyList<Outcome>>;
 
 /// <summary>Deletes runs; answers in request order.</summary>
-public sealed record DeleteWorkflows(IReadOnlyList<WorkflowId> Ids) : IRequest<IReadOnlyList<Outcome>>;
+public sealed record DeleteWorkflows(IReadOnlyList<string> Names) : IRequest<IReadOnlyList<Outcome>>;
 
 /// <summary>Moves runs to just before another one; <see langword="null" /> for the end.</summary>
-public sealed record ReorderWorkflows(IReadOnlyList<WorkflowId> Ids, WorkflowId? Before) : IRequest<Outcome>;
+public sealed record ReorderWorkflows(IReadOnlyList<string> Names, string? Before) : IRequest<Outcome>;
 
 /// <summary>Pauses jobs; answers in request order.</summary>
 public sealed record PauseJobs(IReadOnlyList<JobRef> Jobs) : IRequest<IReadOnlyList<Outcome>>;
@@ -47,4 +47,4 @@ public sealed record StopJobs(IReadOnlyList<JobRef> Jobs) : IRequest<IReadOnlyLi
 public sealed record DeleteJobs(IReadOnlyList<JobRef> Jobs) : IRequest<IReadOnlyList<Outcome>>;
 
 /// <summary>Moves jobs of a run to just before another one; <see langword="null" /> for the end.</summary>
-public sealed record ReorderJobs(WorkflowId Workflow, IReadOnlyList<JobId> Ids, JobId? Before) : IRequest<Outcome>;
+public sealed record ReorderJobs(string Workflow, IReadOnlyList<string> Names, string? Before) : IRequest<Outcome>;

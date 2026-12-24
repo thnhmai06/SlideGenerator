@@ -50,7 +50,7 @@ public sealed class RunLogTests : IDisposable
 	public void Write_Content_IsOneJsonLineWithAllFields()
 	{
 		var seen = new List<LogLine>();
-		using (var log = _factory.Open(_path, seen.Add))
+		using (var log = _factory.Open(_path, null, seen.Add))
 		{
 			log.At("file", 3, 2).At("slide", "a b").Write(LogLevel.Warning, new Noted("hi"));
 		}
@@ -78,7 +78,7 @@ public sealed class RunLogTests : IDisposable
 	[Fact]
 	public void Write_ProblemAndText_CarryContentOnlyForTheProblem()
 	{
-		using (var log = _factory.Open(_path, _ => { }))
+		using (var log = _factory.Open(_path, null, _ => { }))
 		{
 			log.Write(LogLevel.Error, new Broken(), new IOException("disk"));
 			log.Write(LogLevel.Error, "gave up", new InvalidOperationException("why"));
@@ -99,7 +99,7 @@ public sealed class RunLogTests : IDisposable
 	public void Write_BelowInformation_IsInTheFileButNotAnnounced()
 	{
 		var seen = new List<LogLine>();
-		using (var log = _factory.Open(_path, seen.Add))
+		using (var log = _factory.Open(_path, null, seen.Add))
 		{
 			log.Write(LogLevel.Trace, "a");
 			log.Write(LogLevel.Debug, "b");
@@ -119,7 +119,7 @@ public sealed class RunLogTests : IDisposable
 	[InlineData("\0\u0001")]
 	public void Write_AnyText_StaysOneValidLine(string text)
 	{
-		using (var log = _factory.Open(_path, _ => { }))
+		using (var log = _factory.Open(_path, null, _ => { }))
 		{
 			log.At(text, text).Write(LogLevel.Information, new Noted(text));
 			log.Write(LogLevel.Information, text, new IOException(text));
@@ -134,7 +134,7 @@ public sealed class RunLogTests : IDisposable
 	[Fact]
 	public void Write_Vietnamese_StaysReadable()
 	{
-		using (var log = _factory.Open(_path, _ => { }))
+		using (var log = _factory.Open(_path, null, _ => { }))
 		{
 			log.Write(LogLevel.Information, "Điểm học kỳ");
 		}
@@ -146,13 +146,13 @@ public sealed class RunLogTests : IDisposable
 	[Fact]
 	public void Open_ExistingFile_ContinuesNumbering()
 	{
-		using (var log = _factory.Open(_path, _ => { }))
+		using (var log = _factory.Open(_path, null, _ => { }))
 		{
 			log.Write(LogLevel.Information, new string('x', 10_000));
 			log.Write(LogLevel.Information, new string('y', 10_000));
 		}
 
-		using (var log = _factory.Open(_path, _ => { }))
+		using (var log = _factory.Open(_path, null, _ => { }))
 		{
 			log.Write(LogLevel.Information, "three");
 		}
@@ -164,7 +164,7 @@ public sealed class RunLogTests : IDisposable
 	[Fact]
 	public void Open_LastLineCutAtAnyByte_DropsItAndGoesOn()
 	{
-		using (var log = _factory.Open(_path, _ => { }))
+		using (var log = _factory.Open(_path, null, _ => { }))
 		{
 			log.Write(LogLevel.Information, "Điểm 😀 one");
 			log.Write(LogLevel.Information, "Điểm 😀 two");
@@ -176,7 +176,7 @@ public sealed class RunLogTests : IDisposable
 			for (var length = from; length < to; length++)
 			{
 				File.WriteAllBytes(_path, whole[..length]);
-				using (var log = _factory.Open(_path, _ => { }))
+				using (var log = _factory.Open(_path, null, _ => { }))
 				{
 					log.Write(LogLevel.Information, "after");
 				}
@@ -190,14 +190,14 @@ public sealed class RunLogTests : IDisposable
 	[Fact]
 	public void Open_DamagedLastLine_NumbersAfterTheLastReadableOne()
 	{
-		using (var log = _factory.Open(_path, _ => { }))
+		using (var log = _factory.Open(_path, null, _ => { }))
 		{
 			log.Write(LogLevel.Information, "one");
 		}
 
 		File.AppendAllText(_path, "\0\0\0\n");
 		var seen = new List<LogLine>();
-		using (var log = _factory.Open(_path, seen.Add))
+		using (var log = _factory.Open(_path, null, seen.Add))
 		{
 			log.Write(LogLevel.Information, "two");
 		}
@@ -211,7 +211,7 @@ public sealed class RunLogTests : IDisposable
 	{
 		FileStream? reader = null;
 		var readable = new List<bool>();
-		using var log = _factory.Open(_path, line => readable.Add(ReadShared().Count == line.Number));
+		using var log = _factory.Open(_path, null, line => readable.Add(ReadShared().Count == line.Number));
 		reader = new FileStream(_path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
 		using (reader)
 		{
@@ -234,7 +234,7 @@ public sealed class RunLogTests : IDisposable
 		var depth = 0;
 		var deepest = 0;
 		IRunLog? log = null;
-		using (log = _factory.Open(_path, line =>
+		using (log = _factory.Open(_path, null, line =>
 			   {
 				   deepest = Math.Max(deepest, ++depth);
 				   seen.Add(line.Number);
@@ -255,7 +255,7 @@ public sealed class RunLogTests : IDisposable
 	public void Write_ThrowingCallback_KeepsWritingAndNotesItInTheFileOnly()
 	{
 		var seen = new List<long>();
-		using (var log = _factory.Open(_path, line =>
+		using (var log = _factory.Open(_path, null, line =>
 			   {
 				   seen.Add(line.Number);
 				   throw new InvalidOperationException("boom");
@@ -278,7 +278,7 @@ public sealed class RunLogTests : IDisposable
 	public async Task Write_EightThreads_NumbersHaveNoGapsAndFollowTheFile()
 	{
 		var seen = new List<long>();
-		using (var log = _factory.Open(_path, line => seen.Add(line.Number)))
+		using (var log = _factory.Open(_path, null, line => seen.Add(line.Number)))
 		{
 			using var start = new Barrier(8);
 			await Task.WhenAll(Enumerable.Range(0, 8).Select(writer => Task.Factory.StartNew(() =>
@@ -297,7 +297,7 @@ public sealed class RunLogTests : IDisposable
 	[Fact]
 	public void Write_AfterDispose_IsDropped()
 	{
-		var log = _factory.Open(_path, _ => { });
+		var log = _factory.Open(_path, null, _ => { });
 		log.Dispose();
 
 		log.Write(LogLevel.Information, "late");
@@ -315,7 +315,7 @@ public sealed class RunLogTests : IDisposable
 			if (full) throw new IOException("No space left on device");
 			writer.WriteNullValue();
 		}, TimeProvider.System);
-		using (var log = factory.Open(_path, _ => { }))
+		using (var log = factory.Open(_path, null, _ => { }))
 		{
 			log.Write(LogLevel.Information, new Noted("lost"));
 			full = false;

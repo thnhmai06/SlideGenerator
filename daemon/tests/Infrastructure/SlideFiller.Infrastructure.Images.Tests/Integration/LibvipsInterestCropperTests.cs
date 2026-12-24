@@ -32,7 +32,7 @@ namespace SlideFiller.Infrastructure.Images.Tests.Integration;
 [Trait("Category", "Integration")]
 public sealed class LibvipsInterestCropperTests
 {
-	private readonly LibvipsInterestCropper _cropper = new(new VipsImageLoader());
+	private readonly LibvipsInterestCropper _cropper = new();
 
 	#region Helpers
 
@@ -67,15 +67,15 @@ public sealed class LibvipsInterestCropperTests
 	///     source and <see cref="InterestType.Attention" /> returns a result of the requested size.
 	/// </summary>
 	[Fact]
-	public void Crop_VipsImage_AttentionMode_ReturnsTargetSize()
+	public void Crop_VipsImage_AttentionMode_KeepsTheSourceResolution()
 	{
 		using var src = MakeVipsImage(300, 200);
 		var target = new Size(100, 100);
 
 		using var result = _cropper.Crop(src, target, InterestType.Attention)!;
 
-		result.Metadata.Size.Width.Should().Be(target.Width);
-		result.Metadata.Size.Height.Should().Be(target.Height);
+		// The largest window of 300x200 in the target's proportions, at the source's own resolution.
+		result.Metadata.Size.Should().Be(new Size(200, 200));
 	}
 
 	/// <summary>
@@ -83,15 +83,15 @@ public sealed class LibvipsInterestCropperTests
 	///     returns a result of the requested size.
 	/// </summary>
 	[Fact]
-	public void Crop_VipsImage_EntropyMode_ReturnsTargetSize()
+	public void Crop_VipsImage_EntropyMode_KeepsTheSourceResolution()
 	{
 		using var src = MakeVipsImage(300, 200);
 		var target = new Size(150, 100);
 
 		using var result = _cropper.Crop(src, target, InterestType.Entropy)!;
 
-		result.Metadata.Size.Width.Should().Be(target.Width);
-		result.Metadata.Size.Height.Should().Be(target.Height);
+		// The largest window of 300x200 in the target's proportions, at the source's own resolution.
+		result.Metadata.Size.Should().Be(new Size(300, 200));
 	}
 
 	/// <summary>
@@ -99,15 +99,15 @@ public sealed class LibvipsInterestCropperTests
 	///     returns a result of the requested size.
 	/// </summary>
 	[Fact]
-	public void Crop_VipsImage_LowMode_ReturnsTargetSize()
+	public void Crop_VipsImage_LowMode_KeepsTheSourceResolution()
 	{
 		using var src = MakeVipsImage(300, 200);
 		var target = new Size(100, 80);
 
 		using var result = _cropper.Crop(src, target, InterestType.Low)!;
 
-		result.Metadata.Size.Width.Should().Be(target.Width);
-		result.Metadata.Size.Height.Should().Be(target.Height);
+		// The largest window of 300x200 in the target's proportions, at the source's own resolution.
+		result.Metadata.Size.Should().Be(new Size(250, 200));
 	}
 
 	/// <summary>
@@ -115,15 +115,15 @@ public sealed class LibvipsInterestCropperTests
 	///     returns a result of the requested size.
 	/// </summary>
 	[Fact]
-	public void Crop_VipsImage_HighMode_ReturnsTargetSize()
+	public void Crop_VipsImage_HighMode_KeepsTheSourceResolution()
 	{
 		using var src = MakeVipsImage(300, 200);
 		var target = new Size(100, 80);
 
 		using var result = _cropper.Crop(src, target, InterestType.High)!;
 
-		result.Metadata.Size.Width.Should().Be(target.Width);
-		result.Metadata.Size.Height.Should().Be(target.Height);
+		// The largest window of 300x200 in the target's proportions, at the source's own resolution.
+		result.Metadata.Size.Should().Be(new Size(250, 200));
 	}
 
 	/// <summary>
@@ -133,20 +133,15 @@ public sealed class LibvipsInterestCropperTests
 	///     exact size, so neither dimension exceeds the target, but the result may be smaller.
 	/// </summary>
 	[Fact]
-	public void Crop_VipsImage_AllMode_ReturnsFitsWithinTargetSize()
+	public void Crop_VipsImage_AllMode_KeepsTheWholeImage()
 	{
 		using var src = MakeVipsImage(300, 200);
 		var target = new Size(100, 80);
 
 		using var result = _cropper.Crop(src, target, InterestType.All)!;
 
-		// All modes preserve the full field of view — output fits within target, not necessarily exact
-		result.Metadata.Size.Width.Should().BeLessThanOrEqualTo(target.Width * 2,
-			"All mode scales to preserve content; result width stays in a reasonable range");
-		result.Metadata.Size.Height.Should().BeLessThanOrEqualTo(target.Height * 2,
-			"All mode scales to preserve content; result height stays in a reasonable range");
-		result.Metadata.Size.Width.Should().BeGreaterThan(0);
-		result.Metadata.Size.Height.Should().BeGreaterThan(0);
+		// Nothing is cut away.
+		result.Metadata.Size.Should().Be(new Size(300, 200));
 	}
 
 	#endregion
@@ -159,15 +154,14 @@ public sealed class LibvipsInterestCropperTests
 	///     <c>ThumbnailBuffer</c> and still returns the correct target size.
 	/// </summary>
 	[Fact]
-	public void Crop_NonVipsImage_UsesBufferFallback_ReturnsTargetSize()
+	public void Crop_NonVipsImage_UsesBufferFallback_CropsTheSource()
 	{
 		using var src = MakeNonVipsPngImage(300, 200);
 		var target = new Size(100, 100);
 
-		using var result = _cropper.Crop(src, target, InterestType.Attention)!;
+		using var _ = _cropper.Crop(src, target, InterestType.Attention);
 
-		result.Metadata.Size.Width.Should().Be(target.Width);
-		result.Metadata.Size.Height.Should().Be(target.Height);
+		src.Received(1).Crop(Arg.Is<Rectangle>(r => r.Size == new Size(200, 200)));
 	}
 
 	/// <summary>

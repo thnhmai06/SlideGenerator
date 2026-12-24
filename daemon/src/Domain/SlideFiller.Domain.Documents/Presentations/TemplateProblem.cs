@@ -36,12 +36,12 @@ public abstract record TemplateProblem(string Path) : Problem
 		public override string Message => $"The template '{Path}' is open in another program.";
 	}
 
-	/// <summary>The file cannot be read as a presentation.</summary>
+	/// <summary>The file cannot be read as a template.</summary>
 	/// <param name="Path">The file it is about.</param>
 	public sealed record Corrupt(string Path) : TemplateProblem(Path)
 	{
 		/// <inheritdoc />
-		public override string Message => $"The file '{Path}' cannot be read as a presentation.";
+		public override string Message => $"The file '{Path}' cannot be read as a template.";
 	}
 
 	/// <summary>The template needs a password, which is not supported.</summary>
@@ -68,6 +68,26 @@ public abstract record TemplateProblem(string Path) : Problem
 	{
 		/// <inheritdoc />
 		public override string Message => $"Nothing is to be replaced on slide {Slide} of '{Path}'.";
+	}
+
+	/// <summary>The slide has no picture of a name the recipe gives.</summary>
+	/// <param name="Path">The file it is about.</param>
+	/// <param name="Slide">The slide, from 1.</param>
+	/// <param name="Shape">The name of the shape.</param>
+	public sealed record ShapeNotFound(string Path, int Slide, string Shape) : TemplateProblem(Path)
+	{
+		/// <inheritdoc />
+		public override string Message => $"Slide {Slide} of '{Path}' has no picture '{Shape}'.";
+	}
+
+	/// <summary>The slide does not hold a placeholder the recipe fills.</summary>
+	/// <param name="Path">The file it is about.</param>
+	/// <param name="Slide">The slide, from 1.</param>
+	/// <param name="Placeholder">The name of the placeholder.</param>
+	public sealed record PlaceholderNotFound(string Path, int Slide, string Placeholder) : TemplateProblem(Path)
+	{
+		/// <inheritdoc />
+		public override string Message => $"Slide {Slide} of '{Path}' has no placeholder '{Placeholder}'.";
 	}
 
 	/// <summary>The template was edited during the run and does not fit the unfinished file any more.</summary>

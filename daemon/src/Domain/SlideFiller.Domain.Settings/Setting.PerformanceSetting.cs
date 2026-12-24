@@ -17,14 +17,14 @@ namespace SlideFiller.Domain.Settings;
 public sealed partial record Setting
 {
 	/// <summary>
-	///     Setting related to the execution and orchestration of generation jobs.
+	///     Setting related to the execution and orchestration of worksheets.
 	/// </summary>
 	public sealed record PerformanceSetting
 	{
 		/// <summary>
-		///     Gets the maximum number of concurrently running per-job generation workflows across the app —
+		///     Gets the maximum number of concurrently running worksheets across the app —
 		///     caps RAM usage from Workbook/Presentation instances held in memory during generation.
 		/// </summary>
-		public uint MaxConcurrentJobs { get; init; } = 5;
+		public uint MaxConcurrentWorksheets { get; init; } = 5;
 	}
 }

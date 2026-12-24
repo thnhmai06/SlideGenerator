@@ -18,6 +18,7 @@ using FluentAssertions;
 using SlideFiller.Domain.Images.Cropping;
 using SlideFiller.Infrastructure.Images.Adapters;
 using SlideFiller.Infrastructure.Images.Tests.Integration.Fixtures;
+using SlideFiller.Shared;
 using Xunit;
 
 namespace SlideFiller.Infrastructure.Images.Tests.Integration;
@@ -54,8 +55,7 @@ public sealed class AnchorCropperIntegrationTests(FaceDatasetFixture dataset, Im
 			new AnchorOption { Type = AnchorType.Eyes, Pivot = new Vector2(0.5f, 1 / 3f) });
 
 		cropped.Should().NotBeNull();
-		cropped.Metadata.Size.Width.Should().BeLessThanOrEqualTo(512);
-		cropped.Metadata.Size.Height.Should().BeLessThanOrEqualTo(384);
+		cropped.Metadata.Size.Should().Be(image.Metadata.Size.GetMaxAspectSize(new Size(512, 384)));
 	}
 
 	#endregion
@@ -82,12 +82,11 @@ public sealed class AnchorCropperIntegrationTests(FaceDatasetFixture dataset, Im
 	#region AnchorType.Image — always succeeds
 
 	/// <summary>
-	///     Verifies that <see cref="AnchorType.Image" /> returns a non-null image whose dimensions
-	///     fit within the requested target size (aspect-ratio preserving resize may produce smaller
-	///     dimensions on one axis).
+	///     Verifies that <see cref="AnchorType.Image" /> returns the largest window of the image
+	///     in the target's proportions.
 	/// </summary>
 	[Fact]
-	public async Task CropAsync_ImageAnchor_ReturnsImageWithinTargetBounds()
+	public async Task CropAsync_ImageAnchor_ReturnsTheLargestWindow()
 	{
 		var images = dataset.GetSingleImages();
 		if (images.Length == 0) Assert.Skip("No single images cached.");
@@ -100,8 +99,7 @@ public sealed class AnchorCropperIntegrationTests(FaceDatasetFixture dataset, Im
 			new AnchorOption { Type = AnchorType.Image });
 
 		cropped.Should().NotBeNull();
-		cropped.Metadata.Size.Width.Should().BeLessThanOrEqualTo(target.Width);
-		cropped.Metadata.Size.Height.Should().BeLessThanOrEqualTo(target.Height);
+		cropped.Metadata.Size.Should().Be(image.Metadata.Size.GetMaxAspectSize(target));
 	}
 
 	/// <summary>
@@ -148,8 +146,7 @@ public sealed class AnchorCropperIntegrationTests(FaceDatasetFixture dataset, Im
 			new AnchorOption { Type = AnchorType.Face });
 
 		cropped.Should().NotBeNull();
-		cropped.Metadata.Size.Width.Should().BeLessThanOrEqualTo(400);
-		cropped.Metadata.Size.Height.Should().BeLessThanOrEqualTo(400);
+		cropped.Metadata.Size.Should().Be(image.Metadata.Size.GetMaxAspectSize(new Size(400, 400)));
 	}
 
 	/// <summary>

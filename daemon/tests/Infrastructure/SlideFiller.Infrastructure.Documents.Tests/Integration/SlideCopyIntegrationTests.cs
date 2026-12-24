@@ -12,6 +12,8 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using System.Security.Cryptography;
+using SlideFiller.Application.Documents.Ports;
 using System.IO.Compression;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Office2019.Drawing.SVG;
@@ -132,14 +134,14 @@ public sealed class SlideCopyIntegrationTests : IDisposable
 
 	/// <summary>A new picture changes only its slide, and a picture no slide uses any more leaves the file.</summary>
 	[Fact]
-	public async Task SetImage_SharedPicture_ChangesOnlyThatSlide()
+	public async Task LinkImage_SharedPicture_ChangesOnlyThatSlide()
 	{
 		var template = Template("Layouts.pptx");
-		var output = await Generate(template, presentation =>
+		var output = Join(await Generate(template, presentation =>
 		{
 			for (var i = 0; i < 3; i++) presentation.AddSlide(First(template));
-			Picture(presentation.Slides.ElementAt(1)).SetImage(new MemoryStream(Png));
-		});
+			Link(Picture(presentation.Slides.ElementAt(1)), Png);
+		}));
 
 		using var saved = (await _service.OpenPresentationReadOnlyAsync(new PresentationIdentifier(output), Ct)).Require();
 		var original = Bytes(Picture(First(template)));
@@ -153,12 +155,12 @@ public sealed class SlideCopyIntegrationTests : IDisposable
 	public async Task AddSlide_AfterTheSharedPictureWasDropped_BringsItBack()
 	{
 		var template = Template("Layouts.pptx");
-		var output = await Generate(template, presentation =>
+		var output = Join(await Generate(template, presentation =>
 		{
 			presentation.AddSlide(First(template));
-			Picture(presentation.Slides.Single()).SetImage(new MemoryStream(Png));
+			Link(Picture(presentation.Slides.Single()), Png);
 			presentation.AddSlide(First(template));
-		});
+		}));
 
 		using var saved = (await _service.OpenPresentationReadOnlyAsync(new PresentationIdentifier(output), Ct)).Require();
 		Bytes(Picture(saved.Slides.Last())).Should().Equal(Bytes(Picture(First(template))));
@@ -166,7 +168,7 @@ public sealed class SlideCopyIntegrationTests : IDisposable
 
 	/// <summary>The crop and the SVG original of the old picture do not apply to the new one.</summary>
 	[Fact]
-	public async Task SetImage_CroppedSvg_ShowsTheWholeNewPicture()
+	public async Task LinkImage_CroppedSvg_ShowsTheWholeNewPicture()
 	{
 		var template = Template("Layouts.pptx", file =>
 		{
@@ -179,11 +181,11 @@ public sealed class SlideCopyIntegrationTests : IDisposable
 					new SVGBlip { Embed = slide.GetIdOfPart(svg) })
 				{ Uri = "{96DAC541-7B7A-43D3-8B79-37D633B846F1}" }));
 		});
-		var output = await Generate(template, presentation =>
+		var output = Join(await Generate(template, presentation =>
 		{
 			presentation.AddSlide(First(template));
-			Picture(presentation.Slides.Single()).SetImage(new MemoryStream(Png));
-		});
+			Link(Picture(presentation.Slides.Single()), Png);
+		}));
 
 		using var file = PresentationDocument.Open(output, false);
 		var blipFill = Slides(file).Single().Slide!.Descendants<P.BlipFill>().Single();
@@ -335,6 +337,23 @@ public sealed class SlideCopyIntegrationTests : IDisposable
 		fill(presentation);
 		presentation.Save();
 		return output;
+	}
+
+	private void Link(Shape shape, byte[] picture)
+	{
+		var name = $"{Convert.ToHexString(SHA256.HashData(picture))}.png";
+		File.WriteAllBytes(Path.Combine(_folder, name), picture);
+		shape.LinkImage(name);
+	}
+
+	// The whole presentation, with the linked pictures in it.
+	private string Join(string light)
+	{
+		var joined = Path.Combine(_folder, "joined.pptx");
+		var join = new ZipPictureJoiner()
+			.Open(new PictureJoinPaths(light, _folder, joined, Path.Combine(_folder, "join.directory")))!;
+		while (join.AddChunk()) join.MakeDurable();
+		return joined;
 	}
 
 	private static Shape Picture(Slide slide)

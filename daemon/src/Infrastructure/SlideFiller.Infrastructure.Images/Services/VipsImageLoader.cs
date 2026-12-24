@@ -13,27 +13,26 @@
  */
 
 using System.Drawing;
+using NetVips;
 using SlideFiller.Application.Images.Ports;
 using SlideFiller.Domain.Images;
 using SlideFiller.Infrastructure.Images.Adapters;
+using Image = SlideFiller.Domain.Images.Image;
+using NetVipsEnums = NetVips.Enums;
 using NetVipsImage = NetVips.Image;
 
 namespace SlideFiller.Infrastructure.Images.Services;
 
 internal sealed class VipsImageLoader : IImageLoader
 {
+	private const string Profile = "icc-profile-data";
+
 	public Image Open(string path)
 	{
-		using var source = NetVipsImage.NewFromFile(path);
-		return new VipsImage(source.Autorot());
-	}
-
-	public Image Open(Stream stream)
-	{
-		using var buffer = new MemoryStream();
-		stream.CopyTo(buffer);
-		using var source = NetVipsImage.NewFromBuffer(buffer.ToArray());
-		return new VipsImage(source.Autorot());
+		// Cut off pixels are an error, not grey ones.
+		using var source = NetVipsImage.NewFromFile(path, failOn: NetVipsEnums.FailOn.Truncated);
+		using var upright = source.Autorot();
+		return new VipsImage(ToStandard(upright));
 	}
 
 	public ImageMetadata GetMetadata(string path)
@@ -54,5 +53,22 @@ internal sealed class VipsImageLoader : IImageLoader
 			metadata = default;
 			return false;
 		}
+	}
+
+	// 8-bit sRGB, or grey without a profile. The operations are lazy: the file is decoded once, when pixels are read.
+	private static NetVipsImage ToStandard(NetVipsImage image)
+	{
+		if (image.Contains(Profile))
+			try
+			{
+				return image.IccTransform("srgb", embedded: true, depth: 8);
+			}
+			catch (VipsException)
+			{
+				// A broken profile: the colours are read by what the file says they are.
+			}
+
+		var grey = image.Interpretation is NetVipsEnums.Interpretation.Bw or NetVipsEnums.Interpretation.Grey16;
+		return image.Colourspace(grey ? NetVipsEnums.Interpretation.Bw : NetVipsEnums.Interpretation.Srgb);
 	}
 }

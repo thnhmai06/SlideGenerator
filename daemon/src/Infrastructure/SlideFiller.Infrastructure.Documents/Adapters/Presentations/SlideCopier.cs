@@ -28,9 +28,13 @@ internal sealed class SlideCopier(PresentationDocument target)
 {
 	private const string CommentsExtension = "{6950BFC3-D8DA-4A85-94F7-54DA5524770B}";
 	private readonly Dictionary<Uri, ImagePart> _images = [];
+	private readonly HashSet<ImagePart> _held = [];
 	private readonly Dictionary<Uri, MediaDataPart> _media = [];
 
 	private PresentationPart Presentation => target.PresentationPart!;
+
+	// A presentation part takes no picture; a slide master does, and stays as long as the presentation.
+	private SlideMasterPart Holder => Presentation.SlideMasterParts.First();
 
 	/// <summary>Copies a slide without its comments. The copy is not yet listed in the presentation.</summary>
 	/// <param name="source">The slide to copy.</param>
@@ -124,10 +128,11 @@ internal sealed class SlideCopier(PresentationDocument target)
 	private void CopyImage(ImagePart source, OpenXmlPart copy, string id)
 	{
 		// A part cannot refer to the same picture under two ids, so the second one gets a picture of its own.
-		if (_images.TryGetValue(source.Uri, out var shared) && IsAttached(shared)
+		if (_images.TryGetValue(source.Uri, out var shared) && LinkedPictures.IsAttached(shared)
 		                                                    && copy.Parts.All(part => part.OpenXmlPart != shared))
 		{
 			copy.AddPart(shared, id);
+			Hold(shared);
 			return;
 		}
 
@@ -138,21 +143,21 @@ internal sealed class SlideCopier(PresentationDocument target)
 		}
 
 		_images[source.Uri] = image;
+		Hold(image);
 	}
 
-	/// <summary>A part is destroyed with the last slide that used it, and then throws on any use.</summary>
-	private static bool IsAttached(OpenXmlPart part)
+	// A shape that gets another picture drops the template's, and a part nothing refers to is destroyed: the next slide
+	// would write the whole picture again, and the package keeps each of those writes in memory.
+	private void Hold(ImagePart image)
 	{
-		try
-		{
-			// Not GetParentParts, which walks the whole file.
-			_ = part.OpenXmlPackage;
-			return true;
-		}
-		catch (InvalidOperationException)
-		{
-			return false;
-		}
+		if (_held.Add(image)) Holder.AddPart(image);
+	}
+
+	/// <summary>Lets go of the pictures of the template, so that those no slide shows are not saved.</summary>
+	public void Release()
+	{
+		foreach (var image in _held) Holder.DeletePart(image);
+		_held.Clear();
 	}
 
 	private void CopyMedia(DataPartReferenceRelationship reference, SlidePart slide)

@@ -34,7 +34,7 @@ public sealed class SummarizeTests
 		var summary = sheet.Summarize();
 
 		summary.Name.Should().Be("Sheet1");
-		summary.Records.Should().Be(99);
+		summary.Rows.Should().Be(99);
 		summary.Headers.Should().Equal("r1");
 		sheet.RowsRead.Should().Equal(1);
 	}
@@ -49,7 +49,7 @@ public sealed class SummarizeTests
 
 		preview.Total.Should().Be(50);
 		preview.Rows.Should().HaveCount(Worksheet.MaxPreviewRows);
-		preview.Rows[0].Record.Should().Be(31);
+		preview.Rows[0].Row.Should().Be(31);
 		preview.Rows[0].Values.Should().Equal("r32");
 	}
 
@@ -100,7 +100,7 @@ public sealed class SummarizeTests
 			return hasImage ? new MemoryStream([1, 2, 3], false) : null;
 		}
 
-		public override void SetImage(Stream image)
+		public override void LinkImage(string picture)
 		{
 			throw new NotSupportedException();
 		}

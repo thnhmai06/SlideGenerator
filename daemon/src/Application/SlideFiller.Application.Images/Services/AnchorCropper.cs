@@ -57,7 +57,7 @@ internal sealed class AnchorCropper(IFaceDetector faceDetector) : IAnchorCropper
 		var sourceSize = new Size(image.Metadata.Size.Width, image.Metadata.Size.Height);
 
 		if (option.Type == AnchorType.Image)
-			return CropAndResize(image, sourceSize, targetSize,
+			return CropToAspect(image, sourceSize, targetSize,
 				ResolveImageAnchor(sourceSize, option.Ratio), option.Pivot);
 
 		var faces = (await faceDetector.DetectAsync(image).ConfigureAwait(false)).Select(f => f.Face).ToList();
@@ -65,26 +65,20 @@ internal sealed class AnchorCropper(IFaceDetector faceDetector) : IAnchorCropper
 
 		var point = TryResolveAnchorPoint(option, faces);
 		return point.HasValue
-			? CropAndResize(image, sourceSize, targetSize, point.Value, option.Pivot)
+			? CropToAspect(image, sourceSize, targetSize, point.Value, option.Pivot)
 			: null;
 	}
 
 	#region Geometry helpers
 
 	/// <summary>
-	///     Crops the largest area of the source with the target aspect ratio around the anchor, and
-	///     resizes it to the target only when it is larger (a smaller window is never enlarged).
+	///     Crops the largest area of the source with the target aspect ratio around the anchor, at the
+	///     source's own resolution.
 	/// </summary>
-	private static Image CropAndResize(Image source, Size sourceSize, Size targetSize, Point anchor, Vector2 pivot)
+	private static Image CropToAspect(Image source, Size sourceSize, Size targetSize, Point anchor, Vector2 pivot)
 	{
 		var window = sourceSize.GetMaxAspectSize(targetSize);
-		var roi = AnchorRectangle.Calculate(sourceSize, window, anchor, pivot);
-		var cropped = source.Crop(roi);
-		if (window.Width <= targetSize.Width && window.Height <= targetSize.Height) return cropped;
-		using (cropped)
-		{
-			return cropped.Resize(targetSize);
-		}
+		return source.Crop(AnchorRectangle.Calculate(sourceSize, window, anchor, pivot));
 	}
 
 	/// <summary>

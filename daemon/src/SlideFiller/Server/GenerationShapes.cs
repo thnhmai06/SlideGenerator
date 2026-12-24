@@ -17,17 +17,18 @@ using SlideFiller.Application.Storage.Ports;
 using SlideFiller.Application.Workflows.Models;
 using SlideFiller.Application.Workflows.Services;
 using SlideFiller.Domain.Workflows.Workflows;
+using SlideFiller.Shared;
 
 namespace SlideFiller.Server;
 
-/// <summary>Tells the board where the files of a generation run belong.</summary>
+/// <summary>Tells the board where the worksheets of a generation run belong.</summary>
 internal static class GenerationShapes
 {
-	public static RunShape Of(Runtime runtime, IWorkspace workspace, WorkflowId id)
+	public static RunShape Of(Runtime runtime, IWorkspace workspace, string name)
 	{
-		var run = (GenerationWorkflow)runtime.All.First(workflow => workflow.Id == id);
-		return new RunShape(run.Input.Request.SaveFolder, WorkflowLog.PathOf(workspace.WorkflowLogFolder, id),
-			run.Slides.ToDictionary(job => job.Id, job => new FileShape(job.Output.WorkbookId.ToString(),
-				job.Output.Source.Workbook.Path, job.Output.Source.Worksheet.Name, job.Output.OutputPath)));
+		var run = (GenerationRun)runtime.All.First(workflow => Naming.Names.Equals(workflow.Name, name));
+		return new RunShape(run.Input.Request.SaveFolder, WorkflowLog.PathOf(workspace.RunLogFolder, run.Name),
+			run.Worksheets.ToDictionary(job => job.Name, job => new WorksheetShape(job.Plan.WorkbookName,
+				job.Plan.Name, job.Plan.Source.Workbook.Path, job.Plan.Source.Worksheet.Name, job.Plan.PresentationPath)));
 	}
 }

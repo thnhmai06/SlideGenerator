@@ -12,7 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideFiller.Domain.Workflows.Workflows;
+using SlideFiller.Shared;
 
 namespace SlideFiller.Application.Workflows.Models;
 
@@ -20,8 +20,8 @@ namespace SlideFiller.Application.Workflows.Models;
 public static class WorkflowLog
 {
 	/// <summary>Gets the path of the log of a run in <paramref name="folder" />.</summary>
-	public static string PathOf(string folder, WorkflowId id)
+	public static string PathOf(string folder, string name)
 	{
-		return Path.Combine(folder, $"{id.Value}.log");
+		return Path.Combine(folder, Naming.FolderName(name) + ".log");
 	}
 }

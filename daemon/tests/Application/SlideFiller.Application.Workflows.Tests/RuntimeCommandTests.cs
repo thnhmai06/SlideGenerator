@@ -111,13 +111,13 @@ public sealed class RuntimeCommandTests
 
 		var outcomes = host.Runtime.PauseJobs(
 		[
-			new JobRef(run.Id, JobId.New()), host.Ref(run, "A"), new JobRef(other.Id, run["B"].Id),
-			new JobRef(WorkflowId.New(), run["B"].Id)
+			new JobRef(run.Name, "missing"), host.Ref(run, "A"), new JobRef(other.Name, run["B"].Name),
+			new JobRef("missing", run["B"].Name)
 		]);
 
 		outcomes.Should().Equal(Outcome.NotFound, Outcome.Accepted, Outcome.NotFound, Outcome.NotFound);
-		host.Runtime.Pause([WorkflowId.New(), other.Id]).Should().Equal(Outcome.NotFound, Outcome.Accepted);
-		host.Runtime.Resume([other.Id, other.Id]).Should().Equal(Outcome.Accepted, Outcome.NotAllowed);
+		host.Runtime.Pause(["missing", other.Name]).Should().Equal(Outcome.NotFound, Outcome.Accepted);
+		host.Runtime.Resume([other.Name, other.Name]).Should().Equal(Outcome.Accepted, Outcome.NotAllowed);
 	}
 
 	/// <summary>The example of the two places: C is moved to the top, B gives its place up and takes it back.</summary>
@@ -131,7 +131,7 @@ public sealed class RuntimeCommandTests
 		await b.Started();
 		await b.Save(14);
 
-		host.Runtime.ReorderJobs(run.Id, [c.Id], a.Id).Should().Be(Outcome.Accepted);
+		host.Runtime.ReorderJobs(run.Name, [c.Name], a.Name).Should().Be(Outcome.Accepted);
 		await c.Started();
 
 		Letters(run).Should().Be("RRP");
@@ -194,8 +194,8 @@ public sealed class RuntimeCommandTests
 		await a.Started();
 		a.Slow = true;
 
-		host.Runtime.ReorderJobs(run.Id, [b.Id], a.Id);
-		host.Runtime.ReorderJobs(run.Id, [a.Id], b.Id);
+		host.Runtime.ReorderJobs(run.Name, [b.Name], a.Name);
+		host.Runtime.ReorderJobs(run.Name, [a.Name], b.Name);
 		a.Unwind();
 
 		await host.Until(() => a.Runs == 2);
@@ -212,7 +212,7 @@ public sealed class RuntimeCommandTests
 		var (a, b) = (run["A"], run["B"]);
 		await a.Started();
 		a.Slow = true;
-		host.Runtime.ReorderJobs(run.Id, [b.Id], a.Id);
+		host.Runtime.ReorderJobs(run.Name, [b.Name], a.Name);
 
 		host.Pause(run, "A").Should().Be(Outcome.Accepted);
 		a.Unwind();
@@ -321,7 +321,7 @@ public sealed class RuntimeCommandTests
 		var outcome = new TaskCompletionSource<Outcome>(TaskCreationOptions.RunContinuationsAsynchronously);
 		host.Events.Published = @event =>
 		{
-			if (told || @event is not JobChanged changed || changed.Job.Id != a.Id || changed.Job.Status != status)
+			if (told || @event is not JobChanged changed || changed.Job.Name != a.Name || changed.Job.Status != status)
 				return;
 			told = true;
 			var answer = host.Resume(run, "A");
@@ -355,19 +355,19 @@ public sealed class RuntimeCommandTests
 		await host.Becomes(run["B"], Status.Failed);
 		host.Events.Clear();
 
-		host.Runtime.ReorderJobs(run.Id, [run["E"].Id], run["C"].Id).Should().Be(Outcome.Accepted);
+		host.Runtime.ReorderJobs(run.Name, [run["E"].Name], run["C"].Name).Should().Be(Outcome.Accepted);
 
-		var numbers = new Dictionary<JobId, long?>();
+		var numbers = new Dictionary<string, long?>();
 		foreach (var @event in host.Events.All)
 			if (@event is JobsReordered reordered)
 				for (var i = 0; i < reordered.Jobs.Count; i++) numbers[reordered.Jobs[i]] = i + 1;
-			else if (@event is JobChanged changed) numbers[changed.Job.Id] = changed.Job.Order;
+			else if (@event is JobChanged changed) numbers[changed.Job.Name] = changed.Job.Order;
 		var jobs = host.Runtime.List().Single().Jobs;
 		foreach (var name in new[] { "C", "D", "E" })
-			numbers[run[name].Id].Should().Be(jobs.Single(job => job.Id == run[name].Id).Order, name);
+			numbers[run[name].Name].Should().Be(jobs.Single(job => job.Name == run[name].Name).Order, name);
 		host.Resume(run, "B");
 		host.Runtime.List().Single().Jobs.Where(job => job.Order is not null).OrderBy(job => job.Order)
-			.Select(job => job.Id).Should().Equal(run["B"].Id, run["E"].Id, run["C"].Id, run["D"].Id);
+			.Select(job => job.Name).Should().Equal(run["B"].Name, run["E"].Name, run["C"].Name, run["D"].Name);
 	}
 
 	/// <summary>An idle job keeps its status until its unfinished work is dropped, and holds no place meanwhile.</summary>
@@ -408,14 +408,14 @@ public sealed class RuntimeCommandTests
 
 		(await host.Delete(run, "A")).Should().Be(Outcome.Accepted);
 
-		host.Store.Jobs.Keys.Should().NotContain(a.Id);
+		host.Store.Jobs.Keys.Should().NotContain((run.Name, a.Name));
 		run.Jobs.Should().Contain(a);
 		host.Resume(run, "A").Should().Be(Outcome.NotAllowed);
 		host.Stop(run, "A").Should().Be(Outcome.Accepted);
 		gate.SetResult();
 		await host.Until(() => run.Jobs.Count == 1);
 		a.Discards.Should().Be(1);
-		host.Events.All.OfType<JobDeleted>().Should().ContainSingle().Which.Job.Should().Be(a.Id);
+		host.Events.All.OfType<JobDeleted>().Should().ContainSingle().Which.Job.Should().Be(a.Name);
 	}
 
 	/// <summary>Deleting the last job deletes the run: the job first, then the run, with its log.</summary>
@@ -435,7 +435,7 @@ public sealed class RuntimeCommandTests
 		host.Runtime.List().Should().BeEmpty();
 		host.Events.All.Where(e => e is JobDeleted or WorkflowDeleted).Select(e => e.GetType()).Should()
 			.Equal(typeof(JobDeleted), typeof(WorkflowDeleted));
-		host.Files.Received().DeleteFile(Arg.Is<string>(path => path.EndsWith($"{run.Id}.log")));
+		host.Files.Received().DeleteFile(Arg.Is<string>(path => path.EndsWith($"{run.Name}.log")));
 		run.Idles.Should().Contain(true);
 	}
 
@@ -449,14 +449,14 @@ public sealed class RuntimeCommandTests
 		await a.Started();
 		a.Slow = true;
 
-		(await host.Runtime.DeleteAsync([run.Id])).Should().Equal(Outcome.Accepted);
+		var deletion = host.Runtime.DeleteAsync([run.Name]);
 
 		host.Store.Runs.Should().BeEmpty();
 		host.Runtime.List().Should().ContainSingle();
-		host.Runtime.Pause([run.Id]).Should().Equal(Outcome.NotAllowed);
-		host.Runtime.Stop([run.Id]).Should().Equal(Outcome.Accepted);
+		host.Runtime.Pause([run.Name]).Should().Equal(Outcome.NotAllowed);
+		host.Runtime.Stop([run.Name]).Should().Equal(Outcome.Accepted);
 		a.Unwind();
-		await host.Runtime.WaitIdleAsync();
+		(await deletion).Should().Equal(Outcome.Accepted);
 
 		host.Runtime.List().Should().BeEmpty();
 		(a.Discards, b.Discards).Should().Be((1, 1));
@@ -476,7 +476,7 @@ public sealed class RuntimeCommandTests
 		await first["A"].Started();
 		first["A"].Fail(Broken);
 		await host.Becomes(first["A"], Status.Failed);
-		host.Runtime.List().Single(r => r.Id == first.Id).Order.Should().BeNull();
+		host.Runtime.List().Single(r => r.Name == first.Name).Order.Should().BeNull();
 		host.Events.Clear();
 
 		host.Resume(first, "A").Should().Be(Outcome.Accepted);
@@ -485,9 +485,9 @@ public sealed class RuntimeCommandTests
 		(a.Status, a.Attempt, a.Error, a.Finished).Should().Be((Status.Pending, 2, (Problem?)null, (DateTimeOffset?)null));
 		first.Attempt.Should().Be(2);
 		var views = host.Runtime.List();
-		views.Single(r => r.Id == first.Id).Order.Should().BeGreaterThan(views.Single(r => r.Id == second.Id).Order!.Value);
+		views.Single(r => r.Name == first.Name).Order.Should().BeGreaterThan(views.Single(r => r.Name == second.Name).Order!.Value);
 		host.Events.All.OfType<WorkflowsReordered>().Should().ContainSingle().Which.Workflows.Should()
-			.Equal(second.Id, first.Id);
+			.Equal(second.Name, first.Name);
 	}
 
 	/// <summary>The run counts an attempt only when nothing of it was waiting or running.</summary>
@@ -501,9 +501,9 @@ public sealed class RuntimeCommandTests
 		host.Resume(run, "C");
 		run.Attempt.Should().Be(1);
 
-		host.Runtime.Pause([run.Id]);
+		host.Runtime.Pause([run.Name]);
 		await host.Until(() => Letters(run) == "SSS");
-		host.Runtime.Resume([run.Id]);
+		host.Runtime.Resume([run.Name]);
 		run.Attempt.Should().Be(2);
 		run.Jobs.Select(j => j.Attempt).Should().Equal(2, 2, 3);
 	}
@@ -517,14 +517,14 @@ public sealed class RuntimeCommandTests
 		var second = await host.Start("B");
 		var third = await host.Start("C");
 
-		host.Runtime.Reorder([third.Id, second.Id], first.Id).Should().Be(Outcome.Accepted);
+		host.Runtime.Reorder([third.Name, second.Name], first.Name).Should().Be(Outcome.Accepted);
 
 		await host.Until(() => third["C"].Status == Status.Running);
 		first["A"].Status.Should().Be(Status.Pending);
-		host.Events.All.OfType<WorkflowsReordered>().Last().Workflows.Should().Equal(third.Id, second.Id, first.Id);
-		host.Runtime.Reorder([WorkflowId.New()], null).Should().Be(Outcome.NotFound);
-		host.Runtime.Reorder([first.Id], first.Id).Should().Be(Outcome.NotAllowed);
-		host.Runtime.ReorderJobs(WorkflowId.New(), [], null).Should().Be(Outcome.NotFound);
+		host.Events.All.OfType<WorkflowsReordered>().Last().Workflows.Should().Equal(third.Name, second.Name, first.Name);
+		host.Runtime.Reorder(["missing"], null).Should().Be(Outcome.NotFound);
+		host.Runtime.Reorder([first.Name], first.Name).Should().Be(Outcome.NotAllowed);
+		host.Runtime.ReorderJobs("missing", [], null).Should().Be(Outcome.NotFound);
 	}
 
 	/// <summary>Saved and shown progress reach the listeners, the saved one only after the store has it.</summary>
@@ -545,8 +545,8 @@ public sealed class RuntimeCommandTests
 			.Equal((3, 0), (4, 2));
 		host.Events.All.Should().HaveCount(3);
 		host.Events.All[^1].Should().BeOfType<WorkflowChanged>().Which.Workflow.Warnings.Should().Be(2);
-		host.Store.Jobs[a.Id].State.Should().Contain("4");
-		host.Store.Jobs[a.Id].Warnings.Should().Be(2);
+		host.Store.Jobs[(run.Name, a.Name)].State.Should().Contain("4");
+		host.Store.Jobs[(run.Name, a.Name)].Warnings.Should().Be(2);
 	}
 
 	/// <summary>A store that cannot write fails the job and nothing hangs.</summary>
@@ -600,7 +600,7 @@ public sealed class RuntimeCommandTests
 
 		host.Logs.Lines.Select(line => line[(line.LastIndexOf(' ') + 1)..]).Should().Equal(
 			"WorkflowStarted", "JobStarted", "JobWaiting", "JobStarted", "JobPaused", "JobResumed", "WorkflowFinished");
-		host.Logs.Lines[1].Should().StartWith($"job {run["A"].Id}#1 ");
+		host.Logs.Lines[1].Should().StartWith("job A#1 ");
 		host.Logs.Open_.Should().Be(0);
 		run.Idles.Should().Equal(false, true);
 	}
@@ -627,7 +627,7 @@ public sealed class RuntimeCommandTests
 		var run = await host.Start("A", "B");
 		var gate = run.IdleGate = new TaskCompletionSource();
 		await run["A"].Started();
-		host.Runtime.Pause([run.Id]);
+		host.Runtime.Pause([run.Name]);
 		await host.Until(() => Letters(run) == "SS");
 
 		host.Resume(run, "A");
@@ -669,7 +669,7 @@ public sealed class RuntimeCommandTests
 		before.Pause(second, "D");
 		before.Stop(second, "D");
 		await before.Becomes(second["D"], Status.Cancelled);
-		before.Runtime.Reorder([second.Id], first.Id);
+		before.Runtime.Reorder([second.Name], first.Name);
 		await second["C"].Started();
 		second["C"].Fail(Broken);
 		await first["A"].Started();
@@ -681,16 +681,16 @@ public sealed class RuntimeCommandTests
 		await after.Runtime.RecoverAsync(CancellationToken.None);
 
 		var runs = after.Runtime.List();
-		runs.Select(r => r.Id).Should().Equal(first.Id, second.Id);
+		runs.Select(r => r.Name).Should().Equal(first.Name, second.Name);
 		var a = runs[0].Jobs.First();
 		(a.Status, a.Current, a.Warnings).Should().Be((Status.Paused, 5, 3));
-		runs[0].Jobs.Select(j => j.Id).Should().Equal(first["A"].Id, first["B"].Id);
+		runs[0].Jobs.Select(j => j.Name).Should().Equal(first["A"].Name, first["B"].Name);
 		runs[0].Status.Should().Be(Status.Paused);
 		runs[1].Status.Should().Be(Status.Failed);
 		runs[1].Order.Should().BeNull();
 		runs[1].Jobs[0].Error.Should().Be(Broken);
 		runs[1].Jobs[0].Finished.Should().NotBeNull();
-		before.Store.Jobs[first["A"].Id].Status.Should().Be(Status.Paused);
+		before.Store.Jobs[(first.Name, "A")].Status.Should().Be(Status.Paused);
 		after.Runtime.IsBusy.Should().BeFalse();
 	}
 }

@@ -20,8 +20,11 @@ namespace SlideFiller.Infrastructure.Storage.Services;
 internal sealed class AppWorkspace : IWorkspace
 {
 	/// <inheritdoc />
-	public string TempRoot => NameAndPaths.TempFolder.WorkflowsPath;
+	public string CacheRoot => NameAndPaths.RunsFolder.CachePath;
 
 	/// <inheritdoc />
-	public string WorkflowLogFolder => NameAndPaths.LogsFolder.WorkflowPath;
+	public string WorkingRoot => NameAndPaths.RunsFolder.WorkingPath;
+
+	/// <inheritdoc />
+	public string RunLogFolder => NameAndPaths.LogsFolder.RunsPath;
 }

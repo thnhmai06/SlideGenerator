@@ -561,33 +561,6 @@ public sealed class ImageCacheTests : IDisposable
 		Directory.Exists(folder).Should().BeTrue();
 	}
 
-	/// <summary>Only the folders of inactive workflows are removed by <see cref="ImageCache.DeleteOrphans" />.</summary>
-	[Fact]
-	public void DeleteOrphans_RemovesOnlyFoldersOfInactiveWorkflows()
-	{
-		var root = Path.Combine(_tempRoot, "root");
-		Directory.CreateDirectory(root);
-
-		var activeId = WorkflowId.New();
-		var active = activeId.ToString().ToUpperInvariant(); // different case — must still be kept
-		var inactive1 = WorkflowId.New().ToString();
-		var inactive2 = "not-a-workflow-id";
-
-		Directory.CreateDirectory(Path.Combine(root, active));
-		Directory.CreateDirectory(Path.Combine(root, inactive1));
-		Directory.CreateDirectory(Path.Combine(root, inactive2));
-		File.WriteAllBytes(Path.Combine(root, active, "kept"), new byte[] { 1 });
-		File.WriteAllBytes(Path.Combine(root, inactive1, "garbage"), new byte[] { 2 });
-		File.WriteAllBytes(Path.Combine(root, inactive2, "garbage"), new byte[] { 3 });
-
-		ImageCache.DeleteOrphans(new LocalFileStore(), root, new HashSet<WorkflowId> { activeId });
-
-		Directory.Exists(Path.Combine(root, active)).Should().BeTrue("active workflows keep their folders");
-		Directory.Exists(Path.Combine(root, inactive1)).Should().BeFalse("orphan folder removed");
-		Directory.Exists(Path.Combine(root, inactive2)).Should()
-			.BeFalse("a name that is not a workflow id is orphaned");
-	}
-
 	/// <summary>Helper: a real PNG-header-shaped byte buffer (loader validity is controlled by the fake).</summary>
 	private static byte[] MakePngBytes(int count)
 	{

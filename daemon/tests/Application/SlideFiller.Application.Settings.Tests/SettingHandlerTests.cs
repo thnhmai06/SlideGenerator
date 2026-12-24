@@ -66,7 +66,7 @@ public sealed class SettingHandlerTests
 	[Fact]
 	public async Task Handle_UpdateSettingsRefused_PublishesNothing()
 	{
-		var problem = new SettingProblem.OutOfRange(["Performance.MaxConcurrentJobs"]);
+		var problem = new SettingProblem.OutOfRange(["Performance.MaxConcurrentWorksheets"]);
 		_settings.Update(Arg.Any<SettingPatch>(), Arg.Any<Action<Setting>>())
 			.Returns(Task.FromResult<Result<Setting>>(problem));
 

@@ -28,6 +28,7 @@ using SlideFiller.Domain.Documents.Presentations;
 using SlideFiller.Domain.Documents.Workbooks;
 using SlideFiller.Domain.Generation.Pictures;
 using SlideFiller.Domain.Generation.Recipes;
+using SlideFiller.Domain.Images;
 using SlideFiller.Domain.Images.Cropping;
 using SlideFiller.Domain.Settings;
 using SlideFiller.Infrastructure.Storage.Services;
@@ -61,7 +62,10 @@ public sealed class PicturePickerTests : IDisposable
 		_cache = new ImageCache(new LocalFileStore(), Path.Combine(_folder, "cache"), _cloud, _loader, clients,
 			settings, Substitute.For<ILog>());
 
-		_loader.Open(Arg.Any<string>()).Returns(_ => Substitute.For<Image>());
+		// Of other proportions than any frame here, so there is something to crop.
+		var image = Substitute.For<Image>();
+		image.Metadata.Returns(new ImageMetadata(new Size(1000, 1), 3));
+		_loader.Open(Arg.Any<string>()).Returns(image);
 		_cropper.CropAsync(Arg.Any<Image>(), Arg.Any<Size>(), Arg.Any<RoiOption[]>())
 			.Returns(_ => ValueTask.FromResult<Image?>(Substitute.For<Image>()));
 	}
@@ -208,6 +212,6 @@ public sealed class PicturePickerTests : IDisposable
 		var instruction = new ImageInstruction(new HashSet<ShapeIdentifier>(), columns,
 			new ImageEditInstruction([First, Second]), fallback);
 		var picker = new PicturePicker(new LocalFileStore(), _loader, _cropper, _cache, allowLocalPaths);
-		return picker.PickAsync(instruction, row, new Size(10, 10), null, TestContext.Current.CancellationToken);
+		return picker.PickAsync(instruction, row, new Size(10, 10), null, null, Substitute.For<ILog>(), TestContext.Current.CancellationToken);
 	}
 }

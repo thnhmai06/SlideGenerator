@@ -17,6 +17,7 @@ using System.Numerics;
 using FluentAssertions;
 using SlideFiller.Domain.Images.Cropping;
 using SlideFiller.Infrastructure.Images.Tests.Integration.Fixtures;
+using SlideFiller.Shared;
 using Xunit;
 
 namespace SlideFiller.Infrastructure.Images.Tests.Integration;
@@ -88,11 +89,11 @@ public sealed class SmartCropperIntegrationTests(FaceDatasetFixture dataset, Ima
 	#region InterestOption
 
 	/// <summary>
-	///     Verifies that <see cref="InterestOption" /> returns an image with exactly the requested
-	///     target dimensions (libvips thumbnail crops and scales to exact size).
+	///     Verifies that <see cref="InterestOption" /> returns the largest window of the image
+	///     in the target's proportions.
 	/// </summary>
 	[Fact]
-	public async Task CropAsync_InterestOption_ReturnsExactTargetSize()
+	public async Task CropAsync_InterestOption_ReturnsTheLargestWindow()
 	{
 		var images = dataset.GetSingleImages();
 		if (images.Length == 0) Assert.Skip("No single images cached.");
@@ -105,8 +106,7 @@ public sealed class SmartCropperIntegrationTests(FaceDatasetFixture dataset, Ima
 			new InterestOption { Type = InterestType.Attention });
 
 		cropped.Should().NotBeNull();
-		cropped.Metadata.Size.Width.Should().Be(target.Width);
-		cropped.Metadata.Size.Height.Should().Be(target.Height);
+		cropped.Metadata.Size.Should().Be(image.Metadata.Size.GetMaxAspectSize(target));
 	}
 
 	/// <summary>
@@ -114,7 +114,7 @@ public sealed class SmartCropperIntegrationTests(FaceDatasetFixture dataset, Ima
 	///     through to the interest cropper when all anchor options fail.
 	/// </summary>
 	[Fact]
-	public async Task CropAsync_AnchorFailsThenInterest_ReturnsExactTargetSize()
+	public async Task CropAsync_AnchorFailsThenInterest_ReturnsTheLargestWindow()
 	{
 		var images = dataset.GetSingleImages();
 		if (images.Length == 0) Assert.Skip("No single images cached.");
@@ -129,8 +129,7 @@ public sealed class SmartCropperIntegrationTests(FaceDatasetFixture dataset, Ima
 			new InterestOption { Type = InterestType.Entropy });
 
 		cropped.Should().NotBeNull();
-		cropped.Metadata.Size.Width.Should().Be(target.Width);
-		cropped.Metadata.Size.Height.Should().Be(target.Height);
+		cropped.Metadata.Size.Should().Be(image.Metadata.Size.GetMaxAspectSize(target));
 	}
 
 	#endregion

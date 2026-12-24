@@ -32,28 +32,28 @@ internal static class WireModels
 
 	static WireModels()
 	{
-		Add<WorkflowStarted>(c => new FilesContent("Workflow.Started", c.Jobs));
-		Add<WorkflowPaused>(_ => new PlainContent("Workflow.Paused"));
-		Add<WorkflowResumed>(_ => new PlainContent("Workflow.Resumed"));
-		Add<WorkflowStopped>(_ => new PlainContent("Workflow.Stopped"));
-		Add<WorkflowFinished>(c => new SummaryContent("Workflow.Finished", c.Jobs, c.Warnings, c.Failed));
-		Add<JobWaiting>(_ => new PlainContent("Job.Waiting"));
-		Add<JobStarted>(_ => new PlainContent("Job.Started"));
-		Add<JobResumed>(_ => new PlainContent("Job.Resumed"));
-		Add<JobPaused>(_ => new PlainContent("Job.Paused"));
-		Add<JobStopped>(_ => new PlainContent("Job.Stopped"));
+		Add<WorkflowStarted>(c => new WorksheetsContent("Run.Started", c.Jobs));
+		Add<WorkflowPaused>(_ => new PlainContent("Run.Paused"));
+		Add<WorkflowResumed>(_ => new PlainContent("Run.Resumed"));
+		Add<WorkflowStopped>(_ => new PlainContent("Run.Stopped"));
+		Add<WorkflowFinished>(c => new SummaryContent("Run.Finished", c.Jobs, c.Warnings, c.Failed));
+		Add<JobWaiting>(_ => new PlainContent("Worksheet.Waiting"));
+		Add<JobStarted>(_ => new PlainContent("Worksheet.Started"));
+		Add<JobResumed>(_ => new PlainContent("Worksheet.Resumed"));
+		Add<JobPaused>(_ => new PlainContent("Worksheet.Paused"));
+		Add<JobStopped>(_ => new PlainContent("Worksheet.Stopped"));
 		Add<WorkbookOpened>(_ => new PlainContent("Workbook.Opened"));
-		Add<JobRead>(c => new RecordsContent("Job.Read", c.Records));
-		Add<JobRecordsChanged>(c => new ChangeContent("Job.RecordsChanged", c.Before, c.After));
-		Add<JobStartedOver>(_ => new PlainContent("Job.StartedOver"));
-		Add<JobSlideLinksRemoved>(_ => new PlainContent("Job.SlideLinksRemoved"));
-		Add<JobSaved>(c => new SavedContent("Job.Saved", c.Path));
-		Add<JobNothingToCreate>(_ => new PlainContent("Job.NothingToCreate"));
-		Add<SlideTextsFilled>(c => new CountContent("Slide.TextsFilled", c.Count));
+		Add<WorksheetRead>(c => new RowsContent("Worksheet.Read", c.Rows));
+		Add<WorksheetRowsChanged>(c => new ChangeContent("Worksheet.RowsChanged", c.Before, c.After));
+		Add<WorksheetStartedOver>(_ => new PlainContent("Worksheet.StartedOver"));
+		Add<WorksheetSlideLinksRemoved>(_ => new PlainContent("Worksheet.SlideLinksRemoved"));
+		Add<WorksheetSaved>(c => new SavedContent("Worksheet.Saved", c.Path));
+		Add<WorksheetNothingToCreate>(_ => new PlainContent("Worksheet.NothingToCreate"));
+		Add<RowTextsFilled>(c => new CountContent("Row.TextsFilled", c.Count));
 		Add<PicturePlaced>(c => new PlacedContent("Picture.Placed", c.Shape, c.Column, CropOf(c.Crop)));
 		Add<PictureMissing>(c => new MissingContent("Picture.Missing", c.Shape, c.UsedFallback,
 			[.. c.Causes.Select(ProblemNames.ToWire)]));
-		Add<SlideDone>(_ => new PlainContent("Slide.Done"));
+		Add<RowDone>(c => new SlideContent("Row.Done", c.Slide));
 	}
 
 	/// <summary>Checks whether a type of log content has a wire form.</summary>
@@ -75,15 +75,14 @@ internal static class WireModels
 
 	/// <summary>A line of the log of a run.</summary>
 	/// <param name="line">The line.</param>
-	/// <param name="workflow">The run of the log.</param>
-	/// <param name="workbookOf">Finds the workbook of a file, for a line that names only the file.</param>
-	public static Protocol.Contract.LogLine Line(LogLine line, string workflow, Func<string, string?> workbookOf)
+	/// <param name="run">The run of the log.</param>
+	public static Protocol.Contract.LogLine Line(LogLine line, string run)
 	{
 		var at = line.At.ToDictionary(level => level.Key, level => level.Value);
-		var job = at.GetValueOrDefault("job")?.ToString();
-		var workbook = at.GetValueOrDefault("workbook")?.ToString() ?? (job is null ? null : workbookOf(job));
+		var worksheet = at.GetValueOrDefault("worksheet")?.ToString();
+		var workbook = at.GetValueOrDefault("workbook")?.ToString();
 		return new Protocol.Contract.LogLine(checked((int)line.Number), line.Timestamp, (LineLevel)line.Level,
-			new At(workflow, workbook, job, at.GetValueOrDefault("slide") as int?), line.Attempt,
+			new At(run, workbook, worksheet, at.GetValueOrDefault("row") as int?), line.Attempt,
 			Content(line.Content), line.Message, line.Error);
 	}
 
@@ -98,7 +97,7 @@ internal static class WireModels
 		var network = setting.Network;
 		var proxy = network.Proxy;
 		var retry = network.Retry;
-		return new Settings(new PerformanceSettings(setting.Performance.MaxConcurrentJobs),
+		return new Settings(new PerformanceSettings(setting.Performance.MaxConcurrentWorksheets),
 			new NetworkSettings(
 				new ProxySettings(proxy.UseProxy, proxy.ProxyAddress, proxy.Domain, proxy.Username, proxy.Password),
 				new RetrySettings(retry.MaxRetries, retry.Timeout, retry.MaxRetryDelay), network.MaxDownloadBytes,

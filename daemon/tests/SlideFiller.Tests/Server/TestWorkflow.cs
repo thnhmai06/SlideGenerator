@@ -26,7 +26,7 @@ namespace SlideFiller.Tests.Server;
 public readonly record struct Counter(int Value);
 
 /// <summary>A job that saves one step, then waits until its gate opens or it is cancelled.</summary>
-public sealed class GatedJob() : Application.Workflows.Services.Job<Counter>(JobId.New(), "test.job", state => new JobProgress(state.Value, 2))
+public sealed class GatedJob() : Application.Workflows.Services.Job<Counter>("book/A", "test.job", state => new JobProgress(state.Value, 2))
 {
 	/// <summary>Completes once the job reached the gate.</summary>
 	public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -60,8 +60,8 @@ public sealed class GatedJob() : Application.Workflows.Services.Job<Counter>(Job
 /// <summary>A workflow of one <see cref="GatedJob" />, the only kind the test daemon knows.</summary>
 public sealed class GatedWorkflow : Workflow
 {
-	/// <summary>Creates a workflow with a new id.</summary>
-	public GatedWorkflow(WorkflowId id) : base(id, "gated", "test", new object())
+	/// <summary>Creates a workflow of this name.</summary>
+	public GatedWorkflow(string name) : base(name, "test", new object())
 	{
 		Job = Add(new GatedJob());
 	}
@@ -79,7 +79,7 @@ public sealed class GatedFactory : IWorkflowFactory
 	/// <inheritdoc />
 	public Workflow Restore(WorkflowRecord record)
 	{
-		return new GatedWorkflow(record.Id);
+		return new GatedWorkflow(record.Name);
 	}
 }
 

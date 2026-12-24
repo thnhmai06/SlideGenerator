@@ -32,9 +32,9 @@ using SlideFiller.Shared;
 namespace SlideFiller.Application.Generation.Services;
 
 /// <summary>
-///     One cache per workflow: dedupes inspections and downloads by the final resolved URI, validates each
+///     One cache per run: dedupes inspections and downloads by the final resolved URI, validates each
 ///     download before caching, never retries a known failure within the run, prefetches in the background,
-///     and is the single owner of the workflow's download folder.
+///     and is the single owner of the run's download folder.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -66,8 +66,8 @@ internal sealed class ImageCache(
 	private bool _disposed;
 
 	/// <summary>
-	///     Cancels the cache's internal token. The folder stays on disk, so a paused workflow keeps its downloads;
-	///     the workflow deletes it when it finishes (<see cref="ImageCacheFactory.DeleteFolder" />). Idempotent.
+	///     Cancels the cache's internal token. The folder stays on disk, so a paused run keeps its downloads;
+	///     the run deletes it when it finishes (<see cref="ImageCacheFactory.DeleteFolder" />). Idempotent.
 	/// </summary>
 	public void Dispose()
 	{
@@ -129,43 +129,6 @@ internal sealed class ImageCache(
 	public void Prefetch(Uri source)
 	{
 		_ = PrefetchAsync(source);
-	}
-
-	/// <summary>
-	///     Deletes every immediate sub-directory of <paramref name="rootPath" /> (when it exists) whose name
-	///     is not in <paramref name="activeWorkflowIds" /> (a folder name that is not a workflow id is orphaned). Each folder
-	///     is removed
-	///     best-effort — a failed folder is logged and the next one continues.
-	/// </summary>
-	public static void DeleteOrphans(IFileStore files, string rootPath, IReadOnlySet<WorkflowId> activeWorkflowIds)
-	{
-		if (!files.DirectoryExists(rootPath)) return;
-
-		string[] entries;
-		try
-		{
-			entries = files.GetDirectories(rootPath);
-		}
-		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-		{
-			// Cannot even list — leave the rest alone.
-			return;
-		}
-
-		foreach (var entry in entries)
-		{
-			var name = Path.GetFileName(entry);
-			if (Guid.TryParse(name, out var id) && activeWorkflowIds.Contains(new WorkflowId(id))) continue;
-
-			try
-			{
-				files.DeleteDirectory(entry, true);
-			}
-			catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-			{
-				// Best effort — log and continue with the next entry.
-			}
-		}
 	}
 
 	#region Private helpers
@@ -230,7 +193,7 @@ internal sealed class ImageCache(
 
 	/// <summary>
 	///     Starts work that every caller shares outside the async context of the first one, so what it logs carries
-	///     no job or row scope: it belongs to the workflow.
+	///     no worksheet or row scope: it belongs to the run.
 	/// </summary>
 	private static Task<T> Shared<T>(Func<Task<T>> work)
 	{
@@ -395,8 +358,7 @@ internal sealed class ImageCache(
 }
 
 /// <summary>
-///     Builds <see cref="ImageCache" /> instances scoped to a workflow's temp folder and exposes the
-///     orphan-folder cleanup used at startup.
+///     Builds <see cref="ImageCache" /> instances scoped to a run's cache folder.
 /// </summary>
 internal sealed class ImageCacheFactory(
 	IFileStore files,
@@ -406,12 +368,12 @@ internal sealed class ImageCacheFactory(
 	ISettingProvider settingProvider,
 	IWorkspace workspace)
 {
-	/// <summary>Creates a new cache rooted at <c>%TEMP%\SlideFiller\{workflowId}</c>.</summary>
-	/// <param name="workflowId">The workflow the cache serves.</param>
-	/// <param name="log">The log of the workflow's run; the cache is shared by its jobs, so it writes at workflow level.</param>
-	public ImageCache Create(WorkflowId workflowId, ILog log)
+	/// <summary>Creates a new cache in the folder of the run under <see cref="IWorkspace.CacheRoot" />.</summary>
+	/// <param name="run">The run the cache serves.</param>
+	/// <param name="log">The log of the run; the cache is shared by its worksheets, so it writes at run level.</param>
+	public ImageCache Create(string run, ILog log)
 	{
-		var folder = Path.Combine(workspace.TempRoot, workflowId.ToString());
+		var folder = Path.Combine(workspace.CacheRoot, Naming.FolderName(run));
 		return new ImageCache(
 			files,
 			folder,
@@ -422,12 +384,12 @@ internal sealed class ImageCacheFactory(
 			log);
 	}
 
-	/// <summary>Deletes the downloads of a workflow that has finished, best-effort.</summary>
-	/// <param name="workflowId">The finished workflow.</param>
-	/// <param name="log">The log of the workflow, told when the folder cannot be removed.</param>
-	public void DeleteFolder(WorkflowId workflowId, ILog log)
+	/// <summary>Deletes the downloads of a run that has finished, best-effort.</summary>
+	/// <param name="run">The finished run.</param>
+	/// <param name="log">The log of the run, told when the folder cannot be removed.</param>
+	public void DeleteFolder(string run, ILog log)
 	{
-		var folder = Path.Combine(workspace.TempRoot, workflowId.ToString());
+		var folder = Path.Combine(workspace.CacheRoot, Naming.FolderName(run));
 		try
 		{
 			if (files.DirectoryExists(folder)) files.DeleteDirectory(folder, true);
@@ -436,11 +398,5 @@ internal sealed class ImageCacheFactory(
 		{
 			log.Write(LogLevel.Warning, $"Failed to remove image cache folder '{folder}'.", ex);
 		}
-	}
-
-	/// <summary>Removes every workflow folder under the temp root that does not belong to an active workflow.</summary>
-	public void DeleteOrphans(IReadOnlySet<WorkflowId> activeWorkflowIds)
-	{
-		ImageCache.DeleteOrphans(files, workspace.TempRoot, activeWorkflowIds);
 	}
 }
