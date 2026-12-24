@@ -5,6 +5,7 @@ use std::{env, sync::Mutex};
 use tauri::Manager;
 
 pub mod daemon;
+pub mod files;
 pub mod folder;
 mod peer;
 pub mod pipe;
@@ -36,13 +37,28 @@ pub fn run() {
                 let _ = window.set_focus();
             }
         }))
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .setup(|app| {
+            // The only files the page may load itself. The static scope is empty.
+            let previews = folder::current().join("Previews");
+            app.asset_protocol_scope().allow_directory(previews, true)?;
+            Ok(())
+        })
         .manage(pipe)
         .invoke_handler(tauri::generate_handler![
             pipe::pipe_open,
             pipe::pipe_write,
             preferences::preferences_load,
             preferences::preferences_save,
+            files::machine,
+            files::pick_files,
+            files::pick_folder,
+            files::save_preview,
+            files::files_modified,
+            files::open_file,
+            files::reveal,
+            files::log_read,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

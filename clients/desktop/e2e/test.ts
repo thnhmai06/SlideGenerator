@@ -1,9 +1,10 @@
 import type { Socket } from "node:net";
 import { test as base, type Page } from "@playwright/test";
 import { TestDaemon } from "./daemon";
+import { TestFiles } from "./files";
 
 /** Opens the app in the browser with a real daemon behind it. `platform.ts` is the other half, inside the page. */
-export const test = base.extend<{ daemon: TestDaemon; app: Page }>({
+export const test = base.extend<{ daemon: TestDaemon; files: TestFiles; app: Page }>({
   // biome-ignore lint/correctness/noEmptyPattern: Playwright reads the needed fixtures from this pattern
   daemon: async ({}, use) => {
     const daemon = new TestDaemon();
@@ -11,10 +12,14 @@ export const test = base.extend<{ daemon: TestDaemon; app: Page }>({
     await use(daemon);
     await daemon.dispose();
   },
-  app: async ({ page, daemon }, use) => {
+  files: async ({ page, daemon }, use) => {
+    await use(new TestFiles(page, daemon.folder));
+  },
+  app: async ({ page, daemon, files }, use) => {
     const bridge = new Bridge(page, daemon);
     await page.exposeFunction("bridgeOpen", () => bridge.open());
     await page.exposeFunction("bridgeWrite", (message: string) => bridge.write(message));
+    await files.serve();
     await page.goto("/");
     await use(page);
     bridge.close();
