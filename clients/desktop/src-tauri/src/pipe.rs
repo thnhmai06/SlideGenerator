@@ -1,0 +1,198 @@
+//! Moves the daemon's messages without reading them: frames of a 4-byte big-endian length and UTF-8 JSON.
+
+use std::{
+    ffi::OsString,
+    io,
+    path::{Path, PathBuf},
+    sync::{Arc, Mutex},
+    time::Duration,
+};
+
+use serde::Serialize;
+use sha2::{Digest, Sha256};
+use tauri::{State, ipc::Channel};
+use tokio::{
+    io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt},
+    sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel},
+    task::JoinHandle,
+    time::sleep,
+};
+
+const RETRY_DELAY: Duration = Duration::from_millis(300);
+
+/// What the page hears of the connection.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(tag = "type", rename_all = "camelCase")]
+pub enum PipeMessage {
+    Opened,
+    Received { message: String },
+    Closed,
+}
+
+/// The pipe's name: `overridden` when it has a value, else the one the daemon makes from the user's name.
+pub fn name(overridden: Option<String>, user: &str) -> String {
+    overridden
+        .filter(|name| !name.is_empty())
+        .unwrap_or_else(|| {
+            let hash = Sha256::digest(user);
+            let hex: String = hash[..8].iter().map(|byte| format!("{byte:02x}")).collect();
+            format!("SlideFiller-{hex}")
+        })
+}
+
+/// Where .NET puts the pipe of that name. `temp` is `TMPDIR`, which only Unix uses.
+pub fn address(name: &str, temp: Option<OsString>) -> PathBuf {
+    if cfg!(windows) {
+        return format!(r"\\.\pipe\{name}").into();
+    }
+    let temp = temp
+        .filter(|path| !path.is_empty())
+        .unwrap_or_else(|| "/tmp".into());
+    PathBuf::from(temp).join(format!("CoreFxPipe_{name}"))
+}
+
+/// The queue of the current connection, `None` without one.
+type Queue = Arc<Mutex<Option<UnboundedSender<String>>>>;
+
+/// A connection to the daemon that is made again whenever it is lost.
+pub struct Pipe {
+    address: PathBuf,
+    launch: Arc<dyn Fn() + Send + Sync>,
+    queue: Queue,
+    task: tokio::sync::Mutex<Option<JoinHandle<()>>>,
+}
+
+impl Pipe {
+    /// `launch` is called each time nothing answers at `address`.
+    pub fn new(address: PathBuf, launch: impl Fn() + Send + Sync + 'static) -> Self {
+        Self {
+            address,
+            launch: Arc::new(launch),
+            queue: Queue::default(),
+            task: Default::default(),
+        }
+    }
+
+    /// Starts connecting and tells `deliver` what happens. An earlier call is stopped first.
+    pub async fn open(&self, deliver: impl Fn(PipeMessage) + Send + Sync + 'static) {
+        let mut task = self.task.lock().await;
+        if let Some(earlier) = task.take() {
+            earlier.abort();
+            // Returns once the task is gone, with its connection and its listener.
+            let _ = earlier.await;
+            replace(&self.queue, None);
+        }
+        *task = Some(tokio::spawn(keep_connected(
+            self.address.clone(),
+            self.launch.clone(),
+            self.queue.clone(),
+            deliver,
+        )));
+    }
+
+    /// Queues one message for the current connection. Without one it is dropped.
+    pub fn write(&self, message: String) {
+        if let Ok(queue) = self.queue.lock()
+            && let Some(queue) = queue.as_ref()
+        {
+            // Fails only when the connection has just ended, and then dropping is right.
+            let _ = queue.send(message);
+        }
+    }
+}
+
+fn replace(queue: &Queue, next: Option<UnboundedSender<String>>) {
+    if let Ok(mut current) = queue.lock() {
+        *current = next;
+    }
+}
+
+async fn keep_connected(
+    address: PathBuf,
+    launch: Arc<dyn Fn() + Send + Sync>,
+    queue: Queue,
+    deliver: impl Fn(PipeMessage),
+) {
+    loop {
+        match connect(&address).await {
+            Ok(connection) => {
+                let (sender, queued) = unbounded_channel();
+                replace(&queue, Some(sender));
+                deliver(PipeMessage::Opened);
+                let (reader, writer) = tokio::io::split(connection);
+                // Both run at once: the daemon drops a client that stops reading, however long a write takes.
+                tokio::select! {
+                    () = receive(reader, &deliver) => {}
+                    () = transmit(writer, queued) => {}
+                }
+                replace(&queue, None);
+                deliver(PipeMessage::Closed);
+            }
+            Err(_) => launch(),
+        }
+        sleep(RETRY_DELAY).await;
+    }
+}
+
+#[cfg(unix)]
+async fn connect(address: &Path) -> io::Result<tokio::net::UnixStream> {
+    tokio::net::UnixStream::connect(address).await
+}
+
+#[cfg(windows)]
+async fn connect(address: &Path) -> io::Result<tokio::net::windows::named_pipe::NamedPipeClient> {
+    tokio::net::windows::named_pipe::ClientOptions::new().open(address)
+}
+
+/// Passes frames on until the connection ends or a frame is broken.
+async fn receive(mut reader: impl AsyncRead + Unpin, deliver: &impl Fn(PipeMessage)) {
+    while let Ok(length) = reader.read_u32().await {
+        // Grows with what arrives, so a broken length does not allocate gigabytes.
+        let mut body = Vec::new();
+        let read = (&mut reader)
+            .take(length.into())
+            .read_to_end(&mut body)
+            .await;
+        if read.is_err() || body.len() != length as usize {
+            break;
+        }
+        let Ok(message) = String::from_utf8(body) else {
+            break;
+        };
+        deliver(PipeMessage::Received { message });
+    }
+}
+
+/// Writes the queued messages until the connection ends.
+async fn transmit(mut writer: impl AsyncWrite + Unpin, mut queued: UnboundedReceiver<String>) {
+    while let Some(message) = queued.recv().await {
+        let Ok(length) = u32::try_from(message.len()) else {
+            break;
+        };
+        let sent = async {
+            writer.write_u32(length).await?;
+            writer.write_all(message.as_bytes()).await?;
+            writer.flush().await
+        };
+        if sent.await.is_err() {
+            break;
+        }
+    }
+}
+
+/// [`Pipe::open`] for the page.
+#[tauri::command]
+pub async fn pipe_open(pipe: State<'_, Pipe>, channel: Channel<PipeMessage>) -> Result<(), String> {
+    pipe.open(move |message| {
+        // Fails only when the page is gone, and the next page opens again.
+        let _ = channel.send(message);
+    })
+    .await;
+    Ok(())
+}
+
+/// [`Pipe::write`] for the page.
+#[tauri::command]
+pub fn pipe_write(pipe: State<'_, Pipe>, message: String) {
+    pipe.write(message);
+}
