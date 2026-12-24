@@ -6,6 +6,7 @@ use tauri::Manager;
 
 pub mod daemon;
 pub mod folder;
+mod peer;
 pub mod pipe;
 pub mod preferences;
 

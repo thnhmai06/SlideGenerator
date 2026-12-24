@@ -2826,6 +2826,7 @@ name = "slidefiller-desktop"
 version = "2.0.0"
 dependencies = [
  "dirs",
+ "rustix",
  "serde",
  "serde_json",
  "sha2",
@@ -2836,6 +2837,7 @@ dependencies = [
  "tempfile",
  "tokio",
  "whoami",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

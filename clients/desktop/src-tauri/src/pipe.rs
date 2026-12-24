@@ -18,6 +18,8 @@ use tokio::{
     time::sleep,
 };
 
+use crate::peer;
+
 const RETRY_DELAY: Duration = Duration::from_millis(300);
 
 /// What the page hears of the connection.
@@ -113,6 +115,7 @@ async fn keep_connected(
     queue: Queue,
     deliver: impl Fn(PipeMessage),
 ) {
+    let mut refused = false;
     loop {
         match connect(&address).await {
             Ok(connection) => {
@@ -128,20 +131,35 @@ async fn keep_connected(
                 replace(&queue, None);
                 deliver(PipeMessage::Closed);
             }
+            // Another user holds the address, so a daemon of ours could not take it.
+            Err(error) if error.kind() == io::ErrorKind::PermissionDenied => {
+                if !refused {
+                    refused = true;
+                    eprintln!("the daemon's pipe is refused: {error}");
+                }
+            }
             Err(_) => launch(),
         }
         sleep(RETRY_DELAY).await;
     }
 }
 
+/// Connects, unless the pipe belongs to another user.
 #[cfg(unix)]
-async fn connect(address: &Path) -> io::Result<tokio::net::UnixStream> {
-    tokio::net::UnixStream::connect(address).await
+pub async fn connect(address: &Path) -> io::Result<tokio::net::UnixStream> {
+    let connection = tokio::net::UnixStream::connect(address).await?;
+    peer::check(&connection)?;
+    Ok(connection)
 }
 
+/// Connects, unless the pipe belongs to another user.
 #[cfg(windows)]
-async fn connect(address: &Path) -> io::Result<tokio::net::windows::named_pipe::NamedPipeClient> {
-    tokio::net::windows::named_pipe::ClientOptions::new().open(address)
+pub async fn connect(
+    address: &Path,
+) -> io::Result<tokio::net::windows::named_pipe::NamedPipeClient> {
+    let connection = tokio::net::windows::named_pipe::ClientOptions::new().open(address)?;
+    peer::check(&connection)?;
+    Ok(connection)
 }
 
 /// Passes frames on until the connection ends or a frame is broken.

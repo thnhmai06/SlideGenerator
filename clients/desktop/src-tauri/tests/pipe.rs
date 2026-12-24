@@ -333,3 +333,16 @@ async fn missing_daemon_program_does_not_end_the_loop() {
 
     assert_eq!(next(&mut events).await, PipeMessage::Opened);
 }
+
+#[cfg(target_os = "linux")]
+#[tokio::test]
+async fn connect_to_the_pipe_of_another_user_is_refused() {
+    let bus = std::path::Path::new("/run/dbus/system_bus_socket"); // served by root
+    if !bus.exists() || rustix::process::geteuid().is_root() {
+        return;
+    }
+
+    let error = pipe::connect(bus).await.unwrap_err();
+
+    assert_eq!(error.kind(), std::io::ErrorKind::PermissionDenied);
+}
