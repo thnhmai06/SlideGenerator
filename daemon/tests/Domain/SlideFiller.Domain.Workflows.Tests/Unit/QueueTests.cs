@@ -31,7 +31,7 @@ public sealed class QueueTests
 	[InlineData(P, P, P)] [InlineData(P, R, R)] [InlineData(P, S, P)] [InlineData(P, C, P)] [InlineData(P, F, P)]
 	[InlineData(P, X, P)] [InlineData(R, R, R)] [InlineData(R, S, R)] [InlineData(R, C, R)] [InlineData(R, F, R)]
 	[InlineData(R, X, R)] [InlineData(S, S, S)] [InlineData(S, C, S)] [InlineData(S, F, S)] [InlineData(S, X, S)]
-	[InlineData(C, C, C)] [InlineData(C, F, F)] [InlineData(C, X, C)] [InlineData(F, F, F)] [InlineData(F, X, F)]
+	[InlineData(C, C, C)] [InlineData(C, F, F)] [InlineData(C, X, X)] [InlineData(F, F, F)] [InlineData(F, X, F)]
 	[InlineData(X, X, X)]
 	public void Combine_EveryPair_FollowsTheRules(Status first, Status second, Status expected)
 	{

@@ -71,6 +71,6 @@ public static class Statuses
 		if (Has(Status.Pending)) return Status.Pending;
 		if (Has(Status.Paused)) return Status.Paused;
 		if (Has(Status.Failed)) return Status.Failed;
-		return Has(Status.Cancelled) && !Has(Status.Complete) ? Status.Cancelled : Status.Complete;
+		return Has(Status.Cancelled) ? Status.Cancelled : Status.Complete;
 	}
 }

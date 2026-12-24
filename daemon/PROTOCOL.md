@@ -165,8 +165,7 @@ an earlier build, until it reads its rows.
 `Pending` goes on by itself. `Paused` waits for the user. Never show one as the other.
 
 The status of a workbook and of a run follows from their worksheets. The first line that fits counts: some worksheet is `Running`,
-then `Pending`, then `Paused`, then `Failed`; then `Cancelled` when some worksheet is cancelled and none is complete; otherwise
-`Complete`.
+then `Pending`, then `Paused`, then `Failed`, then `Cancelled`. It is `Complete` only when every worksheet is.
 
 ## Reading runs
 
