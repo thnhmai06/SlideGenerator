@@ -4,7 +4,8 @@ import { DaemonClient } from "@/daemon/client";
 import { createMirror, type Mirror } from "@/daemon/mirror";
 import { en, type Words } from "@/i18n/en";
 import { vi } from "@/i18n/vi";
-import type { Files, Machine, Platform } from "@/platform/platform";
+import type { Files, Machine, Platform, Shell } from "@/platform/platform";
+import { createLeaving, type Leaving } from "./leaving";
 import { createNavigation, type Navigation } from "./navigation";
 import { createPreferences, type Preferences } from "./preferences";
 
@@ -15,6 +16,8 @@ export type Services = {
   preferences: StoreApi<Preferences>;
   navigation: StoreApi<Navigation>;
   files: Files;
+  shell: Shell;
+  leaving: Leaving;
   machine: Machine;
 };
 
@@ -22,7 +25,9 @@ export async function createServices(platform: Platform): Promise<Services> {
   const client = new DaemonClient(platform.pipe);
   const mirror = createMirror(client);
   const [preferences, machine] = await Promise.all([createPreferences(platform.preferences), platform.machine()]);
-  return { client, mirror, preferences, navigation: createNavigation(), files: platform.files, machine };
+  const { files, shell } = platform;
+  const leaving = createLeaving(client, mirror, platform);
+  return { client, mirror, preferences, navigation: createNavigation(), files, shell, leaving, machine };
 }
 
 const ServicesContext = createContext<Services | null>(null);

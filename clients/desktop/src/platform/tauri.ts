@@ -1,8 +1,10 @@
 import { Channel, convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
-import type { Platform } from "./platform";
+import type { Platform, ShellListener } from "./platform";
 
 type PipeMessage = { type: "opened" } | { type: "received"; message: string } | { type: "closed" };
+
+type ShellMessage = { type: keyof ShellListener; id: string };
 
 // Two invokes under way may reach Rust in either order, so each write waits for the one before.
 let written: Promise<unknown> = Promise.resolve();
@@ -22,6 +24,7 @@ export const tauriPlatform: Platform = {
       // The error is not logged: a message can hold a password.
       written = written.then(() => invoke("pipe_write", { message })).catch(() => console.error("pipe_write failed"));
     },
+    release: () => invoke("pipe_release"),
   },
   preferences: {
     load: () => invoke("preferences_load"),
@@ -45,6 +48,24 @@ export const tauriPlatform: Platform = {
       });
       return () => void stop.then((unlisten) => unlisten());
     },
+  },
+  shell: {
+    listen(listener) {
+      const channel = new Channel<ShellMessage>();
+      channel.onmessage = ({ type, id }) => {
+        if (type === "closing") listener.closing();
+        else listener[type](id);
+      };
+      void invoke("shell_listen", { channel });
+    },
+    setTitle: (title) => void invoke("shell_title", { title }),
+    setProgress: (progress) => void invoke("shell_progress", { progress }),
+    setTray: (tray) => void invoke("shell_tray", { tray }),
+    notify: (notice) => void invoke("shell_notify", { notice }),
+    show: () => void invoke("shell_show"),
+    hide: () => void invoke("shell_hide"),
+    openPage: (address) => invoke("shell_open_page", { address }),
+    quit: (restart) => invoke("shell_quit", { restart }),
   },
   machine: () => invoke("machine"),
 };

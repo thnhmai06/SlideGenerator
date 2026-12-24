@@ -1,9 +1,14 @@
 import { FakePipe } from "@/daemon/fake-pipe";
-import type { Files, Machine, Platform, PreferenceFile } from "./platform";
+import type { Files, Machine, Platform, PreferenceFile, Shell } from "./platform";
 
 /** The platform of the stories: nothing is there, and a story says what it needs otherwise. */
 export function fakePlatform(
-  over: { machine?: Partial<Machine>; preferences?: Partial<PreferenceFile>; files?: Partial<Files> } = {},
+  over: {
+    machine?: Partial<Machine>;
+    preferences?: Partial<PreferenceFile>;
+    files?: Partial<Files>;
+    shell?: Partial<Shell>;
+  } = {},
 ): Platform & { pipe: FakePipe } {
   return {
     pipe: new FakePipe(),
@@ -20,6 +25,18 @@ export function fakePlatform(
       onDrop: () => () => {},
       ...over.files,
     },
-    machine: async () => ({ os: "linux", documents: "/home/user/Documents", ...over.machine }),
+    shell: {
+      listen: () => {},
+      setTitle: () => {},
+      setProgress: () => {},
+      setTray: () => {},
+      notify: () => {},
+      show: () => {},
+      hide: () => {},
+      openPage: async () => {},
+      quit: async () => {},
+      ...over.shell,
+    },
+    machine: async () => ({ os: "linux", documents: "/home/user/Documents", tray: true, ...over.machine }),
   };
 }
