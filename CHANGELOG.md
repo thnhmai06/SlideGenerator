@@ -41,6 +41,10 @@ What users notice in each version. The format follows [Keep a Changelog](https:/
 
 ### Fixed
 
+- A cell such as `[2024, 2025]` or `{1, 2, 3}` is written on the slide as it is, not as a technical name.
+- Emoji and accented letters are no longer broken where the text of a placeholder changes its formatting.
+- A cell that looks like an internal tag, such as `<pb_99999999999/>`, no longer stops the worksheet.
+
 ### Security
 
 - Only your own user account can connect to the part of the app that makes the files. It no longer opens a network port.
