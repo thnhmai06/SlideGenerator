@@ -1,4 +1,5 @@
 import { create } from "./en/create";
+import { log } from "./en/log";
 import { problems } from "./en/problems";
 import { rules } from "./en/rules";
 
@@ -19,6 +20,7 @@ export const en = {
   common: { close: "Close", cancel: "Cancel", loading: "Loading", clearSearch: "Clear the search" },
   create,
   rules,
+  log,
   problems,
   progress: { title: "Progress", subtitle: "Follow the runs under way." },
   results: { title: "Results", subtitle: "Look back at finished runs." },
