@@ -118,8 +118,8 @@ pub fn wait_for_exit(lock: &Path, patience: Duration) {
     }
 }
 
-/// .NET opens the file with `FileShare.None`: a sharing mode on Windows and `flock` elsewhere.
-fn is_held(lock: &Path) -> bool {
+/// Whether a daemon runs. .NET opens the file with `FileShare.None`: a sharing mode on Windows and `flock` elsewhere.
+pub fn is_held(lock: &Path) -> bool {
     let mut options = OpenOptions::new();
     options.read(true);
     #[cfg(windows)]

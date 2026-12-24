@@ -10,7 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import type { Release, UpdateState } from "@/daemon/contract";
 import type { Words } from "@/i18n/en";
 import { problemText } from "@/i18n/problem-text";
-import { formatDate, formatDateTime } from "@/lib/format";
+import { formatDateTime, formatDayOfRelease } from "@/lib/format";
 import { useMirror, useServices, useWords } from "@/services/services";
 import { type UpdateView, updateView } from "./update-view";
 
@@ -158,7 +158,7 @@ function lookOf(words: Words, { lastChecked, release, downloaded, error }: Updat
         icon: "download",
         dot: "accent",
         title: text.available(release?.version ?? ""),
-        note: [text.size(size), release?.date && formatDate(release.date)].filter(Boolean).join(" · "),
+        note: [text.size(size), release?.date && formatDayOfRelease(release.date)].filter(Boolean).join(" · "),
       };
     case "downloading":
       return {

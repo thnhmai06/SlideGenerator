@@ -22,10 +22,16 @@ What users notice in each version. The format follows [Keep a Changelog](https:/
 - Results and messages refer to a row by its number in the worksheet, also when only some rows are used.
 - A run shows how many rows each worksheet has from the start, also for worksheets that are still waiting.
 - Release notes are shown in the app, with the date and the size of the update.
+- The app has a new look, in English and Vietnamese, light and dark.
+- What you set up in New is kept when you close the app. Passwords of workbooks are not.
+- Closing the window keeps the app in the system tray while runs go on. The title and the taskbar show how far they are.
+- A notification tells when a run is finished and when something in it goes wrong. Click it to open the run.
+- Quitting while runs are at work asks first. They are paused and can be resumed the next time.
 
 ### Changed
 
 - The app is now called SlideFiller. It was SlideGenerator.
+- The app is in English when you open it for the first time. Change the language in Settings.
 - A file goes on after its last slide after a pause, an error, a restart or a crash. You can edit it in PowerPoint while it
   is paused. If it was deleted, it is made again from the first slide.
 - While a run is paused its workbook is closed, so you can edit it in Excel and then resume. The new content is used from

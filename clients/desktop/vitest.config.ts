@@ -11,7 +11,7 @@ export default mergeConfig(
     server: { strictPort: false },
     test: {
       projects: [
-        { extends: true, test: { name: "unit", include: ["src/**/*.test.ts"], environment: "node" } },
+        { extends: true, test: { name: "unit", include: ["{src,scripts}/**/*.test.ts"], environment: "node" } },
         {
           extends: true,
           plugins: [storybookTest({ configDir: fileURLToPath(new URL(".storybook", import.meta.url)) })],

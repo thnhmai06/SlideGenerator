@@ -4,6 +4,7 @@
     "includes": [
       "src/**",
       "e2e/**",
+      "scripts/**",
       ".storybook/**",
       "*.ts",
       "*.json",
