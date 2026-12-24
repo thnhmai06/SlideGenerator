@@ -1,5 +1,5 @@
 import type { Contents } from "@/daemon/contract";
-import { formatNumber } from "@/lib/format";
+import { formatCount, formatNumber } from "@/lib/format";
 import { fileName } from "@/lib/paths";
 
 /** A count in a sentence, with its word in the right number. */
@@ -46,4 +46,41 @@ export const log = {
   error: (problem: string) => `Error: ${problem}`,
   /** The divider where the item went on again. */
   again: (at: string) => `Resumed at ${at}`,
+  rows: {
+    of: (sheet: string) => `Rows of ${sheet}`,
+    name: (row: string) => `Row ${row}`,
+    state: { Error: "Error", Processing: "Working", Done: "Done" },
+    stage: {
+      None: "Working",
+      Downloading: "Getting pictures",
+      CroppingImage: "Cropping pictures",
+      SavingSlide: "Saving",
+    },
+    goTo: "Go to row",
+    goToOf: (sheet: string) => `Go to a row of ${sheet}`,
+    range: (from: string | null, to: string) => (from ? `from ${from} to ${to}` : `/ ${to}`),
+    notMade: (row: string) => `Row ${row} is not made yet.`,
+    outside: (from: string, to: string) => `There are only rows ${from} to ${to}.`,
+  },
+  box: {
+    title: "Log",
+    none: "No log yet",
+    of: (name: string) => `Log of ${name}`,
+    expand: "Click to expand",
+    expandOf: (name: string) => `Click to expand the log of ${name}`,
+    fold: "Collapse",
+    foldOf: (name: string) => `Collapse the log of ${name}`,
+    copy: "Copy the log",
+    copied: "Copied",
+    level: { warn: "Warnings", block: "Errors" },
+    count: {
+      warn: (count: number) => `${formatCount(count)} ${count === 1 ? "warning" : "warnings"} in the log`,
+      block: (count: number) => `${formatCount(count)} ${count === 1 ? "error" : "errors"} in the log`,
+    },
+    goTo: (what: string) => `Go to ${what}`,
+    jump: {
+      warn: "This log has warnings. Click to go through them.",
+      block: "This log has errors. Click to go through them.",
+    },
+  },
 };

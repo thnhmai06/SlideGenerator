@@ -12,7 +12,15 @@ export type VirtualListProps = Omit<ComponentProps<"div">, "children"> & {
 };
 
 /** A fixed-height viewport over a long list: only the rows near the scroll position exist in the DOM. */
-export function VirtualList({ count, height = 280, itemHeight, renderItem, className, ...rest }: VirtualListProps) {
+export function VirtualList({
+  count,
+  height = 280,
+  itemHeight,
+  renderItem,
+  className,
+  onScroll,
+  ...rest
+}: VirtualListProps) {
   const [top, setTop] = useState(0);
   const offsets = useMemo(() => {
     const sums = [0];
@@ -36,7 +44,10 @@ export function VirtualList({ count, height = 280, itemHeight, renderItem, class
     <div
       className={classNames("sg-vlist", className)}
       style={{ height }}
-      onScroll={(event) => setTop(event.currentTarget.scrollTop)}
+      onScroll={(event) => {
+        setTop(event.currentTarget.scrollTop);
+        onScroll?.(event);
+      }}
       // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling region must be reachable by keyboard.
       tabIndex={0}
       role="list"
