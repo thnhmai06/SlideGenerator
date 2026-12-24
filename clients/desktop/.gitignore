@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Tests
+playwright-report
+test-results
+storybook-static
+*.tsbuildinfo

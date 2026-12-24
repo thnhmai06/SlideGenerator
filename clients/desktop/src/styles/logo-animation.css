@@ -1,0 +1,130 @@
+/* Brand logo reveal. Canvas is the repo lockup, 1792x848 (assets/logo/app-logo.png): mark box 978x848
+   (mark 898x800 with 24px padding), wordmark PNG 814x848 at x 978 when resting.
+   Layers, bottom to top: [clip > wordmark], then the mark. Transform-only motion, from the Figma prototype
+   (Start -> Finish, 1s hold, 0.5s, cubic-bezier(0.15,0.70,0.10,1)):
+   - the mark slides from the centre (x 407) to x 0;
+   - the clip's left edge starts INSIDE the mark's circle (79% across the mark, as in Figma: x 1142) and moves to
+     x 0, faster than the mark, so the cut always sits behind the opaque circle and never shows in the mark's
+     transparent corners;
+   - the wordmark itself translates right (x 0, under the mark -> 978). No fade, no wipe.
+   The wordmark sits inside the moving clip, so its own keyframes are (absolute x - clip x): -1142 -> 978. */
+
+.sg-brandreveal {
+  position: relative;
+  overflow: hidden;
+  display: block;
+}
+.sg-brandreveal__stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1792px;
+  height: 848px;
+  transform-origin: 0 0;
+}
+.sg-brandreveal__mask {
+  position: absolute;
+  overflow: hidden;
+  left: 0;
+  top: 0;
+  width: 1792px;
+  height: 848px;
+  transform: translateX(1142px);
+}
+.sg-brandreveal__wordmark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 814px;
+  height: 848px;
+  display: block;
+  max-width: none;
+  transform: translateX(-1142px);
+}
+.sg-brandreveal__icon {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 978px;
+  height: 848px;
+  display: block;
+  transform: translateX(407px);
+}
+
+/* Resting state = finish */
+.sg-brandreveal--finish .sg-brandreveal__mask,
+.sg-brandreveal--finish .sg-brandreveal__icon {
+  transform: none;
+}
+.sg-brandreveal--finish .sg-brandreveal__wordmark {
+  transform: translateX(978px);
+}
+
+@keyframes sg-brandreveal-slide {
+  from {
+    transform: translateX(407px);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@keyframes sg-brandreveal-clip {
+  from {
+    transform: translateX(1142px);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@keyframes sg-brandreveal-word {
+  from {
+    transform: translateX(-1142px);
+  }
+  to {
+    transform: translateX(978px);
+  }
+}
+
+.sg-brandreveal--play .sg-brandreveal__mask,
+.sg-brandreveal--play .sg-brandreveal__wordmark,
+.sg-brandreveal--play .sg-brandreveal__icon {
+  animation-duration: var(--sg-reveal-duration, var(--brand-reveal-duration, 500ms));
+  animation-delay: var(--sg-reveal-delay, var(--brand-reveal-delay, 1000ms));
+  animation-timing-function: var(--sg-reveal-ease, var(--brand-reveal-ease, cubic-bezier(0.15, 0.7, 0.1, 1)));
+  animation-iteration-count: 1;
+  animation-fill-mode: both;
+}
+.sg-brandreveal--play .sg-brandreveal__icon {
+  animation-name: sg-brandreveal-slide;
+}
+.sg-brandreveal--play .sg-brandreveal__mask {
+  animation-name: sg-brandreveal-clip;
+}
+.sg-brandreveal--play .sg-brandreveal__wordmark {
+  animation-name: sg-brandreveal-word;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sg-brandreveal--play .sg-brandreveal__mask,
+  .sg-brandreveal--play .sg-brandreveal__icon {
+    animation: none;
+    transform: none;
+  }
+  .sg-brandreveal--play .sg-brandreveal__wordmark {
+    animation: none;
+    transform: translateX(978px);
+  }
+}
+
+/* Dark theme: the wordmark PNG is dark blue, so render it light. */
+.dark .sg-brandreveal__wordmark,
+[data-theme="dark"] .sg-brandreveal__wordmark {
+  filter: brightness(0) invert(1);
+  opacity: 0.92;
+}
+
+/* Interactive: a click or Enter/Space reverses the reveal from its current point. No hover cue on purpose:
+   the default cursor stays and nothing changes under the pointer. */
+.sg-brandreveal--interactive {
+  border-radius: var(--radius-sm);
+}

@@ -1,0 +1,19 @@
+/* Aggressively rounded. Panels sit at 17.6px; controls, chips and pills are effectively
+   capsules at their own heights. (The Avalonia UI on develop uses 6/10/999 — deliberately
+   not adopted; that surface is the feature reference, not the visual one.) */
+:root {
+  --radius-control: 2rem;
+  --radius-panel: 1.1rem;
+  --radius-dialog: 1.5rem;
+  --radius-input: 0.75rem;
+  --radius-full: 9999px;
+  /* Brand-mark container: 24% rounded square (140 of 1018px in the source mark). */
+  --radius-mark: 13.75%;
+
+  /* Aliases */
+  --radius: var(--radius-panel);
+  --radius-sm: var(--radius-input);
+  --radius-md: var(--radius-input);
+  --radius-lg: var(--radius-panel);
+  --radius-pill: var(--radius-full);
+}

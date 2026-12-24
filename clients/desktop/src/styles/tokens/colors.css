@@ -1,0 +1,85 @@
+/* Brand mark — the real hexes in assets/brand/*.png (also declared raw in the product's
+   Primitives.axaml). Reserve these for mark surfaces: favicon, splash, install art.
+   Product chrome accents use --accent. */
+:root {
+  --brand-navy: #111b61;
+  --brand-royal: #003399;
+  --brand-dodger: #1e90ff;
+  --brand-steel: #005299;
+}
+
+/* Light theme (default) */
+:root {
+  --surface-background: oklch(1 0 0);
+  --surface: oklch(1 0 0);
+  --surface-muted: oklch(0.9702 0 0);
+  --surface-sunken: oklch(0.99 0 0);
+
+  --text-primary: oklch(0.2686 0 0);
+  --text-secondary: oklch(0.4386 0 0);
+  --text-muted: oklch(0.5486 0 0);
+  --text-on-accent: oklch(1 0 0);
+
+  --border: oklch(0.9208 0.0101 250);
+  --border-strong: oklch(0.78 0.012 250);
+
+  /* A muted blue, tuned to sit with the navy/cyan mark without competing with it. */
+  --accent: oklch(0.6929 0.1396 250);
+  --accent-hover: oklch(0.63 0.1396 250);
+  --accent-pressed: oklch(0.57 0.1396 250);
+  --accent-muted: oklch(0.9596 0.0275 250);
+  --accent-muted-foreground: oklch(0.2868 0.0649 250);
+
+  --success: oklch(0.72 0.16 156);
+  --warning: oklch(0.78 0.14 78);
+  --danger: oklch(0.65 0.21 25);
+  --info: oklch(0.7 0.13 230);
+}
+
+/* Dark theme — warm-neutral charcoal, never pure black. Opt in with .dark. */
+.dark,
+[data-theme="dark"] {
+  --surface-background: #1a1b1e;
+  --surface: #222427;
+  /* Must stay distinct from --border (#2e3035): a bordered control on a muted surface
+     loses its edge entirely when the two match. */
+  --surface-muted: #292b2e;
+  --surface-sunken: #181a1c;
+
+  --text-primary: #d4d4d4;
+  --text-secondary: #b0b0b0;
+  --text-muted: #999999;
+  --text-on-accent: oklch(1 0 0);
+
+  --border: #2e3035;
+  --border-strong: #4a4d54;
+
+  --accent: oklch(0.6929 0.1396 250);
+  --accent-hover: oklch(0.75 0.1396 250);
+  --accent-pressed: oklch(0.63 0.1396 250);
+  --accent-muted: oklch(0.3 0.05 250);
+  --accent-muted-foreground: oklch(0.82 0.07 250);
+
+  --success: oklch(0.76 0.15 156);
+  --warning: oklch(0.82 0.13 78);
+  --danger: oklch(0.7 0.19 25);
+  --info: oklch(0.74 0.12 230);
+}
+
+/* Generic aliases — resolve through the semantic layer, so they follow the theme scope. */
+:root {
+  --background: var(--surface-background);
+  --foreground: var(--text-primary);
+  --card: var(--surface);
+  --card-foreground: var(--text-primary);
+  --muted: var(--surface-muted);
+  --muted-foreground: var(--text-muted);
+  --primary: var(--accent);
+  --primary-foreground: var(--text-on-accent);
+  --secondary: var(--accent-muted);
+  --secondary-foreground: var(--accent-muted-foreground);
+  --destructive: var(--danger);
+  --input: var(--border);
+  --ring: var(--accent);
+  --code-block: var(--surface-muted);
+}
