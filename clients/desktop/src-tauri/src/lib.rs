@@ -13,6 +13,8 @@ mod peer;
 pub mod pipe;
 pub mod preferences;
 pub mod shell;
+#[cfg(windows)]
+pub mod windows;
 
 /// Builds the app and runs it until it is closed.
 pub fn run() {
@@ -32,7 +34,15 @@ pub fn run() {
         }
     });
 
-    tauri::Builder::default()
+    let context = tauri::generate_context!();
+    // The desktop finds the entry of a window, with its icon, by this name.
+    #[cfg(target_os = "linux")]
+    glib::set_prgname(Some(context.config().identifier.as_str()));
+
+    let builder = tauri::Builder::default();
+    #[cfg(target_os = "macos")]
+    let builder = builder.menu(shell::menu_bar);
+    builder
         // Has to be the first plugin.
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             shell::bring_up(app);
@@ -50,6 +60,12 @@ pub fn run() {
                 let identifier = &app.config().identifier;
                 let _ = linux::install_entry(&data, identifier, app_image.as_ref());
             }
+            #[cfg(windows)]
+            if let Some(data) = dirs::data_local_dir() {
+                let identifier = &app.config().identifier;
+                let icon = data.join(identifier).join("icon.png");
+                let _ = windows::register(identifier, &icon);
+            }
             Ok(())
         })
         .on_page_load(|webview, load| {
@@ -57,6 +73,7 @@ pub fn run() {
                 webview.state::<shell::Shell>().forget();
             }
         })
+        .on_menu_event(shell::on_menu_event)
         .on_window_event(shell::on_window_event)
         .manage(pipe)
         .manage(lock)
@@ -85,7 +102,7 @@ pub fn run() {
             shell::shell_open_page,
             shell::shell_quit,
         ])
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("error while building tauri application")
         .run(|_app, _event| {
             // A press on the icon in the dock.

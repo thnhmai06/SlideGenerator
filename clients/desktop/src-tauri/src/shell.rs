@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{
     AppHandle, Manager, State, WebviewWindow, Window, WindowEvent, Wry,
     ipc::Channel,
-    menu::{Menu, MenuItem, PredefinedMenuItem},
+    menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem},
     tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent},
 };
 use tauri_plugin_notification::NotificationExt;
@@ -21,6 +21,8 @@ use crate::linux;
 const PATIENCE: Duration = Duration::from_secs(60);
 /// The item that a press on the tray icon itself chooses.
 const SHOW: &str = "show";
+/// The item that ends the app.
+const QUIT: &str = "quit";
 /// Where a notification carries what the page calls it.
 const NOTICE: &str = "notice";
 
@@ -80,6 +82,29 @@ impl Shell {
             *listener = None;
         }
     }
+}
+
+/// Leaves what an item of the tray or of the menu bar does to the page.
+pub fn on_menu_event(app: &AppHandle, event: MenuEvent) {
+    let id = event.id.0;
+    let quits = id == QUIT;
+    if !app.state::<Shell>().tell(ShellMessage::Chosen { id }) && quits {
+        app.exit(0);
+    }
+}
+
+/// The menu bar of macOS, where quitting asks as it does in the tray: the usual item ends the app at once.
+#[cfg(target_os = "macos")]
+pub fn menu_bar(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
+    let menu = Menu::default(app)?;
+    if let Some(first) = menu.items()?.first().and_then(|item| item.as_submenu())
+        && let Some(last) = first.items()?.len().checked_sub(1)
+    {
+        first.remove_at(last)?;
+        let label = format!("Quit {}", app.package_info().name);
+        first.append(&MenuItem::with_id(app, QUIT, label, true, Some("Cmd+Q"))?)?;
+    }
+    Ok(menu)
 }
 
 /// Reports the clicks on notifications. Has to run before the first one is shown.
@@ -208,11 +233,6 @@ pub fn shell_tray(app: AppHandle, shell: State<'_, Shell>, tray: Tray) -> tauri:
         .menu(&menu)
         .tooltip(tray.tooltip)
         .show_menu_on_left_click(false)
-        .on_menu_event(|app, event| {
-            app.state::<Shell>().tell(ShellMessage::Chosen {
-                id: event.id.0.clone(),
-            });
-        })
         .on_tray_icon_event(|icon, event| {
             if let TrayIconEvent::Click {
                 button: MouseButton::Left,
@@ -245,13 +265,16 @@ fn menu(app: &AppHandle, groups: &[Vec<Item>]) -> tauri::Result<Menu<Wry>> {
 
 #[tauri::command]
 pub fn shell_notify(app: AppHandle, notice: Notice) -> Result<(), String> {
-    app.notification()
+    let builder = app
+        .notification()
         .builder()
         .title(notice.title)
         .body(notice_text(&notice.body))
-        .extra(NOTICE, notice.id)
-        .show()
-        .map_err(|error| error.to_string())
+        .extra(NOTICE, notice.id);
+    // By the name that the entry of the app has its icon under.
+    #[cfg(target_os = "linux")]
+    let builder = builder.icon(app.config().identifier.as_str());
+    builder.show().map_err(|error| error.to_string())
 }
 
 #[tauri::command]
