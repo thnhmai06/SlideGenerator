@@ -245,6 +245,8 @@ type Crop =
       anchorType: "Image" | "Face" | "Eyes" | "LeftEye" | "RightEye"
                 | "Nose" | "Mouth" | "LeftMouth" | "RightMouth" }
   | { type: "Interest", interestType: "Attention" | "Entropy" | "Low" | "High" | "All" }
+// A crop only cuts a picture to the proportions of its shape: the resolution stays. A JPEG or PNG that already has them
+// and needs no turning or colour conversion goes into the presentation as it is.
 
 type CompiledWorksheet = {
   workbook: string, worksheet: string, presentation: string,
@@ -485,7 +487,7 @@ has its `type` and `message`.
 | `Picture.NotAPicture` | `column`, `source` | What is there is not a picture |
 | `Picture.TooLarge` | `column`, `source` | It is larger than `maxDownloadBytes` |
 | `Picture.PathNotFull` | `column`, `source` | A local path that is not absolute |
-| `Picture.CropFailed` | `column`, `source` | None of the crops works on it |
+| `Picture.CropFailed` | `column`, `source` | None of the crops works on it, or cutting or writing it failed |
 | `Picture.FallbackNotFound` | `path` | The fallback picture does not exist |
 | `Generation.NameMissing` | | The run has no name |
 | `Generation.NameTaken` | `name` | A run of this name, or with the same folder, is there, or a deleted one has not stopped yet |

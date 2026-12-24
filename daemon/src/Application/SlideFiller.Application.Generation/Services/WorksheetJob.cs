@@ -377,7 +377,8 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 				Math.Max(1, (int)Math.Round(shape.Bounds.Width, MidpointRounding.AwayFromZero)),
 				Math.Max(1, (int)Math.Round(shape.Bounds.Height, MidpointRounding.AwayFromZero)));
 			var picked = await picker.PickAsync(instruction, record, size,
-					_ => Report(number, RowStatus.Processing, RowStage.Downloading), ct)
+					_ => Report(number, RowStatus.Processing, RowStage.Downloading),
+					() => Report(number, RowStatus.Processing, RowStage.CroppingImage), log, ct)
 				.ConfigureAwait(false);
 			await using var image = picked.Image;
 			if (image is not null) shape.SetImage(image);

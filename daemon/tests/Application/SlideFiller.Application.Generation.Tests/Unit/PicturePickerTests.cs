@@ -208,6 +208,6 @@ public sealed class PicturePickerTests : IDisposable
 		var instruction = new ImageInstruction(new HashSet<ShapeIdentifier>(), columns,
 			new ImageEditInstruction([First, Second]), fallback);
 		var picker = new PicturePicker(new LocalFileStore(), _loader, _cropper, _cache, allowLocalPaths);
-		return picker.PickAsync(instruction, row, new Size(10, 10), null, TestContext.Current.CancellationToken);
+		return picker.PickAsync(instruction, row, new Size(10, 10), null, null, Substitute.For<ILog>(), TestContext.Current.CancellationToken);
 	}
 }

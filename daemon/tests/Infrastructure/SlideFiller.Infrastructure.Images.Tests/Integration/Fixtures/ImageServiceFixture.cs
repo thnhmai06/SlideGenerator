@@ -35,7 +35,7 @@ public sealed class ImageServiceFixture : IDisposable
 		ImageLoader = new VipsImageLoader();
 		FaceDetector = new YuNet();
 		AnchorCropper = new AnchorCropper(FaceDetector);
-		InterestCropper = new LibvipsInterestCropper(new VipsImageLoader());
+		InterestCropper = new LibvipsInterestCropper();
 		Cropper = new Cropper(AnchorCropper, InterestCropper, NullLogger<Cropper>.Instance);
 	}
 

@@ -12,7 +12,6 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using System.Buffers.Binary;
 using System.Drawing;
 using System.IO.Compression;
 using FluentAssertions;
@@ -101,10 +100,8 @@ public sealed class WorksheetJobImageIntegrationTests
 		pictures.Should().HaveCount(2);
 		foreach (var (image, frame) in pictures)
 		{
-			// A PNG holds its width and height, big-endian, at bytes 16 and 20.
-			var width = BinaryPrimitives.ReadInt32BigEndian(image.AsSpan(16));
-			var height = BinaryPrimitives.ReadInt32BigEndian(image.AsSpan(20));
-			((double)width / height).Should().BeApproximately(frame.Width / frame.Height, 0.02);
+			using var picture = NetVips.Image.NewFromBuffer(image);
+			((double)picture.Width / picture.Height).Should().BeApproximately(frame.Width / frame.Height, 0.02);
 		}
 	}
 

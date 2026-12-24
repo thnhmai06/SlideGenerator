@@ -13,15 +13,18 @@
  */
 
 using System.Drawing;
+using Microsoft.Extensions.Logging;
 using SlideFiller.Application.Generation.Logic;
 using SlideFiller.Application.Images.Ports;
 using SlideFiller.Application.Images.Services;
+using SlideFiller.Application.Logging.Ports;
 using SlideFiller.Application.Storage.Ports;
 using SlideFiller.Domain.Documents.Workbooks;
 using SlideFiller.Domain.Generation.Pictures;
 using SlideFiller.Domain.Generation.Recipes;
 using SlideFiller.Domain.Images.Cropping;
 using SlideFiller.Shared;
+using Image = SlideFiller.Domain.Images.Image;
 
 namespace SlideFiller.Application.Generation.Services;
 
@@ -53,7 +56,7 @@ internal sealed class PicturePicker(
 	/// <param name="ct">Cancels the wait for a download.</param>
 	public async Task<PickedPicture> PickAsync(
 		ImageInstruction instruction, IReadOnlyDictionary<ColumnIdentifier, string> row, Size size,
-		Action<Uri>? onDownloading, CancellationToken ct)
+		Action<Uri>? onDownloading, Action? onCropping, ILog log, CancellationToken ct)
 	{
 		var problems = new List<Problem>();
 		foreach (var column in instruction.Columns)
@@ -91,7 +94,8 @@ internal sealed class PicturePicker(
 					continue;
 			}
 
-			var (image, crop, problem) = await CropAsync(path, column.Name, source!, size, instruction.Edit)
+			onCropping?.Invoke();
+			var (image, crop, problem) = await CropAsync(path, column.Name, source!, size, instruction.Edit, log)
 				.ConfigureAwait(false);
 			if (image is not null) return new PickedPicture(image, column.Name, crop, problems);
 			problems.Add(problem!);
@@ -104,7 +108,8 @@ internal sealed class PicturePicker(
 			return new PickedPicture(null, null, null, problems);
 		}
 
-		var (other, used, broken) = await CropAsync(fallback, null, fallback, size, instruction.Edit)
+		onCropping?.Invoke();
+		var (other, used, broken) = await CropAsync(fallback, null, fallback, size, instruction.Edit, log)
 			.ConfigureAwait(false);
 		if (broken is not null) problems.Add(broken);
 		return new PickedPicture(other, null, used, problems);
@@ -112,7 +117,7 @@ internal sealed class PicturePicker(
 
 	// Either the picture and its crop, or the problem.
 	private async Task<(MemoryStream? Image, RoiOption? Crop, PictureProblem? Problem)> CropAsync(
-		string path, string? column, string source, Size size, ImageEditInstruction edit)
+		string path, string? column, string source, Size size, ImageEditInstruction edit, ILog log)
 	{
 		try
 		{
@@ -124,25 +129,63 @@ internal sealed class PicturePicker(
 			return (null, null, new PictureProblem.LinkUnreachable(column, source));
 		}
 
+		Image image;
 		try
 		{
-			using var image = loader.Open(path);
+			image = loader.Open(path);
+		}
+		catch (Exception ex) when (ex is not OperationCanceledException)
+		{
+			Explain(log, path, ex);
+			return (null, null, new PictureProblem.NotAPicture(column, source));
+		}
+
+		using var opened = image;
+		try
+		{
+			// A picture that already has the proportions of the frame has nothing to crop.
+			if (edit.RoiOptions is [var only, ..] && Fits(image.Metadata.Size, size) && image.CanCopy())
+			{
+				var original = new MemoryStream();
+				await using (var file = files.OpenRead(path))
+				{
+					await file.CopyToAsync(original).ConfigureAwait(false);
+				}
+
+				original.Position = 0;
+				return (original, only, null);
+			}
+
 			// One option a time, to tell which one was used.
 			foreach (var option in edit.RoiOptions)
 			{
 				using var cropped = await cropper.CropAsync(image, size, option).ConfigureAwait(false);
 				if (cropped is null) continue;
-				var png = new MemoryStream();
-				cropped.ToPng(png);
-				png.Position = 0;
-				return (png, option, null);
+				var encoded = new MemoryStream();
+				cropped.Encode(encoded);
+				encoded.Position = 0;
+				return (encoded, option, null);
 			}
-
-			return (null, null, new PictureProblem.CropFailed(column, source));
 		}
 		catch (Exception ex) when (ex is not OperationCanceledException)
 		{
-			return (null, null, new PictureProblem.NotAPicture(column, source));
+			Explain(log, path, ex);
 		}
+
+		return (null, null, new PictureProblem.CropFailed(column, source));
+	}
+
+	// Less than one pixel would be cut off.
+	private static bool Fits(Size picture, Size frame)
+	{
+		return Math.Max(
+			picture.Width - picture.Height * (double)frame.Width / frame.Height,
+			picture.Height - picture.Width * (double)frame.Height / frame.Width) < 1;
+	}
+
+	// The path of a local file is the text of a cell, and the library puts it in its messages.
+	private static void Explain(ILog log, string path, Exception error)
+	{
+		log.Write(LogLevel.Debug, $"The picture failed: {error.Message.Replace(path, "<file>")}");
 	}
 }

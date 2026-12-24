@@ -34,6 +34,8 @@ What users notice in each version. The format follows [Keep a Changelog](https:/
 - Cells are read as Excel shows them, with their date and number formats.
 - The app is one portable package, and its data is kept in your user folder, so an update does not touch it.
 - Errors say what is wrong and with which file, for example that a workbook is open in another program.
+- Pictures keep their own resolution. They are only cut to the shape of their frame, so presentations are larger.
+- A picture that already fits its frame goes in unchanged, without being compressed again.
 
 ### Deprecated
 
@@ -46,6 +48,9 @@ What users notice in each version. The format follows [Keep a Changelog](https:/
 
 - A cell such as `[2024, 2025]` or `{1, 2, 3}` is written on the slide as it is, not as a technical name.
 - Emoji and accented letters are no longer broken where the text of a placeholder changes its formatting.
+- 16-bit, grey and CMYK pictures, and pictures with their own colour profile, keep their colours. A 16-bit picture no
+  longer turns white.
+- A file that is not a picture and a picture that cannot be cropped are told apart, and the log of the run says why.
 - A cell that looks like an internal tag, such as `<pb_99999999999/>`, no longer stops the worksheet.
 
 ### Security

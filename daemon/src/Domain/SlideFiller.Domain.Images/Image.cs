@@ -65,13 +65,6 @@ public abstract class Image : IDisposable, ICloneable
 	public abstract Image Crop(Rectangle region);
 
 	/// <summary>
-	///     Returns a new image resized to the specified dimensions. The original image is not modified.
-	/// </summary>
-	/// <param name="size">The target size.</param>
-	/// <returns>A new <see cref="Image" /> containing the resized result.</returns>
-	public abstract Image Resize(Size size);
-
-	/// <summary>
 	///     Reads the pixels as 8-bit interleaved bytes, without compressing them.
 	/// </summary>
 	/// <returns>The pixel data together with the image size and band count.</returns>
@@ -84,8 +77,14 @@ public abstract class Image : IDisposable, ICloneable
 	public abstract void ToPng(string path);
 
 	/// <summary>
-	///     Writes the image in PNG format to a stream.
+	///     Whether the bytes of the file this image was opened from can be used as they are: a whole JPEG or PNG
+	///     that needs no rotation and holds 8-bit sRGB or grey. A crop of an image never can.
 	/// </summary>
-	/// <param name="destination">The writable stream that receives the PNG data; it is left open.</param>
-	public abstract void ToPng(Stream destination);
+	public abstract bool CanCopy();
+
+	/// <summary>
+	///     Writes the image as 8-bit sRGB or grey: PNG when at least one pixel is transparent, JPEG otherwise.
+	/// </summary>
+	/// <param name="destination">The stream that receives the file.</param>
+	public abstract void Encode(Stream destination);
 }

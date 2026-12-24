@@ -58,27 +58,6 @@ public sealed class VipsImageTests
 
 	#endregion
 
-	#region Resize
-
-	/// <summary>
-	///     Verifies that <see cref="VipsImage.Resize" /> returns a new image with exactly the
-	///     requested dimensions (Force mode ignores the aspect ratio).
-	/// </summary>
-	[Theory]
-	[InlineData(200, 150)]
-	[InlineData(50, 50)]
-	[InlineData(1, 1)]
-	public void Resize_ValidSize_ReturnsExactDimensions(int targetW, int targetH)
-	{
-		using var img = MakeBlack(100, 80);
-		using var resized = img.Resize(new Size(targetW, targetH));
-
-		resized.Metadata.Size.Width.Should().Be(targetW);
-		resized.Metadata.Size.Height.Should().Be(targetH);
-	}
-
-	#endregion
-
 	#region Crop
 
 	/// <summary>
@@ -110,18 +89,18 @@ public sealed class VipsImageTests
 
 	#endregion
 
-	#region ToPng
+	#region Encode
 
 	/// <summary>
-	///     Verifies that <see cref="VipsImage.ToPng(Stream)" /> writes non-empty bytes that can
+	///     Verifies that <see cref="VipsImage.Encode" /> writes non-empty bytes that can
 	///     be decoded back as an image with the correct dimensions.
 	/// </summary>
 	[Fact]
-	public void ToPng_Stream_CanBeDecodedBack()
+	public void Encode_CanBeDecodedBack()
 	{
 		using var img = MakeBlack(60, 40);
 		using var ms = new MemoryStream();
-		img.ToPng(ms);
+		img.Encode(ms);
 		var bytes = ms.ToArray();
 
 		bytes.Should().NotBeEmpty();

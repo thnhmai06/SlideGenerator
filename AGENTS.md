@@ -600,11 +600,21 @@ An input read from the database goes through `RecipeNormalization`, which turns 
 `IImageLoader.Open(path)`. The crop pipeline is fully in-memory and the result goes straight into
 `Shape.SetImage(Stream)` — never to a disk file.
 
+- **A picture keeps its own resolution.** It is cut to the proportions of the shape frame, never made smaller and never
+  enlarged. The target size of `ICropper` says the proportions; `InterestOption` also chooses its region on a copy that
+  just covers that size.
+- `Open` gives an upright 8-bit image in sRGB, or grey: other profiles, CMYK and 16 bit are converted. A file cut off in
+  the middle is an error, at the latest when its pixels are read.
+- **What goes into the slide** (`PicturePicker`): the bytes of the file when less than one pixel would be cut off and
+  `Image.CanCopy()` (a whole JPEG or PNG, no EXIF turn, 8-bit sRGB or grey, no profile but sRGB). Else `Image.Encode`:
+  PNG when a pixel is transparent, otherwise JPEG of quality 92 with full chroma.
+- A file that does not open is `Picture.NotAPicture`, a failure after that `Picture.CropFailed`; the message of the
+  library goes to the run log on `Debug`, without the path.
+
 - `ICropper.CropAsync(Image, Size targetSize, params RoiOption[] options)` → `Image?` — tries each `RoiOption` in
   order (`AnchorOption` via `IAnchorCropper`, `InterestOption` via `IInterestCropper`) and returns the first that
   succeeds; `null` if none do or `targetSize` is invalid.
-- `Image.ToPng(Stream)` writes the PNG into a stream; image data travels as `Stream` (`ReadOnlyShape.OpenImage()`,
-  `Shape.SetImage(Stream)`). 
+- Image data travels as `Stream` (`ReadOnlyShape.OpenImage()`, `Shape.SetImage(Stream)`).
 - Face detection: `IFaceDetector.DetectAsync` (OpenCV YuNet; returns `DetectedFace` = `Face` + score), pooled via
   `YuNetPool` (generic `Pool<T>`, bounded by
   `Environment.ProcessorCount` — CPU-bound native work; unrelated to `MaxConcurrentWorksheets`).

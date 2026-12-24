@@ -28,13 +28,6 @@ public interface IImageLoader
 	/// <returns>A new <see cref="Image" /> instance.</returns>
 	Image Open(string path);
 
-	/// <summary>
-	///     Loads an <see cref="Image" /> from an encoded stream (for example PNG bytes).
-	/// </summary>
-	/// <param name="stream">The stream holding the encoded image; it is read fully and not kept.</param>
-	/// <returns>A new <see cref="Image" /> instance.</returns>
-	Image Open(Stream stream);
-
 
 	/// <summary>
 	///     Retrieves metadata about an image, such as its dimensions, from the specified file path.
