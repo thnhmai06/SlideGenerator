@@ -21,6 +21,7 @@ type TopBarProps = {
 
 export function TopBar({ tab, dialog, theme, onTab, onDialog }: TopBarProps) {
   const { shell } = useWords();
+  const updateWaits = useMirror(({ update }) => update?.status === "Available" || update?.status === "RestartRequired");
   const nextTheme = THEMES[(THEMES.indexOf(theme.theme) + 1) % THEMES.length] ?? "system";
   return (
     <header className="kit-topbar">
@@ -71,8 +72,13 @@ export function TopBar({ tab, dialog, theme, onTab, onDialog }: TopBarProps) {
         >
           <Icon name={`theme-${theme.theme}`} size={18} />
         </IconButton>
-        <IconButton label={shell.about} active={dialog === "about"} onClick={() => onDialog("about")}>
+        <IconButton
+          label={updateWaits ? `${shell.about} (${shell.updateWaiting})` : shell.about}
+          active={dialog === "about"}
+          onClick={() => onDialog("about")}
+        >
           <Icon name="about" size={18} />
+          {updateWaits ? <span className="kit-newdot" /> : null}
         </IconButton>
         <IconButton
           label={`${shell.settings} (Ctrl+,)`}

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useState } from "react";
+import { useStore } from "zustand";
 import { AboutDialog } from "@/features/about/about-dialog";
 import { CreateScreen } from "@/features/create/create-screen";
 import { ProgressScreen } from "@/features/runs/progress-screen";
@@ -6,6 +7,7 @@ import { ResultsScreen } from "@/features/runs/results-screen";
 import { SettingsDialog } from "@/features/settings/settings-dialog";
 import { shortcut, startTab, type Tab } from "@/services/navigation";
 import { useMirror, useNavigation, usePreferences, useServices } from "@/services/services";
+import { LeaveDialog } from "./leave-dialog";
 import { Splash } from "./splash";
 import { useTheme } from "./theme";
 import { TopBar } from "./top-bar";
@@ -14,7 +16,8 @@ export default function App() {
   const theme = useTheme();
   const language = usePreferences((preferences) => preferences.language);
   const runs = useMirror((mirror) => mirror.runs);
-  const { navigation } = useServices();
+  const { navigation, leaving } = useServices();
+  const isLeaving = useStore(leaving.store, (leave) => leave !== null);
   const tab = useNavigation((now) => now.tab);
   const dialog = useNavigation((now) => now.dialog);
   const [splash, setSplash] = useState(true);
@@ -31,20 +34,20 @@ export default function App() {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = shortcut(event);
-      if (!target) return;
+      if (!target || leaving.store.getState()) return;
       event.preventDefault();
       navigation.setState(target === "settings" ? { dialog: target } : { tab: target, dialog: null });
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [navigation]);
+  }, [navigation, leaving]);
   const close = () => navigation.setState({ dialog: null });
 
   return (
     <div className={theme.dark ? "kit-root dark" : "kit-root"}>
       <div className="kit">
         {/* Out of reach of the keyboard while a dialog is open. */}
-        <div style={{ display: "contents" }} inert={dialog !== null}>
+        <div style={{ display: "contents" }} inert={dialog !== null || isLeaving}>
           <TopBar
             tab={shown}
             dialog={dialog}
@@ -58,8 +61,11 @@ export default function App() {
             {shown === "results" ? <ResultsScreen /> : null}
           </main>
         </div>
-        {dialog === "settings" ? <SettingsDialog theme={theme} onDismiss={close} /> : null}
-        {dialog === "about" ? <AboutDialog onDismiss={close} /> : null}
+        <div style={{ display: "contents" }} inert={isLeaving}>
+          {dialog === "settings" ? <SettingsDialog theme={theme} onDismiss={close} /> : null}
+          {dialog === "about" ? <AboutDialog onDismiss={close} /> : null}
+        </div>
+        <LeaveDialog />
       </div>
       {splash ? <Splash onEnd={() => setSplash(false)} /> : null}
     </div>

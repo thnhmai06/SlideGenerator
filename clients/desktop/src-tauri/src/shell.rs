@@ -45,7 +45,7 @@ pub struct Tray {
     groups: Vec<Vec<Item>>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, PartialEq)]
 struct Item {
     id: String,
     label: String,
@@ -62,7 +62,8 @@ pub struct Notice {
 #[derive(Default)]
 pub struct Shell {
     listener: Mutex<Option<Channel<ShellMessage>>>,
-    tray: Mutex<Option<TrayIcon>>,
+    /// With the menu it has, so that an open one is not replaced when only the progress changed.
+    tray: Mutex<Option<(TrayIcon, Vec<Vec<Item>>)>>,
 }
 
 impl Shell {
@@ -192,14 +193,17 @@ pub fn shell_progress(
 /// Not `async`: menus are made on the main thread, where such a command runs.
 #[tauri::command]
 pub fn shell_tray(app: AppHandle, shell: State<'_, Shell>, tray: Tray) -> tauri::Result<()> {
-    let menu = menu(&app, &tray.groups)?;
-    let Ok(mut icon) = shell.tray.lock() else {
+    let Ok(mut current) = shell.tray.lock() else {
         return Ok(());
     };
-    if let Some(icon) = icon.as_ref() {
-        icon.set_menu(Some(menu))?;
+    if let Some((icon, groups)) = current.as_mut() {
+        if *groups != tray.groups {
+            icon.set_menu(Some(menu(&app, &tray.groups)?))?;
+            *groups = tray.groups;
+        }
         return icon.set_tooltip(Some(tray.tooltip));
     }
+    let menu = menu(&app, &tray.groups)?;
     let mut builder = TrayIconBuilder::with_id("main")
         .menu(&menu)
         .tooltip(tray.tooltip)
@@ -222,7 +226,7 @@ pub fn shell_tray(app: AppHandle, shell: State<'_, Shell>, tray: Tray) -> tauri:
     if let Some(image) = app.default_window_icon() {
         builder = builder.icon(image.clone());
     }
-    *icon = Some(builder.build(&app)?);
+    *current = Some((builder.build(&app)?, tray.groups));
     Ok(())
 }
 

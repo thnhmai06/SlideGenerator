@@ -1,5 +1,6 @@
 import { about } from "./en/about";
 import { create } from "./en/create";
+import { desktop } from "./en/desktop";
 import { log } from "./en/log";
 import { problems } from "./en/problems";
 import { rules } from "./en/rules";
@@ -28,6 +29,7 @@ export const en = {
   runs,
   settings,
   about,
+  desktop,
 };
 
 export type Words = typeof en;

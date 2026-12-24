@@ -7,7 +7,7 @@ import { vi } from "@/i18n/vi";
 import type { Files, Machine, Platform, Shell } from "@/platform/platform";
 import { createLeaving, type Leaving } from "./leaving";
 import { createNavigation, type Navigation } from "./navigation";
-import { createPreferences, type Preferences } from "./preferences";
+import { createPreferences, type Language, type Preferences } from "./preferences";
 
 /** What every screen works with. */
 export type Services = {
@@ -55,7 +55,9 @@ export function useNavigation<T>(select: (navigation: Navigation) => T): T {
   return useStore(useServices().navigation, select);
 }
 
+export const wordsOf = (language: Language): Words => (language === "vi" ? vi : en);
+
 /** The texts of the chosen language. */
 export function useWords(): Words {
-  return usePreferences((preferences) => preferences.language) === "vi" ? vi : en;
+  return wordsOf(usePreferences((preferences) => preferences.language));
 }

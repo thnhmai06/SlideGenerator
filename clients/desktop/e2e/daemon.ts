@@ -31,6 +31,13 @@ export class TestDaemon {
     await gone;
   }
 
+  /** Waits until it has ended by itself, and says how. */
+  async exited(): Promise<number | null> {
+    const running = this.process;
+    if (!running) return null;
+    return running.exitCode ?? new Promise((done) => running.once("exit", done));
+  }
+
   async dispose(): Promise<void> {
     await this.kill();
     rmSync(this.folder, { recursive: true, force: true, maxRetries: 5 });
