@@ -91,8 +91,8 @@ internal sealed class Compiler(
 			}
 
 			var template = await templates[mapping.Template.Presentation].ConfigureAwait(false);
-			if (CheckTemplate(mapping, template, request.FillNotes) is { } unusable) problems.Add(unusable);
-			if (read is not null) warnings.AddRange(Missing(mapping, source, read, template, request.FillNotes));
+			if (CheckTemplate(mapping, template) is { } unusable) problems.Add(unusable);
+			if (read is not null) warnings.AddRange(Missing(mapping, source, read, template));
 
 			// A worksheet without rows makes no file, so nothing can be in the way of one.
 			if (records != 0)
@@ -163,7 +163,7 @@ internal sealed class Compiler(
 	}
 
 	private static IEnumerable<Problem> Missing(Mapping mapping, WorksheetSource source, Sheet sheet,
-		Result<PresentationSummary> template, bool fillNotes)
+		Result<PresentationSummary> template)
 	{
 		var index = mapping.Template.Slide.Index;
 		if (!template.TryGet(out var summary, out _) || index > summary.Slides.Count) return [];
@@ -174,11 +174,11 @@ internal sealed class Compiler(
 					WorksheetRows.FilterColumns(sheet.Headers, source.UsedColumns), sheet.Duplicates),
 				(mapping.Template.Presentation.Path, index, slide.Placeholders, slide.NotePlaceholders,
 					slide.Shapes.Select(shape => shape.Name)),
-				mapping.Texts, mapping.Images, fillNotes)
+				mapping.Texts, mapping.Images, mapping.FillNotes)
 			.Select(found => found.Problem);
 	}
 
-	private static Problem? CheckTemplate(Mapping mapping, Result<PresentationSummary> template, bool fillNotes)
+	private static Problem? CheckTemplate(Mapping mapping, Result<PresentationSummary> template)
 	{
 		if (!template.TryGet(out var summary, out var problem)) return problem;
 
@@ -190,7 +190,7 @@ internal sealed class Compiler(
 			.ToHashSet(StringComparer.OrdinalIgnoreCase);
 		var shapes = mapping.Images.SelectMany(image => image.Shapes).Select(shape => shape.Name).ToHashSet();
 		var replaces = slide.Placeholders.Any(placeholders.Contains)
-		               || (fillNotes && slide.NotePlaceholders.Any(placeholders.Contains))
+		               || (mapping.FillNotes && slide.NotePlaceholders.Any(placeholders.Contains))
 		               || slide.Shapes.Any(shape => shapes.Contains(shape.Name));
 
 		return replaces ? null : new TemplateProblem.NothingToReplace(path, index);

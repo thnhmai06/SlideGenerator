@@ -67,7 +67,8 @@ public sealed class RecipeGoldenTests
 				],
 				new PresentationSource(presentation, new SlideIdentifier(2)),
 				[new TextInstruction(new HashSet<string> { "{{Name}}" }, [new ColumnIdentifier("Name")])],
-				[image])
+				[image],
+				true)
 		]);
 	}
 

@@ -11,6 +11,8 @@ export type SlideShape = {
   y: number;
   w: number;
   h: number;
+  /** Shapes of one group are picked together, under this id. */
+  group?: string;
 };
 
 export type SlidePick = {
@@ -24,6 +26,8 @@ export type SlideCanvasProps = Omit<ComponentProps<"div">, "children"> & {
   shapes: SlideShape[];
   label: string;
   mini?: boolean;
+  /** The picture of the slide, under the shapes. */
+  picture?: string;
   /** Makes each picture shape a button. */
   pick?: SlidePick;
 };
@@ -36,30 +40,32 @@ const place = ({ x, y, w, h }: SlideShape) => ({
 });
 
 /** A drawn stand-in for a slide: text shapes as rules, picture shapes as crossed frames. */
-export function SlideCanvas({ shapes, label, mini = false, pick, className, ...rest }: SlideCanvasProps) {
+export function SlideCanvas({ shapes, label, mini = false, pick, picture, className, ...rest }: SlideCanvasProps) {
   return (
     // An image may not hold buttons, so a canvas that is picked from is a group.
     // biome-ignore lint/a11y/useAriaPropsSupportedByRole: both roles take a name.
     <div
-      className={classNames("sg-canvas", mini && "sg-canvas--mini", className)}
+      className={classNames("sg-canvas", mini && "sg-canvas--mini", picture && "sg-canvas--pictured", className)}
       role={pick ? "group" : "img"}
       aria-label={label}
       {...rest}
     >
+      {picture ? <img className="sg-canvas__picture" src={picture} alt="" draggable={false} decoding="async" /> : null}
       {shapes.map((shape) => (
         <div
           key={shape.id}
           className={classNames("sg-canvas__shape", `sg-canvas__shape--${shape.kind}`)}
           style={place(shape)}
         >
-          {shape.kind === "text" ? <i /> : null}
+          {shape.kind === "text" && !picture ? <i /> : null}
         </div>
       ))}
       {pick
         ? shapes
             .filter((shape) => shape.kind === "image")
             .map((shape) => {
-              const selected = shape.id === pick.selected;
+              const key = shape.group ?? shape.id;
+              const selected = key === pick.selected;
               return (
                 <button
                   key={shape.id}
@@ -68,7 +74,7 @@ export function SlideCanvas({ shapes, label, mini = false, pick, className, ...r
                   aria-pressed={selected}
                   className="sg-canvas__pick"
                   style={place(shape)}
-                  onClick={() => pick.onPick(shape.id)}
+                  onClick={() => pick.onPick(key)}
                 >
                   <ShapeOverlay
                     state={selected ? "assigned" : "unassigned"}

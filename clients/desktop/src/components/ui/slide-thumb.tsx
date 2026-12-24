@@ -7,12 +7,13 @@ export type SlideThumbProps = Omit<ComponentProps<"button">, "children" | "onSel
   /** The accessible name of the drawing, such as the slide and its number. */
   label: string;
   shapes: SlideShape[];
+  picture?: string;
   selected?: boolean;
   onSelect?: () => void;
 };
 
 /** One slide of the template picker: its drawing and its number. */
-export function SlideThumb({ index, label, shapes, selected, onSelect, className, ...rest }: SlideThumbProps) {
+export function SlideThumb({ index, label, shapes, picture, selected, onSelect, className, ...rest }: SlideThumbProps) {
   return (
     <button
       type="button"
@@ -21,7 +22,7 @@ export function SlideThumb({ index, label, shapes, selected, onSelect, className
       onClick={onSelect}
       {...rest}
     >
-      <SlideCanvas mini shapes={shapes} label={label} />
+      <SlideCanvas mini shapes={shapes} label={label} picture={picture} />
       <span className="sg-thumb__n">{index}</span>
     </button>
   );

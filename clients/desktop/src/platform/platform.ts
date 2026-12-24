@@ -2,7 +2,16 @@
 export interface Platform {
   readonly pipe: Pipe;
   readonly preferences: PreferenceFile;
+  readonly files: Files;
+  /** What the app needs to know of the machine before its first screen. */
+  machine(): Promise<Machine>;
 }
+
+export type Machine = {
+  os: "windows" | "macos" | "linux";
+  /** The full path of the documents folder of the user. */
+  documents: string;
+};
 
 /** The connection to the daemon. The platform starts the daemon, connects, and connects again after a loss. */
 export interface Pipe {
@@ -23,4 +32,32 @@ export interface PreferenceFile {
   /** The parsed file, or `null` when there is none or it cannot be read. */
   load(): Promise<unknown>;
   save(preferences: object): Promise<void>;
+}
+
+/** The files of the user. Every path is a full one of the machine. */
+export interface Files {
+  /** Asks for files that are there already. Empty: the user chose none. */
+  pick(ask: { title: string; kind: string; extensions: string[]; many?: boolean }): Promise<string[]>;
+  /** Asks for a folder. `from` is the one shown first. */
+  pickFolder(ask: { title: string; from?: string }): Promise<string | null>;
+  /** Asks where to put a copy of a slide preview and makes it. `false`: the user chose no place. */
+  savePreview(preview: string, name: string): Promise<boolean>;
+  /** When each file was last written, in milliseconds, or `null` when it cannot be reached. */
+  modified(paths: string[]): Promise<(number | null)[]>;
+  /** Opens a workbook or a presentation in its program. */
+  open(path: string): Promise<void>;
+  /** Shows a file in the file manager, or opens the folder when the path is one. */
+  reveal(path: string): Promise<void>;
+  /** The address at which the page can show a slide preview. */
+  previewUrl(path: string): string;
+  /** Reads a log from a byte on. `end` is the byte to go on from; a line that is not finished yet is left for then. */
+  readLog(path: string, from: number): Promise<{ text: string; end: number }>;
+  /** Tells when files are dragged over the window and dropped. Returns what stops it. */
+  onDrop(listener: DropListener): () => void;
+}
+
+export interface DropListener {
+  over(): void;
+  left(): void;
+  dropped(paths: string[]): void;
 }
