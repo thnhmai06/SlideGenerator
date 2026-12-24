@@ -1,0 +1,3916 @@
+/* Kit-level gutter: the main content needs more horizontal room than the 24px page
+   token gave it, and the top bar's brand must sit on the same line as that content. */
+.kit {
+  --kit-gutter: 40px;
+}
+@media (max-width: 1100px) {
+  .kit {
+    --kit-gutter: 28px;
+  }
+}
+
+/* Kit-level layout only. Every colour, radius, duration and type value resolves to a token
+   from ../../styles.css — nothing is hardcoded here.
+   Layout: a title bar, a top bar with Tạo mới / Tiến độ / Kết quả at the centre,
+   Giới thiệu and Cài đặt at the right, no sidebar, no connection state anywhere. */
+.kit {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 760px;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-background);
+  color: var(--text-primary);
+  overflow: hidden;
+}
+
+/* Top bar — 64px, holds brand + destinations + About and Settings. */
+.kit-topbar {
+  height: 64px;
+  flex: 0 0 64px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--space-4);
+  padding: 0 var(--kit-side) 0 var(--kit-side);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  -webkit-app-region: drag;
+}
+.kit-topbar__brand {
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex: 0 0 auto;
+}
+.kit-topbar__brand img {
+  display: block;
+}
+/* The mark is the vector asset, so it keeps BOTH brand colours on either surface — never
+   filter it. Only the wordmark, which is flat navy ink, is lightened for the dark surface. */
+/* Lockup proportions of assets/logo/app-logo.png: text block ~65% of the mark height, gap ~14% (the wordmark PNG already carries ~7% side padding). */
+.kit-topbar__center {
+  display: flex;
+  justify-content: center;
+  -webkit-app-region: no-drag;
+}
+.kit-topbar__right {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  -webkit-app-region: no-drag;
+}
+.kit-topbar__divider {
+  width: 1px;
+  height: 22px;
+  background: var(--border);
+  margin: 0 var(--space-1);
+}
+
+.kit-main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.kit-page {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-8) var(--kit-gutter) var(--space-10);
+}
+.kit-pagehead {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+  flex-wrap: wrap;
+}
+.kit-pagehead__text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.kit-pagehead h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.kit-pagehead h2 > svg {
+  color: var(--text-muted);
+}
+.kit-pagehead__actions {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.kit-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  flex-wrap: wrap;
+}
+.kit-find {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  width: 100%;
+}
+.kit-toolbar > .kit-find {
+  flex: 1;
+  min-width: 180px;
+}
+.kit-find__icon {
+  position: absolute;
+  left: 14px;
+  display: flex;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+.kit-search {
+  width: 100%;
+  min-height: var(--control-height);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-base);
+  letter-spacing: var(--tracking-normal);
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--surface-muted) 60%, transparent);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-input);
+  padding: 8px 14px;
+}
+.kit-find .kit-search {
+  padding-right: 40px;
+  text-overflow: ellipsis;
+}
+.kit-find--icon .kit-search {
+  padding-left: 40px;
+}
+.kit-search::-webkit-search-cancel-button {
+  display: none;
+}
+.kit-find__clear {
+  position: absolute;
+  right: 7px;
+  border-radius: var(--radius-pill, 999px);
+  transition:
+    background var(--motion-fast) var(--ease-out-cubic),
+    color var(--motion-fast) var(--ease-out-cubic),
+    transform var(--motion-fast) var(--ease-out-cubic);
+}
+.kit-find__clear:hover {
+  background: color-mix(in srgb, var(--text-primary) 12%, transparent);
+  color: var(--text-primary);
+}
+.kit-find__clear:active {
+  background: color-mix(in srgb, var(--text-primary) 20%, transparent);
+  transform: scale(0.9);
+}
+.kit-search::placeholder {
+  color: var(--text-muted);
+}
+.kit-search:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
+.kit-search[disabled] {
+  opacity: 0.5;
+}
+.dark .kit-search,
+[data-theme="dark"] .kit-search {
+  border-color: var(--border-strong);
+}
+
+.kit-pathrow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.kit-pathrow__value {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+.kit-pathrow__copy {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border: none;
+  background: none;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+  border-radius: 4px;
+  cursor: pointer;
+  transition:
+    color 120ms,
+    text-shadow 120ms;
+}
+.kit-pathrow__copy:hover,
+.kit-pathrow__copy:focus-visible {
+  color: var(--accent);
+  text-shadow: 0 0 8px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.kit-pathrow__copy:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.kit-pathrow__done {
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+}
+
+@media (max-width: 980px) {
+  .kit-hide-narrow {
+    display: none;
+  }
+}
+.kit-root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+/* Theme button — one button, showing the theme that is actually active. */
+.kit-themebtn {
+  position: relative;
+}
+.kit-topbar__badge {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+/* ── Dialogs — larger, and rebalanced rather than scaled up. ───────────────── */
+.sg-dialog--settings {
+  width: min(1200px, 100%);
+  height: 100%;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+.sg-dialog--about {
+  width: min(880px, 100%);
+  height: 100%;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+.sg-dialog__barnote {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+}
+
+/* ── Settings — category rail + two-column grid. ───────────────────────────── */
+.kit-set {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+}
+.kit-set__rail {
+  flex: 0 0 208px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-4) var(--space-3);
+  border-right: 1px solid var(--border);
+  background: var(--surface-sunken);
+}
+.kit-set__railitem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 36px;
+  padding: 8px 12px;
+  border: none;
+  background: transparent;
+  border-radius: var(--radius-input);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-base);
+  color: var(--text-secondary);
+  cursor: pointer;
+  text-align: left;
+  transition:
+    background var(--motion-fast) var(--ease-out-cubic),
+    transform var(--motion-fast) var(--ease-out-cubic);
+}
+.kit-set__railitem:hover {
+  background: var(--surface-muted);
+  color: var(--text-primary);
+  transform: translateX(2px);
+}
+.kit-set__railitem.is-active {
+  background: var(--accent-muted);
+  color: var(--accent-muted-foreground);
+  font-weight: var(--weight-medium);
+}
+.kit-set__railitem:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.kit-set__railitem span:first-of-type {
+  flex: 1;
+}
+.kit-set__pane {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.kit-set__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-6) var(--space-6) var(--space-8);
+}
+.kit-set__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5) var(--space-6);
+  align-items: start;
+}
+.kit-set__grid > .kit-span2 {
+  grid-column: 1 / -1;
+}
+@media (max-width: 820px) {
+  .kit-set__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.kit-set__sechead {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+.kit-set__sechead h3 {
+  flex: 0 0 auto;
+}
+.kit-set__sechead span {
+  flex: 1;
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+  text-wrap: pretty;
+}
+.kit-set__rule {
+  grid-column: 1 / -1;
+  height: 1px;
+  background: var(--border);
+  margin: var(--space-1) 0;
+}
+
+/* ── About ──────────────────────────────────────────────────────────────────
+   Mark and wordmark are composed separately, so the mark keeps both its brand
+   colours on dark while the flat-ink wordmark is lightened. */
+.kit-about {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-5);
+}
+.kit-about__brand {
+  padding: var(--space-2);
+}
+.kit-about__desc {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  text-align: center;
+}
+.kit-about__sec {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--border);
+}
+.kit-about__lbl {
+  font-size: 12px;
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.kit-about__foot {
+  width: 100%;
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--border);
+  text-align: center;
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+  line-height: 1.8;
+}
+
+/* Update card — Chrome-style: identity left, state and action right. */
+.kit-upd {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  box-shadow: var(--ring-hairline);
+  flex-wrap: wrap;
+}
+.kit-upd__icon {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-full);
+  background: var(--surface-muted);
+  color: var(--text-secondary);
+}
+.kit-upd--ok .kit-upd__icon {
+  background: color-mix(in oklch, var(--success) 18%, transparent);
+  color: color-mix(in oklch, var(--success) 82%, var(--text-primary));
+}
+.kit-upd--action .kit-upd__icon {
+  background: var(--accent-muted);
+  color: var(--accent-muted-foreground);
+}
+.kit-upd--bad .kit-upd__icon {
+  background: color-mix(in oklch, var(--danger) 16%, transparent);
+  color: color-mix(in oklch, var(--danger) 84%, var(--text-primary));
+}
+.kit-upd__text {
+  flex: 1;
+  min-width: 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.kit-upd__state {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: var(--font-size-sm);
+  font-weight: var(--weight-medium);
+}
+.kit-upd__act {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.kit-upd__bar {
+  width: 100%;
+  margin-top: var(--space-2);
+}
+
+/* About: name, author, version line. */
+.kit-about__name {
+  font-size: var(--font-size-2xl);
+  font-weight: var(--weight-semibold);
+  margin-top: var(--space-2);
+}
+.kit-author {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.kit-author__av {
+  flex: none;
+  vertical-align: middle;
+}
+.kit-verline {
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.kit-updwrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.kit-notes__list {
+  margin: 0;
+  padding-left: var(--space-5);
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+  line-height: 1.7;
+}
+
+/* Credits: one row per role, each person links to their GitHub profile. */
+.kit-credit {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-5);
+  flex-wrap: wrap;
+}
+.kit-credit__role {
+  flex: 0 0 150px;
+  font-size: var(--font-size-sm);
+  font-weight: var(--weight-medium);
+  color: var(--text-secondary);
+  padding-top: 8px;
+}
+.kit-credit__people {
+  flex: 1;
+  min-width: 200px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+}
+.kit-person {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 18px 8px 8px;
+  margin: -4px;
+  border-radius: var(--radius-full);
+  color: inherit;
+  text-decoration: none;
+  transition: background var(--motion-fast) var(--ease-out-cubic);
+}
+.kit-person:hover {
+  background: var(--surface-muted);
+}
+.kit-person:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.kit-person__t {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+.kit-person__n {
+  font-size: var(--font-size-sm);
+  color: var(--text-primary);
+}
+.kit-person__u {
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+}
+
+/* Support: a paragraph block and a blue heart that beats, like the supporter heart of osu!. */
+.kit-sup {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-5);
+  border-radius: var(--radius-panel);
+  background: var(--accent-muted);
+}
+.kit-sup__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.kit-sup__text p {
+  font-size: var(--font-size-sm);
+  color: color-mix(in oklch, var(--accent-muted-foreground) 85%, transparent);
+  line-height: 1.65;
+  text-wrap: pretty;
+  margin: 0;
+}
+.kit-sup__hint {
+  font-size: var(--font-size-xs);
+  font-weight: var(--weight-medium);
+  color: var(--accent-muted-foreground);
+}
+.kit-heart {
+  justify-self: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 180px;
+  height: 180px;
+  max-width: 100%;
+  border: none;
+  background: none;
+  border-radius: var(--radius-full);
+  color: var(--accent);
+  cursor: pointer;
+  transition: transform var(--motion-normal) var(--ease-out-quart);
+}
+.kit-heart svg {
+  animation: kit-beat 0.85s var(--ease-out-cubic) infinite;
+  transform-origin: 50% 55%;
+}
+.kit-heart:hover {
+  transform: scale(1.18);
+}
+.kit-heart:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+@keyframes kit-beat {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  14% {
+    transform: scale(1.16);
+  }
+  28% {
+    transform: scale(1);
+  }
+  42% {
+    transform: scale(1.1);
+  }
+  70% {
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kit-heart svg {
+    animation: none;
+  }
+  .kit-heart {
+    transition-duration: 0.01ms;
+  }
+}
+@media (max-width: 640px) {
+  .kit-sup {
+    grid-template-columns: 1fr;
+  }
+  .kit-credit__role {
+    flex-basis: 100%;
+  }
+}
+
+/* ── Window chrome and shell additions ── */
+@keyframes kit-slide {
+  from {
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.2;
+  }
+}
+.kit-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  margin-left: 7px;
+  padding: 0 5px;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  color: var(--text-on-accent);
+  font-size: 11px;
+  font-weight: var(--weight-semibold);
+}
+.kit-main {
+  position: relative;
+}
+.kit {
+  position: relative;
+}
+.kit-pagehead {
+  align-items: center;
+}
+.kit-linkbtn {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: var(--accent);
+  cursor: pointer;
+  text-decoration: underline;
+}
+.kit-links {
+  display: flex;
+  gap: var(--space-4);
+  margin-top: var(--space-3);
+  font-size: var(--font-size-sm);
+  justify-content: center;
+}
+.kit-day {
+  margin-bottom: var(--space-5);
+}
+.kit-day__head {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--text-secondary);
+}
+.kit-page {
+  position: relative;
+}
+.kit-main > .kit-page {
+  flex: 1;
+}
+
+/* ── Tạo mới ── */
+.kit-createwrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+.kit-createwrap > .kit-page {
+  padding-bottom: var(--space-6);
+}
+.kit-createwrap > .sg-footbar {
+  margin: 0 var(--kit-gutter);
+  border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+  border: 1px solid var(--border);
+  border-bottom: none;
+}
+.kit-inputs {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.6fr) auto;
+  gap: var(--space-4) var(--space-5);
+  align-items: start;
+  padding: var(--space-4) var(--space-5);
+  margin-bottom: var(--space-4);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  box-shadow: var(--ring-hairline);
+}
+.kit-inputs__local {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.kit-notes {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  align-self: flex-start;
+}
+.kit-rules > .kit-notes {
+  margin-top: var(--space-2);
+}
+.kit-tip {
+  position: relative;
+  margin-left: 4px;
+  vertical-align: middle;
+  font-weight: 400;
+  display: inline-grid;
+  place-items: center;
+  padding: 2px;
+  border: 0;
+  background: none;
+  color: var(--text-secondary, currentColor);
+  border-radius: 50%;
+  cursor: help;
+}
+.kit-tip::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 280px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--text-primary, #000) 92%, transparent);
+  color: var(--surface, #fff);
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: left;
+  white-space: pre-line;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s;
+  z-index: 20;
+}
+.kit-tip:hover::after,
+.kit-tip:focus-visible::after {
+  opacity: 1;
+}
+@media (max-width: 1000px) {
+  .kit-inputs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.kit-books {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+/* A panel sits one step darker than the page, so it reads as a box in the light theme too. */
+:root {
+  --kit-box-bg: oklch(0.972 0.003 250);
+  --kit-box-muted: oklch(0.945 0.004 250);
+  --kit-box-ring: oklch(0.885 0.01 250);
+}
+.dark,
+[data-theme="dark"] {
+  --kit-box-bg: #232529;
+  --kit-box-muted: #2c2e32;
+  --kit-box-ring: #3b3e44;
+}
+.kit-box {
+  --surface: var(--kit-box-bg);
+  --surface-muted: var(--kit-box-muted);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--kit-box-ring);
+  border-radius: var(--radius-panel);
+  padding: var(--space-1);
+}
+.kit-page .kit-inputs {
+  --surface: var(--kit-box-bg);
+  --surface-muted: var(--kit-box-muted);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--kit-box-ring);
+}
+.kit-box.sg-disc--error {
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklch, var(--danger) 60%, transparent);
+}
+.kit-box > .sg-disc__head .sg-disc__title {
+  font-size: var(--font-size-md);
+}
+.kit-box > .sg-disc__body {
+  padding: 0 var(--space-3) var(--space-3);
+}
+.kit-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.kit-steps > .sg-disc {
+  border-top: 1px solid var(--border);
+}
+.kit-steps > .sg-disc:first-child {
+  border-top: none;
+}
+.kit-pathrow {
+  flex-wrap: wrap;
+}
+/* A title takes the first line, close above its field. */
+:is(.kit-pathrow, .kit-slidepick) > .kit-sec {
+  flex: 0 0 100%;
+}
+:is(.kit-pathrow, .kit-slidepick):has(> .kit-sec) {
+  row-gap: var(--space-1);
+}
+.kit-imgstep__rule .kit-pathrow {
+  flex: 1;
+}
+.kit-imgstep__rule .kit-pathinput {
+  margin-inline-start: 0;
+}
+.kit-imgstep__rule .kit-pathinput .sg-input.sg-input {
+  min-height: 38px;
+  padding-inline: 12px;
+}
+.kit-imgstep__rule .kit-pathinput .sg-input.sg-input:not(:focus):not([aria-invalid="true"]) {
+  border-color: var(--border);
+}
+.kit-sheets {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.kit-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-input);
+  background: var(--surface-muted);
+}
+.kit-sheet {
+  transition: opacity 220ms var(--ease-out-quart);
+}
+.kit-sheet.is-off {
+  opacity: 0.7;
+}
+/* The gap above is its own, so that it rolls away too. */
+.kit-sheet__more {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: calc(-1 * var(--space-2));
+  padding-top: var(--space-2);
+}
+.kit-sheet .kit-filter {
+  transition:
+    opacity 220ms var(--ease-out-quart),
+    visibility 220ms;
+}
+.kit-sheet.is-off .kit-filter {
+  opacity: 0;
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kit-sheet,
+  .kit-sheet .kit-filter {
+    transition: none;
+  }
+}
+.kit-sheet__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+.kit-sheet__n {
+  margin-left: auto;
+  font-size: var(--font-size-sm);
+  font-weight: var(--weight-medium);
+  color: var(--accent-muted-foreground);
+}
+.kit-sheet__n.is-bad {
+  color: var(--danger);
+}
+.kit-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.kit-filter__in {
+  animation: sg-fade 220ms var(--ease-out-quart);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+}
+.kit-num {
+  min-height: 30px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-input);
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+  color: var(--text-primary);
+  padding: 3px 8px;
+  width: 72px;
+}
+.dark .kit-num {
+  border-color: var(--border-strong);
+}
+.kit-num:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
+.kit-table {
+  max-height: 220px;
+  overflow: auto;
+  border-radius: var(--radius-input);
+  box-shadow: var(--ring-hairline);
+  background: var(--surface);
+}
+.kit-table:focus-visible {
+  outline: none;
+  box-shadow: var(--ring-hairline), var(--focus-ring);
+}
+.kit-table table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: var(--font-size-xs);
+}
+.kit-table th,
+.kit-table td {
+  padding: 5px 10px;
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-mono);
+}
+.kit-table th {
+  position: sticky;
+  top: 0;
+  background: var(--surface-muted);
+  font-weight: var(--weight-medium);
+  color: var(--text-muted);
+}
+.kit-table th.is-used,
+.kit-table td.is-used {
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+}
+.kit-thumbs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--space-3);
+}
+.kit-rules,
+.kit-rules__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.kit-rule {
+  display: grid;
+  grid-template-columns: 130px 14px minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+.kit-rule > svg {
+  margin-top: 11px;
+  color: var(--text-muted);
+}
+.sg-chip.is-invalid {
+  box-shadow: inset 0 0 0 1px var(--danger);
+  color: color-mix(in srgb, var(--danger) 70%, var(--text-primary));
+}
+.kit-gone,
+.kit-gone__act {
+  display: flex;
+  gap: var(--space-2);
+}
+.kit-gone {
+  flex-direction: column;
+  min-width: 0;
+}
+.kit-gone__act {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.kit-twin {
+  margin-left: var(--space-3);
+  font-weight: var(--weight-regular);
+}
+.kit-rules__intro {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+.kit-tiplink {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.kit-sheetgo {
+  border: none;
+  background: none;
+  padding: 0;
+  font-size: inherit;
+  font-weight: var(--weight-semibold);
+  color: var(--text-secondary);
+  text-align: start;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: color var(--motion-fast) var(--ease-out-cubic);
+}
+.kit-sheetgo:not(.mono) {
+  font-family: inherit;
+  letter-spacing: inherit;
+}
+.kit-sheetgo:hover {
+  color: var(--accent);
+}
+.kit-sheetgo:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.kit-tiplink:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.kit-tips + .kit-tips {
+  margin-top: var(--space-4);
+}
+.sg-dialog--tips {
+  width: min(960px, 100%);
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+/* The tips start under the title's text, past its icon. */
+.sg-dialog--tips .sg-dialog__body {
+  padding-left: calc(var(--space-6) + 20px + var(--space-2));
+}
+.kit-tips h4 {
+  margin: 0 0 var(--space-2);
+}
+.kit-tips dl {
+  margin: 0;
+}
+.kit-tips dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  padding: 6px 0;
+  border-top: 1px solid var(--border);
+  font-size: var(--font-size-sm);
+}
+.kit-tips dd {
+  margin: 0;
+  color: var(--text-secondary);
+}
+.kit-tips kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 1px 6px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  border-radius: 6px;
+  background: var(--surface-muted);
+  box-shadow: var(--ring-hairline);
+}
+.kit-rule__ph {
+  padding-top: 8px;
+  font-weight: var(--weight-medium);
+  overflow-wrap: anywhere;
+}
+.kit-rule__flag {
+  grid-column: 3;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-size: var(--font-size-xs);
+  color: color-mix(in oklch, var(--warning) 78%, var(--text-primary));
+}
+.kit-imgstep {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--space-4) var(--space-5);
+  align-items: start;
+}
+@media (max-width: 1000px) {
+  .kit-imgstep {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.kit-imgstep__canvas .kit-slide {
+  width: 100%;
+}
+.kit-imgstep__shapes {
+  align-self: stretch;
+}
+.kit-imgstep__lost {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.kit-imgstep__rule {
+  grid-column: 1 / -1;
+  padding: var(--space-4);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--ring-hairline);
+}
+.kit-imgstep__rule .kit-subject {
+  margin: 0;
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.kit-imgstep__rule p {
+  margin: 0;
+}
+.kit-source {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+  margin-bottom: var(--space-3);
+}
+.kit-source > span {
+  padding-top: 9px;
+}
+.kit-imgstep__canvas,
+.kit-imgstep__rule {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.kit-chips {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.kit-roi {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-input);
+  background: var(--surface-muted);
+}
+.kit-roi__body {
+  display: flex;
+  gap: var(--space-5);
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+.kit-roi__nums {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+}
+.kit-nb {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+}
+.kit-nb .kit-num {
+  width: 72px;
+}
+.kit-preflight {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.kit-jump {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: none;
+  padding: 2px 4px;
+  border-radius: var(--radius-input);
+  font: inherit;
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+.kit-jump:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.kit-jump--warn {
+  color: color-mix(in oklch, var(--warning) 78%, var(--text-primary));
+}
+.kit-jump--block {
+  color: color-mix(in oklch, var(--danger) 84%, var(--text-primary));
+}
+
+.kit-splash {
+  position: absolute;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-background);
+}
+
+/* Centred page column, like a document page: content keeps a fixed measure and the rest becomes equal side margins. */
+.kit {
+  --kit-measure: 1040px;
+  --kit-side: max(var(--kit-gutter), calc((100% - var(--kit-measure)) / 2));
+}
+.kit-page {
+  padding-left: var(--kit-side);
+  padding-right: var(--kit-side);
+}
+.kit-createwrap > .sg-footbar {
+  margin-left: var(--kit-side);
+  margin-right: var(--kit-side);
+}
+
+/* About button: no hover feedback (no pointer, no darker background), per the maintainer. */
+.sg-dialog--about .sg-dialog__bar,
+.sg-dialog--tips .sg-dialog__bar {
+  justify-content: flex-end;
+}
+
+.kit-sup__text p b {
+  font-weight: var(--weight-bold);
+  color: var(--accent-muted-foreground);
+}
+.kit-sup__sig {
+  align-self: flex-end;
+  font-size: var(--font-size-sm);
+  font-style: italic;
+  color: var(--accent-muted-foreground);
+}
+.kit-author__a {
+  color: inherit;
+}
+.kit-author__a:hover {
+  color: var(--accent-hover);
+}
+.kit-person:hover,
+.kit-person:hover * {
+  text-decoration: none;
+}
+.kit-auto {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-2) var(--space-1);
+  cursor: pointer;
+}
+.kit-auto__t {
+  display: flex;
+  flex-direction: column;
+  font-size: var(--font-size-sm);
+  color: var(--text-primary);
+}
+
+.kit-notes__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.kit-notes__grp > b {
+  font-size: var(--font-size-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.kit-set__tree {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 1px 0 var(--space-1) 21px;
+  padding-left: var(--space-3);
+  border-left: 1px solid var(--border);
+}
+.kit-set__treeitem {
+  position: relative;
+  display: block;
+  width: 100%;
+  text-align: left;
+  min-height: 30px;
+  padding: 5px 10px;
+  border: none;
+  background: transparent;
+  border-radius: var(--radius-input);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.kit-set__treeitem:hover {
+  background: var(--surface-muted);
+  color: var(--text-primary);
+}
+.kit-set__treeitem.is-active {
+  color: var(--accent-muted-foreground);
+  font-weight: var(--weight-medium);
+}
+.kit-set__treeitem.is-active::before {
+  content: "";
+  position: absolute;
+  left: calc(-1 * var(--space-3) - 1px);
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.kit-set__treeitem:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.kit-set__subhead {
+  margin: 0;
+  font-size: var(--font-size-md);
+  font-weight: var(--weight-semibold);
+  scroll-margin-top: var(--space-2);
+}
+.kit-set__row3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-5) var(--space-6);
+  align-items: start;
+}
+@media (max-width: 820px) {
+  .kit-set__row3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.kit-set__note {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+}
+.kit-pw {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+.kit-pw .sg-input {
+  padding-right: 40px;
+}
+.kit-pw__btn {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  background: none;
+  border-radius: var(--radius-input);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.kit-pw__btn:hover {
+  background: var(--surface-muted);
+  color: var(--text-primary);
+}
+.kit-pw__btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.kit-set__sep {
+  border: none;
+  height: 1px;
+  background: var(--border);
+  margin: var(--space-2) var(--space-2);
+}
+
+.kit-issues {
+  color: var(--danger);
+  font-weight: var(--weight-semibold, 600);
+}
+.kit-bookpath {
+  padding-inline: 12px;
+} /* lines up with the step headers below */
+/* Quiet input: looks like the workbook path; shows itself on hover and focus. */
+.kit-pathbox {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.kit-pathinput .sg-input.sg-input:placeholder-shown {
+  border-color: var(--border);
+}
+.kit-inputs__folder .kit-pathbox {
+  flex: 1;
+}
+.kit-pathbox .sg-input.sg-input[aria-invalid="true"],
+.kit-inputs__name .sg-input.sg-input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+.kit-pathinput {
+  flex: 1;
+  min-width: 220px;
+  display: flex;
+  margin-inline-start: -6px;
+}
+.kit-pathinput > * {
+  flex: 1;
+  min-width: 0;
+}
+.kit-pathinput .sg-input.sg-input {
+  font-size: inherit;
+  min-height: 32px;
+  padding-inline: 5px;
+  text-overflow: ellipsis;
+  background-color: transparent;
+  border-color: transparent;
+}
+.kit-pathinput .sg-input.sg-input:hover {
+  background-color: var(--surface-muted);
+  border-color: var(--border);
+}
+.kit-pathinput .sg-input.sg-input:focus {
+  background-color: var(--surface);
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
+/* Preview: sheet row numbers sit outside the table, faint, so they never read as data. */
+.kit-table {
+  box-shadow: none;
+  background: transparent;
+  border-radius: 0;
+}
+.kit-table table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.kit-table th,
+.kit-table td {
+  background: var(--surface);
+  border-right: 0;
+}
+.kit-table th {
+  background: var(--surface-muted);
+}
+.kit-table tr > :nth-child(2) {
+  border-left: 1px solid var(--border);
+}
+.kit-table tr > :last-child {
+  border-right: 1px solid var(--border);
+}
+.kit-table thead th {
+  border-top: 1px solid var(--border);
+}
+.kit-table .kit-rowno {
+  background: var(--surface-muted);
+  border: 0;
+  color: color-mix(in srgb, var(--text-muted) 60%, var(--surface-muted));
+  text-align: right;
+  width: 1%;
+  font-weight: var(--weight-regular, 400);
+}
+/* Slide picker: one row that scrolls sideways, however many slides the template has. */
+.kit-thumbs {
+  display: flex;
+  overflow-x: auto;
+  padding: 4px 4px 10px;
+}
+.kit-thumbs > * {
+  flex: 0 0 170px;
+}
+/* Always-visible scrollbars: overlay ones hide that there is more to see. */
+.kit-thumbs::-webkit-scrollbar,
+.kit-table::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+.kit-thumbs::-webkit-scrollbar-thumb,
+.kit-table::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--text-muted) 45%, transparent);
+  border-radius: 8px;
+}
+.kit-thumbs::-webkit-scrollbar-track,
+.kit-table::-webkit-scrollbar-track {
+  background: color-mix(in srgb, var(--text-muted) 12%, transparent);
+  border-radius: 8px;
+}
+.kit-slidepick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-block: var(--space-3);
+}
+.kit-slidepick input {
+  width: 72px;
+}
+.kit-table td,
+.kit-table th {
+  max-width: 32ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kit-table .kit-rowno {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+}
+.kit-table th.kit-rowno {
+  z-index: 2;
+}
+.kit-lock {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--space-4) 12px;
+}
+.kit-lock__row {
+  display: flex;
+  gap: 8px;
+  max-width: 520px;
+}
+.kit-lock__row > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.kit-selectall {
+  padding-inline: 16px;
+}
+/* base.css sets scrollbar-width/color on *, which switches ::-webkit-scrollbar styling off; the table needs it
+   back so the vertical bar can start under the header. 31px = header row height. */
+.kit-table {
+  scrollbar-width: auto;
+  scrollbar-color: auto;
+}
+.kit-table::-webkit-scrollbar-track:vertical {
+  margin-top: 31px;
+}
+.kit-table td.kit-empty {
+  max-width: none;
+  overflow: visible;
+}
+.kit-empty span {
+  position: sticky;
+  left: 48px;
+  color: var(--text-muted);
+}
+.kit-peek {
+  width: min(1400px, 100%);
+  height: 100%;
+}
+.kit-peek > div:nth-child(2) {
+  flex: 1;
+  min-height: 0;
+}
+.kit-peek__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--space-5);
+  height: 100%;
+}
+@media (max-width: 760px) {
+  .kit-peek {
+    height: auto;
+  }
+  .kit-peek__body {
+    grid-template-columns: 1fr;
+    height: auto;
+  }
+  .kit-peek__view {
+    aspect-ratio: 16 / 10;
+  }
+}
+.kit-peek__stage {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+/* 100% = the whole slide fits the view; above it the view scrolls. */
+.kit-peek__view {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  container-type: size;
+  background: var(--surface-muted);
+  border-radius: var(--radius-input);
+}
+.kit-peek__slide {
+  position: relative;
+  flex: none;
+  margin: auto;
+  width: calc(var(--zoom) * min(100cqw, 100cqh * 16 / 9));
+}
+.kit-peek__tools {
+  display: flex;
+  gap: 6px;
+  justify-self: start;
+}
+.kit-peek__pages {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: end;
+}
+.kit-peek__name {
+  position: absolute;
+  margin: 0.25em;
+  padding: 0.1em 0.45em;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  border-radius: var(--radius-input);
+  background: var(--surface);
+  box-shadow: var(--ring-hairline);
+  font-size: clamp(8px, calc(var(--frame) * 7cqw), 32px);
+  line-height: 1.4;
+}
+.kit-peek__name.is-hot {
+  background: var(--accent);
+  color: #fff;
+}
+.kit-peek__nav {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  margin-top: var(--space-3);
+}
+.kit-peek__side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+}
+.kit-peek__side ul {
+  list-style: none;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+}
+.kit-peek__ph {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.kit-peek__ph li {
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background: var(--surface-muted);
+  font-size: var(--font-size-xs);
+  overflow-wrap: anywhere;
+}
+.kit-peek__side section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  flex: 1 1 0;
+}
+.kit-peek__side section > strong {
+  flex: none;
+}
+.kit-peek__side section > div,
+.kit-peek__side section > ul {
+  min-height: 0;
+  overflow-y: auto;
+  align-content: flex-start;
+  margin: 0;
+  padding: 2px;
+}
+.kit-peek__side .sg-chip,
+.kit-peek__ph li {
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.kit-peek__side .sg-chip {
+  display: block;
+  text-align: left;
+}
+.kit-slidepick .kit-slidepick__peek {
+  margin-left: auto;
+}
+.kit-copydlg {
+  width: min(860px, 100%);
+}
+.sg-scrim:has(> .kit-copydlg[inert]) {
+  z-index: 39;
+}
+.kit-copynote {
+  margin: 0;
+  padding-inline-start: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.kit-copylist {
+  --room: clamp(120px, calc(100vh - 440px), 440px);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: min(240px, var(--room));
+  max-height: var(--room);
+  overflow-y: auto;
+  border-block: 1px solid var(--border);
+  padding: 6px 2px;
+}
+.kit-copyrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 30px;
+  flex: none;
+}
+.kit-copyrow > :first-child {
+  min-width: 0;
+  flex: 1;
+}
+.kit-copyrow .mono {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.kit-copyrow > .small {
+  flex: none;
+  max-width: 40%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.kit-copyrow.is-off {
+  opacity: 0.55;
+}
+/* The whole row picks the workbook, up to the end of the list. */
+.kit-copyrow {
+  position: relative;
+  padding-inline: 6px;
+  border-radius: var(--radius-input);
+}
+.kit-copyrow > .sg-check {
+  position: static;
+}
+.kit-copyrow > .sg-check::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.kit-copyrow:not(.is-off):hover {
+  background: var(--surface-muted);
+}
+.kit-copyrow.is-off > .sg-check {
+  cursor: default;
+}
+.kit-copyrow > .is-same {
+  font-style: italic;
+  opacity: 0.6;
+}
+.kit-copyrow > :first-child {
+  overflow: hidden;
+}
+.kit-copyrow > :first-child * {
+  min-width: 0;
+}
+.kit-copyrow > :first-child > :last-child {
+  flex: 1;
+  overflow: hidden;
+}
+.kit-slide {
+  position: relative;
+  container-type: inline-size;
+}
+.kit-slide .kit-peek__name.is-hot {
+  z-index: 3;
+}
+.kit-slide .sg-canvas__pick[aria-pressed="true"] {
+  z-index: 1;
+}
+.kit-imgstep__canvas {
+  min-width: 0;
+}
+.kit-peek__name {
+  z-index: 2;
+}
+.kit-peek__view {
+  user-select: none;
+}
+.kit-peek__view[data-zoomed],
+.kit-peek__view[data-zoomed] .sg-canvas__pick {
+  cursor: grab;
+}
+.kit-peek__view.is-dragging,
+.kit-peek__view.is-dragging .sg-canvas__pick {
+  cursor: grabbing;
+}
+@media (max-width: 760px) {
+  .kit-peek__nav {
+    grid-template-columns: 1fr;
+  }
+  .kit-peek__nav > * {
+    justify-self: center;
+  }
+}
+.kit-peek__pages input {
+  width: 64px;
+}
+.kit-splash {
+  transition: opacity 0.55s ease;
+}
+.kit-splash.is-out {
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kit-splash {
+    transition: none;
+  }
+}
+.kit-thumbs {
+  scrollbar-width: auto;
+  scrollbar-color: auto;
+} /* base.css sets both on *, which switches ::-webkit-scrollbar off */
+.kit-peek__frame {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.kit-peek__view {
+  scrollbar-width: none;
+}
+.kit-peek__view::-webkit-scrollbar {
+  display: none;
+}
+.kit-peek__bar {
+  position: absolute;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  touch-action: none;
+}
+.kit-peek__bar[hidden] {
+  display: none;
+}
+.kit-peek__bar:hover,
+.kit-peek__bar.is-held,
+.kit-peek__bar.is-flash {
+  opacity: 1;
+}
+.kit-peek__bar > span {
+  position: absolute;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--text-muted) 60%, transparent);
+}
+.kit-peek__bar--x {
+  left: 4px;
+  right: 12px;
+  bottom: 0;
+  height: 10px;
+}
+.kit-peek__bar--x > span {
+  top: 2px;
+  height: 5px;
+  min-width: 24px;
+}
+.kit-peek__bar--y {
+  top: 4px;
+  bottom: 12px;
+  right: 0;
+  width: 10px;
+}
+.kit-peek__bar--y > span {
+  left: 2px;
+  width: 5px;
+  min-height: 24px;
+}
+.kit-peek__fit {
+  display: grid;
+  place-items: center;
+  min-width: 4ch;
+}
+.kit-peek__fit > * {
+  grid-area: 1 / 1;
+  transition: opacity 0.2s ease;
+}
+.kit-peek__fit > svg,
+.sg-btn:hover .kit-peek__fit > span:first-child,
+.sg-btn:focus-visible .kit-peek__fit > span:first-child {
+  opacity: 0;
+}
+.sg-btn:hover .kit-peek__fit > svg,
+.sg-btn:focus-visible .kit-peek__fit > svg {
+  opacity: 1;
+}
+/* Colour by weight: solid blue is for the one main action; a change is light blue, a removal red on no fill. */
+.sg-btn.sg-btn--tertiary.kit-write {
+  background: var(--accent-muted);
+  border-color: transparent;
+  color: var(--accent-muted-foreground);
+}
+.sg-btn.sg-btn--tertiary.kit-write:hover {
+  background: color-mix(in oklch, var(--accent-muted) 80%, var(--accent));
+}
+.sg-btn.sg-btn--tertiary.kit-destroy {
+  color: var(--danger);
+}
+.sg-btn.sg-btn--tertiary.kit-destroy:hover {
+  background: color-mix(in oklch, var(--danger) 10%, transparent);
+  border-color: var(--danger);
+}
+.sg-drop--compact .sg-btn.sg-btn--primary {
+  background: var(--accent-muted);
+  color: var(--accent-muted-foreground);
+}
+.kit-destroy--head {
+  margin-inline-end: 24px;
+}
+@media (max-width: 1000px) {
+  .kit-imgstep__shapes.kit-peek__side section {
+    flex: none;
+    max-height: 220px;
+  }
+}
+/* The preview frame keeps the slide's 16:9. The dialog is only as wide as lets that frame fit the window height; the side lists take the row's height and scroll. */
+@media (min-width: 761px) {
+  .kit-peek {
+    width: min(1400px, 100%, calc((100vh - 260px) * 16 / 9 + 332px));
+    height: auto;
+  }
+  .kit-peek__body {
+    grid-template-rows: auto;
+    height: auto;
+  }
+  .kit-peek__frame {
+    flex: none;
+    aspect-ratio: 16 / 9;
+  }
+  .kit-peek__body > .kit-peek__side {
+    contain: size;
+  }
+}
+@media (min-width: 1001px) {
+  .kit-imgstep__shapes {
+    contain: size;
+  }
+}
+/* The shape under the pointer stands out a little, on the slide and in the list alike. */
+.kit-slide__over {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid var(--accent);
+  border-radius: var(--radius-input);
+  pointer-events: none;
+  z-index: 1;
+}
+.kit-slide .kit-peek__name.is-over {
+  font-weight: var(--weight-semibold);
+  z-index: 3;
+}
+.kit-peek__side .sg-chip.is-over {
+  box-shadow: inset 0 0 0 1px var(--accent);
+  border-color: var(--accent);
+  color: var(--text);
+}
+/* Two levels that must not read alike: the thing being edited, and the groups inside it or beside it. */
+.kit-subject {
+  font-size: var(--font-size-lg);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+}
+.kit-sec {
+  font-size: var(--font-size-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--text-secondary);
+}
+/* A shape that has a rule is marked like a dog-eared page: inside the frame, square and still, so it does not read as a notification. */
+.kit {
+  --kit-mark: var(--accent-pressed, var(--accent));
+}
+.kit-slide__ruled {
+  position: absolute;
+  pointer-events: none;
+  z-index: 4;
+  filter: drop-shadow(-2px 2px 0 var(--surface));
+}
+.kit-slide__ruled::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: clamp(10px, 28%, 22px);
+  aspect-ratio: 1;
+  background: var(--kit-mark);
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+  border-top-right-radius: var(--radius-input);
+}
+.kit-peek__side .sg-chip.is-ruled {
+  box-shadow: inset 4px 0 0 var(--kit-mark);
+}
+.kit-peek__side .sg-chip.is-ruled.is-over {
+  box-shadow:
+    inset 4px 0 0 var(--kit-mark),
+    inset 0 0 0 1px var(--accent);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.kit-rules__intro {
+  align-items: flex-end;
+}
+.kit-roilist {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+.kit-roi__top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.kit-roi__toggle {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: inherit;
+}
+.kit-roi__name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.kit-roi.is-dragging .kit-roi__top {
+  cursor: grabbing;
+}
+/* Reorderable rows. The variables are set again by every [data-rankrow], so the closest one wins when rows nest. */
+[data-rankrow] {
+  --rank-n: visible;
+  --rank-arrow: hidden;
+  --rank-turn: 0deg;
+  --grip-fade: 0.5;
+}
+[data-rankrow]:hover,
+[data-rankrow]:focus-visible,
+[data-rankrow]:has(:focus-visible) {
+  --rank-n: hidden;
+  --rank-arrow: visible;
+  --grip-fade: 1;
+}
+[data-rankrow][aria-expanded="true"],
+[data-rankrow]:has([aria-expanded="true"]) {
+  --rank-turn: 90deg;
+}
+.kit-grip {
+  flex: none;
+  display: inline-flex;
+  color: var(--text-muted);
+  opacity: var(--grip-fade, 0.5);
+  cursor: grab;
+  touch-action: none;
+}
+.kit-rank {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: calc(var(--rank-size, 18px) * 1.5);
+  font-size: var(--rank-size, 18px);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.kit-rank > * {
+  grid-area: 1 / 1;
+  display: inline-flex;
+}
+.kit-rank__n {
+  visibility: var(--rank-n, visible);
+}
+.kit-rank__arrow {
+  visibility: var(--rank-arrow, hidden);
+  transform: rotate(var(--rank-turn, 0deg));
+  transition: transform 220ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kit-rank__arrow {
+    transition: none;
+  }
+}
+[data-draglist] .is-dragging {
+  opacity: 0.35;
+}
+.kit-ghost {
+  position: fixed;
+  z-index: 80;
+  margin: 0;
+  pointer-events: none;
+  box-shadow:
+    var(--elevation-3),
+    0 0 0 2px var(--accent);
+}
+.kit-face__head {
+  fill: var(--surface);
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+}
+.kit-face__line {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.kit-frame {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 4px;
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.kit-frame__top {
+  grid-column: 2;
+  display: flex;
+}
+.kit-frame__left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.kit-frame__top span,
+.kit-frame__left span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.kit-frame__box {
+  position: relative;
+  overflow: hidden;
+  background: var(--surface);
+  box-shadow: 0 0 0 2px var(--border-strong);
+  cursor: move;
+  touch-action: none;
+  user-select: none;
+}
+.kit-frame__box:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--accent),
+    var(--focus-ring);
+}
+.kit-frame__box svg {
+  display: block;
+  opacity: 0.75;
+}
+.kit-frame__cell {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.kit-frame__cell span {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
+}
+.kit-frame__v,
+.kit-frame__h {
+  position: absolute;
+  background: var(--accent);
+  pointer-events: none;
+}
+.kit-frame__v {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+.kit-frame__h {
+  left: 0;
+  right: 0;
+  height: 1px;
+}
+.kit-frame__dot {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--surface);
+  pointer-events: none;
+}
+.kit-frame__gv,
+.kit-frame__gh {
+  position: absolute;
+  pointer-events: none;
+  border-color: var(--border-strong);
+  border-style: dashed;
+  border-width: 0;
+}
+.kit-frame__gv {
+  top: 0;
+  bottom: 0;
+  border-left-width: 1px;
+}
+.kit-frame__gh {
+  left: 0;
+  right: 0;
+  border-top-width: 1px;
+}
+.kit-frame__gv.is-mid,
+.kit-frame__gh.is-mid {
+  border-style: solid;
+}
+.kit-frame__cell {
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 2px;
+}
+.kit-frame__cell.is-1,
+.kit-frame__cell.is-3 {
+  justify-content: flex-end;
+}
+.kit-frame__cell.is-2,
+.kit-frame__cell.is-3 {
+  align-items: flex-end;
+}
+
+/* A ring, so the part being anchored stays visible under the point. */
+.kit-frame__dot {
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  box-sizing: border-box;
+  border: 2px solid var(--accent);
+  background: radial-gradient(circle, var(--accent) 0 2px, transparent 2.5px);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.kit-face__line {
+  pointer-events: none;
+}
+.kit-face__head.is-on {
+  fill: var(--accent-muted);
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+.kit-face__head[data-pick] {
+  cursor: pointer;
+}
+.kit-face__head[data-pick]:hover {
+  fill: var(--accent-muted);
+}
+.kit-face__dot {
+  fill: var(--surface);
+  stroke: var(--accent);
+  stroke-width: 1.2;
+}
+.kit-face__dot.is-on,
+.kit-face__mark.is-on .kit-face__dot {
+  fill: var(--accent);
+}
+.kit-face__mark {
+  cursor: pointer;
+}
+.kit-face__hit {
+  fill: transparent;
+}
+.kit-face__mark:hover .kit-face__dot {
+  fill: var(--accent);
+}
+/* No browser focus box around a mark; the keyboard shows where it is by the mark itself. */
+.kit-face__mark,
+.kit-face__mark:focus,
+.kit-face__head,
+.kit-face__head:focus {
+  outline: none;
+}
+.kit-face__mark:focus-visible .kit-face__dot {
+  stroke: var(--text-primary);
+  stroke-width: 2;
+}
+.kit-face__head:focus-visible {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+/* Settings take a third; the two pictures share the other two thirds evenly, standing on one line. */
+.kit-roi__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: var(--space-5);
+  align-items: center;
+}
+.kit-roi__views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  justify-content: space-evenly;
+  align-items: flex-end;
+  padding-left: var(--space-5);
+  border-left: 1px solid var(--border);
+}
+.kit-roi__nums {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+@media (max-width: 900px) {
+  .kit-roi__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .kit-roi__views {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+/* No spinner arrows: they eat the narrow box and hide digits; ↑/↓ still step the value. */
+.kit-roi__nums .kit-num {
+  appearance: textfield;
+}
+.kit-roi__nums .kit-num::-webkit-inner-spin-button,
+.kit-roi__nums .kit-num::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+/* Each share sits in the middle of its own area; a halo instead of a box, so the drawing under it still shows. */
+.kit-frame {
+  font-size: 10px;
+}
+.kit-frame__cell,
+.kit-frame__cell.is-1,
+.kit-frame__cell.is-2,
+.kit-frame__cell.is-3 {
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.kit-frame__cell span {
+  padding: 0;
+  background: none;
+  text-shadow:
+    0 0 2px var(--surface),
+    0 0 2px var(--surface),
+    0 0 4px var(--surface);
+}
+/* Both pictures start level with the first setting; the column shares go under the frame so they do not push it down. */
+.kit-roi__body {
+  align-items: start;
+}
+.kit-roi__views {
+  align-items: flex-start;
+}
+.kit-roi__views .kit-face:not(.kit-face--pic) {
+  width: 200px;
+  height: 240px;
+  margin: -10px 0;
+}
+.kit-frame__top {
+  grid-row: 2;
+}
+.kit-frame__left,
+.kit-frame__box {
+  grid-row: 1;
+}
+.kit-frame__left {
+  grid-column: 1;
+}
+.kit-frame__box {
+  grid-column: 2;
+}
+/* Settings two fifths, pictures three fifths. */
+.kit-roi__body {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+}
+.kit-roi__views .kit-face:not(.kit-face--pic) {
+  width: 163px;
+  height: 196px;
+  margin: -8px 0;
+}
+@media (max-width: 900px) {
+  .kit-roi__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Final split: settings one third; each picture centred in its own third of the row. */
+.kit-roi__body {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+}
+.kit-roi__views {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  justify-items: center;
+  align-items: start;
+  gap: 0;
+}
+@media (max-width: 900px) {
+  .kit-roi__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* The two pictures sit together in the middle of their two thirds. */
+.kit-roi__views {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+.kit-roi__views .kit-face:not(.kit-face--pic) {
+  width: 191px;
+  height: 229px;
+  margin: -10px 0;
+}
+/* These icons sit near the card's left edge: open the text to the right so it is not cut off. */
+.kit-roi__nums .kit-tip::after {
+  left: -40px;
+  transform: none;
+  text-align: left;
+}
+.kit-nowrap {
+  white-space: nowrap;
+}
+.kit-roi__nums {
+  column-gap: var(--space-2);
+}
+.kit-roi__nums .kit-nb .kit-num {
+  width: 64px;
+}
+.kit-roi__nums {
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+}
+.kit-roi__nums .kit-nb .kit-num {
+  width: 52px;
+}
+.kit-roi__nums .kit-nb .kit-num {
+  width: 68px;
+  padding-inline: 8px;
+}
+.kit-face__line {
+  vector-effect: non-scaling-stroke;
+}
+.kit-region {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 210px;
+  text-align: center;
+}
+.kit-region p {
+  margin: 0;
+}
+.kit-roi__nums {
+  grid-template-columns: minmax(0, 1fr) 82px 82px 28px;
+}
+.kit-doclink {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+.kit-region svg {
+  border-radius: var(--radius-input);
+}
+.kit-region__dim {
+  fill: #000;
+  opacity: 0.45;
+}
+.kit-region__window {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.kit-sechead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+/* The one thing to do on this step: a note that points up, not a box that looks like a drop target. */
+.kit-pickhint {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-input);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+  font-weight: var(--weight-semibold);
+}
+.kit-pickhint span {
+  color: var(--text-primary);
+}
+/* Sections of Tạo mới roll open and shut: the chevron turns back as soon as the roll up starts. */
+.kit-create .sg-disc.is-closing > .sg-disc__head .sg-disc__chev {
+  transform: none;
+}
+.kit-create .sg-disc__body > *,
+.kit-roi__body > * {
+  flex-shrink: 0;
+}
+/* Where an opened step stops when the page scrolls to it. */
+/* The name of the open workbook and the heading of its open step stay in view while the page scrolls. */
+.kit-create {
+  --pin: 46px;
+  padding-top: 0;
+}
+.kit-create > :first-child {
+  margin-top: var(--space-8);
+}
+.kit-box.is-open > .sg-disc__head,
+.kit-steps > .sg-disc.is-open > .sg-disc__head {
+  position: sticky;
+  height: var(--pin);
+  background: var(--surface);
+}
+.kit-box.is-open > .sg-disc__head {
+  position: sticky;
+  top: 0;
+  z-index: 12;
+  border-radius: calc(var(--radius-panel) - 4px) calc(var(--radius-panel) - 4px) 0 0;
+}
+.kit-steps > .sg-disc.is-open > .sg-disc__head {
+  top: var(--pin);
+  z-index: 11;
+  border-radius: var(--radius-input) var(--radius-input) 0 0;
+  box-shadow: 0 1px 0 var(--border);
+}
+.kit-box {
+  scroll-margin-top: 0;
+}
+/* The whole heading of a workbook opens and shuts it, also around and behind its buttons, which stay on top. */
+.kit-box > .sg-disc__head {
+  position: relative;
+  border-radius: calc(var(--radius-panel) - 4px);
+}
+.kit-box > .sg-disc__head > .sg-disc__btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.kit-box > .sg-disc__head > .sg-disc__btn > *,
+.kit-box > .sg-disc__head > .sg-disc__actions {
+  position: relative;
+  z-index: 1;
+}
+.kit-box > .sg-disc__head > .sg-disc__actions {
+  pointer-events: none;
+}
+.kit-box > .sg-disc__head > .sg-disc__actions > * {
+  pointer-events: auto;
+}
+.kit-box > .sg-disc__head > .sg-disc__btn:is(:hover, :focus-visible) {
+  background: transparent;
+  box-shadow: none;
+}
+.kit-box > .sg-disc__head:has(> .sg-disc__btn:hover) {
+  background: var(--surface-muted);
+}
+.kit-box > .sg-disc__head:has(> .sg-disc__btn:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+.kit-steps > .sg-disc {
+  scroll-margin-top: calc(var(--pin) - 1px);
+}
+/* What takes the focus must not end up under them. */
+.kit-steps > .sg-disc > .sg-disc__body :is(input, button, a, [tabindex]) {
+  scroll-margin-top: calc(2 * var(--pin) + var(--space-3));
+}
+.kit-warns {
+  color: color-mix(in oklch, var(--warning) 78%, var(--text-primary));
+  font-weight: var(--weight-semibold);
+}
+.sg-disc__sum .kit-issues,
+.sg-disc__sum .kit-warns {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  vertical-align: bottom;
+}
+.kit-newdot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 6px;
+  margin-right: 2px;
+  border-radius: 50%;
+  background: var(--accent);
+  vertical-align: middle;
+}
+/* What a red or yellow count stands for. */
+.kit-why {
+  position: fixed;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: max-content;
+  max-width: 320px;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-input);
+  background: var(--surface);
+  color: var(--text-primary);
+  box-shadow:
+    var(--ring-hairline),
+    0 8px 24px rgb(0 0 0 / 0.18);
+  font-size: var(--font-size-sm);
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: left;
+  white-space: normal;
+  pointer-events: none;
+}
+.kit-why__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: var(--weight-semibold);
+}
+.kit-why.is-block .kit-why__head {
+  color: var(--danger);
+}
+.kit-why.is-warn .kit-why__head {
+  color: color-mix(in oklch, var(--warning) 78%, var(--text-primary));
+}
+/* Room kept in a run's row for a dot that is not there. */
+.kit-newdot.is-none {
+  visibility: hidden;
+}
+/* In the tabs neither the count nor the dot takes any room while there is none; it grows in and shrinks out. */
+.kit-topbar .kit-count {
+  box-sizing: border-box;
+  min-width: 0;
+  width: max(18px, var(--fit));
+  overflow: hidden;
+}
+.kit-topbar :is(.kit-count, .kit-newdot) {
+  transition:
+    width 220ms var(--ease-out-quart),
+    margin 220ms var(--ease-out-quart),
+    padding 220ms var(--ease-out-quart),
+    opacity 220ms var(--ease-out-quart),
+    visibility 220ms;
+}
+.kit-topbar :is(.kit-count, .kit-newdot).is-none {
+  width: 0;
+  margin-inline: 0;
+  padding-inline: 0;
+  opacity: 0;
+  visibility: hidden;
+}
+/* Taken out of its list, and while a tree box shuts. */
+.kit-leaving {
+  flex: none;
+  min-width: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kit-topbar :is(.kit-count, .kit-newdot) {
+    transition: none;
+  }
+  .kit-filter__in {
+    animation: none;
+  }
+}
+/* The theme drop: the new colours are drawn over the old ones, and only the circle animates. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+.kit-preflight {
+  overflow-y: auto;
+  position: relative;
+}
+.kit-preflight > * {
+  flex: none;
+}
+.kit-preflight:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.kit-filelist {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+} /* the heading stays with its list */
+.kit-unread {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.kit-unread > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.kit-reading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2) 12px var(--space-3);
+}
+.kit-many {
+  position: relative;
+  max-height: min(560px, 60vh);
+  overflow-y: auto;
+  overscroll-behavior: auto;
+  padding: 4px;
+}
+.kit-many > * {
+  flex: none;
+}
+.kit-many:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.kit-selectall {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+.kit-bookshead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-block-start: var(--space-2);
+}
+.kit-bookshead .kit-find {
+  width: min(280px, 100%);
+}
+.kit-rules > .kit-find {
+  width: 25%;
+  min-width: 200px;
+}
+.kit-leaving[hidden] {
+  display: none;
+}
+.kit-selectall .kit-find {
+  margin-inline-start: auto;
+  width: min(280px, 100%);
+}
+/* A long file name gives way to the counts beside it, never the other way round. */
+.kit-box > .sg-disc__head .sg-disc__btn {
+  min-width: 0;
+}
+.kit-box > .sg-disc__head .sg-disc__title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kit-box > .sg-disc__head .sg-disc__sum {
+  flex: none;
+}
+/* The frame keeps a minimum height, so in a lower window a dialog follows the window instead of the frame. */
+@media (max-height: 809px) {
+  .kit > .sg-scrim {
+    position: fixed;
+  }
+}
+/* #region Tiến độ and Kết quả: one frame, one row for a lượt chạy, a workbook and a file */
+.kit {
+  --run-name: 300px;
+  --run-gap: var(--space-2);
+  --run-slides: 76px;
+  --run-bar: 96px;
+  --run-tail: 32px;
+}
+.kit-runpage {
+  padding-top: 0;
+  --pin-top: var(--bar, 0px);
+  scroll-padding-top: var(--pin-top);
+}
+/* As wide as the page, so nothing beside the list shows next to it; the fade keeps rows from being cut off sharply. */
+.kit-run__pin {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  margin: calc(-1 * var(--space-2)) calc(-1 * var(--side, 0px)) var(--space-2);
+  padding: var(--space-2) var(--side, 0px);
+  background: var(--surface-background);
+}
+.kit-run__pin::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 8px;
+  background: linear-gradient(var(--surface-background), transparent);
+  pointer-events: none;
+}
+/* A low window needs its height for the rows. */
+@media (max-height: 639px) {
+  .kit-runpage {
+    --pin-top: 0px;
+  }
+  .kit-run__pin {
+    position: relative;
+  }
+}
+.kit-runpage > .kit-pagehead {
+  margin-top: var(--space-8);
+}
+.kit-create {
+  scroll-padding-top: var(--bar, 0px);
+}
+.kit-bookshead.kit-run__pin {
+  margin-block: 0;
+}
+@media (max-height: 639px) {
+  .kit-create {
+    scroll-padding-top: 0;
+  }
+}
+.kit-run__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  min-height: var(--control-height);
+  margin-bottom: var(--space-3);
+}
+.kit-run__actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-inline-start: auto;
+}
+.kit-run__filter {
+  position: relative;
+  display: inline-flex;
+}
+/* The search panel: the box, and under it in the same frame what acts on its results. */
+.kit-finder {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-input);
+  background: color-mix(in srgb, var(--surface-muted) 60%, transparent);
+}
+.kit-finder .kit-search,
+.kit-finder .kit-search:focus-visible {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.kit-finder .kit-search {
+  min-height: 46px;
+  font-size: 15px;
+  border-radius: var(--radius-input) var(--radius-input) 0 0;
+} /* the box leads; its strip stays low */
+.kit-finder .kit-search:focus-visible {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+} /* only the box lights up, not the strip */
+.kit-finder__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 36px;
+  padding: 3px 8px;
+  border-top: 1px solid var(--border);
+}
+/* In pick mode the select-all box stands in the column of the rows' boxes, the exit just left of it. */
+.kit-run__pick {
+  display: flex;
+  align-items: center;
+}
+/* "Chọn" keeps room at its left for the exit, so what takes its place under the pointer is the box alone. */
+/* The select-all box takes exactly the place of "Chọn" and sits in its middle; the exit stays just outside. */
+.kit-finder__bar .sg-btn.kit-run__unpick {
+  width: 26px;
+  min-width: 26px;
+  padding: 0;
+}
+.kit-finder__bar .sg-btn.kit-run__select {
+  width: 52px;
+  min-width: 52px;
+  padding: 0;
+  margin-inline-start: 26px;
+}
+.kit-run__all {
+  display: flex;
+  justify-content: center;
+  width: 52px;
+  margin-inline-end: -7px;
+}
+.kit-finder__bar .sg-btn {
+  height: 28px;
+  min-width: 40px;
+  min-height: 0;
+  padding: 0 var(--space-3);
+  border-color: transparent;
+  background: transparent;
+}
+.kit-finder__bar .sg-btn:hover {
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+}
+.kit-finder__bar .sg-btn.is-on {
+  color: var(--accent);
+}
+.kit-run__found {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--text-muted);
+}
+.kit-run__menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 20;
+  min-width: 200px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-input);
+  background: var(--surface);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.14);
+  color: var(--text-primary);
+  transform-origin: calc(100% - 20px) 0;
+  opacity: 0;
+  transform: scale(0.85);
+  visibility: hidden;
+  transition:
+    opacity 120ms,
+    transform 120ms ease-in,
+    visibility 120ms;
+}
+.kit-run__menu.is-open {
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+  transition:
+    opacity 140ms,
+    transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .kit-run__menu,
+  .kit-run__menu.is-open {
+    transition: none;
+  }
+}
+.kit-run__menuhead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 6px 8px 8px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.kit-run__state {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 6px 8px;
+  border-radius: var(--radius-input);
+  cursor: pointer;
+}
+.kit-run__state:hover {
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+}
+.kit-run__state .kit-statusicon {
+  animation: none;
+}
+/* The clear button is a small grey round badge: easy to find, quieter than an action. */
+.kit-find .kit-find__clear {
+  right: 10px;
+  background: color-mix(in srgb, var(--text-primary) 9%, transparent);
+  color: var(--text-muted);
+}
+.kit-find .kit-find__clear:hover {
+  background: color-mix(in srgb, var(--text-primary) 16%, transparent);
+  color: var(--text-primary);
+}
+.kit-runlist {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.kit-run__item.kit-ghost {
+  background: var(--surface);
+  border-radius: var(--radius-input);
+}
+.kit-run.is-error {
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklch, var(--danger) 60%, transparent);
+}
+.kit-run.is-new {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+[data-run] {
+  --run-step: 24px;
+}
+.kit-run__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-left: var(--run-step);
+  min-width: 0;
+}
+.kit-run > .kit-run__body {
+  padding-bottom: var(--space-2);
+}
+.kit-run__body [data-draglist] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.kit-run__body .kit-run__item {
+  border-top: 1px solid var(--border);
+  scroll-margin-top: 63px;
+}
+.kit-run__head {
+  display: flex;
+  align-items: center;
+  gap: var(--run-gap);
+  height: 46px;
+  flex: none;
+  padding: 0 var(--space-3) 0 calc(var(--space-3) + 12px);
+  border-radius: var(--radius-input);
+  cursor: pointer;
+  min-width: 0;
+}
+/* A level is a step smaller than the one above it. */
+.kit-run__head[data-level="0"] {
+  height: 64px;
+}
+.kit-run__head[data-level="1"] {
+  height: 46px;
+}
+.kit-run__head[data-level="2"] {
+  height: 42px;
+}
+.kit-run > .kit-run__head {
+  border-radius: calc(var(--radius-panel) - 4px);
+  scroll-margin-top: var(--space-2);
+}
+.kit-run__item.is-open > .kit-run__head {
+  position: sticky;
+  top: var(--pin-top, 0px);
+  z-index: 12;
+  background: var(--surface);
+}
+.kit-run__body .kit-run__item.is-open > .kit-run__head {
+  top: var(--stick-book, calc(var(--pin-top, 0px) + 64px));
+  z-index: 11;
+  box-shadow: 0 1px 0 var(--border);
+  border-radius: var(--radius-input) var(--radius-input) 0 0;
+}
+.kit-run__body .kit-run__file.is-open > .kit-run__head {
+  top: var(--stick-file, calc(var(--pin-top, 0px) + 110px));
+  z-index: 10;
+}
+/* More than eight entries scroll in their own box, whose top is then where the open heads inside it stick. */
+.kit-run__many {
+  overflow: hidden auto;
+  overscroll-behavior: auto;
+  --stick-book: 0px;
+  --stick-file: 46px;
+}
+.kit-run__many .kit-run__many {
+  --stick-file: 0px;
+}
+.kit-run__item > .kit-run__body > .kit-run__many:has(> .kit-run__file) {
+  --stick-file: 0px;
+}
+.kit-run__many > * {
+  flex: none;
+}
+.kit-run__many::-webkit-scrollbar {
+  width: 6px;
+}
+.kit-run__many::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--text-primary) 26%, transparent);
+}
+.kit-run__many::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--text-primary) 42%, transparent);
+}
+.kit-run__many .kit-run__head {
+  padding-right: max(0px, calc(var(--space-3) - var(--sb, 0px)));
+}
+.kit-run__many .kit-run__item > .kit-run__head:has(.kit-run__name:focus-visible) {
+  box-shadow: inset var(--focus-ring);
+}
+.kit-run__item > .kit-run__head:hover {
+  background: var(--surface-muted);
+}
+.kit-run__item > .kit-run__head:has(.kit-run__name:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+.kit-run__head[data-level="0"] {
+  --ind: 0px;
+}
+.kit-run__head[data-level="1"] {
+  --ind: 24px;
+}
+.kit-run__head[data-level="2"] {
+  --ind: 48px;
+}
+.kit-run__head[data-level="3"] {
+  --ind: 72px;
+  height: 37px;
+}
+.kit-run__lead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 0 0 calc(var(--run-name) - var(--ind));
+  min-width: 0;
+}
+.kit-run__lead > .kit-grip {
+  justify-content: center;
+  width: 14px;
+}
+.kit-run__icon > * {
+  grid-area: 1 / 1;
+  display: inline-flex;
+}
+.kit-run__glyph {
+  visibility: var(--rank-n, visible);
+} /* not .kit-rank__n: the drag hook rewrites that one as a number */
+.kit-run__arrow {
+  visibility: var(--rank-arrow, hidden);
+  transform: rotate(var(--rank-turn, 0deg));
+  transition: transform 220ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kit-run__arrow {
+    transition: none;
+  }
+}
+.kit-run__icon {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 22px;
+  width: 22px;
+  color: var(--text-secondary);
+}
+.kit-run__name {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: none;
+  padding: 0;
+  outline: none;
+  font: inherit;
+  font-size: var(--font-size-base);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.kit-run__title {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex: 1;
+  min-width: 0;
+}
+.kit-run__title > .kit-run__name {
+  flex: none;
+  max-width: 100%;
+}
+.kit-run__start {
+  flex: none;
+  font-size: 11.5px !important;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+[data-level="0"] .kit-run__name {
+  font-size: 18px;
+  font-weight: var(--weight-semibold);
+}
+[data-level="1"] .kit-run__name {
+  font-size: 16px;
+  font-weight: var(--weight-semibold);
+}
+[data-level="2"] .kit-run__name {
+  font-size: 15px;
+}
+[data-level="3"] .kit-run__name {
+  font-size: 13px;
+}
+.kit-run__head.is-idle .kit-run__name {
+  color: var(--text-secondary);
+}
+.kit-run__head.is-running .kit-run__name {
+  font-weight: var(--weight-semibold);
+}
+.kit-run__files {
+  display: flex;
+  align-items: center;
+  flex: 0 0 56px;
+  color: var(--text-muted);
+}
+.kit-run__files > * {
+  color: var(--text-muted);
+}
+.kit-run__info {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--space-2);
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  font-size: var(--font-size-sm);
+}
+.kit-run__info > * {
+  min-width: 0;
+}
+.kit-run__info > .kit-run__text {
+  padding-left: 24px;
+} /* the status stands apart from the counts, in one column */
+.kit-run__info .kit-jump {
+  display: inline-flex;
+  font-size: var(--font-size-sm);
+  font-weight: var(--weight-semibold);
+}
+.kit-run__text {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  overflow: hidden;
+}
+.kit-run__text > * {
+  flex: none;
+}
+.kit-run__text > [title] {
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kit-run__text > .kit-run__reason {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  font-size: 12px;
+  line-height: 1.3;
+  color: color-mix(in oklch, var(--danger) 84%, var(--text-primary));
+}
+.kit-run__slides {
+  flex: 0 0 var(--run-slides);
+  text-align: right;
+  white-space: nowrap;
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+/* A failed file's reason also gets the blank left of its numbers, which keep their right edge like every column. */
+.kit-run__bar {
+  flex: 0 0 var(--run-bar);
+  min-width: 0;
+}
+.kit-run__bar > * {
+  width: 100%;
+}
+/* The bar takes the colour of the status beside it; a running one stays the accent. */
+.kit-run__bar > .is-Failed > .sg-progress__fill {
+  background: var(--danger);
+}
+.kit-run__bar > .is-Paused > .sg-progress__fill {
+  background: var(--warning);
+}
+.kit-run__bar > .is-Complete > .sg-progress__fill {
+  background: var(--success);
+}
+.kit-run__bar > .is-Pending > .sg-progress__fill,
+.kit-run__bar > .is-Cancelled > .sg-progress__fill {
+  background: var(--text-muted);
+}
+.kit-statusicon {
+  display: inline-flex;
+  margin-right: 5px;
+  vertical-align: -2px;
+}
+.kit-statusicon.is-pulse {
+  animation: kit-blink 1.2s ease-in-out infinite;
+}
+@keyframes kit-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kit-statusicon.is-pulse {
+    animation: none;
+  }
+}
+.kit-run__info .kit-jump--block {
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  border-radius: var(--radius-pill, 999px);
+}
+.kit-run__ctl {
+  display: flex;
+  justify-content: center;
+  flex: 0 0 42px;
+}
+.kit-run__head > :not(.kit-run__ctl) + .kit-run__ctl {
+  margin-left: calc(var(--run-tail) - var(--run-gap));
+}
+@media (max-width: 900px) {
+  .kit {
+    --run-name: 216px;
+    --run-gap: 6px;
+    --run-slides: 64px;
+    --run-bar: 48px;
+    --run-tail: 20px;
+  }
+  [data-run] {
+    --run-step: 16px;
+  }
+  .kit-run__head[data-level="1"] {
+    --ind: 16px;
+  }
+  .kit-run__head[data-level="2"] {
+    --ind: 32px;
+  }
+  .kit-run__head[data-level="3"] {
+    --ind: 48px;
+  }
+  .kit-run__lead {
+    gap: var(--space-1);
+  }
+  /* Narrow: a run of Tiến độ has no file icons, so its name and start time take that room; the columns after it stay. */
+  .is-progress .kit-run__head[data-level="0"]:not(:has(.kit-run__files > *)) .kit-run__lead {
+    flex-basis: calc(var(--run-name) + 56px + var(--run-gap));
+    margin-right: calc(-56px - var(--run-gap));
+  }
+  .kit-run__info {
+    grid-template-columns: 40px minmax(0, 1fr);
+    column-gap: var(--space-1);
+  }
+  .kit-run__info > .kit-run__text {
+    padding-left: var(--space-2);
+  }
+}
+.kit-run__msg {
+  padding: 0 var(--space-3) var(--space-2) 52px;
+}
+/* The slide a row became, in front of it like an id; the place is kept while there is none. */
+.kit-run__slide {
+  flex: 0 0 3ch;
+  min-width: 14px;
+  text-align: right;
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+.kit-run__where {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px !important;
+  line-height: 1.3;
+}
+.kit-run__head.is-deleting > * {
+  opacity: 0.5;
+}
+.kit-run__ctl [aria-disabled="true"],
+.kit-run__files [aria-disabled="true"],
+.kit-run__actions [aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: default;
+}
+.kit-run__hidden {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+}
+/* The log frame (LogBox.jsx). */
+.kit-log {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-input);
+  background: var(--surface-muted);
+  overflow: hidden;
+  font-size: var(--font-size-xs);
+}
+.kit-log__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 32px;
+  padding: 0 var(--space-1) 0 var(--space-3);
+}
+.kit-log.is-full > .kit-log__head {
+  border-bottom: 1px solid color-mix(in srgb, var(--text-muted) 30%, transparent);
+}
+.kit-log__title {
+  flex: none;
+  font-weight: var(--weight-semibold, 600);
+  color: var(--text-secondary);
+}
+.kit-log__head .kit-jump {
+  flex: none;
+}
+.kit-log__head > button:last-child:not(.kit-jump) {
+  margin-left: auto;
+}
+.kit-log.is-preview {
+  cursor: pointer;
+  user-select: none;
+  transition: border-color 120ms;
+}
+.kit-log.is-preview:hover {
+  border-color: var(--text-muted);
+}
+.kit-log.is-preview:has(:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+.kit-log.is-preview .kit-jump {
+  cursor: inherit;
+}
+/* Three lines at its foot, whatever there is to show. */
+.kit-log__peek {
+  position: relative;
+  height: 68px;
+  padding-bottom: 8px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  line-height: 20px;
+}
+.kit-log__peek .kit-log__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kit-log__peek .kit-log__detail {
+  display: none;
+}
+.kit-log__fold {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  border: none;
+  background: none;
+  font-family: var(--font-sans, inherit);
+  font-size: var(--font-size-xs);
+  line-height: 20px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+/* A veil lying over the two older lines: they run on under it, blurred; the newest is clear below it. */
+.kit-log__peek > .kit-log__fold {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 40px;
+  padding: 0;
+  outline: none;
+  color: var(--text-secondary);
+}
+.kit-log__peek > .kit-log__fold::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    color-mix(in srgb, var(--surface-muted) 78%, transparent) 50%,
+    color-mix(in srgb, var(--surface-muted) 45%, transparent)
+  );
+  backdrop-filter: blur(2px);
+}
+.kit-log__peek > .kit-log__fold {
+  z-index: 0;
+}
+.kit-log.is-preview:hover .kit-log__fold,
+.kit-log.is-full > .kit-log__fold:hover {
+  color: var(--text-primary);
+}
+.kit-log.is-full > .kit-log__fold {
+  width: 100%;
+  height: 28px;
+  border-top: 1px solid color-mix(in srgb, var(--text-muted) 30%, transparent);
+}
+.kit-log.is-full > .kit-log__fold:hover {
+  background: var(--surface-sunken);
+}
+.kit-log.is-full > .kit-log__fold:focus-visible {
+  outline: none;
+  box-shadow: inset var(--focus-ring);
+}
+.kit-log__lines {
+  position: relative;
+  overflow: auto;
+  padding: var(--space-2) 0;
+  font-family: var(--font-mono);
+  line-height: 20px;
+  user-select: text;
+  box-sizing: border-box;
+}
+.kit-log__lines:focus-visible {
+  outline: none;
+  box-shadow: inset var(--focus-ring);
+}
+.kit-log__sheet {
+  width: max-content;
+  min-width: 100%;
+}
+.kit-log__line {
+  display: flex;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+  white-space: pre;
+}
+.kit-log__mark {
+  flex: 0 0 14px;
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+}
+.kit-log__time {
+  flex: none;
+  color: var(--text-muted);
+}
+.kit-log__detail {
+  display: block;
+  color: var(--text-muted);
+}
+.is-warn > .kit-log__text,
+.is-warn > .kit-log__mark {
+  color: color-mix(in oklch, var(--warning) 50%, var(--text-primary));
+}
+.is-error > .kit-log__text,
+.is-error > .kit-log__mark {
+  color: color-mix(in oklch, var(--danger) 72%, var(--text-primary));
+}
+.kit-log__line.is-old,
+.kit-log__again.is-old {
+  opacity: 0.65;
+}
+.kit-log__line.is-at {
+  background: var(--accent-muted);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.kit-log__again {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+  color: var(--text-muted);
+  white-space: pre;
+}
+.kit-log__again::before,
+.kit-log__again::after {
+  content: "";
+  height: 1px;
+  background: color-mix(in srgb, var(--text-muted) 45%, transparent);
+  flex: 0 0 28px;
+}
+.kit-log__again::after {
+  flex: 1;
+}
+.kit-log__head > .kit-log__none {
+  height: auto;
+}
+.kit-log__none {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  height: 100%;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-sans, inherit);
+  color: var(--text-muted);
+}
+.kit-run__log {
+  flex: none;
+  min-width: 0;
+  margin: 0 var(--space-3) var(--space-2) 0;
+}
+.kit-run__body .kit-run__item > .kit-run__body > .kit-run__log:first-child {
+  margin-top: var(--space-2);
+}
+.kit-run__why {
+  margin: var(--space-2) var(--space-3) var(--space-2) 0;
+}
+.kit-run__item .kit-run__many {
+  margin-left: calc(-1 * var(--run-step));
+  padding-left: var(--run-step);
+} /* room for that inside a scroll box */
+.kit-run__row {
+  display: flow-root;
+}
+.kit-run__row > .kit-run__log {
+  margin: var(--space-2) var(--space-3) var(--space-2) var(--run-step);
+}
+.kit-run__rows {
+  border-top: 1px solid var(--border);
+}
+.kit-run__row > .kit-run__head:hover {
+  background: var(--surface-muted);
+}
+.kit-run__row > .kit-run__head:has(.kit-run__name:focus-visible) {
+  box-shadow: inset var(--focus-ring);
+}
+.kit-run__rows {
+  min-width: 0;
+}
+.kit-run__rows.is-rolling :is(.sg-vlist, .sg-vlist > div, .sg-vlist__item) {
+  transition:
+    top 220ms cubic-bezier(0.33, 1, 0.68, 1),
+    height 220ms cubic-bezier(0.33, 1, 0.68, 1);
+}
+.kit-run__rows.is-rolling .sg-vlist__item {
+  overflow: hidden;
+}
+.kit-run__rows .sg-vlist {
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
+  box-shadow: none;
+  border-radius: 0;
+}
+.kit-run__rows .sg-vlist:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+.kit-run__rows .kit-run__head {
+  padding-right: max(0px, calc(var(--space-3) - var(--sb, 0px)));
+}
+.kit-run__jump {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 6px var(--space-3) 6px 24px;
+  border-bottom: 1px solid var(--border);
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.kit-run__jump label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.kit-run__jump .kit-num {
+  width: 76px;
+  appearance: textfield;
+}
+.kit-run__jump .kit-num::-webkit-inner-spin-button,
+.kit-run__jump .kit-num::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.kit-run__jump .is-wrong {
+  color: var(--danger);
+}
+/* #endregion */
+
+/* "Xuống dưới cùng": the run's box carries on to the right, in the page's margin, with the same corners. */
+[data-run] {
+  position: relative;
+}
+/* It comes out from behind the box, which keeps its own round corners: a long arrow, the words stacked beside it. */
+[data-run] > .kit-run {
+  position: relative;
+  z-index: 1;
+}
+.kit-move {
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  width: calc(2 * var(--radius-panel) + 76px);
+  height: 100%;
+  max-height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid var(--kit-box-ring);
+  border-radius: var(--radius-panel);
+  background: var(--kit-box-muted);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+  visibility: hidden;
+  pointer-events: none;
+  translate: var(--kit-move-in) 0;
+  transition:
+    translate 260ms var(--ease-out-cubic),
+    visibility 0s linear 260ms;
+}
+.kit-move--end {
+  left: calc(100% - 2 * var(--radius-panel));
+  padding: 0 4px 0 calc(2 * var(--radius-panel));
+  --kit-move-in: -78px;
+}
+.kit-move--start {
+  right: calc(100% - 2 * var(--radius-panel));
+  padding: 0 calc(2 * var(--radius-panel)) 0 4px;
+  --kit-move-in: 78px;
+}
+.kit-move__arrow {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.kit-move:hover {
+  background: var(--kit-box-muted);
+  color: var(--accent);
+}
+.kit-run.is-error ~ .kit-move {
+  border-color: color-mix(in oklch, var(--danger) 60%, transparent);
+}
+.is-near-start > .kit-move--start,
+.is-near-end > .kit-move--end,
+.kit-move:focus-visible {
+  visibility: visible;
+  pointer-events: auto;
+  translate: 0;
+  transition: translate 260ms var(--ease-out-cubic);
+}
+.kit-move:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+/* Without a margin to grow into, the list makes one. */
+/* Little room beside the list: the tabs reach into the page's own margin and the list gives up the rest. Both keep only
+   their arrow where the status needs the width. */
+@media (max-width: 1240px) {
+  .kit-runpage.is-progress [data-draglist]:has(.kit-move) {
+    padding-left: 12px;
+    padding-right: 54px;
+  }
+  .kit-move--start {
+    width: calc(2 * var(--radius-panel) + 36px);
+  }
+  .kit-move--start > span {
+    display: none;
+  }
+}
+/* The red mark must not be cut off: the badge gives up its own icon for it. */
+@media (max-width: 1000px) {
+  .kit-run__text:has(> .kit-jump--inside) {
+    gap: 2px;
+  }
+  .kit-run__text:has(> .kit-jump--inside) > :first-child {
+    padding-inline: 4px;
+  }
+  .kit-run__text:has(> .kit-jump--inside) > :first-child svg {
+    display: none;
+  }
+}
+@media (max-width: 1000px) {
+  .kit-run__text > .sg-pill[role="status"] {
+    padding-inline: 4px;
+    font-size: 12px;
+  }
+  .kit-run__text > .sg-pill[role="status"] .kit-statusicon {
+    display: none;
+  }
+}
+@media (max-width: 1000px) {
+  .kit-runpage.is-progress [data-draglist]:has(.kit-move) {
+    padding-right: 12px;
+  }
+  .kit-move--end {
+    width: calc(2 * var(--radius-panel) + 36px);
+  }
+  .kit-move--end > span {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kit-move {
+    transition: none;
+  }
+}
+/* Kết quả has no handle: the rows start where Tiến độ's do, so the boxes line up under "Chọn". */
+.kit-runpage.is-results .kit-run__head {
+  padding-left: calc(var(--space-3) + 34px);
+}
+.kit-runpage.is-results {
+  --run-name: 278px;
+}
+@media (max-width: 1000px) {
+  .kit-runpage.is-results {
+    --run-name: 198px;
+  }
+}
+/* A day heading goes once nothing under it is left in sight. */
+.kit-day:not(:has(.kit-leaving:not([hidden]))) {
+  display: none;
+}

@@ -1,8 +1,9 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "SlideFiller",
-  "version": "0.1.0",
+  "version": "2.0.0",
   "identifier": "com.thnhmai06.slidefiller",
+  "mainBinaryName": "SlideFiller",
   "build": {
     "beforeDevCommand": "bun run dev",
     "devUrl": "http://localhost:1420",
@@ -12,9 +13,12 @@
   "app": {
     "windows": [
       {
+        "label": "main",
         "title": "SlideFiller",
-        "width": 800,
-        "height": 600
+        "width": 1200,
+        "height": 800,
+        "minWidth": 800,
+        "minHeight": 600
       }
     ],
     "security": {

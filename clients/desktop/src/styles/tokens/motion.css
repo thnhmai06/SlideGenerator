@@ -1,0 +1,31 @@
+/* Two durations, two curves (Emil Kowalski easings). No bounces, overshoots or springs;
+   fades and 4-6px translates only. Reduced motion must collapse all of it. */
+:root {
+  --motion-micro: 100ms; /* @kind other */
+  --motion-fast: 150ms; /* @kind other */
+  --motion-normal: 200ms; /* @kind other */
+  --motion-brand: 400ms; /* @kind other */
+  --motion-zero: 0ms; /* @kind other */
+  /* Theme reveal: the circle expanding from the theme button to the far corner.
+     Longer than --motion-brand because it crosses the whole window — the product
+     drives it off its own MotionBrand resource with a cubic ease-out. */
+  --motion-reveal: 560ms; /* @kind other */
+
+  --ease-out-quart: cubic-bezier(0.165, 0.84, 0.44, 1); /* @kind other */
+  --ease-out-cubic: cubic-bezier(0.215, 0.61, 0.355, 1); /* @kind other */
+
+  /* Brand-mark reveal, authored in the SlideGenerator Logo Figma prototype
+     (frames "Start" -> "Finish"). Do not substitute. */
+  --brand-reveal-delay: 1000ms; /* @kind other */
+  --brand-reveal-duration: 500ms; /* @kind other */
+  --brand-reveal-ease: cubic-bezier(0.15, 0.7, 0.1, 1); /* @kind other */
+
+  /* Aliases */
+  --duration-micro: var(--motion-micro); /* @kind other */
+  --duration-fast: var(--motion-fast); /* @kind other */
+  --duration-normal: var(--motion-normal); /* @kind other */
+  --motion-ui: var(--motion-fast); /* @kind other */
+  --motion-state: var(--motion-normal); /* @kind other */
+  --ease-quadratic-out: var(--ease-out-cubic); /* @kind other */
+  --ease-cubic-out: var(--ease-out-quart); /* @kind other */
+}
