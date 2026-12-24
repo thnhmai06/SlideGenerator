@@ -1,0 +1,106 @@
+name: "Desktop"
+
+on:
+  workflow_dispatch:
+  push:
+    paths: &paths
+      - "clients/desktop/**"
+      - "daemon/src/**"
+      - "daemon/tests/fixtures/protocol/**"
+      - ".github/workflows/desktop.yml"
+  pull_request:
+    types: [ ready_for_review ]
+    paths: *paths
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  SYNCFUSION_LICENSE_KEY: ${{ secrets.SYNCFUSION_LICENSE_KEY || 'empty' }}
+  GITHUB_USERNAME: ${{ github.actor }}
+  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+jobs:
+  page:
+    name: page
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: clients/desktop
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: daemon/global.json
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run typecheck
+      - run: bun run lint
+      - run: bun run test:unit
+      - run: bun run build
+      - run: bunx playwright install --with-deps chromium
+      - run: bun run test:stories
+      - name: Build the daemon
+        run: dotnet build src/SlideFiller/SlideFiller.csproj
+        working-directory: daemon
+      - run: bun run test:e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-traces
+          path: clients/desktop/test-results
+          if-no-files-found: ignore
+          retention-days: 14
+
+  native:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: windows-x64, runner: windows-latest }
+          - { name: windows-arm64, runner: windows-11-arm }
+          - { name: linux-x64, runner: ubuntu-latest }
+          - { name: linux-arm64, runner: ubuntu-26.04-arm }
+          - { name: macos-x64, runner: macos-26-intel }
+          - { name: macos-arm64, runner: macos-latest }
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: clients/desktop/src-tauri
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: daemon/global.json
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            clients/desktop/src-tauri/target
+          key: cargo-${{ matrix.name }}-${{ hashFiles('clients/desktop/src-tauri/Cargo.lock') }}
+      - name: Install the libraries of the web view
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+      - name: Build the daemon
+        run: dotnet build src/SlideFiller/SlideFiller.csproj
+        working-directory: daemon
+      - name: Stand in for the built page
+        run: New-Item -ItemType Directory -Force ../dist | Out-Null
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - name: cargo test
+        run: |
+          $exe = $IsWindows ? '.exe' : ''
+          $env:SLIDEFILLER_DAEMON = Resolve-Path "../../../daemon/src/SlideFiller/bin/Debug/net11.0/SlideFiller$exe"
+          cargo test
