@@ -14,7 +14,6 @@
 
 using FluentAssertions;
 using SlideFiller.Application.Generation.Services;
-using SlideFiller.Application.Workflows.Services;
 using SlideFiller.Domain.Generation.Jobs;
 using SlideFiller.Domain.Workflows.Control;
 using SlideFiller.Domain.Workflows.Jobs;
@@ -41,37 +40,37 @@ public sealed class WorkflowResumeIntegrationTests
 		await using var first = new WorkflowTestHarness();
 		var workflow = await first.StartAsync([first.BuildSpec()], "crash");
 		var outputPath = workflow.Slides[0].Output.OutputPath;
-		await WorkflowTestHarness.WaitUntilAsync(() => workflow.Slides[0].State.CurrentRow >= 1, TestTimeout,
+		await WorkflowTestHarness.WaitUntilAsync(() => workflow.Slides[0].State.Saved >= 1, TestTimeout,
 			"the job saved a row", Ct);
 
 		// The process dies mid-run: nothing but what reached the database survives.
 		await first.Runtime.ShutdownAsync();
 		await first.ForceRunningRowsAsync(Ct);
-		var persistedRow = Persisted(await first.Store.LoadAllAsync(), first).CurrentRow;
+		var persistedRow = Persisted(await first.Store.LoadAllAsync(), first).Saved;
 		persistedRow.Should().BeGreaterThanOrEqualTo(1);
 		var linesBefore = first.ReadLog(workflow.Id).Split('\n').Length;
 
 		await using var second = WorkflowTestHarness.OpenRecoveredOn(first);
 		await second.Runtime.RecoverAsync(Ct);
 
-		var recovered = second.Runtime.Find(workflow.Id).Should().BeOfType<GenerationWorkflow>().Subject;
-		recovered.Status.Should().Be(WorkflowStatus.Paused, "recovery never runs anything by itself");
-		recovered.Slides[0].Status.Should().Be(JobStatus.Paused);
-		recovered.Slides[0].State.CurrentRow.Should().Be(persistedRow);
+		var recovered = second.Find(workflow.Id).Should().BeOfType<GenerationWorkflow>().Subject;
+		recovered.Status.Should().Be(Status.Paused, "recovery never runs anything by itself");
+		recovered.Slides[0].Status.Should().Be(Status.Paused);
+		recovered.Slides[0].State.Saved.Should().Be(persistedRow);
 		File.Exists(outputPath).Should().BeFalse();
 
-		(await recovered.ResumeAsync()).Should().Be(ControlOutcome.Done);
+		second.Runtime.Resume([recovered.Id]).Should().Equal(Outcome.Accepted);
 		// Idle comes after the final status is stored; the status in memory changes just before that.
-		await recovered.WaitIdleAsync().WaitAsync(TestTimeout, Ct);
+		await second.IdleAsync();
 
-		recovered.Status.Should().Be(WorkflowStatus.Complete, second.ReadLog(workflow.Id));
-		recovered.Slides[0].Status.Should().Be(JobStatus.Complete);
-		recovered.Slides[0].State.Phase.Should().Be(GenerationPhase.Done);
-		File.Exists(outputPath).Should().BeTrue();
+		recovered.Status.Should().Be(Status.Complete, second.ReadLog(workflow.Id));
+		recovered.Slides[0].Status.Should().Be(Status.Complete);
+				File.Exists(outputPath).Should().BeTrue();
 		File.Exists(Path.ChangeExtension(outputPath, ".partial.pptx")).Should().BeFalse();
 		second.ReadLog(workflow.Id).Split('\n').Length.Should().BeGreaterThan(linesBefore,
 			"the recovered run appends to the same log file");
-		(await second.Store.LoadAllAsync()).Single().Workflow.Status.Should().Be(WorkflowStatus.Complete);
+		await second.Store.FlushAsync();
+		(await second.Store.LoadAllAsync()).Single().Jobs.Should().OnlyContain(job => job.Status == Status.Complete);
 	}
 
 	private static SlideJobState Persisted(

@@ -28,6 +28,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<ProjectReference Include="..\..\src\SlideFiller.Shared\SlideFiller.Shared.csproj"/>
 		<ProjectReference Include="..\..\src\SlideFiller\SlideFiller.csproj"/>
 		<ProjectReference Include="..\..\src\SlideFiller.Client\SlideFiller.Client.csproj"/>
 		<ProjectReference Include="..\..\src\SlideFiller.Protocol\SlideFiller.Protocol.csproj"/>
@@ -39,6 +40,9 @@
 		<ProjectReference Include="..\..\src\Domain\SlideFiller.Domain.Images\SlideFiller.Domain.Images.csproj"/>
 		<ProjectReference Include="..\..\src\Application\SlideFiller.Application.Generation\SlideFiller.Application.Generation.csproj"/>
 		<ProjectReference Include="..\..\src\Application\SlideFiller.Application.Settings\SlideFiller.Application.Settings.csproj"/>
+		<ProjectReference Include="..\..\src\Application\SlideFiller.Application.Updates\SlideFiller.Application.Updates.csproj"/>
+		<ProjectReference Include="..\..\src\Domain\SlideFiller.Domain.Updates\SlideFiller.Domain.Updates.csproj"/>
+		<ProjectReference Include="..\..\src\SlideFiller.Shared\SlideFiller.Shared.csproj"/>
 		<ProjectReference Include="..\..\src\Application\SlideFiller.Application.Workflows\SlideFiller.Application.Workflows.csproj"/>
 		<ProjectReference Include="..\..\src\Domain\SlideFiller.Domain.Settings\SlideFiller.Domain.Settings.csproj"/>
 		<ProjectReference Include="..\..\src\Domain\SlideFiller.Domain.Workflows\SlideFiller.Domain.Workflows.csproj"/>
@@ -48,6 +52,5 @@
 		<ProjectReference Include="..\..\src\Infrastructure\SlideFiller.Infrastructure.Workflows\SlideFiller.Infrastructure.Workflows.csproj"/>
 	</ItemGroup>
 	<ItemGroup>
-		<Compile Include="..\Application\SlideFiller.Application.Workflows.Tests\WorkflowControl.cs" Link="WorkflowControl.cs"/>
 	</ItemGroup>
 </Project>

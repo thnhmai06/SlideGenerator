@@ -15,7 +15,6 @@
 using System.IO.Compression;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Office2019.Drawing.SVG;
-using DocumentFormat.OpenXml.Office2021.PowerPoint.Comment;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Validation;
 using FluentAssertions;
@@ -64,7 +63,7 @@ public sealed class SlideCopyIntegrationTests : IDisposable
 
 			presentation.RemoveSlideAt(presentation.SlideCount - 1);
 		});
-		using (var reopened = await _service.OpenPresentationAsync(new PresentationIdentifier(output), Ct))
+		using (var reopened = (await _service.OpenPresentationAsync(new PresentationIdentifier(output), Ct)).Require())
 		{
 			AddAll(reopened, template);
 			reopened.Save();
@@ -104,7 +103,7 @@ public sealed class SlideCopyIntegrationTests : IDisposable
 	public async Task Notes_ChangedOnOneCopy_LeavesTheOther()
 	{
 		var template = Template("Layouts.pptx");
-		First(template).Placeholders.Should().Contain("speech");
+		First(template).NotePlaceholders.Should().Contain("speech");
 		var output = await Generate(template, presentation =>
 		{
 			AddAll(presentation, template);
@@ -112,27 +111,22 @@ public sealed class SlideCopyIntegrationTests : IDisposable
 			presentation.Slides.First().Notes!.Paragraphs.Single().TextParts.Single().Text = "Changed";
 		});
 
-		using var saved = await _service.OpenPresentationReadOnlyAsync(new PresentationIdentifier(output), Ct);
+		using var saved = (await _service.OpenPresentationReadOnlyAsync(new PresentationIdentifier(output), Ct)).Require();
 		saved.Slides.Select(slide => slide.Notes?.DisplayText)
 			.Should().Equal("Changed", null, "Say {{speech}} to {{name}}");
 	}
 
-	/// <summary>Comments and links to slides are named, and the copy has neither.</summary>
+	/// <summary>Links to slides are named, and the copy has none.</summary>
 	[Fact]
-	public async Task Uncopyable_CommentsAndSlideLinks_AreNamedAndLeftOut()
+	public async Task Uncopyable_SlideLinks_AreNamedAndLeftOut()
 	{
-		var template = Template("Layouts.pptx", file =>
-		{
-			Slides(file)[0].AddNewPart<SlideCommentsPart>().CommentList = new P.CommentList();
-			Slides(file)[1].AddNewPart<PowerPointCommentPart>().CommentList =
-				new CommentList();
-		});
+		var template = Template("Layouts.pptx");
 		var output = await Generate(template, presentation => AddAll(presentation, template));
 
-		using var original = await _service.OpenPresentationReadOnlyAsync(new PresentationIdentifier(template), Ct);
+		using var original = (await _service.OpenPresentationReadOnlyAsync(new PresentationIdentifier(template), Ct)).Require();
 		original.Slides.Select(slide => string.Join(", ", slide.Uncopyable))
-			.Should().Equal("comments", "comments, links to slides");
-		using var copy = await _service.OpenPresentationReadOnlyAsync(new PresentationIdentifier(output), Ct);
+			.Should().Equal("", "links to slides");
+		using var copy = (await _service.OpenPresentationReadOnlyAsync(new PresentationIdentifier(output), Ct)).Require();
 		copy.Slides.Should().OnlyContain(slide => slide.Uncopyable.Count == 0);
 	}
 
@@ -147,7 +141,7 @@ public sealed class SlideCopyIntegrationTests : IDisposable
 			Picture(presentation.Slides.ElementAt(1)).SetImage(new MemoryStream(Png));
 		});
 
-		using var saved = await _service.OpenPresentationReadOnlyAsync(new PresentationIdentifier(output), Ct);
+		using var saved = (await _service.OpenPresentationReadOnlyAsync(new PresentationIdentifier(output), Ct)).Require();
 		var original = Bytes(Picture(First(template)));
 		saved.Slides.Select(slide => Bytes(Picture(slide))).Should().BeEquivalentTo([original, Png, original],
 			options => options.WithStrictOrdering());
@@ -166,7 +160,7 @@ public sealed class SlideCopyIntegrationTests : IDisposable
 			presentation.AddSlide(First(template));
 		});
 
-		using var saved = await _service.OpenPresentationReadOnlyAsync(new PresentationIdentifier(output), Ct);
+		using var saved = (await _service.OpenPresentationReadOnlyAsync(new PresentationIdentifier(output), Ct)).Require();
 		Bytes(Picture(saved.Slides.Last())).Should().Equal(Bytes(Picture(First(template))));
 	}
 
@@ -261,62 +255,50 @@ public sealed class SlideCopyIntegrationTests : IDisposable
 		Errors(file).Should().BeEmpty();
 	}
 
-	/// <summary>The content follows the extension of the output, and macros never reach it.</summary>
+	/// <summary>A presentation that can hold macros is refused.</summary>
 	[Theory]
-	[InlineData("pptm", "pptx")]
-	[InlineData("potx", "pptx")]
-	[InlineData("potm", "potx")]
-	[InlineData("pptx", "potx")]
-	public async Task Save_AnotherFileType_ChangesTheContentType(string from, string to)
+	[InlineData("deck.pptm")]
+	[InlineData("deck.potm")]
+	public async Task OpenPresentationReadOnlyAsync_MacroFile_Throws(string file)
+	{
+		var open = () => _service.OpenPresentationReadOnlyAsync(new PresentationIdentifier(file), Ct);
+
+		await open.Should().ThrowAsync<ArgumentException>();
+	}
+
+	/// <summary>A deck made from a template is what its extension says, and never a template.</summary>
+	[Theory]
+	[InlineData("pptx")]
+	[InlineData("ppsx")]
+	public async Task Save_FromTemplate_WritesTheTypeOfTheExtension(string type)
 	{
 		var template = Template("Layouts.pptx", file =>
 		{
-			if (from.EndsWith('m'))
-				file.PresentationPart!.AddNewPart<VbaProjectPart>().FeedData(new MemoryStream([1, 2, 3]));
 			file.PresentationPart!.Presentation!.Save();
-			file.ChangeDocumentType(from switch
-			{
-				"pptm" => PresentationDocumentType.MacroEnabledPresentation,
-				"potm" => PresentationDocumentType.MacroEnabledTemplate,
-				"potx" => PresentationDocumentType.Template,
-				_ => PresentationDocumentType.Presentation
-			});
+			file.ChangeDocumentType(PresentationDocumentType.Template);
 		});
 		var output = await Generate(template, presentation =>
 		{
 			presentation.AddSlide(First(template));
 			presentation.Save(presentation.Identifier.Path);
 			presentation.AddSlide(First(template));
-		}, to);
+		}, type);
 
 		using var file = PresentationDocument.Open(output, false);
-		file.DocumentType.Should().Be(to == "potx"
-			? PresentationDocumentType.Template
+		file.DocumentType.Should().Be(type == "ppsx"
+			? PresentationDocumentType.Slideshow
 			: PresentationDocumentType.Presentation);
 		Slides(file).Should().HaveCount(2);
-		Entries(output, "").Should().NotContain(name => name.Contains("vba"));
 		Errors(file).Should().BeEmpty();
-		using var saved = await _service.OpenPresentationReadOnlyAsync(new PresentationIdentifier(output), Ct);
+		using var saved = (await _service.OpenPresentationReadOnlyAsync(new PresentationIdentifier(output), Ct)).Require();
 		var original = First(template);
 		foreach (var slide in saved.Slides)
 		{
 			Bytes(Picture(slide)).Should().Equal(Bytes(Picture(original)));
-			slide.Shapes.Select(shape => shape.DisplayText).Should()
-				.Equal(original.Shapes.Select(shape => shape.DisplayText));
+			slide.TextBoxes.Select(box => box.DisplayText).Should()
+				.Equal(original.TextBoxes.Select(box => box.DisplayText));
 			slide.Notes!.DisplayText.Should().Be(original.Notes!.DisplayText);
 		}
-	}
-
-	/// <summary>A file protected with a password says so.</summary>
-	[Fact]
-	public async Task OpenPresentationAsync_EncryptedFile_SaysWhy()
-	{
-		var path = Path.Combine(_folder, "protected.pptx");
-		File.Copy(Path.Combine("fixtures", "data", "formats", "People-protected.xlsx"), path);
-
-		var open = () => _service.OpenPresentationReadOnlyAsync(new PresentationIdentifier(path), Ct);
-
-		await open.Should().ThrowAsync<InvalidDataException>().WithMessage("*password*");
 	}
 
 	#region Helpers
@@ -335,12 +317,12 @@ public sealed class SlideCopyIntegrationTests : IDisposable
 
 	private Slide First(string template)
 	{
-		return _service.OpenPresentationAsync(new PresentationIdentifier(template), Ct).Result.Slides.First();
+		return _service.OpenPresentationAsync(new PresentationIdentifier(template), Ct).Result.Require().Slides.First();
 	}
 
 	private void AddAll(Presentation presentation, string template)
 	{
-		using var source = _service.OpenPresentationReadOnlyAsync(new PresentationIdentifier(template), Ct).Result;
+		using var source = _service.OpenPresentationReadOnlyAsync(new PresentationIdentifier(template), Ct).Result.Require();
 		foreach (var slide in source.Slides) presentation.AddSlide(slide);
 	}
 
@@ -348,7 +330,7 @@ public sealed class SlideCopyIntegrationTests : IDisposable
 	{
 		var output = Path.Combine(_folder, $"output.{extension}");
 		File.Copy(template, output);
-		using var presentation = await _service.OpenPresentationAsync(new PresentationIdentifier(output), Ct);
+		using var presentation = (await _service.OpenPresentationAsync(new PresentationIdentifier(output), Ct)).Require();
 		while (presentation.SlideCount > 0) presentation.RemoveSlideAt(presentation.SlideCount - 1);
 		fill(presentation);
 		presentation.Save();

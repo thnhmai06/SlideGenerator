@@ -18,6 +18,7 @@ using Microsoft.Extensions.Logging;
 using SlideFiller.Application.Documents.Ports;
 using Stubble.Core;
 using Stubble.Core.Builders;
+using Stubble.Core.Exceptions;
 
 namespace SlideFiller.Infrastructure.Documents.Services;
 
@@ -48,9 +49,6 @@ internal sealed partial class MustacheEngine(ILogger<MustacheEngine>? logger = n
 		.Configure(settings => settings.SetEncodingFunction(value => value))
 		.Build();
 
-	// Regex to find mustache tags: {{key}}, {{{key}}}, {{#key}}, {{^key}}, {{/key}}, {{>key}}
-	private static readonly Regex TagRegex = TagPattern();
-
 	/// <inheritdoc />
 	public IReadOnlySet<string> ScanPlaceholders(string templateText)
 	{
@@ -58,17 +56,14 @@ internal sealed partial class MustacheEngine(ILogger<MustacheEngine>? logger = n
 
 		logger?.LogDebug("Scanning template text for mustache placeholders");
 
-		var matches = TagRegex.Matches(templateText);
 		var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-		foreach (Match match in matches)
+		foreach (Match tag in AnyTag().Matches(templateText))
 		{
-			var rawKey = match.Groups[1].Value.Trim();
-			if (rawKey.StartsWith('!') || rawKey.StartsWith('/')) continue;
+			if (tag.Groups["kind"].Value is "!" or "/" or "=") continue;
 
-			// Normalize key: handles #, ^, &, >, and nested property access like key.prop
-			var key = rawKey.TrimStart('#', '^', '&', '>', ' ').Split('.')[0];
-			if (!string.IsNullOrWhiteSpace(key)) keys.Add(key);
+			// The value of a nested property comes from its first part. A name cannot span lines, as no column has such a one.
+			var key = NameOf(tag).Split('.')[0].Trim();
+			if (key.Length > 0 && !key.Any(char.IsControl)) keys.Add(key);
 		}
 
 		if (keys.Count > 0)
@@ -83,6 +78,8 @@ internal sealed partial class MustacheEngine(ILogger<MustacheEngine>? logger = n
 	{
 		if (string.IsNullOrWhiteSpace(templateText) || resolvedValue.Count == 0)
 			return templateText;
+		// Stubble never comes back from a change of the braces that is not complete, such as "{{=x}}".
+		if (BraceChange().IsMatch(templateText)) return templateText;
 
 		logger?.LogDebug("Attempting text replacement with {Count} values", resolvedValue.Count);
 
@@ -97,8 +94,21 @@ internal sealed partial class MustacheEngine(ILogger<MustacheEngine>? logger = n
 			data[kvp.Key] = SmartParse(kvp.Value, isComplex);
 		}
 
-		// 3. Render the template
-		var rendered = Renderer.Render(templateText, data);
+		// 3. Render the template, with the tags that have no value set aside so that they stay as written
+		var unbound = new List<string>();
+		string rendered;
+		try
+		{
+			rendered = Renderer.Render(SetAside(templateText, data, unbound), data);
+		}
+		catch (Exception exception) when (exception is StubbleException or IndexOutOfRangeException)
+		{
+			// A section without its end, or braces at the end of the text: a slip in one box must not cost the whole file.
+			logger?.LogDebug("The template text is not well formed and stays as it is written");
+			return templateText;
+		}
+
+		for (var i = 0; i < unbound.Count; i++) rendered = rendered.Replace(Marker(i), unbound[i]);
 
 		logger?.LogDebug(rendered == templateText
 			? "Rendering produced no changes"
@@ -116,17 +126,41 @@ internal sealed partial class MustacheEngine(ILogger<MustacheEngine>? logger = n
 	///     - Property access: {{obj.prop}}
 	///     These keys need to be parsed into objects or arrays rather than simple strings.
 	/// </remarks>
+	// Only tags outside every section: inside one, a name may belong to the item the section is at.
+	private static string SetAside(string template, Dictionary<string, object> data, List<string> unbound)
+	{
+		var depth = 0;
+		return AnyTag().Replace(template, tag =>
+		{
+			var kind = tag.Groups["kind"].Value;
+			var name = NameOf(tag);
+			if (kind is "#" or "^") depth++;
+			else if (kind == "/") depth--;
+			else if (depth <= 0 && kind is "" or "&" && name != "." && !data.ContainsKey(name)
+			         && !data.ContainsKey(name.Split('.')[0]))
+			{
+				unbound.Add(tag.Value);
+				return Marker(unbound.Count - 1);
+			}
+
+			return tag.Value;
+		});
+	}
+
+	// Private use characters, which no text on a slide holds.
+	private static string Marker(int index)
+	{
+		return $"\uE000{index}\uE001";
+	}
+
 	private static HashSet<string> GetComplexKeys(string template)
 	{
 		var complexKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-		var matches = TagRegex.Matches(template);
-		foreach (Match match in matches)
+		foreach (Match tag in AnyTag().Matches(template))
 		{
-			var raw = match.Groups[1].Value.Trim();
-			if (raw.StartsWith('#') || raw.StartsWith('^'))
-				complexKeys.Add(raw.TrimStart('#', '^', ' ').Split('.')[0]);
-			else if (raw.Contains('.'))
-				complexKeys.Add(raw.Split('.')[0]);
+			var kind = tag.Groups["kind"].Value;
+			var name = NameOf(tag);
+			if (kind is "#" or "^" || (kind is "" or "&" && name.Contains('.'))) complexKeys.Add(name.Split('.')[0]);
 		}
 
 		return complexKeys;
@@ -204,6 +238,16 @@ internal sealed partial class MustacheEngine(ILogger<MustacheEngine>? logger = n
 		}
 	}
 
-	[GeneratedRegex(@"\{\{\{?([#\^/&!>]?\s*[\w\.\-]+)\s*\}?\}\}", RegexOptions.Compiled)]
-	private static partial Regex TagPattern();
+	private static string NameOf(Match tag)
+	{
+		return tag.Groups["name"].Value.Trim();
+	}
+
+	// The blanks around a name belong to its group and are trimmed after: several ways to divide them would make braces
+	// that never close take time that grows with the cube of the text.
+	[GeneratedRegex(@"\{\{(?<raw>\{)?(?>\s*)(?<kind>[#^/&!>=]?)(?<name>(?>[^{}]*))(?(raw)\})\}\}")]
+	private static partial Regex AnyTag();
+
+	[GeneratedRegex(@"\{\{\s*=")]
+	private static partial Regex BraceChange();
 }

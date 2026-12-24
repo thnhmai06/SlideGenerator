@@ -13,6 +13,7 @@
  */
 
 using SlideFiller.Domain.Settings;
+using SlideFiller.Shared;
 
 namespace SlideFiller.Application.Settings.Ports;
 
@@ -29,7 +30,7 @@ public interface ISettingProvider
 
 /// <summary>
 ///     Defines the contract for managing the application settings lifecycle:
-///     load from disk, persist to disk, update in memory, and reset to defaults.
+///     load from disk, persist to disk and change.
 /// </summary>
 public interface ISettingManager : ISettingProvider
 {
@@ -40,11 +41,13 @@ public interface ISettingManager : ISettingProvider
 	/// <summary>Persists the current in-memory settings to disk.</summary>
 	Task Save();
 
-	/// <summary>Resets all settings to factory defaults and persists them to disk.</summary>
-	Task ResetToDefaults();
-
-	/// <summary>
-	///     Replaces the current settings with <paramref name="newSetting" /> and persists them to disk.
-	/// </summary>
-	Task Update(Setting newSetting);
+	/// <summary>Changes some of the settings and persists them to disk. Callers may run at the same time.</summary>
+	/// <param name="patch">The fields to change.</param>
+	/// <param name="stored">
+	///     Receives the new settings when something was stored, one call at a time and in the order of the changes. It must
+	///     not block or change the settings.
+	/// </param>
+	/// <returns>The settings now in effect, or the problem with the change.</returns>
+	/// <exception cref="IOException">The settings could not be saved; they are as before.</exception>
+	Task<Result<Setting>> Update(SettingPatch patch, Action<Setting>? stored = null);
 }

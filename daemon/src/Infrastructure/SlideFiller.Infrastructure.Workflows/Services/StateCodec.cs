@@ -26,6 +26,7 @@ internal sealed class StateCodec : IStateCodec
 
 	/// <summary>Creates the codec.</summary>
 	/// <param name="converters">The converters of the types the workflows store.</param>
+	/// <param name="modifiers">The changes to how a type is read and written.</param>
 	public StateCodec(IEnumerable<JsonConverter> converters, IEnumerable<Action<JsonTypeInfo>> modifiers)
 	{
 		_options = new JsonSerializerOptions();

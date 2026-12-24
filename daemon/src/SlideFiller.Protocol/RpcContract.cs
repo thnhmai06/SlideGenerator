@@ -23,7 +23,7 @@ public static class RpcContract
 	/// <summary>Daemon to client notification: <c>event(string type, JsonElement body)</c>.</summary>
 	public const string EventMethod = "event";
 
-	/// <summary>The message name is not in the <see cref="MessageCatalog" />.</summary>
+	/// <summary>The message name is not in the message catalog.</summary>
 	public const int UnknownMessage = 1001;
 
 	/// <summary>The body does not deserialize to the message.</summary>

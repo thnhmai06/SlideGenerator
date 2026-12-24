@@ -15,17 +15,16 @@
 using FluentAssertions;
 using SlideFiller.Application.Generation.Services;
 using SlideFiller.Application.Workflows.Messages;
-using SlideFiller.Application.Workflows.Services;
-using SlideFiller.Domain.Generation.Recipes;
+using SlideFiller.Domain.Documents.Workbooks;
 using SlideFiller.Domain.Workflows.Jobs;
-using SlideFiller.Domain.Workflows.Workflows;
+using SlideFiller.Domain.Workflows.Control;
 using Xunit;
 
 namespace SlideFiller.Infrastructure.Workflows.Tests.Integration;
 
 /// <summary>
 ///     Two workflows of three jobs each run concurrently through the real runtime and the real
-///     <c>JobGate</c>: the shared cap (<c>MaxConcurrentJobs</c>) holds across workflows, not just within one, and
+///     <c>Runtime</c>: the shared cap (<c>MaxConcurrentJobs</c>) holds across workflows, not just within one, and
 ///     every job still completes.
 /// </summary>
 public sealed class WorkflowConcurrencyIntegrationTests
@@ -52,24 +51,24 @@ public sealed class WorkflowConcurrencyIntegrationTests
 		}
 
 		foreach (var workflow in workflows)
-			await workflow.WaitIdleAsync().WaitAsync(TestTimeout, TestContext.Current.CancellationToken);
+			await harness.IdleAsync();
 
 		// Replay the status changes in publish order: the jobs whose latest status is Running are exactly the
-		// jobs simultaneously inside SlideJob (a job publishes its terminal status before it releases its slot).
-		var latest = new Dictionary<(WorkflowId, int), JobStatus>();
+		// jobs simultaneously inside SlideJob (status and place change in one step).
+		var latest = new Dictionary<JobId, Status>();
 		var peak = 0;
-		foreach (var change in harness.Events.All.OfType<JobStatusChanged>())
+		foreach (var change in harness.Events.All.OfType<JobChanged>())
 		{
-			latest[(change.Id, change.Job)] = change.Status;
-			peak = Math.Max(peak, latest.Values.Count(status => status == JobStatus.Running));
+			latest[change.Job.Id] = change.Job.Status;
+			peak = Math.Max(peak, latest.Values.Count(status => status == Status.Running));
 		}
 
 		peak.Should().BeLessThanOrEqualTo(2, "MaxConcurrentJobs=2 must hold across both workflows");
 		foreach (var workflow in workflows)
 		{
-			workflow.Jobs.Should().OnlyContain(job => job.Status == JobStatus.Complete,
+			workflow.Jobs.Should().OnlyContain(job => job.Status == Status.Complete,
 				$"every job must reach Complete despite the cap. Log:\n{harness.ReadLog(workflow.Id)}");
-			workflow.Status.Should().Be(WorkflowStatus.Complete);
+			workflow.Status.Should().Be(Status.Complete);
 		}
 	}
 }

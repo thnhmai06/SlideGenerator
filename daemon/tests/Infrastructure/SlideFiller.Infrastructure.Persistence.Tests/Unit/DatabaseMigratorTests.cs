@@ -15,7 +15,6 @@
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using SlideFiller.Infrastructure.Generation.Persistence;
 using SlideFiller.Infrastructure.Workflows.Persistence;
 using Xunit;
 
@@ -40,7 +39,7 @@ public sealed class DatabaseMigratorTests : IDisposable
 	}
 
 	/// <summary>
-	///     A fresh database gets every module's tables in write-ahead-log mode, and migrating it again changes
+	///     A fresh database gets the tables in write-ahead-log mode, and migrating it again changes
 	///     nothing.
 	/// </summary>
 	[Fact]
@@ -52,11 +51,8 @@ public sealed class DatabaseMigratorTests : IDisposable
 		var again = () => MigrateAll(builder);
 
 		again.Should().NotThrow();
-		using var recipes = new RecipesDbContext(RecipesDbContext.OptionsFor(builder));
 		using var workflows = new WorkflowsDbContext(WorkflowsDbContext.OptionsFor(builder));
-		recipes.Database.GetPendingMigrations().Should().BeEmpty();
 		workflows.Database.GetPendingMigrations().Should().BeEmpty();
-		recipes.Recipes.Should().BeEmpty();
 		workflows.Workflows.Should().BeEmpty();
 		workflows.Jobs.Should().BeEmpty();
 		JournalMode(builder).Should().Be("wal");
@@ -74,7 +70,6 @@ public sealed class DatabaseMigratorTests : IDisposable
 
 	private static void MigrateAll(SqliteConnectionStringBuilder builder)
 	{
-		RecipesDbContext.Migrate(builder);
 		WorkflowsDbContext.Migrate(builder);
 	}
 }

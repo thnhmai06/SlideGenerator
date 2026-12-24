@@ -22,8 +22,8 @@ using Xunit;
 namespace SlideFiller.Infrastructure.Settings.Tests.Unit;
 
 /// <summary>
-///     Unit tests for <see cref="SettingManager" />, verifying load/save lifecycle (including real
-///     JSON round-tripping to disk), defaults reset, and state propagation. Each test runs in
+///     Unit tests for <see cref="SettingManager" />, verifying loading and changing with real
+///     JSON round-tripping to disk. Each test runs in
 ///     isolation against a unique temp file path (via the test-only <c>filePath</c> constructor
 ///     override), never touching the real user settings file.
 /// </summary>
@@ -49,75 +49,106 @@ public sealed class SettingManagerTests : IDisposable
 	{
 		if (File.Exists(_testFilePath))
 			File.Delete(_testFilePath);
+		if (Directory.Exists(_testFilePath + ".tmp"))
+			Directory.Delete(_testFilePath + ".tmp");
 	}
-
-	#region ResetToDefaults
-
-	/// <summary>
-	///     Verifies that <see cref="SettingManager.ResetToDefaults" /> replaces <see cref="SettingManager.Current" />
-	///     with a default <see cref="Setting" /> instance regardless of any previously applied configuration.
-	/// </summary>
-	[Fact]
-	public async Task ResetToDefaults_WithCustomSetting_SetsCurrentToDefault()
-	{
-		var custom = new Setting
-		{
-			Performance = new Setting.PerformanceSetting { MaxConcurrentJobs = 42u }
-		};
-		await _manager.Update(custom);
-
-		await _manager.ResetToDefaults();
-
-		_manager.Current.Should().Be(DefaultSetting);
-	}
-
-	#endregion
 
 	#region Update
 
-	/// <summary>
-	///     Verifies that <see cref="SettingManager.Update" /> replaces <see cref="SettingManager.Current" />
-	///     with the supplied <see cref="Setting" /> instance and persists it to disk as JSON.
-	/// </summary>
-	[Fact]
-	public async Task Update_NewSetting_UpdatesCurrentAndPersistsToDisk()
+	private static SettingPatch Jobs(long count)
 	{
-		var newSetting = new Setting
-		{
-			Performance = new Setting.PerformanceSetting { MaxConcurrentJobs = 7u }
-		};
-
-		await _manager.Update(newSetting);
-
-		_manager.Current.Should().Be(newSetting);
-		File.Exists(_testFilePath).Should().BeTrue();
-		(await File.ReadAllTextAsync(_testFilePath, TestContext.Current.CancellationToken)).Should()
-			.NotBeNullOrWhiteSpace();
+		return new SettingPatch { Performance = new SettingPatch.PerformancePatch { MaxConcurrentJobs = count } };
 	}
 
-	#endregion
-
-	#region Save
-
-	/// <summary>
-	///     Verifies that <see cref="SettingManager.Save" /> writes <see cref="SettingManager.Current" />'s
-	///     field values to disk without any transformation.
-	/// </summary>
-	[Fact]
-	public async Task Save_CurrentSetting_WritesFieldsToDisk()
+	private static SettingPatch Password(string password)
 	{
-		var setting = new Setting
+		return new SettingPatch
 		{
-			Network = new Setting.NetworkSetting
-			{
-				Proxy = new Setting.Proxy { Password = "plain-text" }
-			}
+			Network = new SettingPatch.NetworkPatch { Proxy = new SettingPatch.ProxyPatch { Password = password } }
 		};
+	}
 
-		await _manager.Update(setting);
+	private async Task<Setting> Reload()
+	{
+		var reader = new SettingManager(_logger, _testFilePath);
+		await reader.Load();
+		return reader.Current;
+	}
 
-		var content = await File.ReadAllTextAsync(_testFilePath, TestContext.Current.CancellationToken);
-		content.Should().Contain("plain-text");
+	/// <summary>A change is in effect, on disk, and reported.</summary>
+	[Fact]
+	public async Task Update_ValidPatch_StoresAndReports()
+	{
+		var reported = new List<Setting>();
+
+		var result = await _manager.Update(Jobs(7), reported.Add);
+
+		result.Value.Should().Be(_manager.Current);
+		_manager.Current.Performance.MaxConcurrentJobs.Should().Be(7u);
+		(await Reload()).Should().Be(_manager.Current);
+		reported.Should().Equal(_manager.Current);
+		File.Exists(_testFilePath + ".tmp").Should().BeFalse();
+	}
+
+	/// <summary>A refused change stores and reports nothing.</summary>
+	[Fact]
+	public async Task Update_OutOfRange_ChangesNothing()
+	{
+		await _manager.Update(Jobs(7));
+		var reported = new List<Setting>();
+
+		var result = await _manager.Update(Jobs(0), reported.Add);
+
+		result.Problem.Should().BeOfType<SettingProblem.OutOfRange>();
+		_manager.Current.Performance.MaxConcurrentJobs.Should().Be(7u);
+		(await Reload()).Should().Be(_manager.Current);
+		reported.Should().BeEmpty();
+	}
+
+	/// <summary>A change to the values already in effect stores nothing.</summary>
+	[Fact]
+	public async Task Update_NothingDifferent_ReportsNothing()
+	{
+		var reported = new List<Setting>();
+
+		var result = await _manager.Update(new SettingPatch(), reported.Add);
+
+		result.Value.Should().Be(DefaultSetting);
+		reported.Should().BeEmpty();
+		File.Exists(_testFilePath).Should().BeFalse();
+	}
+
+	/// <summary>Changes of different fields made at the same time are all kept, and reported in their order.</summary>
+	[Fact]
+	public async Task Update_ConcurrentFields_KeepsBoth()
+	{
+		var reported = new List<Setting>();
+
+		await Task.WhenAll(
+			Task.Run(() => _manager.Update(Jobs(7), reported.Add), TestContext.Current.CancellationToken),
+			Task.Run(() => _manager.Update(Password("secret"), reported.Add), TestContext.Current.CancellationToken));
+
+		var stored = await Reload();
+		stored.Performance.MaxConcurrentJobs.Should().Be(7u);
+		stored.Network.Proxy.Password.Should().Be("secret");
+		reported.Should().HaveCount(2);
+		reported[^1].Should().Be(stored);
+	}
+
+	/// <summary>When the file cannot be written, the settings in effect stay those of the file.</summary>
+	[Fact]
+	public async Task Update_SaveFails_KeepsCurrentAndFile()
+	{
+		await _manager.Update(Jobs(7));
+		Directory.CreateDirectory(_testFilePath + ".tmp");
+		var reported = new List<Setting>();
+
+		var update = () => _manager.Update(Jobs(9), reported.Add);
+
+		await update.Should().ThrowAsync<Exception>();
+		_manager.Current.Performance.MaxConcurrentJobs.Should().Be(7u);
+		(await Reload()).Should().Be(_manager.Current);
+		reported.Should().BeEmpty();
 	}
 
 	#endregion
@@ -149,10 +180,7 @@ public sealed class SettingManagerTests : IDisposable
 	public async Task Load_SettingsFilePresent_ReturnsTrueAndUpdatesCurrent()
 	{
 		var writer = new SettingManager(_logger, _testFilePath);
-		await writer.Update(new Setting
-		{
-			Performance = new Setting.PerformanceSetting { MaxConcurrentJobs = 99u }
-		});
+		await writer.Update(Jobs(99));
 
 		var result = await _manager.Load();
 

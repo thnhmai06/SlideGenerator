@@ -12,59 +12,66 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using SlideFiller.Domain.Workflows.Workflows;
+using SlideFiller.Domain.Workflows.Control;
+using SlideFiller.Shared;
 
 namespace SlideFiller.Domain.Workflows.Jobs;
 
-/// <summary>
-///     The business model of one unit of work inside a <see cref="Workflow" />. Only the job writes its state; only
-///     its workflow writes its <see cref="Status" />. A job that keeps no state uses this type directly; one that
-///     does uses <see cref="Job{TState}" />.
-/// </summary>
-/// <param name="kind">The persisted discriminator of the job type, for example <c>generation.slides</c>.</param>
-public class Job(string kind)
+/// <summary>One unit of work of a run.</summary>
+public class Job(JobId id, string kind)
 {
-	/// <summary>The job's position in its workflow, assigned when it is added; with the workflow id it is the key.</summary>
-	public int Index { get; internal set; } = -1;
+	/// <summary>Identifier.</summary>
+	public JobId Id { get; } = id;
 
-	/// <summary>The persisted discriminator of the job type.</summary>
+	/// <summary>What kind of work it is.</summary>
 	public string Kind { get; } = kind;
 
-	/// <summary>The job's status. Set only by the owning workflow.</summary>
-	public JobStatus Status { get; internal set; }
+	/// <summary>Where it stands.</summary>
+	public Status Status { get; internal set; }
 
-	/// <summary>The workflow that owns the job.</summary>
-	public Workflow Workflow { get; internal set; } = null!;
+	/// <summary>Position in its run; a smaller number comes first, and numbers may have gaps.</summary>
+	public long Order { get; internal set; }
 
-	/// <summary>The jobs of the workflow that must complete before this one starts.</summary>
-	public IReadOnlyList<Job> Dependencies { get; internal set; } = [];
+	/// <summary>1, plus one for every resume.</summary>
+	public int Attempt { get; internal set; } = 1;
 
-	/// <summary>A condition checked when the dependencies are done; when false the job is skipped.</summary>
-	public Func<bool>? Condition { get; internal set; }
+	/// <summary>How many things went wrong without failing it.</summary>
+	public int Warnings { get; internal set; }
 
-	/// <summary>Whether the job can never start, because a job it depends on was cancelled or skipped.</summary>
-	public bool IsOrphan => Status is JobStatus.Pending or JobStatus.Paused or JobStatus.Failed &&
-	                        Dependencies.Any(job => job.Status is JobStatus.Cancelled or JobStatus.Skipped);
+	/// <summary>When it ended; <see langword="null" /> while it has not.</summary>
+	public DateTimeOffset? Finished { get; internal set; }
 
-	/// <summary>The progress clients can show, derived from the current state.</summary>
+	/// <summary>Why it is <see cref="Control.Status.Failed" />.</summary>
+	public Problem? Error { get; internal set; }
+
+	/// <summary>How far it is, from its state.</summary>
 	public virtual JobProgress Progress => JobProgress.None;
+
+	internal void Enter(Status status, DateTimeOffset now, Problem? error = null)
+	{
+		Status = status;
+		Finished = status.IsOver ? now : null;
+		Error = status == Status.Failed ? error : null;
+	}
+
+	internal void Resume()
+	{
+		Attempt++;
+		Enter(Status.Pending, default);
+	}
 }
 
-/// <summary>A job whose restart point is a small value it saves as it makes progress.</summary>
-/// <typeparam name="TState">The state; it must serialize through the state codec.</typeparam>
-/// <param name="kind">The persisted discriminator of the job type.</param>
-/// <param name="describe">Describes a state for clients; <see langword="null" /> reports nothing.</param>
-public sealed class Job<TState>(string kind, Func<TState, JobProgress>? describe = null) : Job(kind)
+/// <summary>A job with a state of type <typeparamref name="TState" />, from which it goes on.</summary>
+public sealed class Job<TState>(JobId id, string kind, Func<TState, JobProgress>? describe = null) : Job(id, kind)
 	where TState : struct
 {
-	/// <summary>The last saved state. Set only by the job that owns this model.</summary>
+	/// <summary>What was last saved.</summary>
 	public TState State { get; internal set; }
 
 	/// <inheritdoc />
 	public override JobProgress Progress => Describe(State);
 
-	/// <summary>Describes a state for clients.</summary>
-	/// <param name="state">The state to describe.</param>
+	/// <summary>Gets how far a state is.</summary>
 	public JobProgress Describe(TState state)
 	{
 		return describe?.Invoke(state) ?? JobProgress.None;

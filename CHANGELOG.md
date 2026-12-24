@@ -1,0 +1,51 @@
+# Changelog
+
+What users notice in each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+### Added
+
+- One run can use several workbooks and several template slides.
+- Workbooks can also be `.xls`, `.xlsb`, `.xltx`, `.csv` and `.tsv`, and workbooks with a password can be opened.
+- Results can be saved as `.ppsx`, which opens as a slide show.
+- Placeholders are filled wherever you can type on a slide: also in tables, SmartArt graphics and the titles of charts.
+- The speaker notes are kept on every slide, and their placeholders are filled when you ask for it.
+- You can choose which rows of a worksheet to use: all of them, a range, or one of several equal parts.
+- When no picture link of a row works, a picture you choose for all rows is used.
+- A picture can be cropped around the eyes, the nose or the mouth, besides the whole face.
+- Before a run starts you see every file it will make and everything that stands in the way, all at once.
+- You can change the order of runs and files while they work. What is higher in the list goes first.
+- Two windows can be open at the same time and show the same work.
+- Release notes are shown in the app, with the date and the size of the update.
+
+### Changed
+
+- The app is now called SlideFiller. It was SlideGenerator.
+- A file goes on from its last finished slide after a pause, an error, a restart or a crash. If the unfinished file was
+  deleted or damaged, it is made again from the first slide.
+- While a run is paused its workbook is closed, so you can edit it in Excel and then resume. The new content is used from
+  the next slide on.
+- A presentation appears in the save folder only when it is complete. An older file with the same name stays until then.
+- Settings can be changed while files are being made, and a new number of files at a time applies at once.
+- Cells are read as Excel shows them, with their date and number formats.
+- The app is one portable package, and its data is kept in your user folder, so an update does not touch it.
+- Errors say what is wrong and with which file, for example that a workbook is open in another program.
+
+### Deprecated
+
+### Removed
+
+- Files with macros (`.xlsm`, `.pptm`) are no longer accepted. Save them as `.xlsx` or `.pptx` first.
+- Runs, settings and exported configurations of SlideGenerator 1.x are not carried over.
+
+### Fixed
+
+### Security
+
+- Only your own user account can connect to the part of the app that makes the files. It no longer opens a network port.
+- A workbook can point to pictures on your computer only when you allow it for that run.
+
+## Older versions
+
+The notes of SlideGenerator 1.1.0 and earlier are on [GitHub Releases](https://github.com/thnhmai06/SlideGenerator/releases).

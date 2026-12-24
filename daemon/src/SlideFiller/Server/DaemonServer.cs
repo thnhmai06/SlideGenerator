@@ -13,7 +13,6 @@
  */
 
 using System.IO.Pipes;
-using Mediator;
 using Microsoft.Extensions.Logging;
 
 namespace SlideFiller.Server;
@@ -23,13 +22,13 @@ internal sealed class DaemonServer
 {
 	private readonly ILogger<DaemonServer> _logger;
 	private readonly DaemonOptions _options;
-	private readonly ISender _sender;
+	private readonly Router _router;
 	private readonly ClientSessions _sessions;
 
-	internal DaemonServer(DaemonOptions options, ISender sender, ClientSessions sessions, ILogger<DaemonServer> logger)
+	internal DaemonServer(DaemonOptions options, Router router, ClientSessions sessions, ILogger<DaemonServer> logger)
 	{
 		_options = options;
-		_sender = sender;
+		_router = router;
 		_sessions = sessions;
 		_logger = logger;
 	}
@@ -41,20 +40,12 @@ internal sealed class DaemonServer
 	/// <param name="ct">Stops the server.</param>
 	public async Task RunAsync(CancellationToken ct)
 	{
-		var ready = false;
+		var pipe = Listen();
+		_logger.LogInformation("Ready on pipe {Pipe}.", _options.PipeName);
 		try
 		{
 			while (!ct.IsCancellationRequested)
 			{
-				var pipe = new NamedPipeServerStream(_options.PipeName, PipeDirection.InOut,
-					NamedPipeServerStream.MaxAllowedServerInstances, PipeTransmissionMode.Byte,
-					PipeOptions.CurrentUserOnly | PipeOptions.Asynchronous);
-				if (!ready)
-				{
-					_logger.LogInformation("Ready on pipe {Pipe}.", _options.PipeName);
-					ready = true;
-				}
-
 				try
 				{
 					await pipe.WaitForConnectionAsync(ct).ConfigureAwait(false);
@@ -62,17 +53,18 @@ internal sealed class DaemonServer
 				catch (IOException exception)
 				{
 					// Windows reports a client that left before it was accepted this way; the others must still be served.
-					await pipe.DisposeAsync().ConfigureAwait(false);
 					_logger.LogDebug(exception, "A client left before it was accepted.");
+					var left = pipe;
+					pipe = Listen();
+					await left.DisposeAsync().ConfigureAwait(false);
 					continue;
 				}
-				catch
-				{
-					await pipe.DisposeAsync().ConfigureAwait(false);
-					throw;
-				}
 
-				Serve(pipe);
+				// On Unix the last pipe that closes takes the clients that wait to be accepted with it, so the next one
+				// opens before this client can leave.
+				var client = pipe;
+				pipe = Listen();
+				Serve(client);
 			}
 		}
 		catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -80,13 +72,21 @@ internal sealed class DaemonServer
 		}
 		finally
 		{
+			await pipe.DisposeAsync().ConfigureAwait(false);
 			await Task.WhenAll(_sessions.All.Select(session => session.DisposeAsync().AsTask())).ConfigureAwait(false);
 		}
 	}
 
+	private NamedPipeServerStream Listen()
+	{
+		return new NamedPipeServerStream(_options.PipeName, PipeDirection.InOut,
+			NamedPipeServerStream.MaxAllowedServerInstances, PipeTransmissionMode.Byte,
+			PipeOptions.CurrentUserOnly | PipeOptions.Asynchronous);
+	}
+
 	private void Serve(Stream pipe)
 	{
-		var session = new ClientSession(pipe, _sender, _options.ChannelCapacity, _logger);
+		var session = new ClientSession(pipe, _router, _options.ChannelCapacity, _logger);
 		_sessions.Add(session);
 		session.Start();
 		_logger.LogInformation("A client connected ({Count} connected).", _sessions.Count);

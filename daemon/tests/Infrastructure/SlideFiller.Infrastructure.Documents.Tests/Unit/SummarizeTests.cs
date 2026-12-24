@@ -25,47 +25,48 @@ namespace SlideFiller.Infrastructure.Documents.Tests.Unit;
 /// </summary>
 public sealed class SummarizeTests
 {
-	/// <summary>A worksheet preview holds the header and at most <see cref="Worksheet.MaxPreviewRows" /> rows.</summary>
+	/// <summary>A worksheet summary counts every row below the header, blank ones too, and reads only the header.</summary>
 	[Fact]
-	public void Summarize_WorksheetWithManyRows_CapsThePreviewRows()
+	public void Summarize_Worksheet_CountsRecordsAndReadsOnlyTheHeader()
 	{
 		var sheet = new FakeWorksheet("Sheet1", 100);
 
-		var summary = sheet.Summarize(true);
+		var summary = sheet.Summarize();
 
-		summary.Worksheet.Name.Should().Be("Sheet1");
-		summary.Count.Should().Be(99, "the first row is the header");
-		summary.Preview!.Value.Headers.Should().Equal("r1");
-		summary.Preview.Value.Rows.Should().HaveCount(Worksheet.MaxPreviewRows);
-		summary.Preview.Value.Rows[0].Should().Equal("r2");
-	}
-
-	/// <summary>Without a preview request no row beyond the header is read.</summary>
-	[Fact]
-	public void Summarize_WorksheetWithoutPreview_ReadsOnlyTheHeader()
-	{
-		var sheet = new FakeWorksheet("Sheet1", 10);
-
-		var summary = sheet.Summarize(false);
-
-		summary.Preview.Should().BeNull();
+		summary.Name.Should().Be("Sheet1");
+		summary.Records.Should().Be(99);
+		summary.Headers.Should().Equal("r1");
 		sheet.RowsRead.Should().Equal(1);
 	}
 
-	/// <summary>A slide lists as image shapes only the shapes that hold a picture, and numbers itself by position.</summary>
+	/// <summary>A preview holds the first records the filter keeps, numbered in the worksheet.</summary>
+	[Fact]
+	public void Preview_Filtered_GivesTheFirstKeptRecords()
+	{
+		var sheet = new FakeWorksheet("Sheet1", 100);
+
+		var preview = sheet.Preview(new IndexRangeFilter(31, 80));
+
+		preview.Total.Should().Be(50);
+		preview.Rows.Should().HaveCount(Worksheet.MaxPreviewRows);
+		preview.Rows[0].Record.Should().Be(31);
+		preview.Rows[0].Values.Should().Equal("r32");
+	}
+
+	/// <summary>A slide lists only the shapes that hold a picture, with their frames.</summary>
 	[Fact]
 	public void Summarize_Slide_ListsOnlyPictureShapes()
 	{
-		var withImage = new FakeShape();
-		withImage.SetImage(new MemoryStream([1, 2, 3]));
-		var withoutImage = new FakeShape();
+		var withImage = new FakeShape(true);
+		var withoutImage = new FakeShape(false);
 		var slide = new FakeSlide([withoutImage, withImage]);
 
 		var summary = slide.Summarize();
 
-		summary.ImageShapes.Should().ContainSingle();
+		summary.Shapes.Should().ContainSingle();
 		summary.Placeholders.Should().Equal("name");
-		summary.Size.Should().Be(new SizeF(100, 50));
+		summary.NotePlaceholders.Should().Equal("note");
+		(summary.Width, summary.Height).Should().Be((100, 50));
 	}
 
 	private sealed class FakeWorksheet(string name, int rowCount) : Worksheet
@@ -88,14 +89,32 @@ public sealed class SummarizeTests
 		}
 	}
 
+	private sealed class FakeShape(bool hasImage) : Shape
+	{
+		public override string Name => "FakeShape";
+		public override ShapeIdentifier Identifier => new(Name);
+		public override RectangleF Bounds => RectangleF.Empty;
+
+		public override Stream? OpenImage()
+		{
+			return hasImage ? new MemoryStream([1, 2, 3], false) : null;
+		}
+
+		public override void SetImage(Stream image)
+		{
+			throw new NotSupportedException();
+		}
+	}
+
 	private sealed class FakeSlide(IReadOnlyList<Shape> shapes) : Slide
 	{
 		public override IEnumerable<Shape> Shapes => shapes;
 		public override SlideIdentifier Identifier => new(1);
 		public override SizeF Size => new(100, 50);
 		public override IReadOnlyList<string> Placeholders => ["name"];
-
-		public override Shape? Notes => null;
+		public override IReadOnlyList<string> NotePlaceholders => ["note"];
+		public override IReadOnlyList<TextBox> TextBoxes => [];
+		public override TextBox? Notes => null;
 
 		public override IReadOnlyList<string> Uncopyable => [];
 

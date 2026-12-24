@@ -97,6 +97,49 @@ public sealed class ParagraphFormatIntegrationTests
 		Fill("<a:p><a:r><a:t>{{blank}}</a:t></a:r></a:p>").Should().Be("<a:p/>");
 	}
 
+	/// <summary>The paragraph that stays empty keeps the size of its text: at 18 pt it would stretch the row of a table.</summary>
+	[Fact]
+	public void Compose_NothingLeft_KeepsTheSizeOfTheText()
+	{
+		Fill("<a:p><a:pPr algn=\"r\"/><a:r><a:rPr sz=\"800\" b=\"1\"/><a:t>{{blank}}</a:t></a:r></a:p>")
+			.Should().Be("<a:p><a:pPr algn=\"r\"/><a:endParaRPr sz=\"800\" b=\"1\"/></a:p>");
+	}
+
+	/// <summary>An equation stays where it stands between the texts around it.</summary>
+	[Theory]
+	[InlineData("<a14:m xmlns:a14=\"http://schemas.microsoft.com/office/drawing/2010/main\"/>")]
+	[InlineData("<mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\">" +
+	            "<mc:Choice xmlns:a14=\"http://schemas.microsoft.com/office/drawing/2010/main\" Requires=\"a14\"><a14:m/>" +
+	            "</mc:Choice><mc:Fallback><a:r><a:t>x</a:t></a:r></mc:Fallback></mc:AlternateContent>")]
+	public void Compose_EquationInParagraph_StaysInPlace(string equation)
+	{
+		Fill($"<a:p><a:r><a:t>Of {{{{name}}}}: </a:t></a:r>{equation}<a:r><a:t> and {{{{name}}}}</a:t></a:r></a:p>")
+			.Should().Be($"<a:p><a:r><a:t>Of </a:t></a:r><a:r><a:t>Alice</a:t></a:r><a:r><a:t>: </a:t></a:r>{equation}" +
+			             "<a:r><a:t> and </a:t></a:r><a:r><a:t>Alice</a:t></a:r></a:p>");
+	}
+
+	/// <summary>A section that does not close, or closes without opening, leaves its text box as it is written.</summary>
+	[Theory]
+	[InlineData("{{#items}}{{name}}")]
+	[InlineData("{{name}}{{/items}}")]
+	[InlineData("{{#items}}{{name}}{{/other}}")]
+	[InlineData("{{= name}} {{name}}")]
+	[InlineData("{{name}} {{=x}}")]
+	public void Compose_BrokenSection_KeepsTheTextAsWritten(string text)
+	{
+		Fill($"<a:p><a:r><a:t>{text}</a:t></a:r></a:p>").Should().Be($"<a:p><a:r><a:t>{text}</a:t></a:r></a:p>");
+	}
+
+	/// <summary>Braces that never close are plain text, and the tag beside them is filled.</summary>
+	[Theory]
+	[InlineData("{{")]
+	[InlineData("{{=")]
+	public void Compose_OpenBracesAfterATag_FillsTheTag(string braces)
+	{
+		Fill($"<a:p><a:r><a:t>{{{{name}}}} {braces}</a:t></a:r></a:p>").Should()
+			.Contain("<a:t>Alice</a:t>").And.Contain($"<a:t> {braces}</a:t>");
+	}
+
 	private static string Fill(string paragraphs)
 	{
 		const string namespaces = "xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"";
@@ -104,7 +147,7 @@ public sealed class ParagraphFormatIntegrationTests
 			$"<p:sp xmlns:p=\"http://schemas.openxmlformats.org/presentationml/2006/main\" {namespaces}>" +
 			$"<p:txBody><a:bodyPr/>{paragraphs}</p:txBody></p:sp>");
 
-		new TextComposer(new MustacheEngine()).Compose(new OpenXmlShape(shape, null!),
+		new TextComposer(new MustacheEngine()).Compose(new OpenXmlTextBox(shape.TextBody!),
 			new Dictionary<string, string>
 				{ ["name"] = "Alice", ["items"] = "a,b", ["lines"] = "one\r\ntwo\u0001 😀", ["blank"] = "" });
 

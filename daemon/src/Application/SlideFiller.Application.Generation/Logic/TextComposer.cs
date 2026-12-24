@@ -20,7 +20,7 @@ using SlideFiller.Domain.Documents.Presentations;
 namespace SlideFiller.Application.Generation.Logic;
 
 /// <summary>
-///     Renders template placeholders across all paragraphs of a shape while preserving
+///     Renders template placeholders across all paragraphs of a text box while preserving
 ///     per-TextPart formatting through coverage ratio distribution.
 /// </summary>
 /// <remarks>
@@ -42,7 +42,7 @@ namespace SlideFiller.Application.Generation.Logic;
 ///         <item>Render the marked template via <see cref="ITemplateEngine" />.</item>
 ///         <item>Parse the rendered output to extract per-paragraph chunks and per-marker content.</item>
 ///         <item>
-///             Reconstruct the shape: for each chunk, create a new paragraph and distribute
+///             Reconstruct the box: for each chunk, create a new paragraph and distribute
 ///             the rendered text across TextParts proportionally (Coverage Ratio).
 ///         </item>
 ///     </list>
@@ -52,16 +52,16 @@ public sealed partial class TextComposer(ITemplateEngine templateEngine)
 	#region Public API
 
 	/// <summary>
-	///     Renders all template placeholders in the given shape, replacing them with values
+	///     Renders all template placeholders in the given text box, replacing them with values
 	///     from <paramref name="resolvedValue" /> while preserving the formatting of each text part.
 	/// </summary>
-	/// <param name="shape">The shape whose paragraphs will be processed.</param>
+	/// <param name="box">The box whose paragraphs will be processed.</param>
 	/// <param name="resolvedValue">A dictionary mapping placeholder names to their resolved string values.</param>
-	public void Compose(Shape shape, IReadOnlyDictionary<string, string> resolvedValue)
+	public void Compose(TextBox box, IReadOnlyDictionary<string, string> resolvedValue)
 	{
-		if (shape.ParagraphCount == 0 || resolvedValue.Count == 0) return;
+		if (box.ParagraphCount == 0 || resolvedValue.Count == 0) return;
 
-		var (flat, partSpans, paraEnds) = FlattenShape(shape);
+		var (flat, partSpans, paraEnds) = FlattenBox(box);
 		if (string.IsNullOrWhiteSpace(flat)) return;
 
 		var segments = ScanSegments(flat, paraEnds);
@@ -69,13 +69,14 @@ public sealed partial class TextComposer(ITemplateEngine templateEngine)
 
 		var (markedTemplate, markerMap) = BuildMarkedTemplate(flat, segments, partSpans, paraEnds);
 		var rendered = templateEngine.Render(markedTemplate, resolvedValue);
+		if (rendered == markedTemplate) return;
 		var validParaIndices = paraEnds.Select(e => e.ParagraphIndex).ToHashSet();
 		var chunks = ParseChunks(rendered, markerMap, validParaIndices);
 		var blankParagraphs = paraEnds
 			.Where((end, i) => end.Position == (i == 0 ? 0 : paraEnds[i - 1].Position))
 			.Select(end => end.ParagraphIndex)
 			.ToHashSet();
-		ReconstructShape(shape, chunks, markerMap, blankParagraphs);
+		ReconstructBox(box, chunks, markerMap, blankParagraphs);
 	}
 
 	#endregion
@@ -83,10 +84,10 @@ public sealed partial class TextComposer(ITemplateEngine templateEngine)
 	#region Step 1: Flatten
 
 	/// <summary>
-	///     Flattens the hierarchical structure of the shape into a single string, while also mapping
+	///     Flattens the hierarchical structure of the box into a single string, while also mapping
 	///     text parts and paragraph ends to their corresponding positions in the flat representation.
 	/// </summary>
-	/// <param name="shape">The shape containing paragraphs and text parts to be flattened.</param>
+	/// <param name="box">The box containing paragraphs and text parts to be flattened.</param>
 	/// <returns>
 	///     A tuple containing:
 	///     - A string representing the concatenated text of all paragraphs and text parts.
@@ -94,14 +95,14 @@ public sealed partial class TextComposer(ITemplateEngine templateEngine)
 	///     - A read-only list indicating the end positions of each paragraph in the flat string.
 	/// </returns>
 	private static (string Flat, IReadOnlyList<PartSpan> PartSpans, IReadOnlyList<ParagraphEnd> Ends)
-		FlattenShape(Shape shape)
+		FlattenBox(TextBox box)
 	{
 		var sb = new StringBuilder();
 		var spans = new List<PartSpan>();
 		var ends = new List<ParagraphEnd>();
 		var paraIndex = 0;
 
-		foreach (var para in shape.Paragraphs)
+		foreach (var para in box.Paragraphs)
 		{
 			foreach (var part in para.TextParts)
 			{
@@ -148,11 +149,11 @@ public sealed partial class TextComposer(ITemplateEngine templateEngine)
 	#region Step 4: Build marked template
 
 	/// <summary>
-	///     Constructs a marked template string and a corresponding marker map based on the flattened shape,
+	///     Constructs a marked template string and a corresponding marker map based on the flattened box,
 	///     detected segments, part spans, and paragraph ends. The marked template replaces segment contents
 	///     with uniquely identifiable markers, allowing later reconstruction of text parts.
 	/// </summary>
-	/// <param name="flat">The flattened string representation of the shape's content.</param>
+	/// <param name="flat">The flattened string representation of the box's content.</param>
 	/// <param name="segments">A list of contiguous segments detected in the flattened string.</param>
 	/// <param name="partSpans">
 	///     A list of part spans indicating the mapping of text parts to their positions in the flattened
@@ -425,15 +426,15 @@ public sealed partial class TextComposer(ITemplateEngine templateEngine)
 	}
 
 	/// <summary>
-	///     Reconstructs the shape by mapping processed text chunks back to paragraphs and markers within the shape.
+	///     Reconstructs the box by mapping processed text chunks back to paragraphs and markers within the box.
 	/// </summary>
-	/// <param name="shape">
-	///     The shape to be reconstructed. Represents the target of the reconstruction process and will be modified
+	/// <param name="box">
+	///     The box to be reconstructed. Represents the target of the reconstruction process and will be modified
 	///     by adding new paragraphs based on the provided chunks.
 	/// </param>
 	/// <param name="chunks">
 	///     A read-only list of tuples where each tuple contains a paragraph index and a corresponding chunk of processed text.
-	///     These chunks represent the text content to be added back to paragraphs in the shape.
+	///     These chunks represent the text content to be added back to paragraphs in the box.
 	/// </param>
 	/// <param name="markerMap">
 	///     A dictionary containing marker entries, where the key is a string identifying a marker and the value is a list of
@@ -441,25 +442,25 @@ public sealed partial class TextComposer(ITemplateEngine templateEngine)
 	///     segments.
 	/// </param>
 	/// <param name="blankParagraphs">The paragraphs without text in the template: they are spacing, so they are kept.</param>
-	private static void ReconstructShape(
-		Shape shape,
+	private static void ReconstructBox(
+		TextBox box,
 		IReadOnlyList<(int ParaIndex, string Chunk)> chunks,
 		Dictionary<string, Marker> markerMap,
 		HashSet<int> blankParagraphs)
 	{
-		var sources = shape.Paragraphs.ToList();
-		shape.ClearParagraph();
+		var sources = box.Paragraphs.ToList();
+		box.ClearParagraph();
 
 		foreach (var (paraIndex, chunk) in chunks)
 		{
-			var para = blankParagraphs.Contains(paraIndex) ? shape.AddParagraph(sources[paraIndex]) : null;
+			var para = blankParagraphs.Contains(paraIndex) ? box.AddParagraph(sources[paraIndex]) : null;
 
 			foreach (var (id, rendered) in ParseChunkMarkers(chunk, markerMap))
 			{
 				var marker = markerMap[id];
 				var content = marker.StaticText ?? rendered;
 				if (content.Length == 0) continue;
-				para ??= shape.AddParagraph(sources[paraIndex]);
+				para ??= box.AddParagraph(sources[paraIndex]);
 
 				foreach (var (source, text) in SplitByRatio(content, marker.Coverages))
 				{
@@ -534,7 +535,7 @@ public sealed partial class TextComposer(ITemplateEngine templateEngine)
 	///     A <c>PartSpan</c> describes a segment of text extracted from an <see cref="TextPart" />.
 	///     It is used to map portions of text within a flattened representation back to their
 	///     original sources during text transformations, ensuring that formatting and structure
-	///     are preserved when reconstructing shapes or paragraphs.
+	///     are preserved when reconstructing boxes or paragraphs.
 	/// </remarks>
 	private record PartSpan(TextPart Source, int GlobalStart, int Length);
 

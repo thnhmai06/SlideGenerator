@@ -61,7 +61,7 @@ internal sealed class WorkflowsDbContext(DbContextOptions<WorkflowsDbContext> op
 		modelBuilder.Entity<JobRow>(e =>
 		{
 			e.ToTable("Jobs");
-			e.HasKey(r => new { r.WorkflowId, r.Index });
+			e.HasKey(r => new { r.WorkflowId, r.Id });
 		});
 	}
 
@@ -91,18 +91,23 @@ internal sealed class WorkflowRow
 	public string Kind { get; set; } = "";
 	public string Name { get; set; } = "";
 	public string Input { get; set; } = "";
-	public string Status { get; set; } = "";
+	public long? Order { get; set; }
+	public int Attempt { get; set; }
 	public string Created { get; set; } = "";
 	public string? Finished { get; set; }
 }
 
-/// <summary>A row of the <c>Jobs</c> table.</summary>
 internal sealed class JobRow
 {
 	public string WorkflowId { get; set; } = "";
-	public int Index { get; set; }
+	public string Id { get; set; } = "";
 	public string Kind { get; set; } = "";
 	public string Status { get; set; } = "";
+	public long Order { get; set; }
+	public int Attempt { get; set; }
+	public int Warnings { get; set; }
+	public string? Finished { get; set; }
+	public string? Error { get; set; }
 	public string State { get; set; } = "";
 	public string Updated { get; set; } = "";
 }

@@ -1,0 +1,210 @@
+{
+  "Workbook.NotFound": {
+    "type": "Workbook.NotFound",
+    "message": "m",
+    "path": "/in/a.xlsx"
+  },
+  "Workbook.Locked": {
+    "type": "Workbook.Locked",
+    "message": "m",
+    "path": "/in/a.xlsx"
+  },
+  "Workbook.Corrupt": {
+    "type": "Workbook.Corrupt",
+    "message": "m",
+    "path": "/in/a.xlsx"
+  },
+  "Workbook.PasswordRequired": {
+    "type": "Workbook.PasswordRequired",
+    "message": "m",
+    "path": "/in/a.xlsx"
+  },
+  "Workbook.WrongPassword": {
+    "type": "Workbook.WrongPassword",
+    "message": "m",
+    "path": "/in/a.xlsx"
+  },
+  "Workbook.NoRecords": {
+    "type": "Workbook.NoRecords",
+    "message": "m",
+    "path": "/in/a.xlsx"
+  },
+  "Worksheet.NotFound": {
+    "type": "Worksheet.NotFound",
+    "message": "m",
+    "path": "/in/a.xlsx",
+    "worksheet": "S"
+  },
+  "Worksheet.InvalidRowFilter": {
+    "type": "Worksheet.InvalidRowFilter",
+    "message": "m",
+    "path": "/in/a.xlsx",
+    "worksheet": "S"
+  },
+  "Worksheet.NoRecords": {
+    "type": "Worksheet.NoRecords",
+    "message": "m",
+    "path": "/in/a.xlsx",
+    "worksheet": "S"
+  },
+  "Template.NotFound": {
+    "type": "Template.NotFound",
+    "message": "m",
+    "path": "/in/t.pptx"
+  },
+  "Template.Locked": {
+    "type": "Template.Locked",
+    "message": "m",
+    "path": "/in/t.pptx"
+  },
+  "Template.Corrupt": {
+    "type": "Template.Corrupt",
+    "message": "m",
+    "path": "/in/t.pptx"
+  },
+  "Template.PasswordProtected": {
+    "type": "Template.PasswordProtected",
+    "message": "m",
+    "path": "/in/t.pptx"
+  },
+  "Template.InvalidSlide": {
+    "type": "Template.InvalidSlide",
+    "message": "m",
+    "path": "/in/t.pptx",
+    "slide": 2
+  },
+  "Template.NothingToReplace": {
+    "type": "Template.NothingToReplace",
+    "message": "m",
+    "path": "/in/t.pptx",
+    "slide": 2
+  },
+  "Template.Changed": {
+    "type": "Template.Changed",
+    "message": "m",
+    "path": "/in/t.pptx",
+    "slide": 2
+  },
+  "Output.Locked": {
+    "type": "Output.Locked",
+    "message": "m",
+    "path": "/out/a.pptx"
+  },
+  "Output.FolderNotWritable": {
+    "type": "Output.FolderNotWritable",
+    "message": "m",
+    "path": "/out/a.pptx"
+  },
+  "Output.OverwritesInput": {
+    "type": "Output.OverwritesInput",
+    "message": "m",
+    "path": "/out/a.pptx"
+  },
+  "Output.UsedByAnotherRun": {
+    "type": "Output.UsedByAnotherRun",
+    "message": "m",
+    "path": "/out/a.pptx"
+  },
+  "Output.WillOverwrite": {
+    "type": "Output.WillOverwrite",
+    "message": "m",
+    "path": "/out/a.pptx"
+  },
+  "Picture.LinkUnreachable": {
+    "type": "Picture.LinkUnreachable",
+    "message": "m",
+    "column": "Photo",
+    "source": "https://example.com/a.png",
+    "status": 404
+  },
+  "Picture.LinkUnreachable (local file)": {
+    "type": "Picture.LinkUnreachable",
+    "message": "m",
+    "column": null,
+    "source": "/in/a.png",
+    "status": null
+  },
+  "Picture.NotAPicture": {
+    "type": "Picture.NotAPicture",
+    "message": "m",
+    "column": "Photo",
+    "source": "a.png"
+  },
+  "Picture.TooLarge": {
+    "type": "Picture.TooLarge",
+    "message": "m",
+    "column": "Photo",
+    "source": "a.png"
+  },
+  "Picture.PathNotFull": {
+    "type": "Picture.PathNotFull",
+    "message": "m",
+    "column": "Photo",
+    "source": "a.png"
+  },
+  "Picture.CropFailed": {
+    "type": "Picture.CropFailed",
+    "message": "m",
+    "column": "Photo",
+    "source": "a.png"
+  },
+  "Picture.FallbackNotFound": {
+    "type": "Picture.FallbackNotFound",
+    "message": "m",
+    "path": "/in/none.png"
+  },
+  "Generation.CompileFailed": {
+    "type": "Generation.CompileFailed",
+    "message": "m",
+    "jobs": [
+      {
+        "workbook": "/in/DiemHK2.xlsx",
+        "worksheet": "Lop10C",
+        "output": "/out/DiemHK2/Lop10C.pptx",
+        "records": null,
+        "problems": [
+          {
+            "type": "Workbook.PasswordRequired",
+            "message": "m",
+            "path": "/in/DiemHK2.xlsx"
+          }
+        ],
+        "warnings": [
+          {
+            "type": "Output.WillOverwrite",
+            "message": "m",
+            "path": "/out/DiemHK2/Lop10C.pptx"
+          }
+        ]
+      }
+    ]
+  },
+  "Settings.OutOfRange": {
+    "type": "Settings.OutOfRange",
+    "message": "m",
+    "fields": [
+      "performance.maxConcurrentJobs",
+      "network.retry.timeout"
+    ]
+  },
+  "Update.CheckFailed": {
+    "type": "Update.CheckFailed",
+    "message": "m"
+  },
+  "Update.DownloadFailed": {
+    "type": "Update.DownloadFailed",
+    "message": "m"
+  },
+  "Protocol.UnknownMessage": {
+    "type": "Protocol.UnknownMessage",
+    "message": "m"
+  },
+  "Protocol.InvalidBody": {
+    "type": "Protocol.InvalidBody",
+    "message": "m"
+  },
+  "Daemon.Failed": {
+    "type": "Daemon.Failed",
+    "message": "m"
+  }
+}

@@ -39,9 +39,9 @@ public abstract class ReadOnlyPresentation : IDisposable
 	public PresentationSummary Summarize()
 	{
 		var slides = Slides
-			.Select((slide, index) => slide.Summarize() with { Slide = new SlideIdentifier(index + 1) })
+			.Select((slide, index) => slide.Summarize() with { Slide = index + 1 })
 			.ToList();
-		return new PresentationSummary(Identifier, slides);
+		return new PresentationSummary(slides);
 	}
 }
 
@@ -57,8 +57,15 @@ public abstract class Presentation : ReadOnlyPresentation
 	/// <summary>Removes the slide at <paramref name="index" />.</summary>
 	public abstract void RemoveSlideAt(int index);
 
-	/// <summary>Appends a copy of <paramref name="slide" />.</summary>
-	public abstract void AddSlide(ReadOnlySlide slide);
+	/// <summary>
+	///     Appends a copy of <paramref name="slide" /> and returns it. The slides before it are taken as finished: a
+	///     <see cref="Slide" /> obtained for one of them earlier can no longer change it.
+	/// </summary>
+	public abstract Slide AddSlide(ReadOnlySlide slide);
+
+	/// <summary>Whether this presentation has everything a copy of the slide needs, such as its layout.</summary>
+	/// <param name="slide">A slide of another presentation.</param>
+	public abstract bool Accepts(ReadOnlySlide slide);
 
 	/// <summary>Removes the write protection of the document.</summary>
 	public abstract void RemoveWriteProtection();
@@ -94,22 +101,17 @@ public readonly record struct PresentationIdentifier(string Path)
 	public PresentationType Type => PresentationTypeExtensions.FromExtension(System.IO.Path.GetExtension(Path));
 }
 
-/// <summary>
-///     Specifies the supported file extensions for presentations.
-/// </summary>
+/// <summary>The kinds of presentation file.</summary>
 public enum PresentationType : byte
 {
-	/// <summary>PowerPoint Template (.potx)</summary>
+	/// <summary>A template.</summary>
 	Potx,
 
-	/// <summary>Standard PowerPoint Presentation (.pptx)</summary>
+	/// <summary>A presentation.</summary>
 	Pptx,
 
-	/// <summary>PowerPoint Macro-Enabled Presentation (.pptm)</summary>
-	Pptm,
-
-	/// <summary>PowerPoint Macro-Enabled Template (.potm)</summary>
-	Potm
+	/// <summary>A slide show.</summary>
+	Ppsx
 }
 
 /// <summary>
@@ -129,8 +131,7 @@ public static class PresentationTypeExtensions
 		{
 			".potx" => PresentationType.Potx,
 			".pptx" => PresentationType.Pptx,
-			".pptm" => PresentationType.Pptm,
-			".potm" => PresentationType.Potm,
+			".ppsx" => PresentationType.Ppsx,
 			_ => throw new ArgumentException($"Unsupported file extension: {fileExtension}", nameof(fileExtension))
 		};
 	}
@@ -147,14 +148,12 @@ public static class PresentationTypeExtensions
 		{
 			PresentationType.Potx => ".potx",
 			PresentationType.Pptx => ".pptx",
-			PresentationType.Pptm => ".pptm",
-			PresentationType.Potm => ".potm",
+			PresentationType.Ppsx => ".ppsx",
 			_ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
 		};
 	}
 }
 
-/// <summary>Describes a presentation and its slides.</summary>
-/// <param name="Presentation">Identifies the summarized presentation.</param>
-/// <param name="Slides">The summaries of the slides.</param>
-public record PresentationSummary(PresentationIdentifier Presentation, IReadOnlyList<SlideSummary> Slides);
+/// <summary>Describes a presentation.</summary>
+/// <param name="Slides">The slides in order.</param>
+public sealed record PresentationSummary(IReadOnlyList<SlideSummary> Slides);

@@ -19,6 +19,7 @@ using SlideFiller.Application.Documents.Messages;
 using SlideFiller.Application.Documents.Ports;
 using SlideFiller.Domain.Documents.Presentations;
 using SlideFiller.Domain.Documents.Workbooks;
+using SlideFiller.Shared;
 using Xunit;
 
 namespace SlideFiller.Application.Documents.Tests;
@@ -33,8 +34,8 @@ public sealed class DocumentHandlerTests
 	public async Task Handle_SummarizeWorkbook_PassesIdentifierToService()
 	{
 		var service = Substitute.For<IWorkbookService>();
-		var summary = new WorkbookSummary(new WorkbookIdentifier("data.xlsx"), []);
-		service.SummarizeWorkbookAsync(new WorkbookIdentifier("data.xlsx"), Arg.Any<bool>(), Ct)
+		var summary = new WorkbookSummary([]);
+		service.SummarizeWorkbookAsync(new WorkbookIdentifier("data.xlsx"), Ct)
 			.Returns(summary);
 
 		var result =
@@ -49,7 +50,7 @@ public sealed class DocumentHandlerTests
 	public async Task Handle_SummarizePresentation_PassesIdentifierToService()
 	{
 		var service = Substitute.For<IPresentationService>();
-		var summary = new PresentationSummary(new PresentationIdentifier("deck.pptx"), []);
+		var summary = new PresentationSummary([]);
 		service.SummarizePresentationAsync(new PresentationIdentifier("deck.pptx"), Ct)
 			.Returns(summary);
 
@@ -66,7 +67,7 @@ public sealed class DocumentHandlerTests
 	{
 		var presentation = new PresentationIdentifier("deck.pptx");
 		SlideIdentifier[] slides = [new(2), new(1)];
-		SlidePreview[] previews = [new(slides[0], "2.png", null), new(slides[1], null, "why")];
+		SlidePreview[] previews = [new(2, "2.png", null), new(1, null, new UnexpectedProblem("why"))];
 		var renderer = Substitute.For<ISlideRenderer>();
 		renderer.RenderAsync(presentation, slides, Ct).Returns(previews);
 
@@ -74,5 +75,19 @@ public sealed class DocumentHandlerTests
 			new RenderSlidePreviews(presentation, slides), Ct);
 
 		result.Should().BeSameAs(previews);
+	}
+	/// <summary>A file that cannot be used fails the request with its problem.</summary>
+	[Fact]
+	public async Task Handle_UnusableWorkbook_ThrowsItsProblem()
+	{
+		var workbook = new WorkbookIdentifier("data.xlsx");
+		var missing = new WorkbookProblem.NotFound("data.xlsx");
+		var service = Substitute.For<IWorkbookService>();
+		service.PreviewRowsAsync(workbook, "People", new AllRowFilter(), Ct).Returns((Result<RowPreview>)missing);
+
+		var act = async () => await new PreviewRowsHandler(service).Handle(
+			new PreviewRows(workbook, "People", new AllRowFilter()), Ct);
+
+		(await act.Should().ThrowAsync<ProblemException>()).Which.Problem.Should().Be(missing);
 	}
 }

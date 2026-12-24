@@ -28,11 +28,17 @@ public abstract class ReadOnlySlide : IEquatable<ReadOnlySlide>
 	/// <summary>Gets the size of the slide.</summary>
 	public abstract SizeF Size { get; }
 
-	/// <summary>Gets the text placeholders found on the slide and in its notes, each listed once.</summary>
-	public abstract IReadOnlyList<string> Placeholders { get; }
+	/// <summary>Gets every text box of the slide, those inside tables, charts and SmartArt graphics included.</summary>
+	public IEnumerable<ReadOnlyTextBox> TextBoxes => ReadOnlyTextBoxes;
 
 	/// <summary>Gets the text box of the speaker notes, or <see langword="null" /> when the slide has none.</summary>
-	public ReadOnlyShape? Notes => ReadOnlyNotes;
+	public ReadOnlyTextBox? Notes => ReadOnlyNotes;
+
+	/// <summary>Gets the text placeholders found in the text boxes of the slide, each listed once.</summary>
+	public abstract IReadOnlyList<string> Placeholders { get; }
+
+	/// <summary>Gets the text placeholders found in the speaker notes, each listed once.</summary>
+	public abstract IReadOnlyList<string> NotePlaceholders { get; }
 
 	/// <summary>Gets the names of the things on the slide that a copy in another presentation does not have.</summary>
 	public abstract IReadOnlyList<string> Uncopyable { get; }
@@ -40,8 +46,11 @@ public abstract class ReadOnlySlide : IEquatable<ReadOnlySlide>
 	/// <summary>Gets the shapes to expose through <see cref="Shapes" />.</summary>
 	protected abstract IEnumerable<ReadOnlyShape> ReadOnlyShapes { get; }
 
-	/// <summary>Gets the shape to expose through <see cref="Notes" />.</summary>
-	protected abstract ReadOnlyShape? ReadOnlyNotes { get; }
+	/// <summary>Gets the text boxes to expose through <see cref="TextBoxes" />.</summary>
+	protected abstract IEnumerable<ReadOnlyTextBox> ReadOnlyTextBoxes { get; }
+
+	/// <summary>Gets the text box to expose through <see cref="Notes" />.</summary>
+	protected abstract ReadOnlyTextBox? ReadOnlyNotes { get; }
 
 	/// <inheritdoc />
 	public abstract bool Equals(ReadOnlySlide? other);
@@ -49,11 +58,12 @@ public abstract class ReadOnlySlide : IEquatable<ReadOnlySlide>
 	/// <summary>Describes the slide.</summary>
 	public SlideSummary Summarize()
 	{
-		var imageShapes = Shapes
+		var pictures = Shapes
 			.Where(shape => shape.HasImage)
-			.Select(shape => new ShapeSummary(new ShapeIdentifier(shape.Name), shape.Bounds))
+			.Select(shape => new ShapeSummary(shape.Name, shape.Bounds.X, shape.Bounds.Y, shape.Bounds.Width,
+				shape.Bounds.Height))
 			.ToList();
-		return new SlideSummary(Identifier, Placeholders, imageShapes, Size);
+		return new SlideSummary(Identifier.Index, Size.Width, Size.Height, Placeholders, NotePlaceholders, pictures);
 	}
 
 	/// <inheritdoc />
@@ -69,7 +79,7 @@ public abstract class ReadOnlySlide : IEquatable<ReadOnlySlide>
 	}
 }
 
-/// <summary>A slide of a presentation whose shapes can be changed.</summary>
+/// <summary>A slide of a presentation whose shapes and texts can be changed.</summary>
 public abstract class Slide : ReadOnlySlide
 {
 	/// <summary>Gets the shapes of the slide, nested group shapes flattened.</summary>
@@ -78,11 +88,17 @@ public abstract class Slide : ReadOnlySlide
 	/// <inheritdoc />
 	protected sealed override IEnumerable<ReadOnlyShape> ReadOnlyShapes => Shapes;
 
-	/// <inheritdoc cref="ReadOnlySlide.Notes" />
-	public new abstract Shape? Notes { get; }
+	/// <inheritdoc cref="ReadOnlySlide.TextBoxes" />
+	public new abstract IReadOnlyList<TextBox> TextBoxes { get; }
 
 	/// <inheritdoc />
-	protected sealed override ReadOnlyShape? ReadOnlyNotes => Notes;
+	protected sealed override IEnumerable<ReadOnlyTextBox> ReadOnlyTextBoxes => TextBoxes;
+
+	/// <inheritdoc cref="ReadOnlySlide.Notes" />
+	public new abstract TextBox? Notes { get; }
+
+	/// <inheritdoc />
+	protected sealed override ReadOnlyTextBox? ReadOnlyNotes => Notes;
 }
 
 /// <summary>
@@ -98,13 +114,17 @@ public readonly record struct SlideIdentifier(int Index)
 	public int Index { get; init; } = Math.Max(1, Index);
 }
 
-/// <summary>Describes a slide of a presentation.</summary>
-/// <param name="Slide">Identifies the summarized slide.</param>
-/// <param name="Placeholders">The text placeholders found on the slide and in its notes.</param>
-/// <param name="ImageShapes">The shapes of the slide that hold a picture.</param>
-/// <param name="Size">The size of the slide.</param>
+/// <summary>Describes a slide of a presentation. Sizes and positions are pixels at 96 dpi.</summary>
+/// <param name="Slide">The slide, from 1.</param>
+/// <param name="Width">The width of the slide.</param>
+/// <param name="Height">The height of the slide.</param>
+/// <param name="Placeholders">The text placeholders found on the slide.</param>
+/// <param name="NotePlaceholders">The text placeholders found in its speaker notes.</param>
+/// <param name="Shapes">The shapes that can take a picture, from back to front.</param>
 public sealed record SlideSummary(
-	SlideIdentifier Slide,
+	int Slide,
+	float Width,
+	float Height,
 	IReadOnlyList<string> Placeholders,
-	IReadOnlyList<ShapeSummary> ImageShapes,
-	SizeF Size);
+	IReadOnlyList<string> NotePlaceholders,
+	IReadOnlyList<ShapeSummary> Shapes);

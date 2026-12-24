@@ -17,7 +17,7 @@ namespace SlideFiller.Domain.Documents.Workbooks;
 /// <summary>A worksheet, as a reader sees it.</summary>
 public abstract class Worksheet
 {
-	/// <summary>The most data rows a worksheet preview holds.</summary>
+	/// <summary>The most records a preview holds.</summary>
 	public const int MaxPreviewRows = 20;
 
 	/// <summary>Gets the identifier of the worksheet.</summary>
@@ -38,26 +38,23 @@ public abstract class Worksheet
 	/// <summary>Returns the cell texts of the row at <paramref name="rowIndex" />.</summary>
 	public abstract IReadOnlyList<string> GetRowValues(int rowIndex);
 
-	/// <summary>
-	///     Describes the worksheet. The first row is the header; the preview holds the header and up to
-	///     <see cref="MaxPreviewRows" /> data rows.
-	/// </summary>
-	/// <param name="getPreview">Whether to read the preview rows.</param>
-	public WorksheetSummary Summarize(bool getPreview)
+	/// <summary>Describes the worksheet. The first row is the header, every row below it is a record.</summary>
+	public WorksheetSummary Summarize()
 	{
-		var headers = GetRowValues(1);
-		var count = Math.Max(0, RowCount - 1);
-		WorksheetPreview? preview = null;
-		if (getPreview)
-		{
-			var rows = new List<IReadOnlyList<string>>();
-			for (var i = 2; i <= Math.Min(MaxPreviewRows, count) + 1; i++)
-				rows.Add(GetRowValues(i));
-			preview = new WorksheetPreview(headers, rows);
-		}
-
-		return new WorksheetSummary(new WorksheetIdentifier(Name), count, preview);
+		return new WorksheetSummary(Name, Records, GetRowValues(1));
 	}
+
+	/// <summary>Gets the first <see cref="MaxPreviewRows" /> records that <paramref name="filter" /> keeps.</summary>
+	public RowPreview Preview(RowFilter filter)
+	{
+		var kept = filter.GetIndices(Records).ToList();
+		var rows = kept.Take(MaxPreviewRows)
+			.Select(record => new PreviewRow(record, GetRowValues(record + 1)))
+			.ToList();
+		return new RowPreview(kept.Count, rows);
+	}
+
+	private int Records => Math.Max(0, RowCount - 1);
 }
 
 /// <summary>
@@ -67,18 +64,18 @@ public abstract class Worksheet
 /// <param name="Name">The name of the worksheet.</param>
 public readonly record struct WorksheetIdentifier(string Name);
 
-/// <summary>Holds the header and the first data rows of a worksheet.</summary>
-/// <param name="Headers">The cell texts of the header row.</param>
-/// <param name="Rows">The cell texts of the previewed data rows.</param>
-public readonly record struct WorksheetPreview(
-	IReadOnlyList<string> Headers,
-	IReadOnlyList<IReadOnlyList<string>> Rows);
-
 /// <summary>Describes a worksheet of a workbook.</summary>
-/// <param name="Worksheet">Identifies the summarized worksheet.</param>
-/// <param name="Count">The number of data rows, header excluded.</param>
-/// <param name="Preview">The preview of the rows, or <see langword="null" /> when not requested.</param>
-public sealed record WorksheetSummary(
-	WorksheetIdentifier Worksheet,
-	int Count,
-	WorksheetPreview? Preview = null);
+/// <param name="Name">The name of the worksheet.</param>
+/// <param name="Records">The number of data rows, header excluded.</param>
+/// <param name="Headers">The cell texts of the header row.</param>
+public sealed record WorksheetSummary(string Name, int Records, IReadOnlyList<string> Headers);
+
+/// <summary>One record of a worksheet.</summary>
+/// <param name="Record">The number of the record in the worksheet, from 1.</param>
+/// <param name="Values">The cell texts in the order of the headers.</param>
+public sealed record PreviewRow(int Record, IReadOnlyList<string> Values);
+
+/// <summary>The first records that a filter keeps.</summary>
+/// <param name="Total">The number of records the filter keeps.</param>
+/// <param name="Rows">The first of them.</param>
+public sealed record RowPreview(int Total, IReadOnlyList<PreviewRow> Rows);

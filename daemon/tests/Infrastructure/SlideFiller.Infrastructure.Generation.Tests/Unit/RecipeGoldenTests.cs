@@ -15,6 +15,8 @@
 using System.Numerics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 using FluentAssertions;
 using SlideFiller.Domain.Documents.Presentations;
 using SlideFiller.Domain.Documents.Workbooks;
@@ -26,7 +28,7 @@ using Xunit;
 namespace SlideFiller.Infrastructure.Generation.Tests.Unit;
 
 /// <summary>
-///     Pins the stored JSON shape of a recipe (the <c>Recipes</c> table and <c>Recipe.json</c> of a package) to a
+///     Pins the stored JSON shape of a recipe  to a
 ///     golden file, so moving or renaming the recipe types cannot change what is already stored.
 /// </summary>
 public sealed class RecipeGoldenTests
@@ -74,7 +76,7 @@ public sealed class RecipeGoldenTests
 	public void Serialize_SampleRecipe_MatchesGolden()
 	{
 		var json = Golden.Tokenize(
-			JsonSerializer.Serialize(Sample(), RecipePackageFormat.Data.Recipe.Format),
+			JsonSerializer.Serialize(Sample(), RecipeJson.Options),
 			(WorkbookPath, "{WORKBOOK}"), (PresentationPath, "{PRESENTATION}"), (FallbackPath, "{FALLBACK}"));
 
 		json.Should().Be(Golden.Read(GoldenName, json));
@@ -88,9 +90,9 @@ public sealed class RecipeGoldenTests
 		var json = Golden.Detokenize(golden,
 			(WorkbookPath, "{WORKBOOK}"), (PresentationPath, "{PRESENTATION}"), (FallbackPath, "{FALLBACK}"));
 
-		var recipe = JsonSerializer.Deserialize<Recipe>(json, RecipePackageFormat.Data.Recipe.Format);
+		var recipe = JsonSerializer.Deserialize<Recipe>(json, RecipeJson.Options);
 
-		Golden.Tokenize(JsonSerializer.Serialize(recipe, RecipePackageFormat.Data.Recipe.Format),
+		Golden.Tokenize(JsonSerializer.Serialize(recipe, RecipeJson.Options),
 				(WorkbookPath, "{WORKBOOK}"), (PresentationPath, "{PRESENTATION}"), (FallbackPath, "{FALLBACK}"))
 			.Should().Be(golden);
 	}
@@ -103,7 +105,7 @@ public sealed class RecipeGoldenTests
 	public void Deserialize_LegacyRoiOption_ReadsDefaults()
 	{
 		var options = JsonSerializer.Deserialize<List<RoiOption>>(
-			"""[{"mode":"Anchor"},{"mode":"Interest"}]""", RecipePackageFormat.Data.Recipe.Format);
+			"""[{"mode":"Anchor"},{"mode":"Interest"}]""", RecipeJson.Options);
 
 		options.Should().Equal(new AnchorOption(), new InterestOption());
 	}
@@ -113,9 +115,9 @@ public sealed class RecipeGoldenTests
 	public void Deserialize_RowFilterWithMissingOrMistypedMember_DefaultsOrThrowsJsonException()
 	{
 		var missing =
-			JsonSerializer.Deserialize<RowFilter>("""{"mode":"IndexRange"}""", RecipePackageFormat.Data.Recipe.Format);
+			JsonSerializer.Deserialize<RowFilter>("""{"mode":"IndexRange"}""", RecipeJson.Options);
 		var act = () => JsonSerializer.Deserialize<RowFilter>("""{"mode":"IndexRange","start":"x"}""",
-			RecipePackageFormat.Data.Recipe.Format);
+			RecipeJson.Options);
 
 		missing.Should().Be(new IndexRangeFilter(0, 0));
 		act.Should().Throw<JsonException>();
@@ -123,6 +125,22 @@ public sealed class RecipeGoldenTests
 }
 
 /// <summary>Reads (and, with <c>UPDATE_GOLDEN=1</c>, writes) golden files under <c>tests/fixtures/golden</c>.</summary>
+internal static class RecipeJson
+{
+	public static readonly JsonSerializerOptions Options = new()
+	{
+		PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+		DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+		Converters =
+		{
+			new JsonStringEnumConverter(), new ReadOnlySetJsonConverterFactory(), new RoiOptionJsonConverter(),
+			new RowFilterJsonConverter(), new ImageEditInstructionJsonConverter()
+		},
+		TypeInfoResolver = new DefaultJsonTypeInfoResolver
+			{ Modifiers = { ImageEditInstructionJsonConverter.ConfigureModel } }
+	};
+}
+
 internal static class Golden
 {
 	/// <summary>Gets the golden file content; writes <paramref name="actual" /> first when updating.</summary>

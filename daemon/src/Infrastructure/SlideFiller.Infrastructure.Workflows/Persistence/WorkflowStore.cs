@@ -16,71 +16,46 @@ using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using SlideFiller.Application.Workflows.Ports;
+using SlideFiller.Domain.Workflows.Control;
 using SlideFiller.Domain.Workflows.Jobs;
 using SlideFiller.Domain.Workflows.Workflows;
 
 namespace SlideFiller.Infrastructure.Workflows.Persistence;
 
-/// <summary>Stores workflows and jobs in SQLite. Job writes are buffered; everything else is written at once.</summary>
+/// <summary>
+///     The EF Core <see cref="IWorkflowStore" />. Saves are coalesced per row, the last one wins, and only ever update a
+///     row, so a late write cannot bring back a deleted one.
+/// </summary>
 internal sealed class WorkflowStore(IDbContextFactory<WorkflowsDbContext> factory, ILogger<WorkflowStore> logger)
-	: BufferedRepository<(WorkflowId Workflow, int Index), JobRecord>(logger), IWorkflowStore
+	: BufferedRepository<(WorkflowId Workflow, JobId? Job), object>(logger), IWorkflowStore
 {
-	private static readonly string[] Terminal =
-		[nameof(JobStatus.Complete), nameof(JobStatus.Cancelled), nameof(JobStatus.Skipped)];
-
-	/// <inheritdoc />
 	public async Task AddAsync(WorkflowRecord workflow, IReadOnlyList<JobRecord> jobs)
 	{
 		await using var db = await factory.CreateDbContextAsync().ConfigureAwait(false);
-		await using var tx = await db.Database.BeginTransactionAsync().ConfigureAwait(false);
 		db.Workflows.Add(ToRow(workflow));
 		db.Jobs.AddRange(jobs.Select(ToRow));
 		await db.SaveChangesAsync().ConfigureAwait(false);
-		await tx.CommitAsync().ConfigureAwait(false);
 	}
 
-	/// <inheritdoc />
+	public void Save(WorkflowRecord workflow)
+	{
+		Enqueue((workflow.Id, null), workflow);
+	}
+
 	public void Save(JobRecord job)
 	{
-		Enqueue((job.WorkflowId, job.Index), job);
+		Enqueue((job.WorkflowId, job.Id), job);
 	}
 
-	/// <inheritdoc />
-	public async Task SaveNowAsync(JobRecord job)
+	public Task SaveNowAsync(JobRecord job)
 	{
-		await using var db = await factory.CreateDbContextAsync().ConfigureAwait(false);
-		await UpsertAsync(db, job, CancellationToken.None).ConfigureAwait(false);
+		Save(job);
+		// The caller may hold a lock, and SQLite writes on the calling thread.
+		return Task.Run(() => FlushAsync());
 	}
 
-	/// <inheritdoc />
-	public async Task SetStatusAsync(WorkflowId id, WorkflowStatus status, DateTimeOffset? finished)
-	{
-		var key = id.ToString();
-		var statusText = status.ToString();
-		var finishedText = finished is { } f ? FormatUtc(f) : null;
-		await using var db = await factory.CreateDbContextAsync().ConfigureAwait(false);
-		await db.Workflows.Where(w => w.Id == key)
-			.ExecuteUpdateAsync(s =>
-				s.SetProperty(w => w.Status, statusText).SetProperty(w => w.Finished, finishedText))
-			.ConfigureAwait(false);
-	}
-
-	/// <inheritdoc />
-	public async Task<IReadOnlyList<(WorkflowRecord Workflow, IReadOnlyList<JobRecord> Jobs)>> LoadAllAsync()
-	{
-		await using var db = await factory.CreateDbContextAsync().ConfigureAwait(false);
-		var workflows = await db.Workflows.AsNoTracking().OrderBy(w => w.Created).ToListAsync().ConfigureAwait(false);
-		var jobs = await db.Jobs.AsNoTracking().OrderBy(j => j.Index).ToListAsync().ConfigureAwait(false);
-		var byWorkflow = jobs.ToLookup(j => j.WorkflowId);
-		return
-			[.. workflows.Select(w => (FromRow(w), (IReadOnlyList<JobRecord>)[.. byWorkflow[w.Id].Select(FromRow)]))];
-	}
-
-	/// <inheritdoc />
 	public async Task DeleteAsync(WorkflowId id)
 	{
-		// The runtime deletes only once the run is idle, so after this flush no more saves for the id arrive.
-		await FlushAsync().ConfigureAwait(false);
 		var key = id.ToString();
 		await using var db = await factory.CreateDbContextAsync().ConfigureAwait(false);
 		await using var tx = await db.Database.BeginTransactionAsync().ConfigureAwait(false);
@@ -89,39 +64,63 @@ internal sealed class WorkflowStore(IDbContextFactory<WorkflowsDbContext> factor
 		await tx.CommitAsync().ConfigureAwait(false);
 	}
 
-	/// <inheritdoc />
+	public async Task DeleteJobsAsync(WorkflowId id, IReadOnlyList<JobId> jobs)
+	{
+		var key = id.ToString();
+		var ids = jobs.Select(job => job.ToString()).ToList();
+		await using var db = await factory.CreateDbContextAsync().ConfigureAwait(false);
+		await db.Jobs.Where(j => j.WorkflowId == key && ids.Contains(j.Id)).ExecuteDeleteAsync().ConfigureAwait(false);
+	}
+
+	public async Task<IReadOnlyList<(WorkflowRecord Workflow, IReadOnlyList<JobRecord> Jobs)>> LoadAllAsync()
+	{
+		await using var db = await factory.CreateDbContextAsync().ConfigureAwait(false);
+		var workflows = await db.Workflows.AsNoTracking().ToListAsync().ConfigureAwait(false);
+		var jobs = await db.Jobs.AsNoTracking().OrderBy(j => j.Order).ToListAsync().ConfigureAwait(false);
+		var byWorkflow = jobs.ToLookup(j => j.WorkflowId);
+		return
+			[.. workflows.Select(w => (FromRow(w), (IReadOnlyList<JobRecord>)[.. byWorkflow[w.Id].Select(FromRow)]))];
+	}
+
 	Task IWorkflowStore.FlushAsync()
 	{
 		return FlushAsync();
 	}
 
-	/// <inheritdoc />
-	protected override async Task UpsertBatchAsync(IReadOnlyList<JobRecord> batch, CancellationToken ct)
+	protected override async Task UpsertBatchAsync(IReadOnlyList<object> batch, CancellationToken ct)
 	{
 		await using var db = await factory.CreateDbContextAsync(ct).ConfigureAwait(false);
 		await using var tx = await db.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
-		foreach (var job in batch) await UpsertAsync(db, job, ct).ConfigureAwait(false);
+		foreach (var record in batch)
+			await (record switch
+			{
+				JobRecord job => UpdateAsync(db, ToRow(job), ct),
+				_ => UpdateAsync(db, ToRow((WorkflowRecord)record), ct)
+			}).ConfigureAwait(false);
 		await tx.CommitAsync(ct).ConfigureAwait(false);
 	}
 
-	// "A finished job is never demoted" holds in the UPDATE's own WHERE, so a concurrent writer cannot slip between.
-	private static async Task UpsertAsync(WorkflowsDbContext db, JobRecord job, CancellationToken ct)
+	private static Task UpdateAsync(WorkflowsDbContext db, JobRow r, CancellationToken ct)
 	{
-		var r = ToRow(job);
-		var updated = await db.Jobs
-			.Where(j => j.WorkflowId == r.WorkflowId && j.Index == r.Index && !Terminal.Contains(j.Status))
+		return db.Jobs.Where(j => j.WorkflowId == r.WorkflowId && j.Id == r.Id)
 			.ExecuteUpdateAsync(s => s
 				.SetProperty(j => j.Status, r.Status)
+				.SetProperty(j => j.Order, r.Order)
+				.SetProperty(j => j.Attempt, r.Attempt)
+				.SetProperty(j => j.Warnings, r.Warnings)
+				.SetProperty(j => j.Finished, r.Finished)
+				.SetProperty(j => j.Error, r.Error)
 				.SetProperty(j => j.State, r.State)
-				.SetProperty(j => j.Updated, r.Updated), ct)
-			.ConfigureAwait(false);
-		if (updated > 0 || await db.Jobs.AnyAsync(j => j.WorkflowId == r.WorkflowId && j.Index == r.Index, ct)
-			    .ConfigureAwait(false))
-			return;
+				.SetProperty(j => j.Updated, r.Updated), ct);
+	}
 
-		db.Jobs.Add(r);
-		await db.SaveChangesAsync(ct).ConfigureAwait(false);
-		db.ChangeTracker.Clear();
+	private static Task UpdateAsync(WorkflowsDbContext db, WorkflowRow r, CancellationToken ct)
+	{
+		return db.Workflows.Where(w => w.Id == r.Id)
+			.ExecuteUpdateAsync(s => s
+				.SetProperty(w => w.Order, r.Order)
+				.SetProperty(w => w.Attempt, r.Attempt)
+				.SetProperty(w => w.Finished, r.Finished), ct);
 	}
 
 	#region Row mapping
@@ -130,7 +129,7 @@ internal sealed class WorkflowStore(IDbContextFactory<WorkflowsDbContext> factor
 	{
 		return new WorkflowRow
 		{
-			Id = w.Id.ToString(), Kind = w.Kind, Name = w.Name, Input = w.Input, Status = w.Status.ToString(),
+			Id = w.Id.ToString(), Kind = w.Kind, Name = w.Name, Input = w.Input, Order = w.Order, Attempt = w.Attempt,
 			Created = FormatUtc(w.Created), Finished = w.Finished is { } f ? FormatUtc(f) : null
 		};
 	}
@@ -139,22 +138,24 @@ internal sealed class WorkflowStore(IDbContextFactory<WorkflowsDbContext> factor
 	{
 		return new JobRow
 		{
-			WorkflowId = j.WorkflowId.ToString(), Index = j.Index, Kind = j.Kind, Status = j.Status.ToString(),
-			State = j.State, Updated = FormatUtc(j.Updated)
+			WorkflowId = j.WorkflowId.ToString(), Id = j.Id.ToString(), Kind = j.Kind, Status = j.Status.ToString(),
+			Order = j.Order, Attempt = j.Attempt, Warnings = j.Warnings,
+			Finished = j.Finished is { } f ? FormatUtc(f) : null, Error = j.Error, State = j.State,
+			Updated = FormatUtc(j.Updated)
 		};
 	}
 
 	private static WorkflowRecord FromRow(WorkflowRow r)
 	{
-		return new WorkflowRecord(new WorkflowId(Guid.Parse(r.Id)), r.Kind, r.Name, r.Input,
-			Enum.Parse<WorkflowStatus>(r.Status), ParseUtc(r.Created),
-			r.Finished is null ? null : ParseUtc(r.Finished));
+		return new WorkflowRecord(new WorkflowId(Guid.Parse(r.Id)), r.Kind, r.Name, r.Input, r.Order, r.Attempt,
+			ParseUtc(r.Created), r.Finished is null ? null : ParseUtc(r.Finished));
 	}
 
 	private static JobRecord FromRow(JobRow r)
 	{
-		return new JobRecord(new WorkflowId(Guid.Parse(r.WorkflowId)), r.Index, r.Kind, Enum.Parse<JobStatus>(r.Status),
-			r.State, ParseUtc(r.Updated));
+		return new JobRecord(new WorkflowId(Guid.Parse(r.WorkflowId)), new JobId(Guid.Parse(r.Id)), r.Kind,
+			Enum.Parse<Status>(r.Status), r.Order, r.Attempt, r.Warnings,
+			r.Finished is null ? null : ParseUtc(r.Finished), r.Error, r.State, ParseUtc(r.Updated));
 	}
 
 	private static string FormatUtc(DateTimeOffset value)

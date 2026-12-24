@@ -30,14 +30,26 @@ public interface IFileStore
 	/// <summary>Creates <paramref name="path" /> and any missing parents; does nothing when it exists.</summary>
 	void CreateDirectory(string path);
 
+	/// <summary>
+	///     Returns whether files can be written to <paramref name="folder" />, or it can be created. Leaves nothing
+	///     behind; a relative or invalid path gives <see langword="false" />.
+	/// </summary>
+	bool CanWriteTo(string folder);
+
 	/// <summary>Returns the full paths of the immediate sub-directories of <paramref name="path" />.</summary>
 	string[] GetDirectories(string path);
 
-	/// <summary>Copies a file, replacing the destination only when <paramref name="overwrite" /> is set.</summary>
+	/// <summary>
+	///     Copies a file, replacing the destination only when <paramref name="overwrite" /> is set. The copy can be
+	///     written to, also when the source is read-only.
+	/// </summary>
 	void CopyFile(string source, string destination, bool overwrite);
 
 	/// <summary>Moves a file, replacing the destination only when <paramref name="overwrite" /> is set.</summary>
 	void MoveFile(string source, string destination, bool overwrite);
+
+	/// <summary>Opens an existing file for reading, shared with other readers.</summary>
+	Stream OpenRead(string path);
 
 	/// <summary>Creates or truncates the file at <paramref name="path" /> and opens it for writing.</summary>
 	Stream CreateFile(string path);

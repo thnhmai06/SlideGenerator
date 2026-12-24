@@ -13,15 +13,18 @@
  */
 
 using System.Collections.Concurrent;
+using System.Net;
 using Microsoft.Extensions.Logging;
 using Polly;
 using Polly.Retry;
 using SlideFiller.Application.Cloud.Ports;
 using SlideFiller.Application.Generation.Logic;
 using SlideFiller.Application.Images.Ports;
+using SlideFiller.Application.Logging.Ports;
 using SlideFiller.Application.Settings.Ports;
 using SlideFiller.Application.Storage.Ports;
 using SlideFiller.Domain.Cloud;
+using SlideFiller.Domain.Generation.Pictures;
 using SlideFiller.Domain.Settings;
 using SlideFiller.Domain.Workflows.Workflows;
 using SlideFiller.Shared;
@@ -52,12 +55,12 @@ internal sealed class ImageCache(
 	IImageLoader imageLoader,
 	IHttpClientFactory httpClientFactory,
 	ISettingProvider settingProvider,
-	ILogger logger) : IDisposable
+	ILog log) : IDisposable
 {
 	private const int MaxParallelDownloads = 4;
 	private readonly CancellationTokenSource _cts = new();
 	private readonly SemaphoreSlim _downloadSlots = new(MaxParallelDownloads);
-	private readonly ConcurrentDictionary<string, Lazy<Task<ImageFetch>>> _downloads = new();
+	private readonly ConcurrentDictionary<string, Lazy<Task<Result<string>>>> _downloads = new();
 
 	private readonly ConcurrentDictionary<string, Lazy<Task<Inspection>>> _inspections = new();
 	private bool _disposed;
@@ -85,14 +88,14 @@ internal sealed class ImageCache(
 	}
 
 	/// <summary>
-	///     Returns the local file holding the image behind <paramref name="source" />, or why there is none: the
-	///     resource is not an image, is unreachable, exceeds the size cap, or is undecodable.
+	///     Returns the local file holding the image behind <paramref name="source" />, or the
+	///     <see cref="PictureProblem" /> that says why there is none.
 	/// </summary>
 	/// <param name="source">The image source URI as it appears in the worksheet cell.</param>
 	/// <param name="onDownloading">Optional callback invoked exactly once, right before each distinct download starts.</param>
 	/// <param name="ct">Token to cancel THIS caller's wait — does not cancel the shared work.</param>
 	/// <exception cref="OperationCanceledException">Propagated when <paramref name="ct" /> is cancelled.</exception>
-	public async Task<ImageFetch> FetchAsync(Uri source, Action<Uri>? onDownloading, CancellationToken ct)
+	public async Task<Result<string>> FetchAsync(Uri source, Action<Uri>? onDownloading, CancellationToken ct)
 	{
 		var key = Normalize(source);
 		var inspection = _inspections.GetOrAdd(
@@ -100,19 +103,22 @@ internal sealed class ImageCache(
 			_ => new Lazy<Task<Inspection>>(() => Shared(() => InspectAsync(source))));
 
 		var inspected = await inspection.Value.WaitAsync(ct).ConfigureAwait(false);
-		if (inspected.Content is not { } info) return new ImageFetch(null, inspected.Failure);
+		if (inspected.Content is not { } info)
+			return new PictureProblem.LinkUnreachable(null, source.OriginalString, inspected.Status);
 
 		// Relaxed MIME filter: only reject known non-image types. Unknown / null / octet-stream still download —
 		// validation after the download decides whether the bytes are usable.
 		if (!IsAcceptableMime(info.MimeType))
-			return new ImageFetch(null, $"the link leads to {info.MimeType}, not an image");
+			return new PictureProblem.NotAPicture(null, source.OriginalString);
 
 		var target = info.Uri.AbsoluteUri.HashText();
 		var download = _downloads.GetOrAdd(
 			target,
-			_ => new Lazy<Task<ImageFetch>>(() => Shared(() => DownloadAsync(info, target, onDownloading))));
+			_ => new Lazy<Task<Result<string>>>(() => Shared(() => DownloadAsync(info, target, onDownloading))));
 
-		return await download.Value.WaitAsync(ct).ConfigureAwait(false);
+		var result = await download.Value.WaitAsync(ct).ConfigureAwait(false);
+		// The download is shared: its problem takes the source this caller asked for.
+		return result.Problem is PictureProblem problem ? problem with { Source = source.OriginalString } : result;
 	}
 
 	/// <summary>
@@ -217,22 +223,11 @@ internal sealed class ImageCache(
 	/// </summary>
 	private static bool IsPermanent(Exception exception)
 	{
-		return exception is HttpRequestException { StatusCode: { } status } &&
-		       (int)status is >= 300 and < 500 and not (408 or 429);
+		return exception is ProblemException
+			or HttpRequestException { StatusCode: >= (HttpStatusCode)300 and < (HttpStatusCode)500
+				and not (HttpStatusCode.RequestTimeout or HttpStatusCode.TooManyRequests) };
 	}
 
-	/// <summary>Says why a link gave no image, for the person who reads the workflow log.</summary>
-	private static string Describe(Exception exception)
-	{
-		return exception is HttpRequestException { StatusCode: { } status } && (int)status is >= 300 and < 400
-			? $"the link keeps redirecting ({(int)status})"
-			: exception.Message;
-	}
-
-	/// <summary>
-	///     Inspects <paramref name="source" /> once and caches the result. Any non-cancellation failure is
-	///     logged and recorded so callers do not retry.
-	/// </summary>
 	/// <summary>
 	///     Starts work that every caller shares outside the async context of the first one, so what it logs carries
 	///     no job or row scope: it belongs to the workflow.
@@ -262,8 +257,8 @@ internal sealed class ImageCache(
 		}
 		catch (Exception ex)
 		{
-			logger.LogWarning(ex, "Inspect failed for {Source}.", source);
-			return new Inspection(null, Describe(ex));
+			log.Write(LogLevel.Debug, $"'{source}' could not be inspected: {ex.GetType().Name}.");
+			return new Inspection(null, Status(ex));
 		}
 	}
 
@@ -272,19 +267,19 @@ internal sealed class ImageCache(
 	///     <see cref="IImageLoader.TryGetMetadata" />, then moves it onto the final path.
 	///     A previously cached final file is returned as-is (resume path). A leftover <c>.tmp</c> is never
 	///     treated as a hit — it is overwritten on the next attempt. Any failure cleans up the tmp and
-	///     returns its reason so the shared Lazy records the failure for the rest of the run.
+	///     returns its problem so the shared Lazy records the failure for the rest of the run.
 	/// </summary>
-	private async Task<ImageFetch> DownloadAsync(
+	private async Task<Result<string>> DownloadAsync(
 		ContentInformation information, string target, Action<Uri>? onDownloading)
 	{
 		var final = Path.Combine(folder, target);
-		if (files.FileExists(final)) return new ImageFetch(final, null);
+		if (files.FileExists(final)) return final;
 
 		await _downloadSlots.WaitAsync(_cts.Token).ConfigureAwait(false);
 		try
 		{
 			// A previous caller may have completed while we waited.
-			if (files.FileExists(final)) return new ImageFetch(final, null);
+			if (files.FileExists(final)) return final;
 
 			files.CreateDirectory(folder);
 			var tmp = final + ".tmp";
@@ -322,30 +317,37 @@ internal sealed class ImageCache(
 				TryDelete(tmp);
 				throw;
 			}
+			catch (ProblemException)
+			{
+				// Not kept, so that the next one asking tries again.
+				TryDelete(tmp);
+				_downloads.TryRemove(target, out _);
+				throw;
+			}
 			catch (Exception ex)
 			{
-				logger.LogWarning(ex, "Download failed for {Uri}.", information.Uri);
 				TryDelete(tmp);
-				return new ImageFetch(null, Describe(ex));
+				// A resolved address can carry a temporary token, so only its server is told.
+				var server = information.Uri.GetComponents(UriComponents.SchemeAndServer, UriFormat.UriEscaped);
+				log.Write(LogLevel.Debug, $"Download failed from {server}: {ex.GetType().Name}.");
+				return new PictureProblem.LinkUnreachable(null, information.Uri.OriginalString, Status(ex));
 			}
 
 			if (rejected)
 			{
-				logger.LogWarning("Skipped download exceeding MaxDownloadBytes: {Uri}", information.Uri);
 				TryDelete(tmp);
-				return new ImageFetch(null, $"the file is larger than the {maxBytes} byte limit");
+				return new PictureProblem.TooLarge(null, information.Uri.OriginalString);
 			}
 
 			// Validate the bytes are a real image BEFORE promoting to the final path.
 			if (!imageLoader.TryGetMetadata(tmp, out _))
 			{
-				logger.LogWarning("Downloaded file is not a valid image: {Uri}", information.Uri);
 				TryDelete(tmp);
-				return new ImageFetch(null, "the downloaded file is not a valid image");
+				return new PictureProblem.NotAPicture(null, information.Uri.OriginalString);
 			}
 
 			files.MoveFile(tmp, final, true);
-			return new ImageFetch(final, null);
+			return final;
 		}
 		finally
 		{
@@ -361,7 +363,7 @@ internal sealed class ImageCache(
 		}
 		catch (Exception ex)
 		{
-			logger.LogDebug(ex, "Prefetch failed for {Source}.", source);
+			log.Write(LogLevel.Debug, $"Prefetch of '{source}' failed: {ex.GetType().Name}.");
 		}
 	}
 
@@ -381,16 +383,16 @@ internal sealed class ImageCache(
 		}
 	}
 
-	/// <summary>What is known about a link: its content, or why there is none.</summary>
-	private readonly record struct Inspection(ContentInformation? Content, string? Failure);
+	private static int? Status(Exception exception)
+	{
+		return (int?)(exception as HttpRequestException)?.StatusCode;
+	}
+
+	/// <summary>What is known about a link: its content, or the status it was refused with, if any.</summary>
+	private readonly record struct Inspection(ContentInformation? Content, int? Status);
 
 	#endregion
 }
-
-/// <summary>The outcome of fetching an image.</summary>
-/// <param name="Path">The local file, or <see langword="null" /> when the image could not be had.</param>
-/// <param name="Failure">Why there is no file; <see langword="null" /> when there is one.</param>
-internal readonly record struct ImageFetch(string? Path, string? Failure);
 
 /// <summary>
 ///     Builds <see cref="ImageCache" /> instances scoped to a workflow's temp folder and exposes the
@@ -406,8 +408,8 @@ internal sealed class ImageCacheFactory(
 {
 	/// <summary>Creates a new cache rooted at <c>%TEMP%\SlideFiller\{workflowId}</c>.</summary>
 	/// <param name="workflowId">The workflow the cache serves.</param>
-	/// <param name="logger">The log of the workflow's run; the cache is shared by its jobs, so it writes at workflow level.</param>
-	public ImageCache Create(WorkflowId workflowId, ILogger logger)
+	/// <param name="log">The log of the workflow's run; the cache is shared by its jobs, so it writes at workflow level.</param>
+	public ImageCache Create(WorkflowId workflowId, ILog log)
 	{
 		var folder = Path.Combine(workspace.TempRoot, workflowId.ToString());
 		return new ImageCache(
@@ -417,13 +419,13 @@ internal sealed class ImageCacheFactory(
 			imageLoader,
 			httpClientFactory,
 			settingProvider,
-			logger);
+			log);
 	}
 
 	/// <summary>Deletes the downloads of a workflow that has finished, best-effort.</summary>
 	/// <param name="workflowId">The finished workflow.</param>
-	/// <param name="logger">The log of the workflow, told when the folder cannot be removed.</param>
-	public void DeleteFolder(WorkflowId workflowId, ILogger logger)
+	/// <param name="log">The log of the workflow, told when the folder cannot be removed.</param>
+	public void DeleteFolder(WorkflowId workflowId, ILog log)
 	{
 		var folder = Path.Combine(workspace.TempRoot, workflowId.ToString());
 		try
@@ -432,7 +434,7 @@ internal sealed class ImageCacheFactory(
 		}
 		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
 		{
-			logger.LogWarning(ex, "Failed to remove image cache folder '{Folder}'.", folder);
+			log.Write(LogLevel.Warning, $"Failed to remove image cache folder '{folder}'.", ex);
 		}
 	}
 

@@ -16,6 +16,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Serilog;
 using SlideFiller.Application.Logging.Ports;
+using SlideFiller.Infrastructure.Logging.Adapters;
 using SlideFiller.Infrastructure.Logging.Services;
 
 namespace SlideFiller.Infrastructure.Logging;
@@ -28,9 +29,7 @@ public static class Registration
 	extension(IServiceCollection services)
 	{
 		/// <summary>
-		///     Adds the file logger factory and the workflow log reader.
-		///     The container must provide a Transient <see cref="LoggerConfiguration" />; each log file is built from its own
-		///     instance.
+		///     Adds the system log reader and the factory of run logs.
 		/// </summary>
 		/// <returns>The updated service collection.</returns>
 		public IServiceCollection AddLoggingServices()
@@ -40,10 +39,10 @@ public static class Registration
 				builder.ClearProviders();
 				builder.AddSerilog(dispose: false);
 			});
-			// Singleton is safe: every CreateFile call resolves a fresh (Transient) LoggerConfiguration from the container.
-			services.AddSingleton<IFileLoggerFactory>(sp =>
-				new SerilogFileLoggerFactory(() => sp.GetRequiredService<LoggerConfiguration>()));
-			services.AddSingleton<ILogFileReader, LogFileReader>();
+			services.AddSingleton<ISystemLogReader, SystemLogReader>();
+			// The host registers the ContentWriter.
+			services.AddSingleton<IRunLogFactory>(sp => new RunLogFactory(sp.GetRequiredService<ContentWriter>(),
+				sp.GetService<TimeProvider>() ?? TimeProvider.System));
 			return services;
 		}
 	}

@@ -24,5 +24,6 @@
 		<ProjectReference Include="..\..\..\src\Application\SlideFiller.Application.Workflows\SlideFiller.Application.Workflows.csproj"/>
 		<ProjectReference Include="..\..\..\src\Domain\SlideFiller.Domain.Settings\SlideFiller.Domain.Settings.csproj"/>
 		<ProjectReference Include="..\..\..\src\Domain\SlideFiller.Domain.Workflows\SlideFiller.Domain.Workflows.csproj"/>
+		<ProjectReference Include="..\..\..\src\SlideFiller.Shared\SlideFiller.Shared.csproj"/>
 	</ItemGroup>
 </Project>

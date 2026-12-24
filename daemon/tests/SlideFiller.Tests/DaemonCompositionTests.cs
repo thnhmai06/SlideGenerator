@@ -20,16 +20,20 @@ using Mediator;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using SlideFiller.Application.Logging.Ports;
 using SlideFiller.Application.Generation.Logic;
 using SlideFiller.Application.Generation.Messages;
+using SlideFiller.Application.Generation.Models;
 using SlideFiller.Application.Settings.Messages;
-using SlideFiller.Application.Workflows.Messages;
+using SlideFiller.Application.Updates.Messages;
+using SlideFiller.Domain.Updates;
 using SlideFiller.Application.Workflows.Models;
 using SlideFiller.Client;
+using SlideFiller.Domain.Generation.Recipes;
 using SlideFiller.Infrastructure.Storage.Services;
 using SlideFiller.Server;
 using Xunit;
-using Registration = SlideFiller.Infrastructure.Generation.Registration;
 using WorkflowsRegistration = SlideFiller.Infrastructure.Workflows.Registration;
 
 namespace SlideFiller.Tests;
@@ -48,7 +52,6 @@ public sealed class DaemonCompositionTests : IDisposable
 		Environment.SetEnvironmentVariable(NameAndPaths.UserPathVariable, _userPath);
 		NameAndPaths.InitializeDirectories();
 		var database = new SqliteConnectionStringBuilder(NameAndPaths.DataFolder.DataFile.ConnectionString);
-		Registration.MigrateDatabase(database);
 		WorkflowsRegistration.MigrateDatabase(database);
 	}
 
@@ -75,9 +78,29 @@ public sealed class DaemonCompositionTests : IDisposable
 		await using var provider = Compose();
 		var sender = provider.GetRequiredService<ISender>();
 
-		(await sender.Send(new ListRecipes())).Should().BeEmpty();
+		(await sender.Send(new CompileGeneration(new GenerationRequest("x", Path.GetTempPath(), OutputType.Pptx, false,
+			false, new Recipe([]))))).Should().BeEmpty();
 		(await sender.Send(new GetSettings())).Should().NotBeNull();
-		(await sender.Send(new ListWorkflows(WorkflowFilter.Active))).Should().BeEmpty();
+		await sender.Send(new CheckUpdate());
+		(await sender.Send(new GetUpdate())).Status.Should().Be(UpdateStatus.Idle);
+	}
+
+	/// <summary>The run log writes content through the host's writer, in its wire form.</summary>
+	[Fact]
+	public async Task RunLog_Content_IsWrittenWithTypeAndData()
+	{
+		await using var provider = Compose();
+		var run = Guid.NewGuid().ToString();
+		var path = Path.Combine(_userPath, $"{run}.log");
+		using (var log = provider.GetRequiredService<IRunLogFactory>().Open(path, _ => { }))
+		{
+			log.At("job", "j").Write(LogLevel.Information, new WorkflowStarted(3));
+		}
+
+		(await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken)).Should()
+			.Contain($"\"workflow\":\"{run}\"").And.Contain("""
+				"job":"j","workbook":null,"slide":null},"attempt":1,"content":{"type":"Workflow.Started","files":3}
+				""");
 	}
 
 	/// <summary>A link that redirects to itself is given up after ten steps.</summary>
@@ -122,8 +145,12 @@ public sealed class DaemonCompositionTests : IDisposable
 
 		await using (var client = await DaemonClient.ConnectAsync(pipe, TimeSpan.FromSeconds(10)))
 		{
-			(await client.SendAsync(new ListWorkflows(WorkflowFilter.Active))).Should().BeEmpty();
-			(await client.SendAsync(new GetSettings())).Should().NotBeNull();
+			(await client.ListWorkflowsAsync()).Workflows.Should().BeEmpty();
+			(await client.GetSettingsAsync()).Settings.Should().NotBeNull();
+			(await client.GetUpdateAsync()).Update.Status.Should().Be(UpdateStatus.Idle);
+			var info = await client.GetInfoAsync();
+			info.Folders.Logs.Should().Be(Path.Combine(_userPath, "Logs"));
+			info.Version.Should().NotBeEmpty();
 		}
 
 		await stop.CancelAsync();

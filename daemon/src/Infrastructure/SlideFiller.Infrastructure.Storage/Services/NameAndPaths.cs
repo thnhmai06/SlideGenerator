@@ -21,16 +21,6 @@ namespace SlideFiller.Infrastructure.Storage.Services;
 /// </summary>
 public static class NameAndPaths
 {
-	/// <summary>
-	///     Gets whether the application was built in portable mode (<c>-p:Portable=true</c> at build time).
-	///     When <see langword="true" />, all user data is stored relative to the executable directory.
-	/// </summary>
-	public const bool Portable =
-#if PORTABLE
-        true;
-#else
-		false;
-#endif
 	/// <summary>Environment variable that moves <c>UserPath</c> elsewhere (the tests use a temporary folder).</summary>
 	public const string UserPathVariable = "SLIDEFILLER_USER_PATH";
 
@@ -41,16 +31,13 @@ public static class NameAndPaths
 
 	/// <summary>
 	///     Gets the base path for user-specific application data.
-	///     Returns <see cref="BasePath" /> when running in portable mode.
 	/// </summary>
 	private static string UserPath =>
 		Environment.GetEnvironmentVariable(UserPathVariable) is { Length: > 0 } overridden
 			? Path.GetFullPath(overridden)
-			: Portable
-				? BasePath
-				: Path.GetFullPath(Path.Combine(
-					Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), // %LOCALAPPDATA%
-					Application.Name));
+			: Path.GetFullPath(Path.Combine(
+				Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), // %LOCALAPPDATA%
+				Application.Name));
 
 	/// <summary>
 	///     Ensures that all required application directories (data, logs, assets) exist on the disk.
@@ -70,11 +57,6 @@ public static class NameAndPaths
 
 		// Data
 		Directory.CreateDirectory(DataFolder.FolderPath);
-
-		// Imported recipe resources
-		Directory.CreateDirectory(ImportedFolder.WorkbooksPath);
-		Directory.CreateDirectory(ImportedFolder.PresentationsPath);
-		Directory.CreateDirectory(ImportedFolder.ImagesPath);
 	}
 
 	/// <summary>
@@ -99,7 +81,7 @@ public static class NameAndPaths
 		/// <summary>
 		///     Gets the lock file of the daemon that listens on <paramref name="pipeName" />. It sits under the
 		///     user's local application data whatever <c>UserPath</c> is, so its scope equals the pipe's: the same
-		///     name from any session, portable build or <c>SLIDEFILLER_USER_PATH</c> meets the same lock.
+		///     name from any session or <c>SLIDEFILLER_USER_PATH</c> meets the same lock.
 		/// </summary>
 		/// <param name="pipeName">
 		///     The pipe name; it becomes a file name, so it must hold only letters, digits, <c>_</c> and
@@ -165,22 +147,6 @@ public static class NameAndPaths
 				_ = ex;
 			}
 		}
-	}
-
-	/// <summary>
-	///     Provides the destination folders <c>IRecipePackageService.ImportAsync</c> extracts a <c>.recipe</c>
-	///     package's workbook/presentation resources into.
-	/// </summary>
-	public static class ImportedFolder
-	{
-		/// <summary>Gets the folder imported workbook files are extracted into.</summary>
-		public static string WorkbooksPath => Path.Combine(UserPath, "Imported", "Workbooks");
-
-		/// <summary>Gets the folder imported presentation files are extracted into.</summary>
-		public static string PresentationsPath => Path.Combine(UserPath, "Imported", "Presentations");
-
-		/// <summary>Gets the folder imported fallback image files are extracted into.</summary>
-		public static string ImagesPath => Path.Combine(UserPath, "Imported", "Images");
 	}
 
 	/// <summary>

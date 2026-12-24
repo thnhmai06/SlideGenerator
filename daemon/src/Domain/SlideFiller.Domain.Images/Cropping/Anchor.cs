@@ -81,5 +81,17 @@ public enum AnchorType : byte
 	///     Mouth midpoint. Origin = MouthCenter; unit = <c>dist(leftMouth, rightMouth)</c> for both axes.
 	///     <c>(-0.5, 0)</c> = left corner, <c>(0.5, 0)</c> = right corner.
 	/// </summary>
-	Mouth
+	Mouth,
+
+	/// <summary>The person's own left eye, on the right of the picture.</summary>
+	LeftEye,
+
+	/// <summary>The person's own right eye, on the left of the picture.</summary>
+	RightEye,
+
+	/// <summary>The person's own left corner of the mouth, on the right of the picture.</summary>
+	LeftMouth,
+
+	/// <summary>The person's own right corner of the mouth, on the left of the picture.</summary>
+	RightMouth
 }

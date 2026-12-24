@@ -12,7 +12,6 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-using System.Drawing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using SlideFiller.Domain.Documents.Presentations;
@@ -25,7 +24,7 @@ namespace SlideFiller.Infrastructure.Documents.Tests.Unit;
 /// <summary>
 ///     Unit tests for <see cref="TextComposer" />, verifying the six-step compose algorithm:
 ///     flatten → scan → build marked template → render → parse chunks → reconstruct shape.
-///     Tests use hand-coded <see cref="FakeShape" />, <see cref="FakeParagraph" />, and
+///     Tests use hand-coded <see cref="FakeTextBox" />, <see cref="FakeParagraph" />, and
 ///     <see cref="FakeTextPart" /> stubs to provide mutable state without mocking overhead.
 /// </summary>
 public sealed class TextComposerTests
@@ -35,9 +34,9 @@ public sealed class TextComposerTests
 
 	#region Helpers
 
-	private static FakeShape ShapeWithParagraphs(params string[][] paragraphTexts)
+	private static FakeTextBox ShapeWithParagraphs(params string[][] paragraphTexts)
 	{
-		var shape = new FakeShape();
+		var shape = new FakeTextBox();
 		foreach (var parts in paragraphTexts)
 			shape.AddParagraphWith(parts);
 		return shape;
@@ -58,7 +57,7 @@ public sealed class TextComposerTests
 	[Fact]
 	public void Compose_ShapeHasNoParagraphs_ShapeUnchanged()
 	{
-		var shape = new FakeShape();
+		var shape = new FakeTextBox();
 
 		_composer.Compose(shape, Values(("name", "World")));
 
@@ -490,25 +489,6 @@ public sealed class TextComposerTests
 		paragraphs[1].AllText().Should().Be("ab");
 	}
 
-	/// <summary>
-	///     Verifies that <see cref="TextComposer.Compose" /> does not affect non-paragraph properties
-	///     of the shape. The <see cref="FakeShape.SetImage" /> bytes set before composition must
-	///     be identical after composition, confirming that <c>ClearParagraph</c> only clears text
-	///     content and leaves other shape state intact.
-	/// </summary>
-	[Fact]
-	public void Compose_ShapeWithImageData_ImageDataPreservedAfterCompose()
-	{
-		var shape = ShapeWithParagraphs(["{{name}}"]);
-		shape.SetImage(new MemoryStream([1, 2, 3]));
-
-		_composer.Compose(shape, Values(("name", "World")));
-
-		using var image = shape.OpenImage();
-		image.Should().NotBeNull();
-		((MemoryStream)image!).ToArray().Should().Equal(1, 2, 3);
-	}
-
 	#endregion
 }
 
@@ -563,12 +543,11 @@ internal sealed class FakeParagraph : Paragraph
 }
 
 /// <summary>
-///     A hand-coded test stub for <see cref="Shape" /> backed by a mutable list of <see cref="FakeParagraph" />.
+///     A hand-coded test stub for <see cref="TextBox" /> backed by a mutable list of <see cref="FakeParagraph" />.
 /// </summary>
-internal sealed class FakeShape : Shape
+internal sealed class FakeTextBox : TextBox
 {
 	private readonly List<FakeParagraph> _paragraphs = [];
-	private byte[]? _image;
 
 	/// <summary>Returns the concatenated text of all paragraphs and text parts.</summary>
 	public string AllText => string.Concat(_paragraphs.Select(p => p.AllText()));
@@ -577,36 +556,13 @@ internal sealed class FakeShape : Shape
 	public IEnumerable<string> ParagraphTexts => _paragraphs.Select(p => p.AllText());
 
 	/// <inheritdoc />
-	public override string Name => "FakeShape";
-
-	/// <inheritdoc />
-	public override ShapeIdentifier Identifier => new(Name);
-
-	/// <inheritdoc />
 	public override string DisplayText => string.Concat(_paragraphs.SelectMany(p => p.TextParts).Select(t => t.Text));
-
-	/// <inheritdoc />
-	public override RectangleF Bounds => RectangleF.Empty;
 
 	/// <inheritdoc />
 	public override IEnumerable<Paragraph> Paragraphs => _paragraphs;
 
 	/// <inheritdoc />
 	public override int ParagraphCount => _paragraphs.Count;
-
-	/// <inheritdoc />
-	public override Stream? OpenImage()
-	{
-		return _image == null ? null : new MemoryStream(_image, false);
-	}
-
-	/// <inheritdoc />
-	public override void SetImage(Stream image)
-	{
-		using var buffer = new MemoryStream();
-		image.CopyTo(buffer);
-		_image = buffer.ToArray();
-	}
 
 	/// <inheritdoc />
 	public override Paragraph AddParagraph(Paragraph source)

@@ -14,9 +14,11 @@
 
 using System.Text;
 using ExcelDataReader;
+using ExcelDataReader.Exceptions;
 using SlideFiller.Application.Documents.Ports;
 using SlideFiller.Domain.Documents.Workbooks;
 using SlideFiller.Infrastructure.Documents.Adapters.Workbooks;
+using SlideFiller.Shared;
 
 namespace SlideFiller.Infrastructure.Documents.Services;
 
@@ -33,27 +35,75 @@ internal sealed class ExcelWorkbookService : IWorkbookService
 	}
 
 	/// <inheritdoc />
-	public Task<Workbook> OpenWorkbookAsync(WorkbookIdentifier identifier, CancellationToken ct = default)
+	public Task<Result<Workbook>> OpenWorkbookAsync(WorkbookIdentifier identifier, CancellationToken ct = default)
 	{
 		ct.ThrowIfCancellationRequested();
-		return Task.FromResult<Workbook>(Read(identifier, ct));
+		return Task.FromResult(Open(identifier, ct));
 	}
 
 	/// <inheritdoc />
-	public async Task<WorkbookSummary> SummarizeWorkbookAsync(WorkbookIdentifier identifier, bool getPreview = true,
+	public async Task<Result<WorkbookSummary>> SummarizeWorkbookAsync(WorkbookIdentifier identifier,
 		CancellationToken ct = default)
 	{
-		if (!File.Exists(identifier.Path))
-			throw new FileNotFoundException("Workbook not found.", identifier.Path);
+		var opened = await OpenWorkbookAsync(identifier, ct).ConfigureAwait(false);
+		if (!opened.TryGet(out var workbook, out var problem)) return problem;
 
-		using var workbook = await OpenWorkbookAsync(identifier, ct).ConfigureAwait(false);
-		return workbook.Summarize(getPreview);
+		using (workbook)
+		{
+			return workbook.Summarize();
+		}
 	}
 
-	private static ExcelWorkbook Read(WorkbookIdentifier identifier, CancellationToken ct)
+	/// <inheritdoc />
+	public async Task<Result<RowPreview>> PreviewRowsAsync(WorkbookIdentifier identifier, string worksheet,
+		RowFilter filter, CancellationToken ct = default)
 	{
-		using var stream = new FileStream(identifier.Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-		using var reader = identifier.Type is WorkbookType.Csv or WorkbookType.Tsv
+		var opened = await OpenWorkbookAsync(identifier, ct).ConfigureAwait(false);
+		if (!opened.TryGet(out var workbook, out var problem)) return problem;
+
+		using (workbook)
+		{
+			if (workbook.GetWorksheet(new WorksheetIdentifier(worksheet)) is not { } sheet)
+				return new WorksheetProblem.NotFound(identifier.Path, worksheet);
+			if (!filter.IsValid) return new WorksheetProblem.InvalidRowFilter(identifier.Path, worksheet);
+
+			return sheet.Preview(filter);
+		}
+	}
+
+	private static Result<Workbook> Open(WorkbookIdentifier identifier, CancellationToken ct)
+	{
+		var type = identifier.Type;
+		var path = identifier.Path;
+		var file = SourceFile.Read(path, () => new WorkbookProblem.NotFound(path),
+			() => new WorkbookProblem.Locked(path));
+		if (!file.TryGet(out var content, out var problem)) return problem;
+
+		using (content)
+		{
+			try
+			{
+				return Read(content, type, identifier, ct);
+			}
+			catch (InvalidPasswordException)
+			{
+				return string.IsNullOrEmpty(identifier.Password)
+					? new WorkbookProblem.PasswordRequired(path)
+					: new WorkbookProblem.WrongPassword(path);
+			}
+			// Damaged content makes the reader throw nearly anything, from its own exceptions to an index out of range.
+			catch (Exception ex) when (ex is not (OperationCanceledException or OutOfMemoryException))
+			{
+				return new WorkbookProblem.Corrupt(path);
+			}
+		}
+	}
+
+	private static ExcelWorkbook Read(Stream stream, WorkbookType type, WorkbookIdentifier identifier,
+		CancellationToken ct)
+	{
+		var isText = type is WorkbookType.Csv or WorkbookType.Tsv;
+		using var reader = isText
 			? ExcelReaderFactory.CreateCsvReader(stream, CsvConfiguration(identifier))
 			: ExcelReaderFactory.CreateReader(stream, new ExcelReaderConfiguration { Password = identifier.Password });
 
@@ -61,9 +111,8 @@ internal sealed class ExcelWorkbookService : IWorkbookService
 		do
 		{
 			ct.ThrowIfCancellationRequested();
-			var name = identifier.Type is WorkbookType.Csv or WorkbookType.Tsv
-				? Path.GetFileNameWithoutExtension(identifier.Path)
-				: reader.Name;
+			// A text file has no sheets, so it is shown as one, named after the file.
+			var name = isText ? Path.GetFileNameWithoutExtension(identifier.Path) : reader.Name;
 			sheets.Add(ReadSheet(reader, name));
 		} while (reader.NextResult());
 
@@ -77,6 +126,9 @@ internal sealed class ExcelWorkbookService : IWorkbookService
 			configuration.AutodetectSeparators = [identifier.Separator[0]];
 		else if (identifier.Type == WorkbookType.Tsv)
 			configuration.AutodetectSeparators = ['\t'];
+		else
+			// The library also tries '#', which a column of codes or hashtags holds far more often than it separates.
+			configuration.AutodetectSeparators = [',', ';', '\t', '|'];
 		return configuration;
 	}
 

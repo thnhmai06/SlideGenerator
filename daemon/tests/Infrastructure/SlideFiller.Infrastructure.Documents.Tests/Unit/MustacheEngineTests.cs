@@ -56,6 +56,54 @@ public sealed class MustacheEngineTests
 		result.Should().ContainSingle().Which.Should().Be("name");
 	}
 
+	/// <summary>A name is what stands between the braces, as the header of a column does: spaces and signs belong to it.</summary>
+	[Theory]
+	[InlineData("{{Họ và tên}}", "Họ và tên")]
+	[InlineData("{{ Điểm (HK2) }}", "Điểm (HK2)")]
+	[InlineData("{{{Ngày/tháng}}}", "Ngày/tháng")]
+	[InlineData("{{Tỉ lệ %}}", "Tỉ lệ %")]
+	public void ScanAndRender_NameLikeAColumnHeader_FindsAndFillsIt(string text, string name)
+	{
+		_engine.ScanPlaceholders(text).Should().Equal(name);
+		_engine.Render($"a {text} b", new Dictionary<string, string> { [name] = "1, 2" }).Should().Be("a 1, 2 b");
+	}
+
+	/// <summary>A section can have such a name too.</summary>
+	[Fact]
+	public void ScanAndRender_SectionWithASpace_RepeatsIt()
+	{
+		const string text = "{{#Môn học}}[{{.}}]{{/Môn học}}{{^Môn học}}none{{/Môn học}}";
+
+		_engine.ScanPlaceholders(text).Should().Equal("Môn học");
+		_engine.Render(text, new Dictionary<string, string> { ["Môn học"] = "Toán,Lý" }).Should().Be("[Toán][Lý]");
+	}
+
+	/// <summary>Braces that never close cost no more than the length of the text, however many blanks follow them.</summary>
+	[Fact]
+	public void ScanAndRender_OpenBracesBeforeManyBlanks_IsQuick()
+	{
+		var text = "{{" + new string(' ', 3_000) + "x";
+		var work = () =>
+		{
+			_engine.ScanPlaceholders(text).Should().BeEmpty();
+			_engine.Render(text, new Dictionary<string, string> { ["name"] = "An" }).Should().Be(text);
+		};
+
+		work.ExecutionTime().Should().BeLessThan(TimeSpan.FromSeconds(1));
+	}
+
+	/// <summary>Braces around a line break, a comment or nothing name nothing.</summary>
+	[Theory]
+	[InlineData("{{a\rb}}")]
+	[InlineData("{{a\vb}}")]
+	[InlineData("{{! a note }}")]
+	[InlineData("{{ }}")]
+	[InlineData("{{.}}")]
+	public void ScanPlaceholders_NotAName_FindsNothing(string text)
+	{
+		_engine.ScanPlaceholders(text).Should().BeEmpty();
+	}
+
 	/// <summary>
 	///     Verifies that <see cref="MustacheEngine.ScanPlaceholders" /> extracts the key from
 	///     a triple-brace (unescaped) tag.
@@ -244,16 +292,38 @@ public sealed class MustacheEngineTests
 		result.Should().Be("A-B");
 	}
 
-	/// <summary>
-	///     Verifies that <see cref="MustacheEngine.Render" /> renders a placeholder absent from the
-	///     resolved-value dictionary as an empty string (Stubble's default behavior).
-	/// </summary>
-	[Fact]
-	public void Render_PlaceholderAbsentFromValues_RenderedAsEmpty()
+	/// <summary>A placeholder without a value stays as it is written, with two braces or three.</summary>
+	[Theory]
+	[InlineData("Hello {{missing}}!")]
+	[InlineData("Hello {{{missing}}}!")]
+	[InlineData("Hello {{ Họ và tên }}!")]
+	[InlineData("Hello {{&missing}}!")]
+	[InlineData("Hello {{missing.first}}!")]
+	public void Render_PlaceholderWithoutValue_StaysAsWritten(string template)
 	{
-		var result = _engine.Render("Hello {{missing}}!", new Dictionary<string, string> { ["other"] = "x" });
+		var result = _engine.Render(template, new Dictionary<string, string> { ["other"] = "x" });
 
-		result.Should().Be("Hello !");
+		result.Should().Be(template);
+	}
+
+	/// <summary>A placeholder whose value is empty becomes empty text, beside one that has none.</summary>
+	[Fact]
+	public void Render_EmptyValue_RemovesOnlyItsPlaceholder()
+	{
+		var result = _engine.Render("[{{blank}}][{{{missing}}}]", new Dictionary<string, string> { ["blank"] = "" });
+
+		result.Should().Be("[][{{{missing}}}]");
+	}
+
+	/// <summary>Inside a section a name belongs to the item, so it renders as before.</summary>
+	[Fact]
+	public void Render_NameInsideSection_IsReadFromTheItem()
+	{
+		var values = new Dictionary<string, string> { ["people"] = """[{"name":"An"},{}]""" };
+
+		var result = _engine.Render("{{#people}}<{{name}}>{{/people}} {{name}}", values);
+
+		result.Should().Be("<An><> {{name}}");
 	}
 
 	/// <summary>

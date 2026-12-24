@@ -20,42 +20,33 @@ using SlideFiller.Domain.Workflows.Workflows;
 
 namespace SlideFiller.Application.Workflows.Messages;
 
-/// <summary>Base of every event: a notification stamped with the time it was raised.</summary>
+/// <summary>Base of every event.</summary>
 public abstract record Event : INotification
 {
-	/// <summary>When the event was raised.</summary>
+	/// <summary>When it was published.</summary>
 	public DateTimeOffset Timestamp { get; init; } = TimeProvider.System.GetUtcNow();
 }
 
-/// <summary>A workflow was added to the runtime.</summary>
-/// <param name="Workflow">Its snapshot.</param>
+/// <summary>A run appeared, with its jobs.</summary>
 public sealed record WorkflowAdded(WorkflowView Workflow) : Event;
 
-/// <summary>A workflow changed status.</summary>
-/// <param name="Id">The workflow.</param>
-/// <param name="Status">The new status.</param>
-public sealed record WorkflowStatusChanged(WorkflowId Id, WorkflowStatus Status) : Event;
+/// <summary>The row of a run changed; its jobs are not repeated.</summary>
+public sealed record WorkflowChanged(WorkflowView Workflow) : Event;
 
-/// <summary>A workflow was deleted.</summary>
-/// <param name="Id">The workflow.</param>
+/// <summary>A run is gone.</summary>
 public sealed record WorkflowDeleted(WorkflowId Id) : Event;
 
-/// <summary>A job changed status.</summary>
-/// <param name="Id">The workflow.</param>
-/// <param name="Job">The job index.</param>
-/// <param name="Status">The new status.</param>
-/// <param name="Error">Why the job failed, when it did.</param>
-public sealed record JobStatusChanged(WorkflowId Id, int Job, JobStatus Status, string? Error = null) : Event;
+/// <summary>The queue of runs changed; these are all of it, in order.</summary>
+public sealed record WorkflowsReordered(IReadOnlyList<WorkflowId> Workflows) : Event;
 
-/// <summary>A job made progress.</summary>
-/// <param name="Id">The workflow.</param>
-/// <param name="Job">The job index.</param>
-/// <param name="Phase">The current phase.</param>
-/// <param name="Current">How many units are done.</param>
-/// <param name="Total">The total number of units, once known.</param>
-public sealed record JobProgressed(WorkflowId Id, int Job, string Phase, int Current, int? Total) : Event;
+/// <summary>The row of a job changed.</summary>
+public sealed record JobChanged(WorkflowId Id, JobView Job) : Event;
 
-/// <summary>A line was written to a workflow's log.</summary>
-/// <param name="Id">The workflow.</param>
-/// <param name="Entry">The entry, as <see cref="GetWorkflowLogs" /> returns it.</param>
-public sealed record WorkflowLogWritten(WorkflowId Id, LogEntry Entry) : Event;
+/// <summary>A job is gone.</summary>
+public sealed record JobDeleted(WorkflowId Id, JobId Job) : Event;
+
+/// <summary>The queue of the jobs of a run changed; these are all of it, in order.</summary>
+public sealed record JobsReordered(WorkflowId Id, IReadOnlyList<JobId> Jobs) : Event;
+
+/// <summary>A line was written to the log of a run.</summary>
+public sealed record WorkflowLogWritten(WorkflowId Id, LogLine Line) : Event;

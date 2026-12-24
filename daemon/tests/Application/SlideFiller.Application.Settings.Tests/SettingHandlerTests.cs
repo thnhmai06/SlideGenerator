@@ -20,6 +20,7 @@ using SlideFiller.Application.Settings.Ports;
 using SlideFiller.Application.Workflows.Messages;
 using SlideFiller.Application.Workflows.Ports;
 using SlideFiller.Domain.Settings;
+using SlideFiller.Shared;
 using Xunit;
 
 namespace SlideFiller.Application.Settings.Tests;
@@ -42,31 +43,44 @@ public sealed class SettingHandlerTests
 		(await new GetSettingsHandler(_settings).Handle(new GetSettings(), Ct)).Should().BeSameAs(current);
 	}
 
-	/// <summary>An update is applied through the manager and announced with the settings now in effect.</summary>
+	/// <summary>An update goes to the manager, and what it stores is announced.</summary>
 	[Fact]
-	public async Task Handle_UpdateSettings_AppliesAndPublishesSettingsChanged()
+	public async Task Handle_UpdateSettings_PublishesWhatWasStored()
 	{
+		var patch = new SettingPatch();
 		var updated = new Setting();
-		_settings.Current.Returns(updated);
+		_settings.Update(patch, Arg.Any<Action<Setting>>()).Returns(call =>
+		{
+			call.Arg<Action<Setting>>()(updated);
+			return Task.FromResult<Result<Setting>>(updated);
+		});
 
-		await new UpdateSettingsHandler(_settings, _events).Handle(new UpdateSettings(updated), Ct);
+		var result = await new UpdateSettingsHandler(_settings, _events).Handle(new UpdateSettings(patch), Ct);
 
-		await _settings.Received(1).Update(updated);
+		result.Value.Should().BeSameAs(updated);
 		_events.Received(1)
 			.Publish(Arg.Is<Event>(e => e is SettingsChanged && ((SettingsChanged)e).Setting == updated));
 	}
 
-	/// <summary>A reset restores defaults, announces them and returns them.</summary>
+	/// <summary>A refused update is returned as it is and announces nothing.</summary>
 	[Fact]
-	public async Task Handle_ResetSettings_ResetsPublishesAndReturnsDefaults()
+	public async Task Handle_UpdateSettingsRefused_PublishesNothing()
 	{
-		var defaults = new Setting();
-		_settings.Current.Returns(defaults);
+		var problem = new SettingProblem.OutOfRange(["Performance.MaxConcurrentJobs"]);
+		_settings.Update(Arg.Any<SettingPatch>(), Arg.Any<Action<Setting>>())
+			.Returns(Task.FromResult<Result<Setting>>(problem));
 
-		var result = await new ResetSettingsHandler(_settings, _events).Handle(new ResetSettings(), Ct);
+		var result = await new UpdateSettingsHandler(_settings, _events)
+			.Handle(new UpdateSettings(new SettingPatch()), Ct);
 
-		await _settings.Received(1).ResetToDefaults();
-		result.Should().BeSameAs(defaults);
-		_events.Received(1).Publish(Arg.Is<Event>(e => e is SettingsChanged));
+		result.Problem.Should().BeSameAs(problem);
+		_events.DidNotReceive().Publish(Arg.Any<Event>());
+	}
+
+	/// <summary>The defaults are returned without touching the settings in effect.</summary>
+	[Fact]
+	public async Task Handle_GetDefaultSettings_ReturnsDefaults()
+	{
+		(await new GetDefaultSettingsHandler().Handle(new GetDefaultSettings(), Ct)).Should().Be(new Setting());
 	}
 }

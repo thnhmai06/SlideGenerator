@@ -17,6 +17,7 @@ using SlideFiller.Application.Settings.Messages;
 using SlideFiller.Application.Settings.Ports;
 using SlideFiller.Application.Workflows.Ports;
 using SlideFiller.Domain.Settings;
+using SlideFiller.Shared;
 
 namespace SlideFiller.Application.Settings.Handlers;
 
@@ -32,26 +33,22 @@ public sealed class GetSettingsHandler(ISettingProvider settings) : IRequestHand
 
 /// <summary>Handles <see cref="UpdateSettings" />.</summary>
 public sealed class UpdateSettingsHandler(ISettingManager settings, IEventPublisher events)
-	: IRequestHandler<UpdateSettings>
+	: IRequestHandler<UpdateSettings, Result<Setting>>
 {
 	/// <inheritdoc />
-	public async ValueTask<Unit> Handle(UpdateSettings request, CancellationToken ct)
+	public async ValueTask<Result<Setting>> Handle(UpdateSettings request, CancellationToken ct)
 	{
-		await settings.Update(request.Setting).ConfigureAwait(false);
-		events.Publish(new SettingsChanged(settings.Current));
-		return Unit.Value;
+		return await settings.Update(request.Patch, setting => events.Publish(new SettingsChanged(setting)))
+			.ConfigureAwait(false);
 	}
 }
 
-/// <summary>Handles <see cref="ResetSettings" />.</summary>
-public sealed class ResetSettingsHandler(ISettingManager settings, IEventPublisher events)
-	: IRequestHandler<ResetSettings, Setting>
+/// <summary>Handles <see cref="GetDefaultSettings" />.</summary>
+public sealed class GetDefaultSettingsHandler : IRequestHandler<GetDefaultSettings, Setting>
 {
 	/// <inheritdoc />
-	public async ValueTask<Setting> Handle(ResetSettings request, CancellationToken ct)
+	public ValueTask<Setting> Handle(GetDefaultSettings request, CancellationToken ct)
 	{
-		await settings.ResetToDefaults().ConfigureAwait(false);
-		events.Publish(new SettingsChanged(settings.Current));
-		return settings.Current;
+		return ValueTask.FromResult(new Setting());
 	}
 }

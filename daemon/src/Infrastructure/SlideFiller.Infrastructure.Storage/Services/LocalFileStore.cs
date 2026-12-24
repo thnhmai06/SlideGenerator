@@ -38,6 +38,44 @@ internal sealed class LocalFileStore : IFileStore
 	}
 
 	/// <inheritdoc />
+	public bool CanWriteTo(string folder)
+	{
+		if (!Path.IsPathFullyQualified(folder) || folder.Contains('\0')) return false;
+
+		var existing = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
+		var isMissing = false;
+		while (!Directory.Exists(existing))
+		{
+			if (File.Exists(existing) || Path.GetFileName(existing).IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ||
+			    Path.GetDirectoryName(existing) is not { } parent)
+				return false;
+			existing = parent;
+			isMissing = true;
+		}
+
+		// A missing folder has to be created, which can be allowed where creating a file is not, and the reverse.
+		var probe = Path.Combine(existing, $".{Guid.NewGuid():N}.tmp");
+		try
+		{
+			if (isMissing)
+			{
+				Directory.CreateDirectory(probe);
+				Directory.Delete(probe);
+			}
+			else
+			{
+				new FileStream(probe, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1,
+					FileOptions.DeleteOnClose).Dispose();
+			}
+
+			return true;
+		}
+		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+		{
+			return false;
+		}
+	}
+
 	public string[] GetDirectories(string path)
 	{
 		return Directory.GetDirectories(path);
@@ -47,12 +85,20 @@ internal sealed class LocalFileStore : IFileStore
 	public void CopyFile(string source, string destination, bool overwrite)
 	{
 		File.Copy(source, destination, overwrite);
+		// The copy inherits the read-only flag, and Windows does not replace such a file.
+		File.SetAttributes(destination, File.GetAttributes(destination) & ~FileAttributes.ReadOnly);
 	}
 
 	/// <inheritdoc />
 	public void MoveFile(string source, string destination, bool overwrite)
 	{
 		File.Move(source, destination, overwrite);
+	}
+
+	/// <inheritdoc />
+	public Stream OpenRead(string path)
+	{
+		return File.OpenRead(path);
 	}
 
 	/// <inheritdoc />

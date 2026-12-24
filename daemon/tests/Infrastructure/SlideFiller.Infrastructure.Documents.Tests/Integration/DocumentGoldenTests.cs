@@ -25,8 +25,8 @@ using MustacheEngine = SlideFiller.Infrastructure.Documents.Services.MustacheEng
 namespace SlideFiller.Infrastructure.Documents.Tests.Integration;
 
 /// <summary>
-///     What a reader sees in real files, pinned in <c>fixtures/golden</c>: every shape with its frame, text runs and
-///     picture, and every row of the workbook. <c>Layouts.pptx</c> was made with python-pptx; it holds scaled nested
+///     What a reader sees in real files, pinned in <c>fixtures/golden</c>: every shape with its frame and picture, every
+///     text box with its runs, and every row of the workbook. <c>Layouts.pptx</c> was made with python-pptx; it holds scaled nested
 ///     groups, placeholders that inherit their frame, a line break, a field, a chart, a table, a connector, notes and
 ///     links.
 /// </summary>
@@ -36,17 +36,18 @@ public sealed class DocumentGoldenTests
 	private static readonly JsonSerializerOptions Json = new()
 		{ WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
-	/// <summary>The shapes of every slide are the pinned ones; a frame may differ by less than half a pixel.</summary>
+	/// <summary>The shapes and texts of every slide are the pinned ones; a frame may differ by less than half a pixel.</summary>
 	[Theory]
 	[InlineData("Template")]
 	[InlineData("Layouts")]
 	public async Task Shapes_RealPresentation_AreThePinnedOnes(string name)
 	{
 		IPresentationService service = new OpenXmlPresentationService(new MustacheEngine());
-		using var presentation = await service.OpenPresentationReadOnlyAsync(
+		using var presentation = (await service.OpenPresentationReadOnlyAsync(
 			new PresentationIdentifier(Path.Combine("fixtures", "data", $"{name}.pptx")),
-			TestContext.Current.CancellationToken);
-		var actual = presentation.Slides.Select(slide => slide.Shapes.Select(Describe).ToList()).ToList();
+			TestContext.Current.CancellationToken)).Require();
+		var actual = presentation.Slides.Select(slide => new SlideView(
+			slide.Shapes.Select(Describe).ToList(), slide.TextBoxes.Select(Runs).ToList())).ToList();
 
 		actual.Should().BeEquivalentTo(Pinned(name + "-shapes", actual), options => options.WithStrictOrdering()
 			.Using<float>(context => context.Subject.Should().BeApproximately(context.Expectation, 0.5f))
@@ -58,9 +59,9 @@ public sealed class DocumentGoldenTests
 	public async Task Rows_RealWorkbook_AreThePinnedOnes()
 	{
 		IWorkbookService service = new ExcelWorkbookService();
-		using var workbook = await service.OpenWorkbookAsync(
+		using var workbook = (await service.OpenWorkbookAsync(
 			new WorkbookIdentifier(Path.Combine("fixtures", "data", "Data.xlsx")),
-			TestContext.Current.CancellationToken);
+			TestContext.Current.CancellationToken)).Require();
 		var actual = workbook.Worksheets.Select(sheet => new SheetView(sheet.Name, sheet.ColumnCount,
 			Enumerable.Range(1, sheet.RowCount).Select(sheet.GetRowValues).ToList())).ToList();
 
@@ -70,12 +71,12 @@ public sealed class DocumentGoldenTests
 	private static ShapeView Describe(ReadOnlyShape shape)
 	{
 		var bounds = shape.Bounds;
-		return new ShapeView(shape.Name, bounds.X, bounds.Y, bounds.Width, bounds.Height, shape.HasImage,
-			shape.DisplayText,
-			shape.ParagraphCount == 0
-				? []
-				: shape.Paragraphs.Select(paragraph => paragraph.TextParts.Select(part => part.Text).ToList())
-					.ToList());
+		return new ShapeView(shape.Name, bounds.X, bounds.Y, bounds.Width, bounds.Height, shape.HasImage);
+	}
+
+	private static List<List<string>> Runs(ReadOnlyTextBox box)
+	{
+		return box.Paragraphs.Select(paragraph => paragraph.TextParts.Select(part => part.Text).ToList()).ToList();
 	}
 
 	/// <summary>Reads a golden file. A missing one is written next to the test output, to be reviewed and committed.</summary>
@@ -95,9 +96,9 @@ public sealed class DocumentGoldenTests
 		float Y,
 		float Width,
 		float Height,
-		bool HasImage,
-		string Text,
-		List<List<string>> Paragraphs);
+		bool HasImage);
+
+	private sealed record SlideView(List<ShapeView> Shapes, List<List<List<string>>> TextBoxes);
 
 	private sealed record SheetView(string Name, int Columns, List<IReadOnlyList<string>> Rows);
 }

@@ -36,6 +36,8 @@ internal sealed class OpenXmlPresentation(
 	private const float EmuPerPixel = 9525;
 	private const uint FirstSlideId = 256;
 	private readonly SlideCopier _copier = new(document);
+	private int? _count;
+	private uint? _nextId;
 
 	public override PresentationIdentifier Identifier { get; } = identifier;
 
@@ -44,6 +46,7 @@ internal sealed class OpenXmlPresentation(
 
 	private P.Presentation Root => Part.Presentation!;
 
+	private SizeF Size => new((Root.SlideSize?.Cx ?? 0) / EmuPerPixel, (Root.SlideSize?.Cy ?? 0) / EmuPerPixel);
 	private P.SlideIdList SlideIds => Root.SlideIdList ??= new P.SlideIdList();
 
 	public override void Dispose()
@@ -54,27 +57,49 @@ internal sealed class OpenXmlPresentation(
 
 	#region Slides
 
-	public override int SlideCount => SlideIds.Elements<P.SlideId>().Count();
+	public override int SlideCount => _count ??= SlideIds.Elements<P.SlideId>().Count();
 
 	public override IEnumerable<Slide> Slides
 	{
 		get
 		{
-			var size = new SizeF((Root.SlideSize?.Cx ?? 0) / EmuPerPixel, (Root.SlideSize?.Cy ?? 0) / EmuPerPixel);
+			var size = Size;
 			return SlideIds.Elements<P.SlideId>().Select((id, index) =>
 				new OpenXmlSlide((SlidePart)Part.GetPartById(id.RelationshipId!), index + 1, size, templateEngine));
 		}
 	}
 
-	public override void AddSlide(ReadOnlySlide slide)
+	public override Slide AddSlide(ReadOnlySlide slide)
 	{
+		_nextId ??= SlideIds.Elements<P.SlideId>().Select(other => other.Id!.Value + 1).Append(FirstSlideId).Max();
+		var id = _nextId.Value;
+		_nextId++;
+		if (SlideIds.LastChild is P.SlideId last) Store((SlidePart)Part.GetPartById(last.RelationshipId!));
+		var count = SlideCount + 1;
 		var copy = _copier.Copy(((OpenXmlSlide)slide).Core);
-		var id = SlideIds.Elements<P.SlideId>().Select(other => other.Id!.Value + 1).Append(FirstSlideId).Max();
 		SlideIds.Append(new P.SlideId { Id = id, RelationshipId = Part.GetIdOfPart(copy) });
 
 		// Once a presentation has sections, every slide belongs to one.
-		Root.Descendants<P14.Section>().LastOrDefault()?.SectionSlideIdList
+		Root.PresentationExtensionList?.Descendants<P14.Section>().LastOrDefault()?.SectionSlideIdList
 			?.Append(new P14.SectionSlideIdListEntry { Id = id });
+		_count = count;
+		return new OpenXmlSlide(copy, count, Size, templateEngine);
+	}
+
+	// The XML tree of a slide takes many times the memory of its text, and a presentation can have thousands of slides.
+	private static void Store(SlidePart slide)
+	{
+		foreach (var part in slide.Parts.Select(pair => pair.OpenXmlPart).Where(part => part is not SlideLayoutPart)
+			         .Union(OpenXmlSlide.WrittenParts(slide)).Append(slide).Where(part => part.IsRootElementLoaded))
+		{
+			part.RootElement!.Save();
+			part.UnloadRootElement();
+		}
+	}
+
+	public override bool Accepts(ReadOnlySlide slide)
+	{
+		return _copier.CanCopy(((OpenXmlSlide)slide).Core);
 	}
 
 	public override void RemoveSlideAt(int index)
@@ -88,10 +113,16 @@ internal sealed class OpenXmlPresentation(
 		foreach (var entry in Root.Descendants<P.SlideListEntry>().Where(e => e.Id! == id.RelationshipId!).ToList())
 			entry.Remove();
 		id.Remove();
+		_count = null;
 
 		// The notes point back to the slide, which would keep both in the file.
 		slide.DeleteParts(slide.Parts.Select(part => part.OpenXmlPart).ToList());
 		Part.DeletePart(slide);
+
+		// Without slides there are no comments, and so no names to keep of those who wrote them.
+		if (SlideCount == 0)
+			Part.DeleteParts(Part.Parts.Select(pair => pair.OpenXmlPart)
+				.Where(part => part is CommentAuthorsPart or PowerPointAuthorsPart).ToList());
 
 		// Unlike other parts, media stays in the file when nothing refers to it any more.
 		foreach (var unused in media.Where(part => !part.GetDataPartReferenceRelationships().Any()))
@@ -121,8 +152,8 @@ internal sealed class OpenXmlPresentation(
 	/// <inheritdoc />
 	public override void Save(string path)
 	{
-		SetType(new PresentationIdentifier(path).Type is PresentationType.Potx
-			? PresentationDocumentType.Template
+		SetType(new PresentationIdentifier(path).Type is PresentationType.Ppsx
+			? PresentationDocumentType.Slideshow
 			: PresentationDocumentType.Presentation);
 		using var file = new FileStream(path, FileMode.Create, FileAccess.Write);
 		Save(file);
@@ -135,10 +166,9 @@ internal sealed class OpenXmlPresentation(
 		content.WriteTo(stream);
 	}
 
-	/// <summary>Makes the content match the file extension, or PowerPoint refuses the file. Neither type may hold macros.</summary>
+	/// <summary>A copy of a template is still a template inside, and PowerPoint refuses that under another name.</summary>
 	private void SetType(PresentationDocumentType type)
 	{
-		if (Part.VbaProjectPart is { } macros) Part.DeletePart(macros);
 		if (document.DocumentType == type) return;
 
 		// The change reads the stored content again and would drop what is only in memory.

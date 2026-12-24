@@ -17,7 +17,6 @@ using SlideFiller.Application.Generation.Logic;
 using SlideFiller.Application.Generation.Services;
 using SlideFiller.Application.Settings.Ports;
 using SlideFiller.Application.Workflows.Ports;
-using SlideFiller.Application.Workflows.Services;
 
 namespace SlideFiller.Application.Generation;
 
@@ -27,7 +26,7 @@ public static class Registration
 	extension(IServiceCollection services)
 	{
 		/// <summary>
-		///     Registers <see cref="GenerationWorkflow" />'s factory, the planner and what they need. The runtime
+		///     Registers <see cref="GenerationWorkflow" />'s factory, the compiler and the generator. The runtime
 		///     itself comes from <c>AddWorkflowRuntime</c>.
 		/// </summary>
 		public IServiceCollection AddGenerationApplication()
@@ -36,13 +35,14 @@ public static class Registration
 			services.AddSingleton(sp =>
 			{
 				var settings = sp.GetRequiredService<ISettingProvider>();
-				return new JobGate(() => (int)settings.Current.Performance.MaxConcurrentJobs);
+				return new PlaceLimit(() => (int)settings.Current.Performance.MaxConcurrentJobs);
 			});
 			services.AddSingleton<ImageCacheFactory>();
 			services.AddSingleton<SlideServices>();
 			services.AddSingleton<GenerationWorkflowFactory>();
 			services.AddSingleton<IWorkflowFactory>(sp => sp.GetRequiredService<GenerationWorkflowFactory>());
-			services.AddSingleton<IGenerationPlanner, GenerationPlanner>();
+			services.AddSingleton<ICompiler, Compiler>();
+			services.AddSingleton<IGenerator, Generator>();
 			return services;
 		}
 	}

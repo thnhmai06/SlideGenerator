@@ -13,148 +13,108 @@
  */
 
 using Mediator;
-using SlideFiller.Application.Logging.Models;
-using SlideFiller.Application.Logging.Ports;
-using SlideFiller.Application.Storage.Ports;
 using SlideFiller.Application.Workflows.Messages;
-using SlideFiller.Application.Workflows.Models;
 using SlideFiller.Application.Workflows.Services;
 using SlideFiller.Domain.Workflows.Control;
 
 namespace SlideFiller.Application.Workflows.Handlers;
 
-/// <summary>Handles <see cref="PauseWorkflow" />.</summary>
-public sealed class PauseWorkflowHandler(Runtime runtime) : IRequestHandler<PauseWorkflow, ControlOutcome>
+/// <summary>Handles <see cref="PauseWorkflows" />.</summary>
+public sealed class PauseWorkflowsHandler(Runtime runtime) : IRequestHandler<PauseWorkflows, IReadOnlyList<Outcome>>
 {
 	/// <inheritdoc />
-	public async ValueTask<ControlOutcome> Handle(PauseWorkflow request, CancellationToken ct)
+	public ValueTask<IReadOnlyList<Outcome>> Handle(PauseWorkflows request, CancellationToken ct)
 	{
-		return await runtime.PauseAsync(request.Id).ConfigureAwait(false);
+		return ValueTask.FromResult(runtime.Pause(request.Ids));
 	}
 }
 
-/// <summary>Handles <see cref="ResumeWorkflow" />.</summary>
-public sealed class ResumeWorkflowHandler(Runtime runtime) : IRequestHandler<ResumeWorkflow, ControlOutcome>
+/// <summary>Handles <see cref="ResumeWorkflows" />.</summary>
+public sealed class ResumeWorkflowsHandler(Runtime runtime) : IRequestHandler<ResumeWorkflows, IReadOnlyList<Outcome>>
 {
 	/// <inheritdoc />
-	public async ValueTask<ControlOutcome> Handle(ResumeWorkflow request, CancellationToken ct)
+	public ValueTask<IReadOnlyList<Outcome>> Handle(ResumeWorkflows request, CancellationToken ct)
 	{
-		return await runtime.ResumeAsync(request.Id).ConfigureAwait(false);
+		return ValueTask.FromResult(runtime.Resume(request.Ids));
 	}
 }
 
-/// <summary>Handles <see cref="StopWorkflow" />.</summary>
-public sealed class StopWorkflowHandler(Runtime runtime) : IRequestHandler<StopWorkflow, ControlOutcome>
+/// <summary>Handles <see cref="StopWorkflows" />.</summary>
+public sealed class StopWorkflowsHandler(Runtime runtime) : IRequestHandler<StopWorkflows, IReadOnlyList<Outcome>>
 {
 	/// <inheritdoc />
-	public async ValueTask<ControlOutcome> Handle(StopWorkflow request, CancellationToken ct)
+	public ValueTask<IReadOnlyList<Outcome>> Handle(StopWorkflows request, CancellationToken ct)
 	{
-		return await runtime.StopAsync(request.Id).ConfigureAwait(false);
+		return ValueTask.FromResult(runtime.Stop(request.Ids));
 	}
 }
 
-/// <summary>Handles <see cref="PauseJob" />.</summary>
-public sealed class PauseJobHandler(Runtime runtime) : IRequestHandler<PauseJob, ControlOutcome>
+/// <summary>Handles <see cref="DeleteWorkflows" />.</summary>
+public sealed class DeleteWorkflowsHandler(Runtime runtime) : IRequestHandler<DeleteWorkflows, IReadOnlyList<Outcome>>
 {
 	/// <inheritdoc />
-	public async ValueTask<ControlOutcome> Handle(PauseJob request, CancellationToken ct)
+	public async ValueTask<IReadOnlyList<Outcome>> Handle(DeleteWorkflows request, CancellationToken ct)
 	{
-		return await runtime.PauseJobAsync(request.Id, request.Job).ConfigureAwait(false);
+		return await runtime.DeleteAsync(request.Ids).ConfigureAwait(false);
 	}
 }
 
-/// <summary>Handles <see cref="ResumeJob" />.</summary>
-public sealed class ResumeJobHandler(Runtime runtime) : IRequestHandler<ResumeJob, ControlOutcome>
+/// <summary>Handles <see cref="ReorderWorkflows" />.</summary>
+public sealed class ReorderWorkflowsHandler(Runtime runtime) : IRequestHandler<ReorderWorkflows, Outcome>
 {
 	/// <inheritdoc />
-	public async ValueTask<ControlOutcome> Handle(ResumeJob request, CancellationToken ct)
+	public ValueTask<Outcome> Handle(ReorderWorkflows request, CancellationToken ct)
 	{
-		return await runtime.ResumeJobAsync(request.Id, request.Job).ConfigureAwait(false);
+		return ValueTask.FromResult(runtime.Reorder(request.Ids, request.Before));
 	}
 }
 
-/// <summary>Handles <see cref="StopJob" />.</summary>
-public sealed class StopJobHandler(Runtime runtime) : IRequestHandler<StopJob, ControlOutcome>
+/// <summary>Handles <see cref="PauseJobs" />.</summary>
+public sealed class PauseJobsHandler(Runtime runtime) : IRequestHandler<PauseJobs, IReadOnlyList<Outcome>>
 {
 	/// <inheritdoc />
-	public async ValueTask<ControlOutcome> Handle(StopJob request, CancellationToken ct)
+	public ValueTask<IReadOnlyList<Outcome>> Handle(PauseJobs request, CancellationToken ct)
 	{
-		return await runtime.StopJobAsync(request.Id, request.Job).ConfigureAwait(false);
+		return ValueTask.FromResult(runtime.PauseJobs(request.Jobs));
 	}
 }
 
-/// <summary>Handles <see cref="PauseAll" />.</summary>
-public sealed class PauseAllHandler(Runtime runtime) : IRequestHandler<PauseAll, int>
+/// <summary>Handles <see cref="ResumeJobs" />.</summary>
+public sealed class ResumeJobsHandler(Runtime runtime) : IRequestHandler<ResumeJobs, IReadOnlyList<Outcome>>
 {
 	/// <inheritdoc />
-	public async ValueTask<int> Handle(PauseAll request, CancellationToken ct)
+	public ValueTask<IReadOnlyList<Outcome>> Handle(ResumeJobs request, CancellationToken ct)
 	{
-		return await runtime.PauseAllAsync().ConfigureAwait(false);
+		return ValueTask.FromResult(runtime.ResumeJobs(request.Jobs));
 	}
 }
 
-/// <summary>Handles <see cref="StopAll" />.</summary>
-public sealed class StopAllHandler(Runtime runtime) : IRequestHandler<StopAll, int>
+/// <summary>Handles <see cref="StopJobs" />.</summary>
+public sealed class StopJobsHandler(Runtime runtime) : IRequestHandler<StopJobs, IReadOnlyList<Outcome>>
 {
 	/// <inheritdoc />
-	public async ValueTask<int> Handle(StopAll request, CancellationToken ct)
+	public ValueTask<IReadOnlyList<Outcome>> Handle(StopJobs request, CancellationToken ct)
 	{
-		return await runtime.StopAllAsync().ConfigureAwait(false);
+		return ValueTask.FromResult(runtime.StopJobs(request.Jobs));
 	}
 }
 
-/// <summary>Handles <see cref="DeleteWorkflow" />.</summary>
-public sealed class DeleteWorkflowHandler(Runtime runtime) : IRequestHandler<DeleteWorkflow, bool>
+/// <summary>Handles <see cref="DeleteJobs" />.</summary>
+public sealed class DeleteJobsHandler(Runtime runtime) : IRequestHandler<DeleteJobs, IReadOnlyList<Outcome>>
 {
 	/// <inheritdoc />
-	public async ValueTask<bool> Handle(DeleteWorkflow request, CancellationToken ct)
+	public async ValueTask<IReadOnlyList<Outcome>> Handle(DeleteJobs request, CancellationToken ct)
 	{
-		return await runtime.DeleteAsync(request.Id).ConfigureAwait(false);
+		return await runtime.DeleteJobsAsync(request.Jobs).ConfigureAwait(false);
 	}
 }
 
-/// <summary>Handles <see cref="DeleteFinished" />.</summary>
-public sealed class DeleteFinishedHandler(Runtime runtime) : IRequestHandler<DeleteFinished, int>
+/// <summary>Handles <see cref="ReorderJobs" />.</summary>
+public sealed class ReorderJobsHandler(Runtime runtime) : IRequestHandler<ReorderJobs, Outcome>
 {
 	/// <inheritdoc />
-	public async ValueTask<int> Handle(DeleteFinished request, CancellationToken ct)
+	public ValueTask<Outcome> Handle(ReorderJobs request, CancellationToken ct)
 	{
-		return await runtime.DeleteFinishedAsync().ConfigureAwait(false);
-	}
-}
-
-/// <summary>Handles <see cref="ListWorkflows" />.</summary>
-public sealed class ListWorkflowsHandler(Runtime runtime) : IRequestHandler<ListWorkflows, IReadOnlyList<WorkflowView>>
-{
-	/// <inheritdoc />
-	public ValueTask<IReadOnlyList<WorkflowView>> Handle(ListWorkflows request, CancellationToken ct)
-	{
-		return ValueTask.FromResult(runtime.List(request.Filter));
-	}
-}
-
-/// <summary>Handles <see cref="GetWorkflow" />.</summary>
-public sealed class GetWorkflowHandler(Runtime runtime) : IRequestHandler<GetWorkflow, WorkflowView?>
-{
-	/// <inheritdoc />
-	public ValueTask<WorkflowView?> Handle(GetWorkflow request, CancellationToken ct)
-	{
-		return ValueTask.FromResult(runtime.Find(request.Id)?.ToView());
-	}
-}
-
-/// <summary>Handles <see cref="GetWorkflowLogs" />.</summary>
-public sealed class GetWorkflowLogsHandler(Runtime runtime, IWorkspace workspace, ILogFileReader logs)
-	: IRequestHandler<GetWorkflowLogs, IReadOnlyList<LogEntry>?>
-{
-	/// <inheritdoc />
-	public ValueTask<IReadOnlyList<LogEntry>?> Handle(GetWorkflowLogs request, CancellationToken ct)
-	{
-		if (runtime.Find(request.Id) is null) return ValueTask.FromResult<IReadOnlyList<LogEntry>?>(null);
-
-		var entries = logs.ReadAll(WorkflowLog.PathOf(workspace.WorkflowLogFolder, request.Id));
-		return ValueTask.FromResult<IReadOnlyList<LogEntry>?>([
-			.. entries.Where(entry => entry.Number > request.After)
-		]);
+		return ValueTask.FromResult(runtime.ReorderJobs(request.Workflow, request.Ids, request.Before));
 	}
 }

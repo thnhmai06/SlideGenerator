@@ -1,0 +1,130 @@
+{
+  "Anchor (Image)": {
+    "type": "Anchor",
+    "anchorRatio": {
+      "x": 0,
+      "y": 0
+    },
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "anchorType": "Image"
+  },
+  "Anchor (Face)": {
+    "type": "Anchor",
+    "anchorRatio": {
+      "x": 0,
+      "y": 0
+    },
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "anchorType": "Face"
+  },
+  "Anchor (Eyes)": {
+    "type": "Anchor",
+    "anchorRatio": {
+      "x": 0,
+      "y": 0
+    },
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "anchorType": "Eyes"
+  },
+  "Anchor (LeftEye)": {
+    "type": "Anchor",
+    "anchorRatio": {
+      "x": 0,
+      "y": 0
+    },
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "anchorType": "LeftEye"
+  },
+  "Anchor (RightEye)": {
+    "type": "Anchor",
+    "anchorRatio": {
+      "x": 0,
+      "y": 0
+    },
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "anchorType": "RightEye"
+  },
+  "Anchor (Nose)": {
+    "type": "Anchor",
+    "anchorRatio": {
+      "x": 0,
+      "y": 0
+    },
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "anchorType": "Nose"
+  },
+  "Anchor (Mouth)": {
+    "type": "Anchor",
+    "anchorRatio": {
+      "x": 0,
+      "y": 0
+    },
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "anchorType": "Mouth"
+  },
+  "Anchor (LeftMouth)": {
+    "type": "Anchor",
+    "anchorRatio": {
+      "x": 0,
+      "y": 0
+    },
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "anchorType": "LeftMouth"
+  },
+  "Anchor (RightMouth)": {
+    "type": "Anchor",
+    "anchorRatio": {
+      "x": 0,
+      "y": 0
+    },
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "anchorType": "RightMouth"
+  },
+  "Interest (Attention)": {
+    "type": "Interest",
+    "interestType": "Attention"
+  },
+  "Interest (Entropy)": {
+    "type": "Interest",
+    "interestType": "Entropy"
+  },
+  "Interest (Low)": {
+    "type": "Interest",
+    "interestType": "Low"
+  },
+  "Interest (High)": {
+    "type": "Interest",
+    "interestType": "High"
+  },
+  "Interest (All)": {
+    "type": "Interest",
+    "interestType": "All"
+  }
+}

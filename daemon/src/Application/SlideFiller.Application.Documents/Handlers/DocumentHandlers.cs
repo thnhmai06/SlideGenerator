@@ -27,8 +27,21 @@ public sealed class SummarizeWorkbookHandler(IWorkbookService workbooks)
 	/// <inheritdoc />
 	public async ValueTask<WorkbookSummary> Handle(SummarizeWorkbook request, CancellationToken ct)
 	{
-		return await workbooks.SummarizeWorkbookAsync(request.Workbook, ct: ct)
+		var summary = await workbooks.SummarizeWorkbookAsync(request.Workbook, ct).ConfigureAwait(false);
+		return summary.Require();
+	}
+}
+
+/// <summary>Handles <see cref="PreviewRows" />.</summary>
+public sealed class PreviewRowsHandler(IWorkbookService workbooks) : IRequestHandler<PreviewRows, RowPreview>
+{
+	/// <inheritdoc />
+	public async ValueTask<RowPreview> Handle(PreviewRows request, CancellationToken ct)
+	{
+		var preview = await workbooks
+			.PreviewRowsAsync(request.Workbook, request.Worksheet, request.RowFilter, ct)
 			.ConfigureAwait(false);
+		return preview.Require();
 	}
 }
 
@@ -39,9 +52,8 @@ public sealed class SummarizePresentationHandler(IPresentationService presentati
 	/// <inheritdoc />
 	public async ValueTask<PresentationSummary> Handle(SummarizePresentation request, CancellationToken ct)
 	{
-		return await presentations
-			.SummarizePresentationAsync(request.Presentation, ct)
-			.ConfigureAwait(false);
+		var summary = await presentations.SummarizePresentationAsync(request.Presentation, ct).ConfigureAwait(false);
+		return summary.Require();
 	}
 }
 
@@ -52,6 +64,7 @@ public sealed class RenderSlidePreviewsHandler(ISlideRenderer renderer)
 	/// <inheritdoc />
 	public async ValueTask<IReadOnlyList<SlidePreview>> Handle(RenderSlidePreviews request, CancellationToken ct)
 	{
-		return await renderer.RenderAsync(request.Presentation, request.Slides, ct).ConfigureAwait(false);
+		var previews = await renderer.RenderAsync(request.Presentation, request.Slides, ct).ConfigureAwait(false);
+		return previews.Require();
 	}
 }

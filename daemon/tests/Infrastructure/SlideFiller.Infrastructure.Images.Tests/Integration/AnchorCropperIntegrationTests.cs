@@ -60,6 +60,25 @@ public sealed class AnchorCropperIntegrationTests(FaceDatasetFixture dataset, Im
 
 	#endregion
 
+	#region Left and right
+
+	/// <summary>Right and left are the person's own: in an upright portrait the right eye is left of the left eye.</summary>
+	[Fact]
+	public async Task DetectAsync_Portrait_RightEyeIsLeftOfLeftEye()
+	{
+		var path = dataset.GetSingleImages().Order(StringComparer.Ordinal).FirstOrDefault();
+		if (path is null) Assert.Skip("No single images cached.");
+		using var image = services.ImageLoader.Open(path);
+
+		var faces = await services.FaceDetector.DetectAsync(image);
+		var face = faces.Select(f => f.Face).FirstOrDefault(f => f is { RightEye: not null, LeftEye: not null });
+		if (face.RightEye is null) Assert.Skip("No eye landmarks detected in this image.");
+
+		face.RightEye!.Value.X.Should().BeLessThan(face.LeftEye!.Value.X);
+	}
+
+	#endregion
+
 	#region AnchorType.Image — always succeeds
 
 	/// <summary>

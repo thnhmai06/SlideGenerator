@@ -12,12 +12,16 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using Xunit;
+using SlideFiller.Infrastructure.Logging.Adapters;
+using SlideFiller.Domain.Workflows.Control;
+using SlideFiller.Application.Generation.Messages;
+using FluentAssertions;
+using System.Text.Json;
 using System.Collections.Concurrent;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
-using Serilog;
-using Serilog.Events;
 using SlideFiller.Application.Cloud;
 using SlideFiller.Application.Documents.Ports;
 using SlideFiller.Application.Generation;
@@ -26,11 +30,9 @@ using SlideFiller.Application.Generation.Services;
 using SlideFiller.Application.Images;
 using SlideFiller.Application.Images.Ports;
 using SlideFiller.Application.Logging.Models;
-using SlideFiller.Application.Logging.Ports;
 using SlideFiller.Application.Settings.Ports;
 using SlideFiller.Application.Storage.Ports;
 using SlideFiller.Application.Workflows;
-using SlideFiller.Application.Workflows.Handlers;
 using SlideFiller.Application.Workflows.Messages;
 using SlideFiller.Application.Workflows.Ports;
 using SlideFiller.Application.Workflows.Services;
@@ -52,7 +54,7 @@ namespace SlideFiller.Infrastructure.Workflows.Tests.Integration;
 
 /// <summary>
 ///     Shared fixture of the generation integration tests. Wires the real <see cref="Runtime" />,
-///     <see cref="GenerationWorkflow" />, <see cref="SlideJob" />, <see cref="JobGate" />, the SQLite
+///     <see cref="GenerationWorkflow" />, <see cref="SlideJob" />, <see cref="PlaceLimit" />, the SQLite
 ///     <see cref="IWorkflowStore" /> and the state codec over a temp-file database; only the cloud client and the
 ///     face detector are stubbed (network and native models, see AGENTS.md "What NOT to unit test").
 /// </summary>
@@ -84,17 +86,17 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 	private bool _disposed;
 
 	/// <summary>Builds a fresh harness with its own temp SQLite file under the OS temp directory.</summary>
-	public WorkflowTestHarness()
-		: this(CreateFreshTempRoot(), true)
+	public WorkflowTestHarness(Action<IServiceCollection>? configure = null)
+		: this(CreateFreshTempRoot(), true, configure)
 	{
 	}
 
 	private WorkflowTestHarness(string existingDbPath)
-		: this(Path.GetDirectoryName(existingDbPath)!, false)
+		: this(Path.GetDirectoryName(existingDbPath)!, false, null)
 	{
 	}
 
-	private WorkflowTestHarness(string tempRoot, bool ownsTempRoot)
+	private WorkflowTestHarness(string tempRoot, bool ownsTempRoot, Action<IServiceCollection>? configure)
 	{
 		TempRoot = tempRoot;
 		DbPath = Path.Combine(tempRoot, "Data.db");
@@ -110,14 +112,14 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 
 		Registration.MigrateDatabase(builder);
 
-		Events = new RecordingEvents();
+		Events = new RecordingEvents(Time);
 		Settings = new FakeSettingProvider();
 
 		var services = new ServiceCollection();
-		services.AddTransient<LoggerConfiguration>(_ => new LoggerConfiguration()
-			.MinimumLevel.Is(LogEventLevel.Verbose)
-			.Enrich.FromLogContext());
+		services.AddSingleton<TimeProvider>(Time);
 		services.AddLoggingServices();
+		services.AddSingleton<ContentWriter>((writer, content) =>
+			JsonSerializer.Serialize(writer, content, content.GetType()));
 		services.AddStorageServices();
 		services.AddCloudServices();
 		services.AddCloudApplication();
@@ -141,6 +143,7 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 		services.AddSingleton<IEventPublisher>(Events);
 		services.AddWorkflowRuntime();
 
+		configure?.Invoke(services);
 		_provider = services.BuildServiceProvider();
 	}
 
@@ -149,6 +152,12 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 
 	/// <summary>Full path to the SQLite database file this harness is wired against.</summary>
 	public string DbPath { get; }
+
+	/// <summary>Returns a registered service.</summary>
+	public T Service<T>() where T : notnull
+	{
+		return _provider.GetRequiredService<T>();
+	}
 
 	/// <summary>The runtime under test.</summary>
 	public Runtime Runtime => _provider.GetRequiredService<Runtime>();
@@ -161,6 +170,9 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 
 	/// <summary>Every event the runtime published.</summary>
 	public RecordingEvents Events { get; }
+
+	/// <summary>The clock of the daemon; its timestamps stand still unless advanced.</summary>
+	public StepTime Time { get; } = new();
 
 	/// <summary>Fake settings, so tests can flip <c>MaxConcurrentJobs</c> between calls.</summary>
 	public FakeSettingProvider Settings { get; }
@@ -202,17 +214,25 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 	///     Opens a presentation read-only through the Document module, to inspect a working (<c>.partial</c>)
 	///     file.
 	/// </summary>
-	public Task<ReadOnlyPresentation> OpenPresentationReadOnlyAsync(string path, CancellationToken ct = default)
+	public async Task<ReadOnlyPresentation> OpenPresentationReadOnlyAsync(string path, CancellationToken ct = default)
 	{
-		return _provider.GetRequiredService<IPresentationService>()
+		var opened = await _provider.GetRequiredService<IPresentationService>()
 			.OpenPresentationReadOnlyAsync(new PresentationIdentifier(path), ct);
+		return opened.Require();
 	}
 
 	/// <summary>The text of every slide of a presentation, in order: one string per slide.</summary>
+	public async Task<Presentation> OpenForEditAsync(string path)
+	{
+		var opened = await _provider.GetRequiredService<IPresentationService>()
+			.OpenPresentationAsync(new PresentationIdentifier(path));
+		return opened.Require();
+	}
+
 	public async Task<List<string>> TextsOfAsync(string path, CancellationToken ct = default)
 	{
 		using var presentation = await OpenPresentationReadOnlyAsync(path, ct);
-		return presentation.Slides.Select(slide => string.Join('|', slide.Shapes.Select(shape => shape.DisplayText)))
+		return presentation.Slides.Select(slide => string.Join('|', slide.TextBoxes.Select(box => box.DisplayText)))
 			.ToList();
 	}
 
@@ -262,7 +282,7 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 	public async Task<GenerationWorkflow> StartAsync(IReadOnlyList<OutputPlan> specs, string? name = null)
 	{
 		var factory = _provider.GetRequiredService<GenerationWorkflowFactory>();
-		var request = new Request(1, name ?? "test", PresentationType.Pptx, TempRoot);
+		var request = new GenerationRequest(name ?? "test", TempRoot, OutputType.Pptx, false, false, new Recipe([]));
 		var workflow = factory.Create(new GenerationInput(request, specs));
 		return (GenerationWorkflow)await Runtime.StartAsync(workflow).ConfigureAwait(false);
 	}
@@ -282,11 +302,37 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 	}
 
 	/// <summary>Waits until the workflow has the given status.</summary>
-	public static Task WaitForStatusAsync(Workflow workflow, WorkflowStatus status, TimeSpan timeout,
+	public static Task WaitForStatusAsync(Workflow workflow, Status status, TimeSpan timeout,
 		CancellationToken ct = default)
 	{
 		return WaitUntilAsync(() => workflow.Status == status, timeout,
 			$"workflow {workflow.Id} reaches {status} (now {workflow.Status})", ct);
+	}
+
+	/// <summary>Waits until no job is at work.</summary>
+	public Task IdleAsync()
+	{
+		return Runtime.WaitIdleAsync().WaitAsync(TimeSpan.FromSeconds(120), TestContext.Current.CancellationToken);
+	}
+
+	/// <summary>
+	///     Has the next workflow paused from inside the job that finishes this slide, so that it still has slides to
+	///     make however slow the machine is. Wait with <see cref="IdleAsync" />.
+	/// </summary>
+	public void PauseAfter(int slide)
+	{
+		Events.On = @event =>
+		{
+			if (@event is not SlideProgressed { Status: SlideStatus.Done } done || done.Slide != slide) return;
+			Events.On = null;
+			Runtime.Pause([done.Id]).Should().Equal(Outcome.Accepted);
+		};
+	}
+
+	/// <summary>The live workflow of an identifier, or <see langword="null" />.</summary>
+	public Workflow? Find(WorkflowId id)
+	{
+		return Runtime.All.SingleOrDefault(workflow => workflow.Id == id);
 	}
 
 	/// <summary>The contents of the workflow's <c>.log</c> file, or an empty text when there is none.</summary>
@@ -300,22 +346,14 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 		return reader.ReadToEnd();
 	}
 
-	/// <summary>The entries of the workflow's <c>.log</c> file, read back the way a client asks for them.</summary>
-	public async Task<IReadOnlyList<LogEntry>> GetLogsAsync(WorkflowId id, int after = 0)
+	/// <summary>The lines announced for the workflow's log, in publish order.</summary>
+	public IReadOnlyList<LogLine> Announced(WorkflowId id)
 	{
-		var handler = new GetWorkflowLogsHandler(Runtime, _provider.GetRequiredService<IWorkspace>(),
-			_provider.GetRequiredService<ILogFileReader>());
-		return await handler.Handle(new GetWorkflowLogs(id, after), CancellationToken.None).ConfigureAwait(false) ?? [];
-	}
-
-	/// <summary>The entries announced by <see cref="WorkflowLogWritten" /> events for the workflow, in publish order.</summary>
-	public IReadOnlyList<LogEntry> Announced(WorkflowId id)
-	{
-		return [.. Events.All.OfType<WorkflowLogWritten>().Where(e => e.Id == id).Select(e => e.Entry)];
+		return [.. Events.All.OfType<WorkflowLogWritten>().Where(e => e.Id == id).Select(e => e.Line)];
 	}
 
 	/// <summary>
-	///     Sets every job and workflow row to <paramref name="status" /> straight in SQLite, to reproduce what a
+	///     Sets every paused job row to <paramref name="status" /> straight in SQLite, to reproduce what a
 	///     crash leaves behind (a graceful shutdown would have written Paused).
 	/// </summary>
 	public async Task ForceRunningRowsAsync(CancellationToken ct = default)
@@ -325,8 +363,7 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 		await conn.OpenAsync(ct).ConfigureAwait(false);
 		await using var command = conn.CreateCommand();
 		command.CommandText =
-			"UPDATE Jobs SET Status = 'Running' WHERE Status = 'Paused'; " +
-			"UPDATE Workflows SET Status = 'Running' WHERE Status = 'Paused';";
+			"UPDATE Jobs SET Status = 'Running' WHERE Status = 'Paused';";
 		await command.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
 	}
 
@@ -354,7 +391,7 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 			}
 		}
 
-		/// <summary>The current cap used by <see cref="JobGate" /> — must be ≥ 1.</summary>
+		/// <summary>The current cap used by <see cref="PlaceLimit" /> — must be ≥ 1.</summary>
 		public int MaxConcurrentJobs
 		{
 			get
@@ -383,26 +420,56 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 	/// <summary>
 	///     Records every event in publish order. It also paces the row loop: the fixture has only 18 rows and a
 	///     fast runner would finish a job before a test could pause it, so each live row report of the generating
-	///     phase takes at least <c>RowPace</c> regardless of machine speed.
+	///     phase takes at least <c>SlidePace</c> regardless of machine speed.
 	/// </summary>
-	internal sealed class RecordingEvents : IEventPublisher
+	internal sealed class RecordingEvents(StepTime time) : IEventPublisher
 	{
-		private static readonly TimeSpan RowPace = TimeSpan.FromMilliseconds(150);
+		/// <summary>The pace of the slide loop, so that a pause or stop can be issued while a job is underway.</summary>
+		private static readonly TimeSpan SlidePace = TimeSpan.FromMilliseconds(150);
 
 		private readonly ConcurrentQueue<Event> _events = [];
 
-		/// <summary>Picks the events whose publisher waits, and what it waits for; none by default.</summary>
 		public Func<Event, ManualResetEventSlim?>? Holding { get; set; }
 
-		/// <summary>Every event, in publish order (the timestamp is not an ordering: writers race).</summary>
+		/// <summary>Whether the working file is saved after the slide of this number; after every slide by default.</summary>
+		public Func<int, bool> SavesAfter { get; set; } = _ => true;
+
+		/// <summary>Whether a finished slide takes a moment.</summary>
+		public bool Paced { get; set; } = true;
+
+		/// <summary>Runs inside the job as it tells of something.</summary>
+		public Action<Event>? On { get; set; }
+
 		public IReadOnlyCollection<Event> All => _events;
 
-		/// <inheritdoc />
 		public void Publish(Event @event)
 		{
 			_events.Enqueue(@event);
-			if (@event is JobProgressed { Phase: nameof(GenerationPhase.Generating) }) Thread.Sleep(RowPace);
+			// Told before the slide is made, so the save that follows it is due.
+			if (@event is SlideProgressed { Status: SlideStatus.Processing, Stage: SlideStage.None } started &&
+			    SavesAfter(started.Slide))
+				time.Advance(TimeSpan.FromMinutes(5));
+			// Slide reports are published outside the runtime's lock, so pacing them blocks only their own job.
+			if (Paced && @event is SlideProgressed { Status: SlideStatus.Done }) Thread.Sleep(SlidePace);
+			On?.Invoke(@event);
 			Holding?.Invoke(@event)?.Wait(TimeSpan.FromSeconds(30));
+		}
+	}
+
+	internal sealed class StepTime : TimeProvider
+	{
+		private long _now;
+
+		public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+
+		public override long GetTimestamp()
+		{
+			return Interlocked.Read(ref _now);
+		}
+
+		public void Advance(TimeSpan by)
+		{
+			Interlocked.Add(ref _now, by.Ticks);
 		}
 	}
 
@@ -425,10 +492,4 @@ internal sealed class HarnessWorkspace : IWorkspace
 	public string TempRoot { get; }
 
 	public string WorkflowLogFolder { get; }
-
-	public string ImportedWorkbooks => Path.Combine(TempRoot, "imported", "workbooks");
-
-	public string ImportedPresentations => Path.Combine(TempRoot, "imported", "presentations");
-
-	public string ImportedImages => Path.Combine(TempRoot, "imported", "images");
 }

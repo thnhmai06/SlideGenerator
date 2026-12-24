@@ -13,10 +13,10 @@
  */
 
 using FluentAssertions;
-using SlideFiller.Application.Workflows.Services;
 using SlideFiller.Domain.Documents.Presentations;
 using SlideFiller.Domain.Documents.Workbooks;
 using SlideFiller.Domain.Generation.Recipes;
+using SlideFiller.Domain.Workflows.Control;
 using SlideFiller.Domain.Workflows.Workflows;
 using Xunit;
 
@@ -37,11 +37,11 @@ public sealed class SlideJobNotesIntegrationTests
 		using var presentation =
 			await harness.OpenPresentationReadOnlyAsync(output, TestContext.Current.CancellationToken);
 		var rows = presentation.Slides
-			.Select(slide => (Title: slide.Shapes.Single(shape => shape.Name == "Title 1").DisplayText, slide.Notes))
+			.Select(slide => (Title: slide.TextBoxes.First(box => box.DisplayText.StartsWith("Hello ")).DisplayText, slide.Notes))
 			.ToList();
 		rows.Should().HaveCount(2);
 		rows.Select(row => row.Notes!.DisplayText).Should().OnlyHaveUniqueItems()
-			.And.Equal(rows.Select(row => row.Title.Replace("Hello ", "Say  to ")));
+			.And.Equal(rows.Select(row => row.Title.Replace("Hello ", "Say {{speech}} to ")));
 	}
 
 	/// <summary>The log says once, not once per row, what the generated slides lack.</summary>
@@ -52,7 +52,7 @@ public sealed class SlideJobNotesIntegrationTests
 
 		var (id, _) = await RunAsync(harness, 2);
 
-		harness.ReadLog(id).Split("links to slides").Should().HaveCount(2);
+		harness.ReadLog(id).Split('\n').Count(line => line.Contains("links to other slides are left out")).Should().Be(1);
 	}
 
 	private static async Task<(WorkflowId Id, string Output)> RunAsync(WorkflowTestHarness harness, int slide)
@@ -66,11 +66,12 @@ public sealed class SlideJobNotesIntegrationTests
 			TextInstructions =
 			[
 				new TextInstruction(new HashSet<string> { "name" }, [new ColumnIdentifier("Url")])
-			]
+			],
+			FillNotes = true
 		};
 		var workflow = await harness.StartAsync([spec]);
-		await workflow.WaitIdleAsync().WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
-		workflow.Status.Should().Be(WorkflowStatus.Complete, harness.ReadLog(workflow.Id));
+		await harness.IdleAsync();
+		workflow.Status.Should().Be(Status.Complete, harness.ReadLog(workflow.Id));
 		return (workflow.Id, output);
 	}
 }

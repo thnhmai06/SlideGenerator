@@ -37,24 +37,52 @@ internal sealed class OpenXmlSlide(SlidePart core, int index, SizeF size, ITempl
 	public override IEnumerable<Shape> Shapes => Flatten(Core.Slide?.CommonSlideData?.ShapeTree)
 		.Select(element => new OpenXmlShape(element, Core));
 
-	public override Shape? Notes
+	public override IReadOnlyList<TextBox> TextBoxes => WrittenParts(Core).Select(OpenXmlElement? (part) => part.RootElement)
+		.Prepend(Core.Slide?.CommonSlideData?.ShapeTree)
+		.SelectMany(OpenXmlTextBox.In).ToList();
+
+	public override TextBox? Notes
 	{
 		get
 		{
 			// A notes page also shows the slide, a header and a number; what the speaker wrote is its body.
 			var body = Core.NotesSlidePart?.NotesSlide?.Descendants<P.PlaceholderShape>()
 				.FirstOrDefault(placeholder => placeholder.Type?.Value == P.PlaceholderValues.Body)
-				?.Ancestors<P.Shape>().FirstOrDefault();
-			return body is null ? null : new OpenXmlShape(body, Core.NotesSlidePart!);
+				?.Ancestors<P.Shape>().FirstOrDefault()?.TextBody;
+			return body is null ? null : new OpenXmlTextBox(body);
 		}
 	}
 
 	public override IReadOnlyList<string> Uncopyable => SlideCopier.FindUncopyable(Core);
 
-	public override IReadOnlyList<string> Placeholders => (Notes is { } notes ? Shapes.Append(notes) : Shapes)
-		.SelectMany(shape => templateEngine.ScanPlaceholders(shape.DisplayText))
-		.Distinct(StringComparer.Ordinal)
-		.ToList();
+	public override IReadOnlyList<string> Placeholders => Scan(TextBoxes);
+
+	public override IReadOnlyList<string> NotePlaceholders => Notes is { } notes ? Scan([notes]) : [];
+
+	private List<string> Scan(IEnumerable<TextBox> boxes)
+	{
+		return boxes.SelectMany(box => templateEngine.ScanPlaceholders(box.DisplayText)).Distinct(StringComparer.Ordinal)
+			.ToList();
+	}
+
+	/// <summary>
+	///     The parts beside the slide that hold text of it: the charts with the boxes drawn on them, and the SmartArt
+	///     graphics, each once as data and once as the drawing PowerPoint shows until someone edits it.
+	/// </summary>
+	internal static IEnumerable<OpenXmlPart> WrittenParts(SlidePart slide)
+	{
+		foreach (var part in slide.Parts.Select(pair => pair.OpenXmlPart))
+			switch (part)
+			{
+				case ChartPart chart:
+					yield return chart;
+					if (chart.ChartDrawingPart is { } drawing) yield return drawing;
+					break;
+				case DiagramDataPart or DiagramPersistLayoutPart:
+					yield return part;
+					break;
+			}
+	}
 
 	/// <summary>
 	///     Walks into groups, so a shape inside one is found by its name like any other. A shape that newer versions of
@@ -78,15 +106,13 @@ internal sealed class OpenXmlSlide(SlidePart core, int index, SizeF size, ITempl
 			}
 	}
 
-	/// <summary>Compares the position of the slides and the frames and texts of their shapes.</summary>
+	/// <summary>Compares the position of the slides and the frames of their shapes and their texts.</summary>
 	public override bool Equals(ReadOnlySlide? other)
 	{
 		return other is OpenXmlSlide && Identifier == other.Identifier
-		                             && Shapes.Select(Describe).SequenceEqual(other.Shapes.Select(Describe));
-
-		static (RectangleF, string) Describe(ReadOnlyShape shape)
-		{
-			return (shape.Bounds, shape.DisplayText);
-		}
+		                             && Shapes.Select(shape => shape.Bounds)
+			                             .SequenceEqual(other.Shapes.Select(shape => shape.Bounds))
+		                             && TextBoxes.Select(box => box.DisplayText)
+			                             .SequenceEqual(other.TextBoxes.Select(box => box.DisplayText));
 	}
 }

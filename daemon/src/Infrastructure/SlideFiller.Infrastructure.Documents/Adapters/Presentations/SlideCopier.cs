@@ -26,12 +26,13 @@ namespace SlideFiller.Infrastructure.Documents.Adapters.Presentations;
 /// <param name="target">The presentation the slides are copied into.</param>
 internal sealed class SlideCopier(PresentationDocument target)
 {
+	private const string CommentsExtension = "{6950BFC3-D8DA-4A85-94F7-54DA5524770B}";
 	private readonly Dictionary<Uri, ImagePart> _images = [];
 	private readonly Dictionary<Uri, MediaDataPart> _media = [];
 
 	private PresentationPart Presentation => target.PresentationPart!;
 
-	/// <summary>Copies a slide. The copy is not yet listed in the presentation.</summary>
+	/// <summary>Copies a slide without its comments. The copy is not yet listed in the presentation.</summary>
 	/// <param name="source">The slide to copy.</param>
 	public SlidePart Copy(SlidePart source)
 	{
@@ -39,27 +40,28 @@ internal sealed class SlideCopier(PresentationDocument target)
 		CopyRelationships(source, copy, copy);
 		copy.Slide = (P.Slide)source.Slide!.CloneNode(true);
 		foreach (var link in FindSlideLinks(source, copy.Slide)) link.Remove();
+		foreach (var comments in copy.Slide.Descendants<P.SlideExtension>()
+			         .Where(extension => extension.Uri?.Value == CommentsExtension).ToList()) comments.Remove();
 		return copy;
 	}
 
-	/// <summary>Names what <see cref="Copy" /> leaves out of a slide.</summary>
+	/// <summary>Whether the target has the layout, and the notes master, that the slide needs.</summary>
+	public bool CanCopy(SlidePart source)
+	{
+		return source.SlideLayoutPart is { } layout && Layout(layout.Uri) is not null
+		                                            && (source.NotesSlidePart?.NotesMasterPart is null
+		                                                || Presentation.NotesMasterPart is not null);
+	}
+
+	/// <summary>Names what <see cref="Copy" /> leaves out of a slide and its reader would miss.</summary>
 	/// <param name="slide">The slide to copy.</param>
 	public static IReadOnlyList<string> FindUncopyable(SlidePart slide)
 	{
 		var names = new List<string>();
-		if (slide.Parts.Any(part => IsComments(part.OpenXmlPart))) names.Add("comments");
 		if (FindSlideLinks(slide, slide.Slide!).Count > 0) names.Add("links to slides");
 		return names;
 	}
 
-	private static bool IsComments(OpenXmlPart part)
-	{
-		return part is SlideCommentsPart or PowerPointCommentPart;
-	}
-
-	/// <summary>Finds the links to other slides, which do not exist in the presentation a slide is copied into.</summary>
-	/// <param name="slide">The slide whose relationships are read.</param>
-	/// <param name="root">The XML to search: that of the slide, or a copy of it.</param>
 	private static List<A.HyperlinkType> FindSlideLinks(SlidePart slide, P.Slide root)
 	{
 		var ids = slide.Parts.Where(part => part.OpenXmlPart is SlidePart).Select(part => part.RelationshipId)
@@ -88,7 +90,8 @@ internal sealed class SlideCopier(PresentationDocument target)
 					// The notes point back to their slide; a slide that points to another one only links to it.
 					if (source is NotesSlidePart) copy.AddPart(slide, id);
 					break;
-				case var _ when IsComments(part):
+				// Notes among the authors of the template, not a part of the slide.
+				case SlideCommentsPart or PowerPointCommentPart:
 					break;
 				case ImagePart image:
 					CopyImage(image, copy, id);
@@ -109,9 +112,13 @@ internal sealed class SlideCopier(PresentationDocument target)
 
 	private SlideLayoutPart FindLayout(Uri uri)
 	{
+		return Layout(uri) ?? throw new InvalidOperationException($"The presentation has no layout '{uri}'.");
+	}
+
+	private SlideLayoutPart? Layout(Uri uri)
+	{
 		return Presentation.SlideMasterParts.SelectMany(master => master.SlideLayoutParts)
-			       .FirstOrDefault(layout => layout.Uri == uri)
-		       ?? throw new InvalidOperationException($"The presentation has no layout '{uri}'.");
+			.FirstOrDefault(layout => layout.Uri == uri);
 	}
 
 	private void CopyImage(ImagePart source, OpenXmlPart copy, string id)
@@ -138,7 +145,9 @@ internal sealed class SlideCopier(PresentationDocument target)
 	{
 		try
 		{
-			return part.GetParentParts().Any();
+			// Not GetParentParts, which walks the whole file.
+			_ = part.OpenXmlPackage;
+			return true;
 		}
 		catch (InvalidOperationException)
 		{

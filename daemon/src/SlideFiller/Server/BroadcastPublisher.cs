@@ -16,7 +16,6 @@ using System.Text.Json;
 using Mediator;
 using Microsoft.Extensions.Logging;
 using SlideFiller.Application.Workflows.Messages;
-using SlideFiller.Protocol;
 
 namespace SlideFiller.Server;
 
@@ -24,7 +23,7 @@ namespace SlideFiller.Server;
 ///     Delivers an event to the clients and then to the local handlers. It only queues work: publishing never waits for
 ///     a client or for a handler.
 /// </summary>
-internal sealed class BroadcastPublisher(ClientSessions sessions, ILogger<BroadcastPublisher> logger)
+internal sealed class BroadcastPublisher(EventRelay relay, ILogger<BroadcastPublisher> logger)
 	: INotificationPublisher
 {
 	/// <inheritdoc />
@@ -43,8 +42,7 @@ internal sealed class BroadcastPublisher(ClientSessions sessions, ILogger<Broadc
 	private void Broadcast(Event @event)
 	{
 		var type = @event.GetType();
-		var name = MessageCatalog.NameOf(type);
-		if (name is null)
+		if (!relay.Relays(type))
 		{
 			logger.LogWarning("The event {Event} is not in the message catalog and was not broadcast.", type.Name);
 			return;
@@ -52,13 +50,12 @@ internal sealed class BroadcastPublisher(ClientSessions sessions, ILogger<Broadc
 
 		try
 		{
-			sessions.Broadcast(new WireEvent(name,
-				JsonSerializer.SerializeToElement(@event, type, ProtocolJson.Options)));
+			relay.Relay(@event);
 		}
 		catch (Exception exception) when (exception is JsonException or NotSupportedException)
 		{
 			// A log line that cannot be sent must not log again: the log file's sink notes the failure in the file.
-			if (@event is DaemonLogWritten or WorkflowLogWritten) throw;
+			if (@event is WorkflowLogWritten) throw;
 
 			logger.LogError(exception, "The event {Event} could not be serialized.", type.Name);
 		}

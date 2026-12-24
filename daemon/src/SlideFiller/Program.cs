@@ -62,7 +62,7 @@ internal static partial class Program
 	{
 		// Must run before anything else — handles Velopack's install/uninstall/update hooks and may exit the
 		// process immediately without returning.
-		VelopackApp.Build().Run();
+		VelopackApp.Build().SetAutoApplyOnStartup(false).Run();
 
 		ConfigureEncoding();
 
@@ -105,7 +105,6 @@ internal static partial class Program
 
 		Directory.CreateDirectory(NameAndPaths.DataFolder.FolderPath);
 		var database = new SqliteConnectionStringBuilder(NameAndPaths.DataFolder.DataFile.ConnectionString);
-		Infrastructure.Generation.Registration.MigrateDatabase(database);
 		Registration.MigrateDatabase(database);
 
 		PrintMetadata();
@@ -171,7 +170,7 @@ internal static partial class Program
 			.Enrich.WithExceptionDetails()
 			.Enrich.WithProperty("LoggerName", "System")
 			.Enrich.WithProperty("Scope", "Global")
-			.WriteTo.Sink(new NumberedFileSink(log.Path, new FileLogFormatter([]), log.Write))
+			.WriteTo.Sink(new SystemLogSink(log.Path, log.Write))
 			.WriteTo.Console(new ConsoleLogFormatter(), standardErrorFromLevel: LogEventLevel.Verbose)
 			.CreateLogger();
 
@@ -193,7 +192,7 @@ internal static partial class Program
 		foreach (var line in Banner.Split('\n')) Log.Information(line);
 		PrintLine();
 		Log.Information(
-			$"{NameAndPaths.Application.Name} v{version} ({(NameAndPaths.Portable ? "portable" : "installed")})");
+			$"{NameAndPaths.Application.Name} v{version}");
 		PrintLine();
 
 		Log.Information("System Information");

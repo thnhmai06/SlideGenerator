@@ -14,7 +14,6 @@
 
 using Mediator;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using NSubstitute;
 using Serilog;
 using Serilog.Core;
@@ -24,13 +23,16 @@ using SlideFiller.Application.Logging.Models;
 using SlideFiller.Application.Logging.Ports;
 using SlideFiller.Application.Settings.Messages;
 using SlideFiller.Application.Storage.Ports;
+using SlideFiller.Application.Updates;
+using SlideFiller.Application.Updates.Messages;
+using SlideFiller.Application.Updates.Ports;
 using SlideFiller.Application.Workflows;
 using SlideFiller.Application.Workflows.Messages;
-using SlideFiller.Application.Workflows.Models;
 using SlideFiller.Application.Workflows.Ports;
 using SlideFiller.Application.Workflows.Services;
 using SlideFiller.Client;
 using SlideFiller.Domain.Workflows.Workflows;
+using Workflow = SlideFiller.Application.Workflows.Services.Workflow;
 using SlideFiller.Infrastructure.Logging.Adapters;
 using SlideFiller.Infrastructure.Logging.Services;
 using SlideFiller.Server;
@@ -50,17 +52,17 @@ internal sealed class DaemonHarness : IAsyncDisposable
 	{
 		PipeName = $"SlideFiller-test-{Guid.NewGuid().ToString("N")[..8]}";
 		var services = new ServiceCollection();
-		var logs = Substitute.For<IFileLoggerFactory>();
-		logs.CreateFile(default!).ReturnsForAnyArgs(Substitute.For<ILoggerFactory>());
-		services.AddSingleton(logs);
+		services.AddSingleton(Substitute.For<IRunLogFactory>());
 		services.AddSingleton(Substitute.For<IWorkspace>());
 		services.AddSingleton(Substitute.For<IFileStore>());
-		services.AddSingleton(Substitute.For<ILogFileReader>());
+		services.AddSingleton(Substitute.For<ISystemLogReader>());
 		services.AddSingleton(Substitute.For<IWorkflowStore>());
 		services.AddSingleton<IStateCodec, JsonCodec>();
 		services.AddSingleton<IWorkflowFactory, GatedFactory>();
-		services.AddSingleton(new JobGate(() => 5));
+		services.AddSingleton<PlaceLimit>(() => 5);
 		services.AddWorkflowRuntime();
+		services.AddSingleton(Substitute.For<IUpdateSource>());
+		services.AddUpdateApplication();
 		FakeHandlerPorts(services);
 		DaemonLog? daemonLog = null;
 		if (log)
@@ -68,16 +70,18 @@ internal sealed class DaemonHarness : IAsyncDisposable
 			// A logger of its own, never the process-global Log.Logger, so tests cannot leak sinks into each other.
 			daemonLog = new DaemonLog(_logFile);
 			_system = new LoggerConfiguration().MinimumLevel.Information()
-				.WriteTo.Sink(new NumberedFileSink(_logFile, new FileLogFormatter([]), daemonLog.Write))
+				.WriteTo.Sink(new SystemLogSink(_logFile, daemonLog.Write))
 				.CreateLogger();
 			services.AddLogging(builder => builder.AddSerilog(_system));
-			services.AddSingleton<ILogFileReader>(new LogFileReader());
+			services.AddSingleton<ISystemLogReader>(new SystemLogReader());
 		}
 
+		services.AddSingleton<Func<WorkflowId, RunShape>>(provider => id =>
+			Shape(provider.GetRequiredService<Runtime>().All.First(workflow => workflow.Id == id)));
 		services.AddDaemon(new DaemonOptions { PipeName = PipeName, ChannelCapacity = capacity }, daemonLog);
 		_services = services.BuildServiceProvider();
 		// Daemon.RunAsync attaches the publisher itself; the server alone does not.
-		if (!daemon) daemonLog?.Attach(_services.GetRequiredService<IEventPublisher>());
+		if (!daemon) daemonLog?.Attach(_services.GetRequiredService<EventRelay>().Announce);
 		Server = _services.GetRequiredService<DaemonServer>();
 		Run = daemon ? Daemon.RunAsync(_services, idle, _stop.Token) : Server.RunAsync(_stop.Token);
 	}
@@ -101,7 +105,8 @@ internal sealed class DaemonHarness : IAsyncDisposable
 	public ILogger SystemLog => _system ?? throw new InvalidOperationException("Started without a log.");
 
 	/// <summary>The entries of the daemon's log file, read back.</summary>
-	public IReadOnlyList<LogEntry> LogFile => new LogFileReader().ReadAll(_logFile);
+	public IReadOnlyList<SystemLine> LogFile =>
+		[.. new SystemLogReader().ReadAll(_logFile)];
 
 	/// <inheritdoc />
 	public async ValueTask DisposeAsync()
@@ -120,12 +125,22 @@ internal sealed class DaemonHarness : IAsyncDisposable
 		return _stop.CancelAsync();
 	}
 
+	// The test runs have one workbook each, named after the run.
+	private static RunShape Shape(Workflow run)
+	{
+		return new RunShape("/out", $"/logs/{run.Id}.log", run.Jobs.ToDictionary(job => job.Id,
+			job => new FileShape(run.Id.ToString(), "/in/a.xlsx", "S", $"/out/{job.Id}.pptx")));
+	}
+
 	// Mediator creates every handler up front, so each port a handler asks for needs some registration.
 	private static void FakeHandlerPorts(IServiceCollection services)
 	{
 		var registered = services.Select(d => d.ServiceType).ToHashSet();
 		var ports = new[]
-				{ typeof(PauseWorkflow), typeof(StartGeneration), typeof(GetSettings), typeof(SummarizeWorkbook) }
+			{
+				typeof(PauseWorkflows), typeof(RunGeneration), typeof(GetSettings), typeof(SummarizeWorkbook),
+				typeof(GetUpdate)
+			}
 			.SelectMany(t => t.Assembly.GetExportedTypes())
 			.Where(t => t.Name.EndsWith("Handler", StringComparison.Ordinal))
 			.SelectMany(t => t.GetConstructors().SelectMany(c => c.GetParameters()))
@@ -161,7 +176,7 @@ internal sealed class DaemonHarness : IAsyncDisposable
 	{
 		var client = await DaemonClient.ConnectAsync(PipeName, TimeSpan.FromSeconds(10)).WaitAsync(Timeout);
 		var seen = new TestClient(client);
-		await client.SendAsync(new ListWorkflows(WorkflowFilter.All)).WaitAsync(Timeout);
+		await client.ListWorkflowsAsync().WaitAsync(Timeout);
 		return seen;
 	}
 
@@ -175,11 +190,11 @@ internal sealed class DaemonHarness : IAsyncDisposable
 }
 
 /// <summary>A connected client that records the events it receives.</summary>
-public sealed class TestClient : IAsyncDisposable, IObserver<Event>
+public sealed class TestClient : IAsyncDisposable, IObserver<object>
 {
-	private readonly List<Event> _seen = [];
+	private readonly List<object> _seen = [];
 	private readonly IDisposable _subscription;
-	private readonly List<(Func<Event, bool> Match, TaskCompletionSource<Event> Done)> _waiting = [];
+	private readonly List<(Func<object, bool> Match, TaskCompletionSource<object> Done)> _waiting = [];
 
 	/// <summary>Wraps a client.</summary>
 	public TestClient(DaemonClient client)
@@ -193,7 +208,7 @@ public sealed class TestClient : IAsyncDisposable, IObserver<Event>
 	public DaemonClient Client { get; }
 
 	/// <summary>The events received so far, in order.</summary>
-	public IReadOnlyList<Event> Seen
+	public IReadOnlyList<object> Seen
 	{
 		get
 		{
@@ -215,7 +230,7 @@ public sealed class TestClient : IAsyncDisposable, IObserver<Event>
 	}
 
 	/// <inheritdoc />
-	public void OnNext(Event value)
+	public void OnNext(object value)
 	{
 		lock (_seen)
 		{
@@ -240,7 +255,7 @@ public sealed class TestClient : IAsyncDisposable, IObserver<Event>
 
 	/// <summary>Waits for an event, including one that already arrived.</summary>
 	/// <param name="match">Picks the event.</param>
-	public Task<Event> WaitForAsync(Func<Event, bool> match)
+	public Task<object> WaitForAsync(Func<object, bool> match)
 	{
 		lock (_seen)
 		{
@@ -248,7 +263,7 @@ public sealed class TestClient : IAsyncDisposable, IObserver<Event>
 			if (found is not null)
 				return Task.FromResult(found);
 
-			var done = new TaskCompletionSource<Event>(TaskCreationOptions.RunContinuationsAsynchronously);
+			var done = new TaskCompletionSource<object>(TaskCreationOptions.RunContinuationsAsynchronously);
 			_waiting.Add((match, done));
 			return done.Task.WaitAsync(DaemonHarness.Timeout);
 		}

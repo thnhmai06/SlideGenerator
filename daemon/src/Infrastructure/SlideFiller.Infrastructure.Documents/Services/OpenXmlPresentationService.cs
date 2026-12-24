@@ -16,6 +16,7 @@ using DocumentFormat.OpenXml.Packaging;
 using SlideFiller.Application.Documents.Ports;
 using SlideFiller.Domain.Documents.Presentations;
 using SlideFiller.Infrastructure.Documents.Adapters.Presentations;
+using SlideFiller.Shared;
 
 namespace SlideFiller.Infrastructure.Documents.Services;
 
@@ -26,45 +27,87 @@ namespace SlideFiller.Infrastructure.Documents.Services;
 internal sealed class OpenXmlPresentationService(ITemplateEngine templateEngine) : IPresentationService
 {
 	/// <inheritdoc />
-	public Task<Presentation> OpenPresentationAsync(PresentationIdentifier identifier, CancellationToken ct = default)
-	{
-		ct.ThrowIfCancellationRequested();
-		return Task.FromResult<Presentation>(Open(identifier, true));
-	}
-
-	/// <inheritdoc />
-	public Task<ReadOnlyPresentation> OpenPresentationReadOnlyAsync(PresentationIdentifier identifier,
+	public Task<Result<Presentation>> OpenPresentationAsync(PresentationIdentifier identifier,
 		CancellationToken ct = default)
 	{
 		ct.ThrowIfCancellationRequested();
-		return Task.FromResult<ReadOnlyPresentation>(Open(identifier, false));
+		return Task.FromResult(Open(identifier, true));
 	}
 
 	/// <inheritdoc />
-	public async Task<PresentationSummary> SummarizePresentationAsync(PresentationIdentifier identifier,
+	public Task<Result<ReadOnlyPresentation>> OpenPresentationReadOnlyAsync(PresentationIdentifier identifier,
 		CancellationToken ct = default)
 	{
-		using var presentation = await OpenPresentationReadOnlyAsync(identifier, ct).ConfigureAwait(false);
-		return presentation.Summarize();
+		ct.ThrowIfCancellationRequested();
+		var opened = Open(identifier, false);
+		return Task.FromResult<Result<ReadOnlyPresentation>>(opened.TryGet(out var presentation, out var problem)
+			? presentation
+			: problem);
 	}
 
-	private OpenXmlPresentation Open(PresentationIdentifier identifier, bool isEditable)
+	/// <inheritdoc />
+	public async Task<Result<PresentationSummary>> SummarizePresentationAsync(PresentationIdentifier identifier,
+		CancellationToken ct = default)
 	{
-		var content = new MemoryStream();
-		using (var file = new FileStream(identifier.Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+		var opened = await OpenPresentationReadOnlyAsync(identifier, ct).ConfigureAwait(false);
+		if (!opened.TryGet(out var presentation, out var problem)) return problem;
+
+		using (presentation)
 		{
-			file.CopyTo(content);
+			try
+			{
+				return presentation.Summarize();
+			}
+			// The parts are only parsed when they are read.
+			catch (Exception ex) when (IsDamage(ex))
+			{
+				return new TemplateProblem.Corrupt(identifier.Path);
+			}
+		}
+	}
+
+	/// <summary>Reads a presentation file whole, or says why it cannot be used.</summary>
+	internal static Result<MemoryStream> Read(string path)
+	{
+		_ = new PresentationIdentifier(path).Type; // Throws for a type that is not accepted.
+		var file = SourceFile.Read(path, () => new TemplateProblem.NotFound(path),
+			() => new TemplateProblem.Locked(path));
+		if (!file.TryGet(out var content, out var problem)) return problem;
+
+		try
+		{
+			if (OpenXmlPackage.IsEncryptedOfficeFile(content)) return new TemplateProblem.PasswordProtected(path);
+		}
+		catch (Exception ex) when (IsDamage(ex))
+		{
+			return new TemplateProblem.Corrupt(path);
 		}
 
 		content.Position = 0;
-		if (OpenXmlPackage.IsEncryptedOfficeFile(content))
-			throw new InvalidDataException(
-				$"'{Path.GetFileName(identifier.Path)}' is protected with a password. Remove the password and try again.");
+		return content;
+	}
 
-		content.Position = 0;
-		var document = PresentationDocument.Open(content, isEditable, new OpenSettings { AutoSave = false });
-		if (document.PresentationPart?.Presentation is null)
-			throw new InvalidDataException($"'{Path.GetFileName(identifier.Path)}' holds no presentation.");
-		return new OpenXmlPresentation(document, content, identifier, templateEngine);
+	// Damaged content makes the libraries throw nearly anything.
+	private static bool IsDamage(Exception exception)
+	{
+		return exception is not (OperationCanceledException or OutOfMemoryException);
+	}
+
+	private Result<Presentation> Open(PresentationIdentifier identifier, bool isEditable)
+	{
+		if (!Read(identifier.Path).TryGet(out var content, out var problem)) return problem;
+
+		try
+		{
+			var document = PresentationDocument.Open(content, isEditable, new OpenSettings { AutoSave = false });
+			if (document.PresentationPart?.Presentation is not null)
+				return new OpenXmlPresentation(document, content, identifier, templateEngine);
+		}
+		catch (Exception ex) when (IsDamage(ex))
+		{
+			// The same problem as a package without a presentation.
+		}
+
+		return new TemplateProblem.Corrupt(identifier.Path);
 	}
 }

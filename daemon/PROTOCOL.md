@@ -1,11 +1,43 @@
 # Talking to the daemon
 
 This document is for authors of a SlideFiller client in any language. A C# client can use `SlideFiller.Client`
-(`DaemonClient`), which already does everything described here except the recovery after a lost connection.
+(`DaemonClient`), which connects, sends every request and delivers every event. Reading the state again after a lost
+connection is left to you.
 
-The daemon is one background process per user. It owns the recipes, the workflows and the settings. Any number of clients
-can connect at the same time, and every client receives every event. A client that disconnects never affects a running
-workflow.
+The daemon is one background process per user. It owns the runs and the settings. Any number of clients can connect at
+the same time, every client receives every event, and a client that disconnects does not affect a run.
+
+## The ideas
+
+**The daemon decides, a client shows.** Order, status, progress and counting happen in the daemon. A client sends what the
+user did and draws what the daemon says. With two windows open, or after a crash, only one place knows the truth. When the
+user drags a file up, the client sends "put this file before that one". It does not send a list of new positions, because
+its list may already be old. Searching and filtering stay in the client, since they change only what one window shows.
+
+**Shared state arrives by event, a passing question gets an answer.** If several clients were open, would they all show
+it? Then it arrives as an event, like a server-sent event. What one client wants for a moment, such as a preview, is a
+request with an answer, like REST. Sending everything by event would force the daemon to remember what each client is
+looking at. So the reply to a command only says whether it was accepted, and what changed arrives as events, also to the
+client that asked.
+
+**Whatever events keep up to date can also be read whole.** `workflow.list`, `settings.get` and `update.get` give the full
+state. You use them at the first connection and after losing it, so there is one way to get the state and it is used every
+day. The daemon sends no snapshot event at connection, which would be a second way to do the same thing.
+
+**Who it is, where it stands and how urgent it is are three things.** A run, a workbook and a file each have a random id
+that never changes and is never reused. An address reads from the oldest ancestor down: `{workflow, workbook, job, slide}`.
+`order` says how urgent it is, and the user changes it at any time. An index that also meant priority would change its
+meaning when the user drags, and a command on its way would hit another file.
+
+**Order is priority.** The list the user sees is the queue. The files at the top run.
+
+**Data, not sentences.** An error or a log line is a type with data, and you write the sentence in your user's language.
+Each one also carries `message`, one English sentence, for whoever reads the log in a text editor. Given `Workbook.Locked`
+with a path, one client writes "DiemHK2.xlsx đang mở trong chương trình khác", another writes it in English, and neither
+searches in text.
+
+**The log file is the record.** The daemon writes the log of a run to a file and tells you where it is. You read the file
+yourself. The state of each finished slide comes from there, so no request pages through slides.
 
 ## Connecting
 
@@ -18,18 +50,18 @@ the socket path short.
 | Windows | `\\.\pipe\SlideFiller-{hash}` |
 | Linux, macOS | Unix socket `CoreFxPipe_SlideFiller-{hash}` in the temp folder: `$TMPDIR` when set, else `/tmp` |
 
-On Windows the pipe can be missing or busy for a moment while the daemon accepts another client, so a failed attempt is
-worth repeating for a few seconds before you conclude that nothing listens.
+On Windows the pipe can be missing or busy for a moment while the daemon accepts another client, so repeat a failed
+attempt for a few seconds before you conclude that nothing listens.
 
 Only the same user may connect. `SlideFiller serve --pipe <name>` makes the daemon listen on another name, which is useful
 for tests. Set `SLIDEFILLER_USER_PATH` to another folder as well, or both daemons share one database.
 
 If nothing listens, start `SlideFiller serve` detached and try again every few hundred milliseconds. A daemon that finds
 another one running exits with code 0, so starting it twice is harmless. After `daemon.shutdown` the old process may
-still be saving its work when the new one starts, and the new one then exits. A client that restarts the daemon must
-therefore wait for the old process to exit, or start the daemon again while it retries.
+still be saving its work when the new one starts, and the new one then exits. A client that restarts the daemon waits for
+the old process to exit, or starts the daemon again while it retries.
 
-The daemon stops by itself after 5 minutes with no client and no running workflow.
+The daemon stops by itself after 5 minutes with no client and no running run.
 
 ## Frames
 
@@ -40,7 +72,7 @@ A request calls the method `send` with the message name and its body. The body i
 fields:
 
 ```json
-{"jsonrpc":"2.0","id":1,"method":"send","params":["workflow.pause",{"id":{"value":"01a28523-57a1-79ed-9600-dce19da8e3c8"}}]}
+{"jsonrpc":"2.0","id":1,"method":"send","params":["workflow.pause",{"workflows":["01a28523-57a1-79ed-9600-dce19da8e3c8"]}]}
 ```
 
 The answer carries the same `id` and either `result` or `error`. Answers may arrive in another order than the requests.
@@ -48,209 +80,511 @@ The answer carries the same `id` and either `result` or `error`. Answers may arr
 An event is a notification without `id`. It can arrive at any moment, also between a request and its answer:
 
 ```json
-{"jsonrpc":"2.0","method":"event","params":["workflow.statusChanged",{"id":{"value":"01a28523-57a1-79ed-9600-dce19da8e3c8"},"status":"Paused","timestamp":"2026-12-17T17:55:23.16+00:00"}]}
+{"jsonrpc":"2.0","method":"event","params":["workflow.deleted",{"revision":12,"workflow":"01a28523-57a1-79ed-9600-dce19da8e3c8","timestamp":"2026-12-17T17:55:23.16+00:00"}]}
 ```
 
-Field names are camelCase. Enum values are PascalCase strings. Timestamps are ISO 8601. Ignore events and fields you
-do not know, so that a newer daemon keeps working with your client.
+A broken frame ends the connection. So does falling 10,000 events behind: read all the time, also while you wait for an
+answer.
 
-| Error code | Meaning |
-|---|---|
-| 1001 | Unknown message name |
-| 1002 | The body does not fit the message |
-| 1003 | The daemon failed while handling it; `message` says why, in at most 200 characters |
+## Conventions
 
-A broken frame ends the connection.
+- Field names are camelCase and enum values PascalCase strings. Times are ISO 8601.
+- An id is a plain string. Names are flat: `"worksheet": "Lop10C"`.
+- A field marked `?` may be left out of a request. In a reply or an event every field is present, and `null` means that
+  there is no value.
+- Paths are absolute. A path that is not is refused.
+- Ignore events and fields you do not know, so that a newer daemon keeps working with your client. The daemon refuses
+  unknown messages.
+- Every event has a `timestamp`.
 
-## Life of a client
+The shapes below use TypeScript notation because it is short.
 
-1. Connect, and start reading at once.
-2. Ask for the state with `workflow.list`, `recipe.list` and `settings.get`.
-3. Apply events from then on. An event that arrived before the answer to `workflow.list` may already be part of it, so
-   treat events as "the value is now X", never as "add one".
-4. When the connection drops, connect again and repeat from step 2. Missed events are not sent again.
+## Shared types
 
-The daemon keeps up to 10 000 unread events for a client and disconnects it when there are more. Read without waiting
-for the UI.
+```ts
+type Id = string
+type Time = string
 
-## Requests
+type JobRef = { workflow: Id, workbook: Id, job: Id }
+type At = { workflow: Id, workbook: Id | null, job: Id | null, slide: number | null }
 
-`id` of a workflow is an object, `{"value":"<uuid>"}`. `job` is the index of the job in its workflow, from 0. A
-*control result* is `Done`, `NotAllowed` or `NotFound`.
+type Status = "Pending" | "Running" | "Paused" | "Complete" | "Failed" | "Cancelled"
+type Outcome = "Accepted" | "NotAllowed" | "NotFound"
 
-| Request | Body | Result |
-|---|---|---|
-| `workflow.list` | `filter`: `Active`, `Finished` or `All` | list of workflows |
-| `workflow.get` | `id` | workflow, or `null` |
-| `workflow.getLogs` | `id`, `after` | list of log entries, or `null` for an unknown id |
-| `workflow.pause`, `.resume`, `.stop` | `id` | control result |
-| `workflow.pauseAll`, `.stopAll` | | how many |
-| `workflow.delete` | `id` | whether it existed |
-| `workflow.deleteFinished` | | how many |
-| `job.pause`, `.resume`, `.stop` | `id`, `job` | control result |
-| `generation.preview` | `request` | list of planned jobs |
-| `generation.start` | `request` | start result |
-| `recipe.list` | | list of `{id, name, created, updated}` |
-| `recipe.get` | `id` | recipe with its content, or `null` |
-| `recipe.add` | `input` | `{id, name, created, updated}` |
-| `recipe.update` | `id`, `input` | `{id, name, created, updated}` |
-| `recipe.delete` | `id` | whether it existed |
-| `recipe.export` | `id`, `path` | `{}` |
-| `recipe.import` | `path` | `{id, name, created, updated}` |
-| `document.summarizeWorkbook` | `workbook`: `{path, password?, separator?}` | sheets with row count, headers and first rows |
-| `document.summarizePresentation` | `presentation`: `{path}` | slides with placeholders and image shapes |
-| `document.getPreviews` | `presentation`, `slides`: `[{index}]` | list of `{slide, path, error}`; `path` is a PNG file |
-| `settings.get` | | settings |
-| `settings.update` | `setting`: the whole settings object | `{}` |
-| `settings.reset` | | settings |
-| `daemon.getLogs` | `after` | list of log entries |
-| `daemon.shutdown` | | `{}`, see below |
-
-Paths must be absolute: the daemon resolves a relative one against its own folder. Files never travel through the pipe.
-
-A **workflow** is `{id, kind, name, status, created, finished, jobs}` and a **job** is
-`{index, kind, status, phase, current, total, output, error}`. Both have a status of `Pending`, `Running`, `Paused`,
-`Complete`, `Failed` or `Cancelled`; a job can also be `Skipped`. A failed or paused workflow can be resumed. `error`
-is empty again after the daemon restarts; the log still has the reason.
-
-### Generating
-
-The `request` of `generation.preview` and `generation.start` is
-`{recipeId, name, outputType, saveFolder, allowLocalPaths}`, with `outputType` `Pptx` or `Potx`.
-
-A **planned job** is `{outputPath, workbook, worksheet, conflictKind, problem, hasBlockingConflict, isBlocked}`.
-`conflictKind` is `None`, `OverwritesExistingFile` (a warning) or `ConflictsWithActiveRequest`. `problem` is `None`,
-`WorkbookNotFound`, `TemplateNotFound`, `InvalidTemplateSlide`, `InvalidRowFilter`, `OverwritesInput` or
-`UnsupportedOutputType`.
-
-The **start result** names its case in `type`:
-
-```json
-{"type":"Started","workflowId":{"value":"01a28523-57a1-79ed-9600-dce19da8e3c8"}}
-{"type":"Blocked","jobs":[{"outputPath":"/out/Data/Data.pptx","problem":"WorkbookNotFound","isBlocked":true}]}
-```
-
-(The planned job is shortened here.) `Blocked` starts nothing.
-
-### Recipes
-
-The `input` of `recipe.add` and `recipe.update` is `{name, recipe}`:
-
-```json
-{
-  "name": "Certificates",
-  "recipe": {
-    "mappings": [{
-      "sources": [{
-        "workbook": {"path": "/in/people.xlsx"},
-        "worksheet": {"name": "Sheet1"},
-        "usedColumns": [{"name": "Name"}, {"name": "Photo"}],
-        "rowFilter": {"mode": "IndexRange", "start": 2, "end": 5}
-      }],
-      "template": {"presentation": {"path": "/in/template.pptx"}, "slide": {"index": 1}},
-      "texts": [{"placeholders": ["Name"], "columns": [{"name": "Name"}]}],
-      "images": [{
-        "shapes": [{"name": "Picture 3"}],
-        "columns": [{"name": "Photo"}],
-        "edit": {"roiOptions": [
-          {"type": "Anchor", "anchorType": "Face", "anchorRatio": {"x": 0.5, "y": 0.4}, "pivot": {"x": 0.5, "y": 0.5}},
-          {"type": "Interest", "interestType": "Attention"}
-        ]},
-        "fallbackImagePath": "/in/nobody.png"
-      }]
-    }]
-  }
+type Workflow = {                           // a run
+  id: Id, name: string, status: Status,
+  order: number | null,                     // null: it is not in the queue
+  created: Time, finished: Time | null,
+  saveFolder: string, logPath: string,
+  warnings: number,                         // the sum of its files
+  workbooks: Workbook[]
+}
+type Workbook = {
+  id: Id, path: string, status: Status,
+  warnings: number,                         // the sum of its files
+  jobs: Job[]
+}
+type Job = {                                // a file
+  id: Id, worksheet: string, output: string,
+  status: Status, order: number | null,
+  current: number, total: number | null,    // slides made; total is null until it is known
+  warnings: number, finished: Time | null,
+  error: Problem | null                     // why it is Failed
 }
 ```
 
-- `usedColumns`, `rowFilter` and `fallbackImagePath` are optional. Without the first two, all columns and rows are used.
-- `rowFilter` is `{"mode":"All"}`, `{"mode":"IndexRange","start","end"}` or
-  `{"mode":"PartitionBlock","partitionIndex","partitionCount"}`.
-- `placeholders` hold the bare name. `"{{Name}}"` never matches, and the text comes out blank without an error.
-- `anchorType` is `Image`, `Face`, `Eyes`, `Nose` or `Mouth`. `interestType` is `Entropy`, `Attention`, `Low`, `High` or
-  `All`. The options are tried in order until one works.
-- A workbook password is stored with the recipe, and an exported `.recipe` file contains it in plain text.
+`order` is for comparing: a smaller number comes first. Numbers may have gaps, so do not count with them.
 
-### Shutting down
+`error` is stored. It is still there after a restart of the daemon, and it is cleared when the file goes on.
 
-`daemon.shutdown` disconnects every client. The daemon pauses the running workflows, saves and exits with code 0. The
-pipe usually closes before the answer arrives, so a closed pipe means success. An updater must wait for the process to
-exit before it replaces files. Paused workflows are still there at the next start, and none resumes by itself.
+## Status
+
+| Status of a file | Meaning | How it goes on |
+|---|---|---|
+| `Pending` | It waits for a place | by itself |
+| `Running` | It is being made | |
+| `Paused` | The user, a stop of the daemon or a crash paused it | the user resumes it |
+| `Failed` | It cannot go on; `error` says why | the user repairs the cause and resumes it |
+| `Complete` | The result is in place, or there was nothing to make | |
+| `Cancelled` | The user stopped it; its unfinished work is gone | |
+
+`Pending` goes on by itself. `Paused` waits for the user. Never show one as the other.
+
+The status of a workbook and of a run follows from their files. The first line that fits counts: some file is `Running`,
+then `Pending`, then `Paused`, then `Failed`; then `Cancelled` when some file is cancelled and none is complete; otherwise
+`Complete`.
+
+## Reading runs
+
+```ts
+workflow.list  {}  ->  { revision: number, workflows: Workflow[] }
+```
+
+Every run with its whole tree. There is no filter. Slides are not in the tree: the finished ones are lines of the log file.
+
+```mermaid
+flowchart LR
+    R["run: Bảng điểm HK2"] --> W["workbook: DiemHK2.xlsx"]
+    W --> A["file: Lop10A, Complete"]
+    W --> B["file: Lop10B, Running"]
+    W --> C["file: Lop10C, Pending, 9 of 32"]
+    C -.-> S["slides 1 to 9: log file"]
+```
+
+## Commands on runs and files
+
+```ts
+workflow.pause | resume | stop | delete
+  { workflows: Id[] }  ->  { workflow: Id, outcome: Outcome }[]
+
+workflow.job.pause | resume | stop | delete
+  { jobs: JobRef[] }   ->  { workflow: Id, workbook: Id, job: Id, outcome: Outcome }[]
+
+workflow.reorder      { workflows: Id[], before: Id | null }            ->  Outcome
+workflow.job.reorder  { workflow: Id, jobs: Id[], before: Id | null }   ->  Outcome
+```
+
+The daemon judges every item on its own and answers in the order of the request. One refused item does not affect the
+others. There is no command for a workbook: send all its files.
+
+| Command | Accepted for a file that is | Accepted for a run that has |
+|---|---|---|
+| pause | `Pending`, `Running` | such a file |
+| resume | `Paused`, `Failed` | such a file |
+| stop | `Pending`, `Running`, `Paused`, `Failed` | such a file |
+| delete | `Complete`, `Failed`, `Cancelled` | any status: a run that is not over is stopped first |
+
+- `NotFound`: the id is unknown, or the address does not fit together (the file is not in that workbook or that run).
+- `Accepted` means that the daemon took the command, not that the work already stopped. Events tell the rest.
+- Deleting removes the item from the lists and never deletes a finished presentation. A deleted `Failed` file leaves no
+  working file behind. A deleted run takes its log file and its picture cache with it, and stays deleted after a restart.
+- Deleting the last file of a workbook deletes the workbook, and deleting the last file of a run deletes the run. The
+  events follow from the inside out: `workflow.job.deleted`, `workflow.workbook.deleted`, `workflow.deleted`.
+
+Reordering:
+
+- The named items move together, in the order given, to just before `before`. `null` puts them at the end. When the order
+  is A, B, C, D, then `{"workflows": ["C", "D"], "before": "A"}` gives C, D, A, B.
+- It is all or nothing. An unknown id gives `NotFound`. An item without a place in the queue, or a `before` that is one of
+  the moved items, gives `NotAllowed`. Either way nothing moves.
+- To drag a workbook, send all its files. A workbook stands where its first file stands.
+
+## Making presentations
+
+```ts
+type GenerationRequest = {
+  name: string, saveFolder: string, outputType: "Pptx" | "Ppsx",
+  allowLocalPaths: boolean, fillNotes: boolean,
+  recipe: { mappings: Mapping[] }
+}
+type Mapping = {
+  sources: { workbook: WorkbookFile, worksheet: string,
+             usedColumns?: string[], rowFilter?: RowFilter }[],
+  template: { path: string, slide: number },                 // slide from 1
+  texts:  { placeholders: string[], columns: string[] }[],
+  images: { shapes: string[], columns: string[], crops: Crop[], fallbackImagePath?: string }[]
+}
+type WorkbookFile = { path: string, password?: string, separator?: string }
+                             // separator of a .csv; left out: found among , ; | and tab
+type RowFilter =
+  | { mode: "All" }
+  | { mode: "IndexRange", start: number, end: number }       // records, from 1, both included
+  | { mode: "PartitionBlock", partitionIndex: number, partitionCount: number }  // index from 0
+type Point = { x: number, y: number }
+type Crop =
+  | { type: "Anchor", anchorRatio: Point, pivot: Point,
+      anchorType: "Image" | "Face" | "Eyes" | "LeftEye" | "RightEye"
+                | "Nose" | "Mouth" | "LeftMouth" | "RightMouth" }
+  | { type: "Interest", interestType: "Attention" | "Entropy" | "Low" | "High" | "All" }
+
+type CompiledJob = {
+  workbook: string, worksheet: string, output: string,
+  records: number | null,                                    // after the filter; null when unreadable
+  problems: Problem[],                                       // block the run
+  warnings: Problem[]                                        // do not
+}
+
+generation.compile  GenerationRequest  ->  CompiledJob[]
+generation.run      GenerationRequest  ->  { workflow: Id }
+```
+
+- `generation.compile` answers "if I started now, which files would be made and what is in the way?". It creates nothing
+  and remembers nothing. It returns one item for each chosen worksheet, in the order of the recipe, with all its problems.
+- `generation.run` compiles again, because files may have changed since. If any item has a problem it starts nothing and
+  fails with `Generation.CompileFailed`, which carries the list. Otherwise it starts the run and returns its id.
+- The daemon does not watch files or remember a form. It becomes responsible at `generation.run`, with the input it gets
+  there.
+- The new run is last in the queue. Its input is stored, so later changes to the form do not touch it.
+- When the connection breaks after you sent `generation.run`, do not send it again. Look in `workflow.list`.
+
+## Reading documents for the form
+
+```ts
+document.workbook.summarize      WorkbookFile
+  -> { sheets: { name: string, records: number, headers: string[] }[] }
+
+document.workbook.previewRows    { workbook: WorkbookFile, worksheet: string, rowFilter: RowFilter }
+  -> { total: number, rows: { record: number, values: string[] }[] }
+
+document.presentation.summarize  { path: string }
+  -> { slides: { slide: number, width: number, height: number,
+                 placeholders: string[], notePlaceholders: string[],
+                 shapes: { name: string, x: number, y: number, width: number, height: number }[] }[] }
+
+document.presentation.previewSlides  { path: string, slides: number[] }
+  -> { slide: number, path: string | null, error: Problem | null }[]
+```
+
+- `previewRows` returns at most 20 rows, those the filter keeps. `total` is how many it keeps. `record` is the number in
+  the worksheet, not in the filtered list. `values` follow the order of `headers`.
+- `shapes` are those that can take a picture, listed from back to front. Sizes and positions are pixels at 96 dpi.
+- `placeholders` come from every text box of the slide: shapes, cells of tables, SmartArt graphics, and the titles, labels
+  and text boxes of charts. `notePlaceholders` come from the speaker notes and are filled only with `fillNotes`. Both are
+  names without braces. The names of the series and categories of a chart are data, and are not read or filled.
+- A text that is not well formed, such as `{{#a}}` without `{{/a}}`, stays on the slide as it is written.
+- The made slides keep the speaker notes, filled or as written. They have no comments.
+- `previewSlides` answers with the path of a PNG for each slide. One slide that cannot be drawn does not spoil the others.
+- A file that cannot be read fails the whole request with a `Workbook.*` or `Template.*` problem.
+
+| Use | Extensions |
+|---|---|
+| Workbook | `.xls`, `.xlsx`, `.xltx`, `.xlsb`, `.csv`, `.tsv` |
+| Template | `.pptx`, `.potx` |
+| Output | `.pptx`, `.ppsx` |
+
+Another extension gives `Protocol.InvalidBody`.
+
+## Settings
+
+```ts
+type Settings = {
+  performance: { maxConcurrentJobs: number },
+  network: {
+    proxy: { useProxy: boolean, proxyAddress: string, domain: string, username: string, password: string },
+    retry: { maxRetries: number, timeout: number, maxRetryDelay: number },     // seconds
+    maxDownloadBytes: number, maxBytesPerSecond: number                        // 0: unlimited
+  },
+  preview: { fallbackFont: string },
+  update: { autoUpdate: boolean }                                              // true by default
+}
+
+settings.get          {}                 ->  { revision: number, settings: Settings }
+settings.getDefaults  {}                 ->  Settings
+settings.update       Partial<Settings>  ->  {}
+```
+
+- `settings.update` takes only what changed, on every level. `{"performance": {"maxConcurrentJobs": 3}}` leaves the rest
+  as it is, so two clients that edit different fields do not undo each other's work.
+- Values out of range are refused with `Settings.OutOfRange`, which names every bad field by its path
+  (`"performance.maxConcurrentJobs"`), and nothing is stored. `maxConcurrentJobs` and `timeout` are at least 1, all other
+  numbers at least 0. An unknown field gives `Protocol.InvalidBody`.
+- To restore the defaults, send what `settings.getDefaults` answers to `settings.update`.
+- `settings.changed` and `settings.get` carry the proxy password. The pipe is open only to the same user.
+
+## Updates of the app
+
+```ts
+type UpdateState = {
+  status: "Idle" | "Checking" | "UpToDate" | "Available" | "Downloading" | "RestartRequired" | "Failed",
+  lastChecked: Time | null,
+  release: { version: string, date: Time | null, size: number,
+             added: string[], changed: string[], deprecated: string[],
+             removed: string[], fixed: string[], security: string[] } | null,
+  downloaded: number,                       // bytes
+  error: Problem | null
+}
+
+update.get       {}  ->  { revision: number, update: UpdateState }
+update.check     {}  ->  {}
+update.download  {}  ->  {}
+```
+
+- `check` and `download` answer at once, and the result arrives as `update.changed`. Asking for what is already going on,
+  or for a download when nothing is available, does nothing.
+- With `autoUpdate` on, the daemon checks and downloads by itself. It never applies an update and never restarts anything.
+- The lists are the groups of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), in the language of the release. A
+  group the release does not have is an empty list. `date` is `null` when the notes have none.
+- A copy that was not packaged, such as one started from the source, stays `Idle`.
+- `RestartRequired` means that the update is downloaded and the next opening of the app has it. To restart, send
+  `daemon.shutdown`, wait until the daemon has exited, close your app and open it again.
+
+## The daemon
+
+```ts
+daemon.getInfo   {}  ->  { version: string, releasedAt: Time, logPath: string,
+                           folders: { data: string, app: string, logs: string } }
+daemon.shutdown  {}  ->  {}
+```
+
+`logPath` is the log file of the current run of the daemon. `daemon.shutdown` pauses the runs, saves and exits. The pipe
+may close before the answer arrives, which counts as success. Paused runs are still there at the next start, and none
+resumes by itself.
 
 ## Events
 
-Every event also has a `timestamp`.
+```ts
+"workflow.added"             { revision, workflow: Workflow }                      // the whole tree
+"workflow.changed"           { revision, workflow: Workflow without workbooks }
+"workflow.deleted"           { revision, workflow: Id }
+"workflow.reordered"         { revision, workflows: Id[] }                         // the whole queue
+"workflow.logWritten"        { workflow: Id, line: LogLine }
 
-| Event | Body |
+"workflow.workbook.changed"  { revision, workflow: Id, workbook: Workbook without jobs }
+"workflow.workbook.deleted"  { revision, workflow: Id, workbook: Id }
+
+"workflow.job.changed"       { revision, workflow: Id, workbook: Id, job: Job }
+"workflow.job.deleted"       { revision, workflow: Id, workbook: Id, job: Id }
+"workflow.job.reordered"     { revision, workflow: Id, jobs: Id[] }                // the whole queue of the run
+
+"workflow.slide.progressed"  { workflow: Id, workbook: Id, job: Id, slide: number,
+                               status: "Processing" | "Done",
+                               stage: "None" | "Downloading" | "CroppingImage" | "SavingOutput" }
+
+"settings.changed"           { revision, settings: Settings }
+"update.changed"             { revision, update: UpdateState }
+"daemon.logWritten"          { line: SystemLine }
+```
+
+- `changed` carries the whole row after the change, never a difference. Replace what you have.
+- On `workflow.reordered` and `workflow.job.reordered`, give each listed item its position in the list, from 1, as its
+  `order`.
+- Progress may skip numbers: `current` may go from 14 to 17. A change of status is never skipped.
+- One change of a file is told for the file, then its workbook, then its run.
+- `workflow.slide.progressed` is about the slide being made right now. It is not stored, so it has no `revision`. When a
+  file stops being `Running`, forget its unfinished slide.
+
+## Revision, connecting and losing the connection
+
+`revision` grows with every change. The runs (with workbooks and files), the settings and the update state each have their
+own, and each starts over when the daemon starts. A state read with revision *n* holds every change up to *n* and none
+after it, and events arrive in the order of their revisions.
+
+When you connect, for the first time or again:
+
+1. Start reading and keep the events you get.
+2. Ask `workflow.list`, `settings.get`, `update.get` and `daemon.getInfo`.
+3. Draw from the answers, apply the kept events whose `revision` is larger, and drop the others.
+4. Read again the log files you have open.
+5. Repeat the compile you are showing.
+6. Never send again a command whose answer you did not get.
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant D as Daemon
+    C->>D: connect
+    D-->>C: event, revision 41 (kept)
+    C->>D: workflow.list
+    D-->>C: event, revision 42 (kept)
+    D->>C: the whole tree, revision 42
+    Note over C: draws the tree, drops 41 and 42
+    D-->>C: event, revision 43
+    Note over C: applies 43
+```
+
+## Errors and problems
+
+A failed request answers a JSON-RPC error whose `data` is a `Problem`.
+
+| Error code | Meaning |
 |---|---|
-| `workflow.added` | `workflow` |
-| `workflow.statusChanged` | `id`, `status` |
-| `workflow.deleted` | `id` |
-| `workflow.logWritten` | `id`, `entry` |
-| `job.statusChanged` | `id`, `job`, `status`, `error` |
-| `job.progressed` | `id`, `job`, `phase`, `current`, `total` (`null` until it is known) |
-| `generation.rowProgressed` | `id`, `job`, `row`, `status`, `stage`, `note` |
-| `recipe.changed` | `recipe`: `{id, name, created, updated}` |
-| `recipe.deleted` | `id` |
-| `settings.changed` | `setting` |
-| `daemon.logWritten` | `entry` |
+| 1001 | Unknown message name (`Protocol.UnknownMessage`) |
+| 1002 | The body does not fit the message (`Protocol.InvalidBody`) |
+| 1003 | Everything else; `data` says what |
 
-In `generation.rowProgressed`, `row` is the row number in the sheet, so the first data row is 2. `status` is `Waiting`,
-`Processing`, `Done` or `Error`, and `stage` is `None`, `Downloading`, `CroppingImage` or `SavingOutput`. `note` tells why
-an image is missing.
+```ts
+type Problem = { type: string, message: string, ...data of the type }
+```
 
-## Logs
+The same type is used for the error of a file, for a finding of the compiler and in the log. A type you do not know still
+has its `type` and `message`.
 
-A log entry is `{number, timestamp, level, job, row, message, error}`. `level` is `Debug`, `Information`, `Warning`,
-`Error` or `Critical`. `job` and `row` are `null` when the entry belongs to the whole workflow or the whole job. `error`
-is the detail of an exception, or `null`.
+| Type | Data | Meaning |
+|---|---|---|
+| `Workbook.NotFound` | `path` | It does not exist or cannot be reached |
+| `Workbook.Locked` | `path` | Another program holds it |
+| `Workbook.Corrupt` | `path` | It cannot be read as a workbook |
+| `Workbook.PasswordRequired` | `path` | It needs a password and none was given |
+| `Workbook.WrongPassword` | `path` | The password does not open it |
+| `Workbook.NoRecords` | `path` | None of its chosen worksheets has a record |
+| `Worksheet.NotFound` | `path`, `worksheet` | The workbook has no such worksheet |
+| `Worksheet.InvalidRowFilter` | `path`, `worksheet` | The filter makes no sense, such as an end before its start |
+| `Worksheet.NoRecords` | `path`, `worksheet` | This worksheet has no record, and others of its workbook do |
+| `Template.NotFound` | `path` | It does not exist or cannot be reached |
+| `Template.Locked` | `path` | Another program holds it |
+| `Template.Corrupt` | `path` | It cannot be read as a presentation |
+| `Template.PasswordProtected` | `path` | It needs a password, which is not supported |
+| `Template.InvalidSlide` | `path`, `slide` | It has no such slide |
+| `Template.NothingToReplace` | `path`, `slide` | No text and no picture is to be replaced |
+| `Template.Changed` | `path`, `slide` | It was edited during the run and does not fit the unfinished file any more |
+| `Output.Locked` | `path` | The old result is open in another program |
+| `Output.FolderNotWritable` | `path` | The folder cannot be created or written to |
+| `Output.OverwritesInput` | `path` | The output is also an input of this run |
+| `Output.UsedByAnotherRun` | `path` | A run that is not over makes the same file |
+| `Output.WillOverwrite` | `path` | A file is there and will be replaced |
+| `Picture.LinkUnreachable` | `column`, `source`, `status` | The link or the local file cannot be reached |
+| `Picture.NotAPicture` | `column`, `source` | What is there is not a picture |
+| `Picture.TooLarge` | `column`, `source` | It is larger than `maxDownloadBytes` |
+| `Picture.PathNotFull` | `column`, `source` | A local path that is not absolute |
+| `Picture.CropFailed` | `column`, `source` | None of the crops works on it |
+| `Picture.FallbackNotFound` | `path` | The fallback picture does not exist |
+| `Generation.CompileFailed` | `jobs: CompiledJob[]` | The run was not started |
+| `Settings.OutOfRange` | `fields: string[]` | Values that are not allowed |
+| `Update.CheckFailed`, `Update.DownloadFailed` | | |
+| `Protocol.UnknownMessage`, `Protocol.InvalidBody` | | A mistake of the client |
+| `Daemon.Failed` | | Anything unexpected; `message` says what |
 
-`number` starts at 1 and has no gaps. To show a log without holes or duplicates, keep the `logWritten` events you
-receive, call `getLogs` with `after` set to the last number you have (0 for all), and drop every entry whose number you
-already have. `daemon.getLogs` covers only the current run of the daemon, and its numbers start again with each run.
+## Log files
+
+Both logs are NDJSON with the extension `.log`: UTF-8, one JSON object per line, with the same field names as on the wire.
+
+```ts
+type Level = "Trace" | "Debug" | "Information" | "Warning" | "Error" | "Critical"
+
+type LogLine = {                    // of a run: Workflow.logPath
+  number: number, timestamp: Time, level: Level,
+  at: At, attempt: number,
+  content: Content | null,          // null: a technical line
+  message: string, error: string | null
+}
+type SystemLine = {                 // of the daemon: daemon.getInfo().logPath
+  number: number, timestamp: Time, level: Level, message: string, error: string | null
+}
+```
+
+`content` is a `Problem` or `{ type, ...data }` with one of the types below. `error` is technical detail, such as a stack
+trace.
+
+- `at` is the level the line belongs to. "Cannot open DiemHK2.xlsx" belongs to the workbook and is written once, not on
+  each of its files. The files themselves fail with that problem in `Job.error`.
+- `attempt` counts how often the item in `at` was set going (for a slide: its file): 1 at first, and one more each time it
+  goes on after a pause, a failure or a crash. Draw "resumed at …" where it changes and dim older errors. Giving a place to
+  another file and getting it back is the same attempt.
+- `number` starts at 1 and has no gaps in the file. It goes on when the file is opened again.
+- A line is in the file before its event is sent. You may read while the daemon writes, and may hold the file open when a
+  run is deleted.
+- Ignore a last line without a line end: it is unfinished.
+- The file keeps every level. Show `Information` and higher. Events are sent for those only, so a gap in the numbers of
+  events is normal and does not mean that one was lost.
+- The log of the daemon is in English; show it as it is. The newest 20 files are kept.
+- Passwords and the text of cells are never logged. The source of a picture is, because a user needs it to repair the cell.
+
+Content of the log of a run (▲: counted as a warning):
+
+| Level | Type | Data | When |
+|---|---|---|---|
+| run | `Workflow.Started` | `files` | |
+| run | `Workflow.Paused`, `Workflow.Resumed`, `Workflow.Stopped` | | |
+| run | `Workflow.Finished` | `files`, `warnings`, `failed` | the last line, a summary |
+| workbook | `Workbook.Opened` | | |
+| file | `Job.Waiting` | | it wants to run and has no place |
+| file | `Job.Started`, `Job.Resumed` | | |
+| file | `Job.Paused`, `Job.Stopped` | | the user did it to this file alone |
+| file | `Job.Read` | `records` | |
+| file | `Job.RecordsChanged` | `before`, `after` | the total differs from the last attempt |
+| file | `Job.StartedOver` | | the saved slides are gone, so it begins at slide 1 |
+| file | `Job.SlideLinksRemoved` ▲ | | the template links to other slides; once per file |
+| file | `Job.Saved` | `path` | the result is in place |
+| file | `Job.NothingToCreate` | | no record was left and no slide was made |
+| slide | `Slide.TextsFilled` | `count` | |
+| slide | `Picture.Placed` | `shape`, `column`, `crop` | |
+| slide | `Picture.Missing` ▲ | `shape`, `usedFallback`, `causes: Problem[]` | once per picture, whatever was tried |
+| slide | `Slide.Done` | | |
+
+An error is written once, on its own level, as a line whose content is the `Problem`. The end of the run only summarizes
+it. To build the list of slides of a file, read this log: for a slide that appears more than once, the last lines count,
+and slides after `Job.current` are not done, whatever older lines say.
 
 ## Example
 
-Python 3, no packages, on Linux and macOS. It prints the workflows, then every event.
+Python 3, no packages, on Linux and macOS. It prints the runs, then follows every event until the daemon closes the
+connection. `SLIDEFILLER_PIPE` names another pipe than the current user's.
 
 ```python
 import getpass, hashlib, itertools, json, os, socket
 
 user = hashlib.sha256(getpass.getuser().encode()).hexdigest()[:16]
+name = os.environ.get("SLIDEFILLER_PIPE", f"SlideFiller-{user}")
 pipe = socket.socket(socket.AF_UNIX)
-pipe.connect(os.path.join(os.environ.get("TMPDIR", "/tmp"), f"CoreFxPipe_SlideFiller-{user}"))
+pipe.connect(os.path.join(os.environ.get("TMPDIR", "/tmp"), f"CoreFxPipe_{name}"))
 stream = pipe.makefile("rb")
 ids = itertools.count(1)
+kept = []
 
 
 def read():
     header = stream.read(4)
     if len(header) < 4:
-        raise EOFError("the daemon closed the connection")
+        raise EOFError
     return json.loads(stream.read(int.from_bytes(header, "big")))
 
 
-def show(message):
-    name, body = message["params"]
-    print(name, body)
-
-
-def send(name, **body):
-    request = {"jsonrpc": "2.0", "id": next(ids), "method": "send", "params": [name, body]}
+def send(message, /, **body):
+    request = {"jsonrpc": "2.0", "id": next(ids), "method": "send", "params": [message, body]}
     data = json.dumps(request).encode()
     pipe.sendall(len(data).to_bytes(4, "big") + data)
     while True:
         answer = read()
         if answer.get("id") != request["id"]:
-            show(answer)
+            kept.append(answer["params"])
         elif "error" in answer:
-            raise RuntimeError(answer["error"])
+            raise RuntimeError(answer["error"]["data"])
         else:
             return answer["result"]
 
 
-for workflow in send("workflow.list", filter="All"):
-    print(workflow["name"], workflow["status"])
-while True:
-    show(read())
+listed = send("workflow.list")
+for run in listed["workflows"]:
+    print(run["name"], run["status"])
+print("revision", listed["revision"], flush=True)
+
+try:
+    while True:
+        event, body = kept.pop(0) if kept else read()["params"]
+        # An event of the runs that the list already holds is dropped.
+        if event.startswith("workflow.") and body.get("revision", listed["revision"] + 1) <= listed["revision"]:
+            continue
+        print(event, body, flush=True)
+except EOFError:
+    print("closed", flush=True)
 ```

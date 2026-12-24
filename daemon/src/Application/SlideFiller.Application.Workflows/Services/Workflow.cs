@@ -13,204 +13,132 @@
  */
 
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
-using SlideFiller.Application.Workflows.Models;
+using SlideFiller.Application.Logging.Ports;
+using SlideFiller.Domain.Workflows.Control;
 using SlideFiller.Domain.Workflows.Jobs;
 using SlideFiller.Domain.Workflows.Workflows;
+using SlideFiller.Shared;
+using DomainJob = SlideFiller.Domain.Workflows.Jobs.Job;
 using DomainWorkflow = SlideFiller.Domain.Workflows.Workflows.Workflow;
 
 namespace SlideFiller.Application.Workflows.Services;
 
 /// <summary>
-///     A workflow while the system runs: the live object around the Domain <see cref="DomainWorkflow" /> that holds
-///     its jobs' runtime (hooks, locks). A concrete workflow adds its jobs in its
-///     constructor from its input, so the same input always gives the same jobs and the same indexes; the
-///     <see cref="WorkflowRunner" /> executes it.
+///     The live form of a domain run. A derived run adds its jobs in its constructor from its stored input, so the same
+///     input gives the same jobs.
 /// </summary>
-/// <remarks>
-///     Pausing interrupts the jobs at work; resuming runs the unfinished ones again, each from its last saved state.
-/// </remarks>
 public abstract class Workflow
 {
-	private readonly List<Job> _jobs = [];
-	private readonly Lock _lock = new();
+	private readonly Dictionary<DomainJob, Job> _byModel = [];
 
-	/// <summary>Creates the live workflow around a new Domain model.</summary>
-	/// <param name="id">The workflow id.</param>
-	/// <param name="name">The display name.</param>
-	/// <param name="kind">The persisted discriminator that picks the factory restoring this workflow.</param>
-	/// <param name="input">The input the workflow was built from; the runner persists it.</param>
+	// Replaced as a whole, so it can be read while the runtime removes or moves jobs.
+	private volatile Job[] _jobs = [];
+
+	/// <summary>Creates the run.</summary>
 	protected Workflow(WorkflowId id, string name, string kind, object input)
 	{
 		Model = new DomainWorkflow(id, name, kind, input);
 	}
 
-	/// <summary>The business state of the workflow.</summary>
+	/// <summary>The domain run.</summary>
 	public DomainWorkflow Model { get; }
 
-	/// <summary>The runner that executes the workflow once it lives in the runtime.</summary>
-	internal WorkflowRunner? Runner { get; set; }
-
-	/// <summary>
-	///     The workflow's log, for the hooks: it is the log of the run in progress, and discards what is written
-	///     before the workflow lives in the runtime.
-	/// </summary>
-	protected ILogger Log => Runner?.Logger ?? NullLogger.Instance;
-
-	/// <summary>The workflow id.</summary>
+	/// <summary>Identifier.</summary>
 	public WorkflowId Id => Model.Id;
 
-	/// <summary>The display name.</summary>
+	/// <summary>Name.</summary>
 	public string Name => Model.Name;
 
-	/// <summary>The persisted discriminator of the workflow type.</summary>
+	/// <summary>What kind of run it is.</summary>
 	public string Kind => Model.Kind;
 
-	/// <summary>The input the workflow was built from.</summary>
+	/// <summary>What the jobs are made from.</summary>
 	public object Input => Model.Input;
 
-	/// <summary>The workflow's status.</summary>
-	public WorkflowStatus Status
-	{
-		get
-		{
-			lock (_lock)
-			{
-				return Model.Status;
-			}
-		}
-	}
+	/// <summary>Where it stands.</summary>
+	public Status Status => _jobs.Select(job => job.Status).Combine();
 
-	/// <summary>When the workflow was created.</summary>
+	/// <summary>Position among the runs; <see langword="null" /> while it is not in the queue.</summary>
+	public long? Order => Model.Order;
+
+	/// <summary>1, plus one for every time it goes on again.</summary>
+	public int Attempt => Model.Attempt;
+
+	/// <summary>When it was started.</summary>
 	public DateTimeOffset Created => Model.Created;
 
-	/// <summary>When the workflow reached a terminal status, if it has.</summary>
+	/// <summary>When it ended.</summary>
 	public DateTimeOffset? Finished => Model.Finished;
 
-	/// <summary>Gets whether the workflow ended for good: complete or cancelled.</summary>
-	public bool IsFinished => Model.IsFinished;
-
-	/// <summary>The status the workflow has when none of its jobs is at work.</summary>
-	public WorkflowStatus Outcome => Model.Outcome;
-
-	/// <summary>The jobs, by index.</summary>
+	/// <summary>The jobs, in queue order.</summary>
 	public IReadOnlyList<Job> Jobs => _jobs;
 
-	/// <summary>Adds a job. The job gets the next index.</summary>
-	/// <param name="job">The job to add.</param>
-	/// <param name="after">Jobs of this workflow that must complete before it starts.</param>
-	/// <param name="when">A condition checked when its dependencies are done; when false the job is skipped.</param>
-	/// <returns>The job.</returns>
-	protected TJob Add<TJob>(TJob job, Job[]? after = null, Func<bool>? when = null) where TJob : Job
+	/// <summary>The log of the run.</summary>
+	protected ILog Log => RunLog;
+
+	internal ILog RunLog { get; set; } = null!;
+
+	internal Runtime? Runtime { get; set; }
+
+	/// <summary>Adds a job as the last one.</summary>
+	protected TJob Add<TJob>(TJob job) where TJob : Job
 	{
-		Model.Add(job.Model, after?.Select(dependency => dependency.Model).ToArray(), when);
+		Model.Add(job.Model);
 		job.Workflow = this;
-		_jobs.Add(job);
+		job.Reset();
+		_byModel.Add(job.Model, job);
+		Refresh();
 		return job;
 	}
 
-	/// <summary>Takes a snapshot of the workflow and its jobs.</summary>
-	public WorkflowView ToView()
+	internal Job Of(DomainJob model)
 	{
-		return new WorkflowView(Id, Kind, Name, Status, Created, Finished, [.. _jobs.Select(job => job.ToView())]);
+		return _byModel[model];
 	}
 
-	#region Hooks
+	internal void Remove(Job job)
+	{
+		Model.Remove(job.Model);
+		_byModel.Remove(job.Model);
+		Refresh();
+	}
 
-	/// <summary>Called at the start of every run, including after a resume; open per-run resources here.</summary>
-	/// <param name="ct">Cancelled with the run.</param>
-	public virtual ValueTask OnRunStartingAsync(CancellationToken ct)
+	internal Outcome Move(IReadOnlyList<JobId> moved, JobId? before)
+	{
+		var outcome = Model.Move(moved, before);
+		Refresh();
+		return outcome;
+	}
+
+	internal void Sort()
+	{
+		Model.Sort();
+		Refresh();
+	}
+
+	private void Refresh()
+	{
+		_jobs = [.. Model.Jobs.Select(Of)];
+	}
+
+	/// <summary>
+	///     Called after the last execution of the run ended; <paramref name="over" /> when it is complete, cancelled or
+	///     deleted. A later execution of the run waits for it.
+	/// </summary>
+	public virtual ValueTask OnIdleAsync(bool over)
 	{
 		return default;
 	}
 
-	/// <summary>Called when a run ends, on pause and on a terminal status; release per-run resources here.</summary>
-	public virtual ValueTask OnRunEndedAsync()
+	/// <summary>Gets the log of the run at one of its jobs.</summary>
+	public virtual ILog LogOf(Job job)
 	{
-		return default;
+		return Log.At("job", job.Id, job.Attempt);
 	}
 
-	/// <summary>Called once when the workflow reaches a terminal status; delete caches here.</summary>
-	public virtual ValueTask OnFinishedAsync()
+	/// <summary>Writes why a job failed.</summary>
+	public virtual void LogFailure(Job job, Problem problem, Exception? error)
 	{
-		return default;
+		LogOf(job).Write(LogLevel.Error, problem, error);
 	}
-
-	#endregion
-
-	#region Transitions
-
-	/// <summary>Sets the workflow's status; a terminal one also stamps <see cref="Finished" />.</summary>
-	/// <param name="status">The new status.</param>
-	/// <param name="now">The current time.</param>
-	public void SetStatus(WorkflowStatus status, DateTimeOffset now)
-	{
-		lock (_lock)
-		{
-			Model.SetStatus(status, now);
-		}
-	}
-
-	/// <summary>Sets the status of one of the workflow's jobs.</summary>
-	/// <param name="job">A job of this workflow.</param>
-	/// <param name="status">The new status.</param>
-	public void SetJobStatus(Job job, JobStatus status)
-	{
-		lock (_lock)
-		{
-			Model.SetJobStatus(job.Model, status);
-		}
-	}
-
-	/// <summary>Reads a job's status under the workflow's lock.</summary>
-	/// <param name="job">A job of this workflow.</param>
-	internal JobStatus StatusOf(Job job)
-	{
-		lock (_lock)
-		{
-			return job.Model.Status;
-		}
-	}
-
-	/// <summary>Stamps the creation time of a new workflow; a restored one keeps its own.</summary>
-	/// <param name="now">The current time.</param>
-	public void MarkCreated(DateTimeOffset now)
-	{
-		lock (_lock)
-		{
-			Model.MarkCreated(now);
-		}
-	}
-
-	/// <summary>Puts back what was stored about a workflow.</summary>
-	public void Restore(WorkflowStatus status, DateTimeOffset created, DateTimeOffset? finished)
-	{
-		lock (_lock)
-		{
-			Model.Restore(status, created, finished);
-		}
-	}
-
-	/// <summary>Tells whether a job can never start, because a job it depends on was cancelled or skipped.</summary>
-	/// <param name="job">A job of this workflow.</param>
-	internal bool IsOrphan(Job job)
-	{
-		lock (_lock)
-		{
-			return job.Model.IsOrphan;
-		}
-	}
-
-	/// <summary>Tells whether a job may start now, must be skipped, or has to wait for its dependencies.</summary>
-	/// <param name="job">A job of this workflow.</param>
-	/// <exception cref="Exception">The job's condition threw.</exception>
-	public JobReadiness Evaluate(Job job)
-	{
-		lock (_lock)
-		{
-			return Model.Evaluate(job.Model);
-		}
-	}
-
-	#endregion
 }

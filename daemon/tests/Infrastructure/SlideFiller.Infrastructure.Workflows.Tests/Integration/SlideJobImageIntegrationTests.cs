@@ -16,16 +16,13 @@ using System.Buffers.Binary;
 using System.Drawing;
 using System.IO.Compression;
 using FluentAssertions;
-using SlideFiller.Application.Generation.Messages;
 using SlideFiller.Application.Generation.Services;
-using SlideFiller.Application.Workflows.Services;
 using SlideFiller.Domain.Documents.Presentations;
 using SlideFiller.Domain.Documents.Workbooks;
 using SlideFiller.Domain.Generation.Jobs;
 using SlideFiller.Domain.Generation.Recipes;
-using SlideFiller.Domain.Generation.Rows;
 using SlideFiller.Domain.Images.Cropping;
-using SlideFiller.Domain.Workflows.Workflows;
+using SlideFiller.Domain.Workflows.Control;
 using Xunit;
 
 namespace SlideFiller.Infrastructure.Workflows.Tests.Integration;
@@ -56,7 +53,7 @@ public sealed class SlideJobImageIntegrationTests
 		using var template =
 			await harness.OpenPresentationReadOnlyAsync(TemplatePath, TestContext.Current.CancellationToken);
 		pictures.Should().ContainSingle().Which.Image.Should().Equal(ReadPictures(template).Single().Image);
-		Notes(harness).Should().ContainSingle().Which.Should().Contain("broken.png");
+		workflow.Slides[0].Warnings.Should().Be(1);
 		harness.ReadLog(workflow.Id).Should().Contain("broken.png");
 	}
 
@@ -67,12 +64,13 @@ public sealed class SlideJobImageIntegrationTests
 		SkipWithoutFixtures();
 		await using var harness = new WorkflowTestHarness();
 
-		var (_, pictures) = await RunAsync(harness, TemplatePath, [new ColumnIdentifier("Provider")], PhotoPath);
+		var (workflow, pictures) = await RunAsync(harness, TemplatePath, [new ColumnIdentifier("Provider")], PhotoPath);
 
 		using var template =
 			await harness.OpenPresentationReadOnlyAsync(TemplatePath, TestContext.Current.CancellationToken);
 		pictures.Should().ContainSingle().Which.Image.Should().NotEqual(ReadPictures(template).Single().Image);
-		Notes(harness).Should().BeEmpty();
+		// The cell was not blank, so the fallback taking its place is still told.
+		workflow.Slides[0].Warnings.Should().Be(1);
 	}
 
 	/// <summary>Every shape with the instruction's name gets the image, in the proportions of its own frame.</summary>
@@ -110,6 +108,20 @@ public sealed class SlideJobImageIntegrationTests
 		}
 	}
 
+	/// <summary>A shape that shows no picture cannot take one, so nothing is fetched for it and nothing is told.</summary>
+	[Fact]
+	public async Task Run_ShapeCannotTakeAPicture_TellsNothing()
+	{
+		await using var harness = new WorkflowTestHarness();
+		var broken = Path.Combine(harness.TempRoot, "broken.png");
+		await File.WriteAllTextAsync(broken, "not an image", TestContext.Current.CancellationToken);
+
+		var (workflow, _) = await RunAsync(harness, TemplatePath, [], broken, new ShapeIdentifier("TextBox 4"));
+
+		workflow.Slides[0].Warnings.Should().Be(0);
+		harness.ReadLog(workflow.Id).Should().NotContain("broken.png");
+	}
+
 	private static void SkipWithoutFixtures()
 	{
 		if (!File.Exists(PhotoPath))
@@ -117,7 +129,8 @@ public sealed class SlideJobImageIntegrationTests
 	}
 
 	private static async Task<(GenerationWorkflow Workflow, List<(byte[] Image, SizeF Frame)> Pictures)> RunAsync(
-		WorkflowTestHarness harness, string template, IReadOnlyList<ColumnIdentifier> columns, string fallback)
+		WorkflowTestHarness harness, string template, IReadOnlyList<ColumnIdentifier> columns, string fallback,
+		ShapeIdentifier? shape = null)
 	{
 		var outputPath = Path.Combine(harness.TempRoot, "output.pptx");
 		var workflow = await harness.StartAsync([
@@ -126,13 +139,13 @@ public sealed class SlideJobImageIntegrationTests
 					new IndexRangeFilter(1, 1)),
 				new PresentationSource(new PresentationIdentifier(template), new SlideIdentifier(1)), [],
 				[
-					new ImageInstruction(new HashSet<ShapeIdentifier> { Picture }, columns,
+					new ImageInstruction(new HashSet<ShapeIdentifier> { shape ?? Picture }, columns,
 						new ImageEditInstruction([new AnchorOption { Type = AnchorType.Image }]), fallback)
 				],
 				outputPath)
 		]);
-		await workflow.WaitIdleAsync().WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
-		workflow.Status.Should().Be(WorkflowStatus.Complete, harness.ReadLog(workflow.Id));
+		await harness.IdleAsync();
+		workflow.Status.Should().Be(Status.Complete, harness.ReadLog(workflow.Id));
 
 		using var output =
 			await harness.OpenPresentationReadOnlyAsync(outputPath, TestContext.Current.CancellationToken);
@@ -151,11 +164,5 @@ public sealed class SlideJobImageIntegrationTests
 		}
 
 		return pictures;
-	}
-
-	private static IEnumerable<string> Notes(WorkflowTestHarness harness)
-	{
-		return harness.Events.All.OfType<RowProgressed>()
-			.Where(e => e.Status == RowStatus.Done && e.Note != null).Select(e => e.Note!);
 	}
 }

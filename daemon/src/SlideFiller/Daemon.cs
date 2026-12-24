@@ -15,9 +15,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using SlideFiller.Application.Settings.Ports;
-using SlideFiller.Application.Workflows.Ports;
+using SlideFiller.Application.Updates.Services;
 using SlideFiller.Application.Workflows.Services;
-using SlideFiller.Domain.Workflows.Workflows;
 using SlideFiller.Server;
 
 namespace SlideFiller;
@@ -32,7 +31,7 @@ internal static class Daemon
 	/// </summary>
 	/// <param name="services">The composed container; the database is already migrated.</param>
 	/// <param name="idleTimeout">How long to wait with nothing to do before stopping.</param>
-	/// <param name="stopRequested">Asks the daemon to stop; so does a <c>ShutdownDaemon</c> request.</param>
+	/// <param name="stopRequested">Asks the daemon to stop; so does <c>daemon.shutdown</c>.</param>
 	public static async Task RunAsync(IServiceProvider services, TimeSpan idleTimeout, CancellationToken stopRequested)
 	{
 		var shutdown = services.GetRequiredService<ShutdownSignal>().Token;
@@ -40,7 +39,7 @@ internal static class Daemon
 		var stop = stopped.Token;
 		var log = services.GetRequiredService<DaemonLog>();
 		var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger(nameof(Daemon));
-		log.Attach(services.GetRequiredService<IEventPublisher>());
+		log.Attach(services.GetRequiredService<EventRelay>().Announce);
 		var runtime = services.GetRequiredService<Runtime>();
 		var server = services.GetRequiredService<DaemonServer>();
 		var time = services.GetRequiredService<TimeProvider>();
@@ -50,6 +49,7 @@ internal static class Daemon
 
 		using var stopServer = CancellationTokenSource.CreateLinkedTokenSource(stop);
 		var serving = server.RunAsync(stopServer.Token);
+		var updating = services.GetRequiredService<Updater>().RunAsync(stopServer.Token);
 		var reason = "the server ended";
 		try
 		{
@@ -59,9 +59,7 @@ internal static class Daemon
 			while (await timer.WaitForNextTickAsync(stop).ConfigureAwait(false))
 			{
 				if (serving.IsCompleted) break;
-				var busy = server.ClientCount > 0 ||
-				           runtime.All.Any(workflow =>
-					           workflow.Status is WorkflowStatus.Pending or WorkflowStatus.Running);
+				var busy = server.ClientCount > 0 || runtime.IsBusy;
 				if (busy)
 				{
 					idleSince = time.GetTimestamp();
@@ -88,6 +86,7 @@ internal static class Daemon
 			finally
 			{
 				await runtime.ShutdownAsync().ConfigureAwait(false);
+				await updating.ConfigureAwait(false);
 				log.Detach();
 			}
 		}

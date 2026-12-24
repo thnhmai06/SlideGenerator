@@ -55,9 +55,9 @@ public sealed class SlideRendererTests : IDisposable
 	[Fact]
 	public async Task RenderAsync_SeveralSlides_ReturnsOnePictureEachInOrder()
 	{
-		var previews = await _renderer.RenderAsync(_presentation, [new SlideIdentifier(2), new SlideIdentifier(1)], Ct);
+		var previews = (await _renderer.RenderAsync(_presentation, [new SlideIdentifier(2), new SlideIdentifier(1)], Ct)).Require();
 
-		previews.Select(preview => preview.Slide.Index).Should().Equal(2, 1);
+		previews.Select(preview => preview.Slide).Should().Equal(2, 1);
 		previews.Should().OnlyContain(preview => preview.Error == null);
 		previews.Select(preview => preview.Path).Should().OnlyHaveUniqueItems();
 		foreach (var preview in previews)
@@ -68,10 +68,10 @@ public sealed class SlideRendererTests : IDisposable
 	[Fact]
 	public async Task RenderAsync_SlideOutOfRange_SaysWhyAndRendersTheOthers()
 	{
-		var previews = await _renderer.RenderAsync(_presentation, [new SlideIdentifier(9), new SlideIdentifier(1)], Ct);
+		var previews = (await _renderer.RenderAsync(_presentation, [new SlideIdentifier(9), new SlideIdentifier(1)], Ct)).Require();
 
 		previews[0].Should()
-			.BeEquivalentTo(new { Path = (string?)null, Error = "The presentation has only 2 slides." });
+			.BeEquivalentTo(new { Path = (string?)null, Error = new TemplateProblem.InvalidSlide(_presentation.Path, 9) });
 		previews[1].Path.Should().NotBeNull();
 	}
 
@@ -79,10 +79,10 @@ public sealed class SlideRendererTests : IDisposable
 	[Fact]
 	public async Task RenderAsync_StoredPreview_DoesNotOpenThePresentation()
 	{
-		var first = await _renderer.RenderAsync(_presentation, [new SlideIdentifier(1)], Ct);
+		var first = (await _renderer.RenderAsync(_presentation, [new SlideIdentifier(1)], Ct)).Require();
 
 		await using var locked = new FileStream(_presentation.Path, FileMode.Open, FileAccess.Read, FileShare.None);
-		var second = await _renderer.RenderAsync(_presentation, [new SlideIdentifier(1)], Ct);
+		var second = (await _renderer.RenderAsync(_presentation, [new SlideIdentifier(1)], Ct)).Require();
 
 		second.Should().Equal(first);
 	}
@@ -91,11 +91,11 @@ public sealed class SlideRendererTests : IDisposable
 	[Fact]
 	public async Task RenderAsync_AnotherFallbackFont_RendersAgain()
 	{
-		var first = await _renderer.RenderAsync(_presentation, [new SlideIdentifier(1)], Ct);
+		var first = (await _renderer.RenderAsync(_presentation, [new SlideIdentifier(1)], Ct)).Require();
 		_settings.Current.Returns(new Setting
 			{ Preview = new Setting.PreviewSetting { FallbackFont = "DejaVu Sans" } });
 
-		var second = await _renderer.RenderAsync(_presentation, [new SlideIdentifier(1)], Ct);
+		var second = (await _renderer.RenderAsync(_presentation, [new SlideIdentifier(1)], Ct)).Require();
 
 		second.Single().Path.Should().NotBe(first.Single().Path);
 	}
@@ -104,8 +104,9 @@ public sealed class SlideRendererTests : IDisposable
 	[Fact]
 	public async Task RenderAsync_MissingPresentation_Throws()
 	{
-		var act = () => _renderer.RenderAsync(new PresentationIdentifier("missing.pptx"), [new SlideIdentifier(1)], Ct);
+		var previews = await _renderer.RenderAsync(new PresentationIdentifier("missing.pptx"),
+			[new SlideIdentifier(1)], Ct);
 
-		await act.Should().ThrowAsync<FileNotFoundException>();
+		previews.Problem.Should().Be(new TemplateProblem.NotFound("missing.pptx"));
 	}
 }

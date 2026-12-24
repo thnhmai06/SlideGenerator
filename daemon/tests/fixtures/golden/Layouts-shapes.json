@@ -1,160 +1,160 @@
 [
-	[
-		{
-			"Name": "Title 1",
-			"X": 48,
-			"Y": 28.833387,
-			"Width": 864,
-			"Height": 120,
-			"HasImage": false,
-			"Text": "Hello {{name}}",
-			"Paragraphs": [
-				[
-					"Hello {{name}}"
-				]
-			]
-		},
-		{
-			"Name": "Content Placeholder 2",
-			"X": 48,
-			"Y": 168,
-			"Width": 864,
-			"Height": 475.16672,
-			"HasImage": false,
-			"Text": "First {{city}}\rSecond",
-			"Paragraphs": [
-				[
-					"First {{city}}"
-				],
-				[
-					"Second"
-				]
-			]
-		},
-		{
-			"Name": "Breaks",
-			"X": 96,
-			"Y": 480,
-			"Width": 192,
-			"Height": 48,
-			"HasImage": false,
-			"Text": "Before\u000B{{after}}1",
-			"Paragraphs": [
-				[
-					"Before",
-					"\u000B",
-					"{{after}}",
-					"1"
-				]
-			]
-		},
-		{
-			"Name": "OuterChild",
-			"X": 524.9344,
-			"Y": 314.96063,
-			"Width": 52.49344,
-			"Height": 26.24672,
-			"HasImage": false,
-			"Text": "Grouped {{group}}",
-			"Paragraphs": [
-				[
-					"Grouped {{group}}"
-				]
-			]
-		},
-		{
-			"Name": "InnerPicture",
-			"X": 577.42786,
-			"Y": 367.45407,
-			"Width": 83.9895,
-			"Height": 31.496063,
-			"HasImage": true,
-			"Text": "",
-			"Paragraphs": []
-		},
-		{
-			"Name": "PictureFill",
-			"X": 629.92126,
-			"Y": 52.49344,
-			"Width": 133.33334,
-			"Height": 66.66667,
-			"HasImage": true,
-			"Text": "",
-			"Paragraphs": [
-				[]
-			]
-		}
-	],
-	[
-		{
-			"Name": "Title 1",
-			"X": 48,
-			"Y": 28.833387,
-			"Width": 864,
-			"Height": 120,
-			"HasImage": false,
-			"Text": "Links",
-			"Paragraphs": [
-				[
-					"Links"
-				]
-			]
-		},
-		{
-			"Name": "Chart",
-			"X": 52.49344,
-			"Y": 167.979,
-			"Width": 314.96063,
-			"Height": 209.97375,
-			"HasImage": false,
-			"Text": "",
-			"Paragraphs": []
-		},
-		{
-			"Name": "Table",
-			"X": 419.9475,
-			"Y": 167.979,
-			"Width": 209.97375,
-			"Height": 41.99475,
-			"HasImage": false,
-			"Text": "",
-			"Paragraphs": []
-		},
-		{
-			"Name": "Line",
-			"X": 10.498688,
-			"Y": 10.498688,
-			"Width": 52.49344,
-			"Height": 52.49344,
-			"HasImage": false,
-			"Text": "",
-			"Paragraphs": []
-		},
-		{
-			"Name": "WebLink",
-			"X": 52.49344,
-			"Y": 419.9475,
-			"Width": 314.96063,
-			"Height": 41.99475,
-			"HasImage": false,
-			"Text": "Web {{site}}",
-			"Paragraphs": [
-				[
-					"Web {{site}}"
-				]
-			]
-		},
-		{
-			"Name": "SlideLink",
-			"X": 419.9475,
-			"Y": 419.9475,
-			"Width": 94.48819,
-			"Height": 41.99475,
-			"HasImage": false,
-			"Text": "",
-			"Paragraphs": [
-				[]
-			]
-		}
-	]
+  {
+    "Shapes": [
+      {
+        "Name": "Title 1",
+        "X": 48,
+        "Y": 28.833385,
+        "Width": 864,
+        "Height": 120,
+        "HasImage": false
+      },
+      {
+        "Name": "Content Placeholder 2",
+        "X": 48,
+        "Y": 168,
+        "Width": 864,
+        "Height": 475.16672,
+        "HasImage": false
+      },
+      {
+        "Name": "Breaks",
+        "X": 96,
+        "Y": 480,
+        "Width": 192,
+        "Height": 48,
+        "HasImage": false
+      },
+      {
+        "Name": "OuterChild",
+        "X": 524.9344,
+        "Y": 314.96063,
+        "Width": 52.49344,
+        "Height": 26.24672,
+        "HasImage": false
+      },
+      {
+        "Name": "InnerPicture",
+        "X": 577.4278,
+        "Y": 367.45407,
+        "Width": 83.9895,
+        "Height": 31.496063,
+        "HasImage": true
+      },
+      {
+        "Name": "PictureFill",
+        "X": 629.92126,
+        "Y": 52.49344,
+        "Width": 133.33333,
+        "Height": 66.666664,
+        "HasImage": true
+      }
+    ],
+    "TextBoxes": [
+      [
+        [
+          "Hello {{name}}"
+        ]
+      ],
+      [
+        [
+          "First {{city}}"
+        ],
+        [
+          "Second"
+        ]
+      ],
+      [
+        [
+          "Before",
+          "\u000B",
+          "{{after}}",
+          "1"
+        ]
+      ],
+      [
+        [
+          "Grouped {{group}}"
+        ]
+      ],
+      [
+        []
+      ]
+    ]
+  },
+  {
+    "Shapes": [
+      {
+        "Name": "Title 1",
+        "X": 48,
+        "Y": 28.833385,
+        "Width": 864,
+        "Height": 120,
+        "HasImage": false
+      },
+      {
+        "Name": "Chart",
+        "X": 52.49344,
+        "Y": 167.979,
+        "Width": 314.96063,
+        "Height": 209.97375,
+        "HasImage": false
+      },
+      {
+        "Name": "Table",
+        "X": 419.9475,
+        "Y": 167.979,
+        "Width": 209.97375,
+        "Height": 41.99475,
+        "HasImage": false
+      },
+      {
+        "Name": "Line",
+        "X": 10.498688,
+        "Y": 10.498688,
+        "Width": 52.49344,
+        "Height": 52.49344,
+        "HasImage": false
+      },
+      {
+        "Name": "WebLink",
+        "X": 52.49344,
+        "Y": 419.9475,
+        "Width": 314.96063,
+        "Height": 41.99475,
+        "HasImage": false
+      },
+      {
+        "Name": "SlideLink",
+        "X": 419.9475,
+        "Y": 419.9475,
+        "Width": 94.48819,
+        "Height": 41.99475,
+        "HasImage": false
+      }
+    ],
+    "TextBoxes": [
+      [
+        [
+          "Links"
+        ]
+      ],
+      [
+        [
+          "{{cell}}"
+        ]
+      ],
+      [
+        [
+          "Web {{site}}"
+        ]
+      ],
+      [
+        []
+      ],
+      [
+        []
+      ]
+    ]
+  }
 ]

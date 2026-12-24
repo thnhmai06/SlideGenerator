@@ -12,44 +12,34 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using System.Diagnostics;
+using System.IO.Pipes;
 using FluentAssertions;
-using Mediator;
 using Microsoft.Extensions.Logging;
-using NSubstitute;
-using SlideFiller.Protocol;
+using SlideFiller.Protocol.Contract;
 using SlideFiller.Server;
 using Xunit;
 
 namespace SlideFiller.Tests.Server;
 
-/// <summary>The daemon's own log: what it announces, what it answers, and that sending a log cannot start a loop.</summary>
+/// <summary>The daemon's own log: what it announces and that sending a log cannot start a loop.</summary>
 public sealed class DaemonLogTests
 {
-	/// <summary>
-	///     Entries announced as <c>daemon.logWritten</c> and the answer of <c>daemon.getLogs</c> after a number, merged,
-	///     leave no gap and no double, and equal the file.
-	/// </summary>
+	/// <summary>What is announced as <c>daemon.logWritten</c> is what the file holds, in its order and with no gap.</summary>
 	[Fact]
-	public async Task Log_EventsAndGetLogs_EqualTheFile()
+	public async Task Log_Events_EqualTheFile()
 	{
 		await using var daemon = DaemonHarness.Start(log: true);
 		await using var client = await daemon.ConnectAsync();
 		for (var i = 0; i < 20; i++) daemon.SystemLog.Information("line {I}", i);
 
-		await client.WaitForAsync(e => e is DaemonLogWritten { Entry.Message: "line 19" });
-		var all = await client.Client.SendAsync(new GetDaemonLogs(0));
-		var fetched = await client.Client.SendAsync(new GetDaemonLogs(10));
+		await client.WaitForAsync(e => e is DaemonLogWritten { Line.Message: "line 19" });
 		var file = daemon.LogFile;
-		var announced = client.Seen.OfType<DaemonLogWritten>().Select(e => e.Entry).ToList();
+		var announced = client.Seen.OfType<DaemonLogWritten>().Select(e => e.Line).ToList();
 
-		file.Select(e => e.Number).Should().Equal(Enumerable.Range(1, file.Count));
-		all.Should().Equal(file);
-		fetched.Should().Equal(file.Where(e => e.Number > 10));
-		announced.Should().Equal(file.Where(e => announced.Any(a => a.Number == e.Number)),
-			"what is announced is what the file holds, in its order");
-		all.Concat(announced).Select(e => e.Number).Distinct().Order().Should()
-			.Equal(Enumerable.Range(1, file.Count), "asking for the log and listening leave no gap and no double");
-		file.Should().OnlyContain(e => e.Job == null && e.Row == null);
+		file.Select(e => e.Number).Should().Equal(Enumerable.Range(1, file.Count).Select(n => (long)n));
+		announced.Should().Equal(file.Select(WireModels.Line).SkipWhile(e => e.Number < announced[0].Number)
+			.Take(announced.Count));
 	}
 
 	/// <summary>
@@ -72,7 +62,44 @@ public sealed class DaemonLogTests
 		file.Count(e => e.Message.Contains("fell 1 events behind", StringComparison.Ordinal)).Should().Be(1);
 		file.Count.Should().BeLessThan(written + 10, "nothing keeps writing once the client is gone");
 		await using var fresh = await daemon.ConnectAsync();
-		(await fresh.Client.SendAsync(new GetDaemonLogs(0))).Should().NotBeEmpty();
+		(await fresh.Client.ListWorkflowsAsync()).Should().NotBeNull();
+	}
+
+	/// <summary>
+	///     A client that hangs keeps its connection open and reads nothing, so writing to it never ends. It is still
+	///     dropped once it falls behind, and it cannot keep the daemon from stopping.
+	/// </summary>
+	[Theory]
+	[InlineData(50)]
+	[InlineData(1_000_000)]
+	public async Task Client_ThatNeverReads_IsDroppedAndDoesNotBlockTheStop(int capacity)
+	{
+		await using var daemon = DaemonHarness.Start(capacity, true, true);
+		await using var hung = new NamedPipeClientStream(".", daemon.PipeName, PipeDirection.InOut,
+			PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+		await hung.ConnectAsync(TestContext.Current.CancellationToken).WaitAsync(DaemonHarness.Timeout,
+			TestContext.Current.CancellationToken);
+		await Until(() => daemon.LogFile.Any(e => e.Message.StartsWith("A client connected", StringComparison.Ordinal)));
+		// More than any system keeps in the buffer of a pipe.
+		var line = new string('x', 20_000);
+		for (var i = 0; i < 200; i++) daemon.SystemLog.Information("{Line}", line);
+
+		if (capacity == 50)
+			await Until(() => daemon.LogFile.Any(e =>
+				e.Message.StartsWith("A client disconnected", StringComparison.Ordinal)));
+
+		await daemon.StopAsync().WaitAsync(DaemonHarness.Timeout, TestContext.Current.CancellationToken);
+		await daemon.Run.WaitAsync(DaemonHarness.Timeout, TestContext.Current.CancellationToken);
+
+		static async Task Until(Func<bool> condition)
+		{
+			var start = Stopwatch.StartNew();
+			while (!condition())
+			{
+				start.Elapsed.Should().BeLessThan(DaemonHarness.Timeout);
+				await Task.Delay(20, TestContext.Current.CancellationToken);
+			}
+		}
 	}
 
 	/// <summary>The daemon says why it stopped, told apart by what fired: a signal, a client or the idle time.</summary>
@@ -107,7 +134,7 @@ public sealed class DaemonLogTests
 	public void Enqueue_QueueFull_CancelsBeforeWarningSoTheWarningCannotRepeat()
 	{
 		var logger = new ReentrantLogger();
-		var session = new ClientSession(new MemoryStream(), Substitute.For<ISender>(), 1, logger);
+		var session = new ClientSession(new MemoryStream(), new Router(), 1, logger);
 		logger.OnWarning = () => session.Enqueue(new WireEvent("daemon.logWritten", default));
 
 		session.Enqueue(new WireEvent("daemon.logWritten", default));

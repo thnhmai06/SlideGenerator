@@ -37,18 +37,5 @@ internal static class LogEventExtensions
 				? scalar.Value.ToString()
 				: null;
 		}
-
-		/// <summary>
-		///     Joins whichever of <paramref name="propertyNames" /> are present as scalar properties on
-		///     <paramref name="logEvent" /> (pushed via <c>Serilog.Context.LogContext.PushProperty</c>) into a
-		///     single <c>/</c>-separated path, in the given order — segments whose property is absent are
-		///     skipped. This module has no notion of what the scope means; callers supply the property names.
-		/// </summary>
-		/// <param name="propertyNames">The ordered property names to look up and join.</param>
-		public string BuildScopePath(IReadOnlyCollection<string> propertyNames)
-		{
-			var parts = propertyNames.Select(logEvent.GetScalarValue).Where(v => v != null);
-			return string.Join('/', parts);
-		}
 	}
 }

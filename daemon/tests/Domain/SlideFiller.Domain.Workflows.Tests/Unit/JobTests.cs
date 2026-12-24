@@ -25,25 +25,25 @@ public sealed class JobTests
 	[Fact]
 	public void Describe_WithFunction_ReflectsState()
 	{
-		var job = new Job<int>("k", state => new JobProgress("phase", state, 10, null));
+		var job = new Job<int>(JobId.New(), "k", state => new JobProgress(state, 10));
 
-		job.Describe(4).Should().Be(new JobProgress("phase", 4, 10, null));
+		job.Describe(4).Should().Be(new JobProgress(4, 10));
 	}
 
 	/// <summary>The job's progress is derived from its current state.</summary>
 	[Fact]
 	public void Progress_WithFunction_DescribesCurrentState()
 	{
-		var job = new Job<int>("k", state => new JobProgress("phase", state, 10, null)) { State = 7 };
+		var job = new Job<int>(JobId.New(), "k", state => new JobProgress(state, 10)) { State = 7 };
 
-		job.Progress.Should().Be(new JobProgress("phase", 7, 10, null));
+		job.Progress.Should().Be(new JobProgress(7, 10));
 	}
 
 	/// <summary>Without a describe function the job reports nothing, whatever its state.</summary>
 	[Fact]
 	public void Progress_WithoutFunction_IsNone()
 	{
-		var job = new Job<int>("k");
+		var job = new Job<int>(JobId.New(), "k");
 
 		job.Progress.Should().Be(JobProgress.None);
 		job.Describe(9).Should().Be(JobProgress.None);
