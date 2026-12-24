@@ -165,7 +165,9 @@ export function createRunsView({ client, mirror, navigation, files }: Services) 
   function retry(sheets: Sheet[]): void {
     void command("resume", sheets);
     set((now) => ({ chosen: { progress: null, results: null }, open: { ...now.open, progress: null } }));
-    navigation.setState({ tab: "progress", target: { run: sheets[0].run } });
+    navigation.setState({ tab: "progress", target: null });
+    // Not left to `target`: until the daemon answers, the run still counts as one of Results.
+    show("progress", { run: sheets[0].run });
   }
 
   const tell = (sending: Promise<unknown>) =>

@@ -3089,6 +3089,11 @@
   flex-direction: column;
   gap: var(--space-3);
 }
+/* Hundreds of closed rows: those off screen are not drawn. On the head, so the box keeps its shadow and tabs. */
+.kit-run__item:not(.is-open) > .kit-run__head {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 54px;
+}
 .kit-run__item.kit-ghost {
   background: var(--surface);
   border-radius: var(--radius-input);

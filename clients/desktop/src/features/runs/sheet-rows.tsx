@@ -66,6 +66,14 @@ export function SheetRows({ sheet }: { sheet: Sheet }) {
     return () => clearTimeout(timer);
   }, [shutting]);
 
+  /** The list draws a row only some frames after it was scrolled to, more of them on a busy machine. */
+  const whenDrawn = (row: number, act: (element: HTMLElement) => void, frames = 60) =>
+    requestAnimationFrame(() => {
+      const element = rowIn(list.current, row);
+      if (element) act(element);
+      else if (frames) whenDrawn(row, act, frames - 1);
+    });
+
   // A row that is wanted from elsewhere comes to the middle once the worksheet has opened and its log is there.
   const [reached, setReached] = useState(0);
   const wantedIndex = wanted && wanted.turn !== reached ? rows.findIndex(({ row }) => row === wanted.row) : -1;
@@ -74,11 +82,8 @@ export function SheetRows({ sheet }: { sheet: Sheet }) {
     if (!wanted || wantedIndex < 0) return;
     const timer = setTimeout(() => {
       goTo(wantedIndex * ROW - (MOST - openHeight) / 2);
-      requestAnimationFrame(() => {
-        const element = rowIn(list.current, wanted.row);
-        if (element) pointAt(element);
-        setReached(wanted.turn);
-      });
+      whenDrawn(wanted.row, pointAt);
+      setReached(wanted.turn);
     }, ROLL + 60);
     return () => clearTimeout(timer);
   }, [wanted, wantedIndex < 0]);
@@ -90,9 +95,10 @@ export function SheetRows({ sheet }: { sheet: Sheet }) {
     there();
     setTimeout(() => {
       there();
-      const element = rowIn(list.current, row);
-      if (focus && element) pointAt(element);
-      else element?.animate([{ background: "var(--accent-muted)" }, { background: "transparent" }], 1200);
+      whenDrawn(row, (element) => {
+        if (focus) pointAt(element);
+        else element.animate([{ background: "var(--accent-muted)" }, { background: "transparent" }], 1200);
+      });
     }, 80);
   };
 

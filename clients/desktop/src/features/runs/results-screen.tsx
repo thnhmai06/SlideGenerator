@@ -1,20 +1,18 @@
-import { PageHead } from "@/components/ui/page-head";
-import { Skeleton } from "@/components/ui/skeleton";
-import { useMirror, useWords } from "@/services/services";
+import { EmptyState } from "@/components/ui/empty-state";
+import { useWords } from "@/services/services";
+import { RunFrame } from "./run-frame";
 
+/** A record of what was done, by how long ago. Deleting here never touches the presentations. */
 export function ResultsScreen() {
-  const words = useWords();
-  const loading = useMirror((mirror) => mirror.runs === null);
+  const words = useWords().runs.results;
   return (
-    <div className="kit-page">
-      <PageHead icon="checkmark-circle" title={words.runs.results.title} subtitle={words.runs.results.subtitle} />
-      {loading ? (
-        <div className="kit-runlist" aria-busy="true" role="status" aria-label={words.common.loading}>
-          {[0, 1, 2].map((row) => (
-            <Skeleton key={row} height={54} radius="var(--radius-panel)" />
-          ))}
-        </div>
-      ) : null}
-    </div>
+    <RunFrame
+      tab="results"
+      empty={
+        <EmptyState icon="result" title={words.empty}>
+          {words.emptyText}
+        </EmptyState>
+      }
+    />
   );
 }

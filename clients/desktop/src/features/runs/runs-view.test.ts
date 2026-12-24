@@ -137,3 +137,11 @@ test("target_waitsForTheRun_thenOpensWhatHoldsTheWorksheet", async () => {
   await vi.advanceTimersByTimeAsync(5000);
   expect(now().highlight).toBeNull();
 });
+
+test("retry_ofARunThatFailed_goesToProgress_beforeTheDaemonAnswers", async () => {
+  await becomes(run("B", "Failed"));
+  services.navigation.setState({ tab: "results" });
+  view.retry(sheets("B"));
+  expect(services.navigation.getState()).toMatchObject({ tab: "progress", target: null });
+  expect(now().highlight).toBe("B");
+});

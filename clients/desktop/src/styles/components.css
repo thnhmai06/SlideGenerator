@@ -1785,7 +1785,7 @@
 /* ── Slide canvas, thumbnails and the pivot diagram. ── */
 .sg-canvas {
   position: relative;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: var(--slide-ratio, 16 / 9);
   width: 100%;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -1814,6 +1814,21 @@
       transparent calc(50% + 0.5px)
     ),
     linear-gradient(to top left, transparent calc(50% - 0.5px), var(--border-strong) 50%, transparent calc(50% + 0.5px));
+}
+.sg-canvas__picture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* Over a picture a shape is only its outline. */
+.sg-canvas--pictured .sg-canvas__shape--image {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+/* The kit sizes the zoomed slide for 16:9; a slide may have other proportions. */
+.kit-peek__slide.kit-slide {
+  width: calc(var(--zoom) * min(100cqw, 100cqh * var(--slide-ratio)));
 }
 .sg-canvas__pick {
   position: absolute;

@@ -156,7 +156,6 @@ export const create: typeof en = {
     hints: {
       workbookNotFound: "Không thấy file workbook. Đưa file về chỗ cũ, hoặc xóa workbook này rồi thêm file khác.",
       templateNotFound: "Chưa có mẫu hoặc không thấy file. Chọn mẫu ở bước 2.",
-      invalidSlide: "Mẫu không có slide đã chọn. Chọn lại slide hoặc mẫu ở bước 2.",
       overwritesInput: "File sẽ tạo trùng với file đầu vào. Đổi vị trí lưu hoặc bỏ worksheet này.",
       usedByRun: " cũng ghi vào file này. Chờ lượt chạy đó xong hoặc đổi vị trí lưu.",
       tooLong: "Đường dẫn dài hơn 259 ký tự nên PowerPoint có thể không mở được file. Đổi vị trí lưu ngắn hơn.",
