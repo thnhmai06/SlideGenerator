@@ -51,7 +51,7 @@ internal sealed class SettingManager(ILogger<SettingManager>? logger = null, str
 	/// <summary>
 	///     Asynchronously loads settings from the disk. If the file does not exist, creates it with
 	///     default settings. A file that cannot be read is left alone and the defaults are used; one that is not valid
-	///     is first kept as <c>*.broken.json</c>.
+	///     is replaced by the defaults.
 	/// </summary>
 	/// <returns>True if an existing settings file was loaded; false if the defaults are in use.</returns>
 	public async Task<bool> Load()
@@ -78,20 +78,8 @@ internal sealed class SettingManager(ILogger<SettingManager>? logger = null, str
 		}
 		catch (Exception e)
 		{
-			var broken = Path.ChangeExtension(FilePath, ".broken.json");
-			logger?.LogError(e, "Invalid settings at {Path}. Keeping them as {Broken} and using the defaults.",
-				L(FilePath), L(broken));
-			Current = new Setting();
-			try
-			{
-				File.Move(FilePath, broken, true);
-				await StoreDefaults().ConfigureAwait(false);
-			}
-			catch (Exception moving) when (moving is IOException or UnauthorizedAccessException)
-			{
-				logger?.LogError(moving, "Cannot set the settings at {Path} aside.", L(FilePath));
-				_unread = true;
-			}
+			logger?.LogError(e, "Invalid settings at {Path}. Replacing them with the defaults.", L(FilePath));
+			await StoreDefaults().ConfigureAwait(false);
 		}
 
 		return false;

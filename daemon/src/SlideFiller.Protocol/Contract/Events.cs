@@ -22,7 +22,7 @@ namespace SlideFiller.Protocol.Contract;
 public sealed record RunAdded(long Revision, Run Run, DateTimeOffset Timestamp);
 
 /// <summary>A run changed.</summary>
-public sealed record RunChanged(long Revision, RunRow Run, DateTimeOffset Timestamp);
+public sealed record RunChanged(long Revision, RunInfo Run, DateTimeOffset Timestamp);
 
 /// <summary>A run is gone.</summary>
 public sealed record RunDeleted(long Revision, string Run, DateTimeOffset Timestamp);
@@ -34,7 +34,7 @@ public sealed record RunsReordered(long Revision, IReadOnlyList<string> Runs, Da
 public sealed record RunLogged(string Run, LogLine Line, DateTimeOffset Timestamp);
 
 /// <summary>A workbook of a run changed.</summary>
-public sealed record WorkbookChanged(long Revision, string Run, WorkbookRow Workbook, DateTimeOffset Timestamp);
+public sealed record WorkbookChanged(long Revision, string Run, WorkbookInfo Workbook, DateTimeOffset Timestamp);
 
 /// <summary>A workbook of a run is gone.</summary>
 public sealed record WorkbookDeleted(long Revision, string Run, string Workbook, DateTimeOffset Timestamp);

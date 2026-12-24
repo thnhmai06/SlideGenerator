@@ -104,7 +104,10 @@ public sealed class RuntimeRandomTests
 			case 5: return $"pause run {host.Runtime.Pause([target.Name])[0]}";
 			case 6: return $"resume run {host.Runtime.Resume([target.Name])[0]}";
 			case 7: return $"stop run {host.Runtime.Stop([target.Name])[0]}";
-			case 8 when random.Next(3) == 0: return $"delete run {(await host.Runtime.DeleteAsync([target.Name]))[0]}";
+			case 8 when random.Next(3) == 0:
+				// The answer waits for the slow jobs, which a later step ends.
+				_ = host.Runtime.DeleteAsync([target.Name]);
+				return "delete run";
 			case 9:
 				var other = live[random.Next(live.Count)].Name;
 				return $"reorder {host.Runtime.Reorder([target.Name], random.Next(3) == 0 ? null : other)}";

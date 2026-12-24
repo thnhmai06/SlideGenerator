@@ -48,10 +48,10 @@ internal sealed class WorkflowsDbContext(DbContextOptions<WorkflowsDbContext> op
 	}
 
 	/// <summary>
-	///     Applies the migrations and reads every row. A file that SQLite calls damaged, or no database at all, is set
-	///     aside as <c>*.broken.db</c> and a new one is made; any other failure is thrown and leaves the file.
+	///     Applies the migrations and reads every row. A file that SQLite calls damaged, or no database at all, is
+	///     deleted and a new one is made; any other failure is thrown and leaves the file.
 	/// </summary>
-	/// <returns>What was wrong with the file that was set aside, or <see langword="null" />.</returns>
+	/// <returns>What was wrong with the file that was deleted, or <see langword="null" />.</returns>
 	public static SqliteException? Migrate(SqliteConnectionStringBuilder builder)
 	{
 		try
@@ -62,7 +62,7 @@ internal sealed class WorkflowsDbContext(DbContextOptions<WorkflowsDbContext> op
 		catch (SqliteException damage) when (damage.SqliteErrorCode is Corrupt or NotADatabase)
 		{
 			SqliteConnection.ClearAllPools();
-			SetAside(Path.GetFullPath(builder.DataSource));
+			Delete(Path.GetFullPath(builder.DataSource));
 			Open(builder);
 			return damage;
 		}
@@ -79,15 +79,10 @@ internal sealed class WorkflowsDbContext(DbContextOptions<WorkflowsDbContext> op
 		_ = context.Jobs.Select(row => new { row.Workflow, row.Key }).ToList();
 	}
 
-	private static void SetAside(string database)
+	private static void Delete(string database)
 	{
-		var broken = Path.ChangeExtension(database, ".broken.db");
 		// The journals go along: left behind, SQLite would apply them to the new database.
-		foreach (var suffix in (string[])["", "-wal", "-shm", "-journal"])
-		{
-			File.Delete(broken + suffix);
-			if (File.Exists(database + suffix)) File.Move(database + suffix, broken + suffix);
-		}
+		foreach (var suffix in (string[])["", "-wal", "-shm", "-journal"]) File.Delete(database + suffix);
 	}
 
 	/// <inheritdoc />

@@ -65,7 +65,7 @@ public sealed class WorkflowLogIntegrationTests
 
 		var failure = harness.Announced(workflow.Name).Single(e => e.Level == LogLevel.Error);
 		failure.At.Should().ContainSingle(at => at.Key == "worksheet")
-			.Which.Value.ToString().Should().Be(workflow.Worksheets[1].Output.Name);
+			.Which.Value.ToString().Should().Be(workflow.Worksheets[1].Plan.Name);
 		failure.Message.Should().Contain("NonExistent");
 	}
 

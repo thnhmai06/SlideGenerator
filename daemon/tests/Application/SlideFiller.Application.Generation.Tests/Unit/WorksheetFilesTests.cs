@@ -3,7 +3,7 @@
  *
  * Solution: SlideFiller
  * Project: SlideFiller.Application.Generation.Tests
- * File: WorksheetOutputTests.cs
+ * File: WorksheetFilesTests.cs
  *
  * This file is part of this solution.
  * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
@@ -24,10 +24,10 @@ using Xunit;
 namespace SlideFiller.Application.Generation.Tests.Unit;
 
 /// <summary>
-///     Unit tests for <see cref="WorksheetOutput" />: the files of a worksheet, how they are written and the cleanup
+///     Unit tests for <see cref="WorksheetFiles" />: the files of a worksheet, how they are written and the cleanup
 ///     used when the job does not finish.
 /// </summary>
-public sealed class WorksheetOutputTests
+public sealed class WorksheetFilesTests
 {
 	private static readonly ILog Logger = Substitute.For<ILog>();
 
@@ -42,7 +42,7 @@ public sealed class WorksheetOutputTests
 	[InlineData("name", "name.partial")]
 	public void GetPartialPath_GivenOutputPath_ReturnsWorkingPathBesideIt(string outputPath, string expected)
 	{
-		WorksheetOutput.GetPartialPath(outputPath).Should().Be(Path.GetFullPath(expected));
+		WorksheetFiles.GetPartialPath(outputPath).Should().Be(Path.GetFullPath(expected));
 	}
 
 	/// <summary>The working file is a copy of the template, and a read-only template must not make it unwritable.</summary>
@@ -94,7 +94,7 @@ public sealed class WorksheetOutputTests
 		}
 	}
 
-	/// <summary>Equal pictures are one file, named by the hash of its bytes and their kind.</summary>
+	/// <summary>Equal pictures are one file, named by the hash of its bytes.</summary>
 	[Fact]
 	public void Store_EqualPictures_AreOneFileNamedByTheirHash()
 	{
@@ -102,14 +102,14 @@ public sealed class WorksheetOutputTests
 		try
 		{
 			var output = OutputIn(folder);
-			byte[] jpeg = [0xFF, 0xD8, 1, 2];
+			byte[] png = [0x89, 0x50, 1, 2];
 
-			var first = output.Store(new LocalFileStore(), new MemoryStream(jpeg));
-			var second = output.Store(new LocalFileStore(), new MemoryStream(jpeg));
+			var first = output.Store(new LocalFileStore(), new MemoryStream(png));
+			var second = output.Store(new LocalFileStore(), new MemoryStream(png));
 
-			first.Should().Be(Convert.ToHexStringLower(SHA256.HashData(jpeg)) + ".jpg").And.Be(second);
+			first.Should().Be(Convert.ToHexStringLower(SHA256.HashData(png)) + ".png").And.Be(second);
 			Directory.GetFiles(output.Folder).Should().ContainSingle();
-			File.ReadAllBytes(Path.Combine(output.Folder, first)).Should().Equal(jpeg);
+			File.ReadAllBytes(Path.Combine(output.Folder, first)).Should().Equal(png);
 		}
 		finally
 		{
@@ -151,9 +151,9 @@ public sealed class WorksheetOutputTests
 		}
 	}
 
-	private static WorksheetOutput OutputIn(DirectoryInfo folder)
+	private static WorksheetFiles OutputIn(DirectoryInfo folder)
 	{
-		var output = new WorksheetOutput(Path.Combine(folder.FullName, "a.pptx"),
+		var output = new WorksheetFiles(Path.Combine(folder.FullName, "a.pptx"),
 			Path.Combine(folder.FullName, "working"));
 		Directory.CreateDirectory(output.Folder);
 		return output;

@@ -204,7 +204,8 @@ others. There is no command for a workbook: send all its worksheets.
 | delete | `Complete`, `Failed`, `Cancelled` | any status: a run that is not over is stopped first |
 
 - `NotFound`: the name is unknown, or the address does not fit together (the worksheet is not in that workbook or that run).
-- `Accepted` means that the daemon took the command, not that the work already stopped. Events tell the rest.
+- `Accepted` means that the daemon took the command, not that the work already stopped. Events tell the rest. Only
+  `run.delete` answers after the runs have stopped and their names are free, which can take as long as the slide under way.
 - Deleting removes the item from the lists and never deletes a finished presentation. A deleted `Failed` worksheet leaves no
   working file behind. A deleted run takes its log file and its picture cache with it, and stays deleted after a restart.
 - Deleting the last worksheet of a workbook deletes the workbook, and deleting the last worksheet of a run deletes the run. The
@@ -247,8 +248,8 @@ type Crop =
       anchorType: "Image" | "Face" | "Eyes" | "LeftEye" | "RightEye"
                 | "Nose" | "Mouth" | "LeftMouth" | "RightMouth" }
   | { type: "Interest", interestType: "Attention" | "Entropy" | "Low" | "High" | "All" }
-// A crop only cuts a picture to the proportions of its shape: the resolution stays. A JPEG or PNG that already has them
-// and needs no turning or colour conversion goes into the presentation as it is.
+// A crop only cuts a picture to the proportions of its shape: the resolution stays. Every picture goes into
+// the presentation as a PNG without metadata.
 
 type CompiledWorksheet = {
   workbook: string, worksheet: string, presentation: string,
@@ -338,7 +339,7 @@ settings.update       Partial<Settings>  ->  {}
   numbers at least 0. An unknown field gives `Protocol.InvalidBody`.
 - To restore the defaults, send what `settings.getDefaults` answers to `settings.update`.
 - A settings file that cannot be read is left as it is: the daemon runs on the defaults, and `settings.update` answers
-  `Daemon.Failed` until the file can be read again. A file that is not valid JSON is kept as `UserSettings.broken.json`.
+  `Daemon.Failed` until the file can be read again. A file that is not valid JSON is replaced by the defaults.
 - `settings.changed` and `settings.get` carry the proxy password. The pipe is open only to the same user.
 
 ## Updates of the app
@@ -378,7 +379,8 @@ daemon.shutdown  {}  ->  {}
 `version` is the version number alone. `logPath` is the log file of the current run of the daemon, and `folder` is the
 SlideFiller folder of the user, which holds everything the daemon stores.
 
-At start a damaged database is kept as `Data.broken.db` and a new one is made, so `run.list` is empty. A stored run that
+At start a damaged database is deleted and a new one is made, so `run.list` is empty. The logs and unfinished work of its
+runs go too, and finished presentations stay. A stored run that
 cannot be read is left out of `run.list`, and a new run of its name replaces it. Both are lines of the daemon's log.
 
 `daemon.shutdown` pauses the runs, saves and exits. The pipe
@@ -403,7 +405,7 @@ resumes by itself.
 
 "run.row.progressed"  { run: Name, workbook: Name, worksheet: Name, row: number, slide: number | null,
                                status: "Processing" | "Done",
-                               stage: "None" | "Downloading" | "CroppingImage" | "SavingOutput" }
+                               stage: "None" | "Downloading" | "CroppingImage" | "SavingSlide" }
 
 "settings.changed"           { revision, settings: Settings }
 "update.changed"             { revision, update: UpdateState }

@@ -27,5 +27,5 @@ public enum RowStage
 	CroppingImage,
 
 	/// <summary>The working file is being saved.</summary>
-	SavingOutput
+	SavingSlide
 }

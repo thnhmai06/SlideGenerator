@@ -49,7 +49,7 @@ internal sealed class Generator(
 			if (problems.Count > 0 || compiled.Count == 0 || compiled.Any(job => job.Problems.Count > 0))
 				return new CompileFailed(problems, compiled);
 
-			var outputs = PlanOutputs(request, compiled);
+			var outputs = PlanPresentations(request, compiled);
 			var workflow = await runtime.StartAsync(factory.Create(new GenerationInput(request, outputs)))
 				.ConfigureAwait(false);
 			logger.LogInformation("Request started | Run: {Run} | Worksheets: {Count}", workflow.Name,
@@ -62,7 +62,7 @@ internal sealed class Generator(
 		}
 	}
 
-	private static IReadOnlyList<OutputPlan> PlanOutputs(GenerationRequest request,
+	private static IReadOnlyList<PresentationPlan> PlanPresentations(GenerationRequest request,
 		IReadOnlyList<CompiledWorksheet> compiled)
 	{
 		var chosen = request.Recipe.Mappings
@@ -73,7 +73,7 @@ internal sealed class Generator(
 			.. chosen.Zip(compiled).Where(pair => pair.Second.Rows != 0).Select(pair =>
 			{
 				var ((mapping, source), sheet) = pair;
-				return new OutputPlan(source, mapping.Template, mapping.Texts, mapping.Images, sheet.Presentation,
+				return new PresentationPlan(source, mapping.Template, mapping.Texts, mapping.Images, sheet.Presentation,
 					request.AllowLocalPaths)
 				{
 					WorkbookName = sheet.WorkbookName, Name = sheet.Name, FillNotes = request.FillNotes

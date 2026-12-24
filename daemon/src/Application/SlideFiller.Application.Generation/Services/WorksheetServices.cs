@@ -3,7 +3,7 @@
  *
  * Solution: SlideFiller
  * Project: SlideFiller.Application.Generation
- * File: SlideServices.cs
+ * File: WorksheetServices.cs
  *
  * This file is part of this solution.
  * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
@@ -30,7 +30,7 @@ namespace SlideFiller.Application.Generation.Services;
 /// <param name="Time">The clock that times the saves.</param>
 /// <param name="Pictures">Joins the pictures into a finished presentation.</param>
 /// <param name="Workspace">Where the working folders are.</param>
-internal sealed record SlideServices(
+internal sealed record WorksheetServices(
 	IWorkbookService Workbooks,
 	IPresentationService Presentations,
 	IFileStore Files,

@@ -19,7 +19,7 @@ using SlideFiller.Domain.Documents.Workbooks;
 using SlideFiller.Domain.Generation.Recipes;
 using SlideFiller.Domain.Images.Cropping;
 using SlideFiller.Protocol.Contract;
-using AppOutput = SlideFiller.Application.Generation.Models.OutputType;
+using AppResultType = SlideFiller.Application.Generation.Models.ResultType;
 using AppRequest = SlideFiller.Application.Generation.Models.GenerationRequest;
 using CompiledWorksheet = SlideFiller.Protocol.Contract.CompiledWorksheet;
 using Documents = SlideFiller.Domain.Documents.Workbooks;
@@ -66,7 +66,7 @@ internal static class GenerationRoutes
 
 	private static AppRequest Translate(GenerationRequest request)
 	{
-		return new AppRequest(request.Name.Normalize(), Paths.Full(request.SaveFolder), (AppOutput)request.PresentationType,
+		return new AppRequest(request.Name.Normalize(), Paths.Full(request.SaveFolder), (AppResultType)request.PresentationType,
 			request.AllowLocalPaths, request.FillNotes,
 			new Recipes.Recipe([.. request.Recipe.Mappings.Select(Translate)]));
 	}

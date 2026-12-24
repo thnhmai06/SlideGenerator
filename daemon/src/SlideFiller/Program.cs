@@ -110,7 +110,7 @@ internal static partial class Program
 			var database = new SqliteConnectionStringBuilder(NameAndPaths.RunsFolder.ConnectionString);
 			var damage = Registration.MigrateDatabase(database);
 			if (damage is not null)
-				Log.Error(damage, "The database was damaged: it is kept as Data.broken.db, and a new one was made.");
+				Log.Error(damage, "The database was damaged and was deleted, and a new one was made. Its runs are gone.");
 
 			Log.Information("Daemon starting... (PID: {ProcessId})", Environment.ProcessId);
 			var services = new ServiceCollection();
@@ -129,7 +129,7 @@ internal static partial class Program
 				stop.Cancel();
 			});
 
-			await Daemon.RunAsync(provider, IdleTimeout, stop.Token, damage is not null).ConfigureAwait(false);
+			await Daemon.RunAsync(provider, IdleTimeout, stop.Token).ConfigureAwait(false);
 			return 0;
 		}
 		catch (Exception ex)

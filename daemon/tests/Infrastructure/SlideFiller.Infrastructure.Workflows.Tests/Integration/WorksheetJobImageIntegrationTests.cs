@@ -131,7 +131,7 @@ public sealed class WorksheetJobImageIntegrationTests
 	{
 		var outputPath = Path.Combine(harness.TempRoot, "output.pptx");
 		var workflow = await harness.StartAsync([
-			new OutputPlan(
+			new PresentationPlan(
 				new WorksheetSource(new WorkbookIdentifier(WorkbookPath), new WorksheetIdentifier("Data"), null,
 					new IndexRangeFilter(1, 1)),
 				new PresentationSource(new PresentationIdentifier(template), new SlideIdentifier(1)), [],

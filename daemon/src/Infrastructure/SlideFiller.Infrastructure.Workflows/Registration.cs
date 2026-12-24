@@ -25,9 +25,9 @@ namespace SlideFiller.Infrastructure.Workflows;
 public static class Registration
 {
 	/// <summary>
-	///     Applies the workflows' migrations to the shared <c>Data.db</c>. A damaged file is set aside and a new one made.
+	///     Applies the workflows' migrations to the shared <c>Data.db</c>. A damaged file is deleted and a new one made.
 	/// </summary>
-	/// <returns>What was wrong with the file that was set aside, or <see langword="null" />.</returns>
+	/// <returns>What was wrong with the file that was deleted, or <see langword="null" />.</returns>
 	public static SqliteException? MigrateDatabase(SqliteConnectionStringBuilder builder)
 	{
 		return WorkflowsDbContext.Migrate(builder);

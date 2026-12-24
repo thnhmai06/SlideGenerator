@@ -220,34 +220,32 @@ public sealed class Runtime(
 	}
 
 	/// <summary>
-	///     Deletes runs, stopping those that are not over; they are gone from the store when the task completes, and the
-	///     name of one that had no job at work is free again.
+	///     Deletes runs, stopping those that are not over. When the task completes their jobs have ended, they are gone
+	///     from the store and their names are free again.
 	/// </summary>
 	public async Task<IReadOnlyList<Outcome>> DeleteAsync(IReadOnlyList<string> names)
 	{
-		var accepted = new List<(LiveRun Run, bool AtWork, TaskCompletionSource Erased)>();
+		var accepted = new List<(LiveRun Run, TaskCompletionSource Erased)>();
 		var outcomes = Command(names, name =>
 		{
 			if (!_runs.TryGetValue(name, out var run)) return Outcome.NotFound;
 
-			accepted.Add((run, run.Active > 0, Erasing(run)));
+			accepted.Add((run, Erasing(run)));
 			Delete(run);
 			return Outcome.Accepted;
 		});
 
 		try
 		{
-			foreach (var (run, _, _) in accepted) await store.DeleteAsync(run.Workflow.Name).ConfigureAwait(false);
+			foreach (var (run, _) in accepted) await store.DeleteAsync(run.Workflow.Name).ConfigureAwait(false);
 		}
 		finally
 		{
 			// All of them, also after a failure: a run that is never told so would keep the daemon from stopping.
-			foreach (var (_, _, erased) in accepted) erased.TrySetResult();
+			foreach (var (_, erased) in accepted) erased.TrySetResult();
 		}
 
-		foreach (var (run, atWork, _) in accepted)
-			if (!atWork)
-				await run.Gone.Task.ConfigureAwait(false);
+		foreach (var (run, _) in accepted) await run.Gone.Task.ConfigureAwait(false);
 
 		return outcomes;
 	}
@@ -429,28 +427,34 @@ public sealed class Runtime(
 	}
 
 	/// <summary>
-	///     Removes the download and working folders of no known run, best-effort. Only for start-up, after every stored
-	///     run was read and before a new one can be started.
+	///     Removes the download folders, working folders and logs of no known run, best-effort. Only for start-up, after
+	///     every stored run was read and before a new one can be started.
 	/// </summary>
-	public void DeleteOrphanFolders()
+	public void DeleteOrphans()
 	{
 		foreach (var root in (string[])[workspace.CacheRoot, workspace.WorkingRoot])
-			TryClean(root, () =>
-			{
-				if (!files.DirectoryExists(root)) return;
-				foreach (var folder in files.GetDirectories(root))
-				{
-					lock (_lock)
-					{
-						if (_taken.Contains(Path.GetFileName(folder))) continue;
-					}
-
-					TryClean(folder, () => files.DeleteDirectory(folder, true));
-				}
-			});
+			Clean(root, files.GetDirectories, Path.GetFileName, folder => files.DeleteDirectory(folder, true));
+		Clean(workspace.RunLogFolder, files.GetFiles, Path.GetFileNameWithoutExtension, files.DeleteFile);
 	}
 
-	private void TryClean(string folder, Action clean)
+	private void Clean(string root, Func<string, string[]> list, Func<string, string?> nameOf, Action<string> delete)
+	{
+		TryClean(root, () =>
+		{
+			if (!files.DirectoryExists(root)) return;
+			foreach (var path in list(root))
+			{
+				lock (_lock)
+				{
+					if (_taken.Contains(nameOf(path)!)) continue;
+				}
+
+				TryClean(path, () => delete(path));
+			}
+		});
+	}
+
+	private void TryClean(string path, Action clean)
 	{
 		try
 		{
@@ -458,7 +462,7 @@ public sealed class Runtime(
 		}
 		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
 		{
-			logger.LogWarning(ex, "The folder {Folder} could not be cleaned.", folder.ReplaceLineEndings(" "));
+			logger.LogWarning(ex, "{Path} could not be cleaned.", path.ReplaceLineEndings(" "));
 		}
 	}
 

@@ -55,7 +55,7 @@ internal sealed partial class JobFiles : IDisposable
 
 	public string Output { get; }
 
-	public string Partial => WorksheetOutput.GetPartialPath(Output);
+	public string Partial => WorksheetFiles.GetPartialPath(Output);
 
 	/// <summary>The presentation the slides of <see cref="Output" /> are made in, under a harness.</summary>
 	public static string Light(WorkflowTestHarness harness, string run = "test")
@@ -105,10 +105,10 @@ internal sealed partial class JobFiles : IDisposable
 		return [.. Enumerable.Range(first, Math.Max(0, last - first + 1)).Select(n => $"rec-{n}")];
 	}
 
-	public OutputPlan Plan(string? output = null, IReadOnlyList<ImageInstruction>? images = null,
+	public PresentationPlan Plan(string? output = null, IReadOnlyList<ImageInstruction>? images = null,
 		RowFilter? filter = null)
 	{
-		return new OutputPlan(
+		return new PresentationPlan(
 			new WorksheetSource(new WorkbookIdentifier(Workbook), new WorksheetIdentifier("Data"), null, filter),
 			new PresentationSource(new PresentationIdentifier(Template), new SlideIdentifier(1)),
 			[new TextInstruction(new HashSet<string> { "Provider" }, [new ColumnIdentifier("Provider")])],

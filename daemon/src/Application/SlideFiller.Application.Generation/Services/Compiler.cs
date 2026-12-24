@@ -72,9 +72,9 @@ internal sealed class Compiler(
 			.ToHashSet(StringComparer.OrdinalIgnoreCase);
 
 		var names = NameParts(chosen.Select(item => item.Source).ToList());
-		var outputs = NameOutputs(request, names, sheets.Select(sheet => sheet.Records != 0).ToList());
+		var outputs = NamePresentations(request, names, sheets.Select(sheet => sheet.Records != 0).ToList());
 		var inputs = InputPaths(request.Recipe).ToHashSet(StringComparer.OrdinalIgnoreCase);
-		var taken = ActiveOutputPaths();
+		var taken = ActivePresentationPaths();
 		var writable = new Dictionary<string, bool>();
 
 		var jobs = new List<CompiledWorksheet>(chosen.Count);
@@ -226,7 +226,7 @@ internal sealed class Compiler(
 	///     The presentation of every worksheet, after its names. Only when two that make a file end up on the same path,
 	///     as names with forbidden characters may, the later one gets a number.
 	/// </summary>
-	private static List<string> NameOutputs(GenerationRequest request,
+	private static List<string> NamePresentations(GenerationRequest request,
 		IReadOnlyList<(string Workbook, string Worksheet)> names, IReadOnlyList<bool> makesFile)
 	{
 		var extension = $".{request.PresentationType.ToString().ToLowerInvariant()}";
@@ -258,13 +258,13 @@ internal sealed class Compiler(
 	}
 
 	/// <summary>The presentation paths of worksheets that have not finished, in runs that have not finished.</summary>
-	private HashSet<string> ActiveOutputPaths()
+	private HashSet<string> ActivePresentationPaths()
 	{
 		return runtime.All
 			.OfType<GenerationRun>()
 			.SelectMany(workflow => workflow.Jobs.OfType<WorksheetJob>())
 			.Where(job => job.Status.CanStop)
-			.Select(job => job.Output.OutputPath)
+			.Select(job => job.Plan.PresentationPath)
 			.ToHashSet(StringComparer.OrdinalIgnoreCase);
 	}
 

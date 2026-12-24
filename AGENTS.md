@@ -88,8 +88,8 @@ dotnet test tests/Application/SlideFiller.Application.Generation.Tests/SlideFill
 
 - SDK: .NET 11.0 (`daemon/global.json` pins `11.0.100`, `rollForward: latestMajor`, prerelease allowed) and the
   `Microsoft.Testing.Platform` test runner. The solution uses the XML-based `SlideFiller.slnx` (no `.sln`).
-- CI (`.github/workflows/ci.yml`) restores and builds the solution, then runs `dotnet test` **per test project**
-  (`--report-trx`) on 6 OS/arch runners; linux-x64 also builds and tests Release.
+- CI (`.github/workflows/ci.yml`) restores and builds the solution in Release, then runs `dotnet test`
+  **per test project** (`--report-trx`) on 6 OS/arch runners.
 - **Syncfusion license**: only the slide previews use Syncfusion. The `GenerateLicenseKey` target in
   `SlideFiller.Infrastructure.Documents.csproj` reads `SYNCFUSION_LICENSE_KEY` from `.env` at the repository root (copy
   `.env.example`; takes precedence) or from the environment and bakes it (XOR-obfuscated) into a generated
@@ -118,7 +118,7 @@ named `SlideFiller.{Layer}.{Module}`.
 │   │   ├── Domain/                     — business rules, no I/O
 │   │   │   ├── Cloud, Images, Settings, Updates
 │   │   │   ├── Documents      presentations, workbooks, RowFilter, and the problems both can have
-│   │   │   ├── Generation     Recipes/ (the input of a run), Jobs/ (OutputPlan, WorksheetState, CompiledWorksheet, output problems), Pictures/
+│   │   │   ├── Generation     Recipes/ (the input of a run), Jobs/ (PresentationPlan, WorksheetState, CompiledWorksheet, output problems), Pictures/
 │   │   │   └── Workflows      Workflows/ (Workflow, Queue), Jobs/ (Job, Job<TState>), Control/ (Status, Outcome)
 │   │   ├── Application/                — the runtime: live objects, services, ports, messages and handlers
 │   │   │   ├── Cloud, Documents, Images, Logging, Storage, Settings, Updates
@@ -280,12 +280,12 @@ dependency a new constructor parameter needs: the compiler does not notice a mis
    `try` that flushes the log, so what fails is written.
 5. `SystemLogs.Prune` keeps the newest 20 files, the folders are made and `Previews` is cleared. `MigrateDatabase` applies
    the EF Core migrations to `Runs/Data.db` and reads every row. Only when SQLite calls the file damaged or no database
-   (result codes 11 and 26) is it set aside, with its journals, as `Data.broken.db` and a new one made; a locked file, a
+   (result codes 11 and 26) is it deleted, with its journals, and a new one made; a locked file, a
    missing permission or a failing migration ends the daemon and leaves the file.
 6. `Daemon.RunAsync`: compose the container → attach the log to the event relay → load settings →
-   `Runtime.RecoverAsync()` → `Runtime.DeleteOrphanFolders()` (the folders under `Runs/Cache` and `Runs/Working` of no
-   stored run; skipped when the database was just made anew or a run could not be read) → listen on the pipe (logs `Ready on pipe X`) → start the `Updater` (looks for an update at
-   start and every six hours when `autoUpdate` is on).
+   `Runtime.RecoverAsync()` → `Runtime.DeleteOrphans()` (the folders under `Runs/Cache` and `Runs/Working` and the logs in
+   `Logs/Runs` of no stored run; skipped when a run could not be read) → listen on the pipe (logs `Ready on pipe X`) →
+   start the `Updater` (looks for an update at start and every six hours when `autoUpdate` is on).
 
 The daemon stops on SIGINT/SIGTERM, on `daemon.shutdown`, or after 5 minutes with no client and no run at work. The reason
 is logged as `Stopping: ...`. It disconnects the clients first, then `Runtime.ShutdownAsync()` **pauses** every run and
@@ -337,7 +337,7 @@ One rule, `Naming.Names` in `Shared`, tells names apart (NFC, ignoring case), an
 cache of a run. A name whose folder form is taken is refused, and it is free again only when the old run has stopped and
 its row, log and folder are gone. `IWorkflowStore` drops the buffered writes of what it deletes, and `Job.Announce`
 publishes nothing once the job has left, so nothing late reaches a new run of the same name. `Generation` names a job
-`{workbook name}/{worksheet name}` and keeps both parts in its `OutputPlan`; the job name is never parsed.
+`{workbook name}/{worksheet name}` and keeps both parts in its `PresentationPlan`; the job name is never parsed.
 
 ### Order is priority
 
@@ -477,11 +477,14 @@ The **partial file** `{name}.partial{ext}` beside the result exists only once jo
 To tell its own result from an older one, the job stores the hash of the file it is about to replace right before the move
 (`WorksheetState.Replacing`). A result with another hash and no partial file left is the one it moved.
 
-Once joining has begun, pictures may only be in the partial file. The job then makes every slide again, logs
-`Worksheet.StartedOver` and resets the warnings, all within the same run, when:
+Once joining has begun, pictures may only be in the partial file. When the workbook has more rows than there are slides,
+the job takes the pictures back into the working folder (`IPictureJoiner.TakeBack`), deletes the partial file and goes on
+with the new rows. Fewer rows keep the slides and finish.
 
-- the workbook has more rows than there are slides (before any slide is added). Fewer rows keep the slides and finish;
-- the partial file was deleted or changed, or a picture is nowhere (`IPictureJoiner.Open` answers `null`);
+The job makes every slide again, logs `Worksheet.StartedOver` and resets the warnings, all within the same run, when:
+
+- the partial file was deleted or changed, or a picture is nowhere (`IPictureJoiner.Open` answers `null`,
+  `TakeBack` answers `false`);
 - a picture file is not what its name says (`InvalidDataException`; a power cut can leave one empty).
 
 A second such answer directly after is an unexpected error, never a loop.
@@ -497,7 +500,7 @@ than a rule that fits in one sentence.
   before any slide work.
 - **Working folder.** `{WorkingRoot}/{run}/{workbook}/{worksheet}`, each level `Naming.FolderName`; where two
   worksheets of a run give the same folder, the later one is numbered. It holds the light presentation
-  `{worksheet}{ext}`, the pictures `{SHA-256 of the bytes}.jpg|png` and the saved zip directory of the join. A save goes
+  `{worksheet}{ext}`, the pictures `{SHA-256 of the bytes}.png` and the saved zip directory of the join. A save goes
   through `{worksheet}.saving{ext}`, so a crash in the middle of one leaves the last good file. A picture is written to a
   temporary file and renamed, and equal pictures are one file.
 - **Joining.** After the last slide the job saves, then appends the pictures to the partial file chunk by chunk
@@ -648,9 +651,9 @@ the working folder of the worksheet (`Shape.LinkImage` names the file).
   just covers that size.
 - `Open` gives an upright 8-bit image in sRGB, or grey: other profiles, CMYK and 16 bit are converted. A file cut off in
   the middle is an error, at the latest when its pixels are read.
-- **What goes into the slide** (`PicturePicker`): the bytes of the file when less than one pixel would be cut off and
-  `Image.CanCopy()` (a whole JPEG or PNG, no EXIF turn, 8-bit sRGB or grey, no profile but sRGB). Else `Image.Encode`:
-  PNG when a pixel is transparent, otherwise JPEG of quality 92 with full chroma.
+- **What goes into the slide** (`PicturePicker`) is always a PNG without metadata (`Image.Encode`), so nothing is compressed
+  with loss a second time. When less than one pixel would be cut off, the whole picture is taken and no crop is looked
+  for, so a face crop of such a picture succeeds without a face.
 - A file that does not open is `Picture.NotAPicture`, a failure after that `Picture.CropFailed`; the message of the
   library goes to the run log on `Debug`, without the path.
 
@@ -693,7 +696,7 @@ versions already used in the sibling test projects. `Directory.Build.props` adds
 every row of the table in *Where a job goes on*, changed sources, crashes. Do not write unit stubs that bypass that
 behaviour. The image tests skip when the faces fixtures are not downloaded.
 
-Safe to unit test directly: `Continuation`, `SaveClock`, `WorksheetOutput`, `ImageSourcePolicy`, `ImageCache` with fake ports,
+Safe to unit test directly: `Continuation`, `SaveClock`, `WorksheetFiles`, `ImageSourcePolicy`, `ImageCache` with fake ports,
 `BufferedRepository`, `WorkflowStore` and `StateCodec` against a real SQLite file, `Runtime` with fake jobs and an
 in-memory store, `RunBoard`, and the message handlers.
 
@@ -765,9 +768,9 @@ answers as `folder`:
 ```
 UserPath/                  — per-user, so other users of the machine cannot read or plant files in it (the shared OS
 │                            temp folder is deliberately not used)
-├── Settings/UserSettings.json   — SettingsFolder (UserSettings.broken.json: the last file that was not valid)
+├── Settings/UserSettings.json   — SettingsFolder
 ├── Runs/                        — RunsFolder
-│   ├── Data.db                  — SQLite: Workflows / Jobs (Data.broken.db: the last damaged one)
+│   ├── Data.db                  — SQLite: Workflows / Jobs
 │   ├── Cache/{run}/{hash(url)}  — IWorkspace.CacheRoot; ImageCache. Shared by the run's jobs, deleted when the run is
 │   │                              over (`OnIdleAsync`); a paused run keeps it
 │   └── Working/{run}/{workbook}/{worksheet}/ — IWorkspace.WorkingRoot; light presentation and pictures of a worksheet
@@ -853,6 +856,6 @@ for this; replicate the pattern in any new service that logs file paths from ext
 - [ ] Serilog never writes to stdout, stderr only
 - [ ] A path from a client is checked in `Routes/Paths`; any other path from outside goes through `Path.GetFullPath()`
 - [ ] SQLite connection strings use `SqliteConnectionStringBuilder`, not string interpolation
-- [ ] Only damage that SQLite reports sets the database aside; a settings file that cannot be read is never written over
+- [ ] Only damage that SQLite reports deletes the database; a settings file that cannot be read is never written over
 - [ ] No SQL in code, and schema changes are EF migrations in the module that owns the table
 - [ ] A deserialized stored input gets its `null` lists replaced by empty ones

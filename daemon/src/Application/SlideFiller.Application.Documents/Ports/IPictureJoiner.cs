@@ -31,6 +31,15 @@ public interface IPictureJoiner
 	/// </returns>
 	/// <exception cref="IOException">A file cannot be read or written; what was durable stays.</exception>
 	IPictureJoin? Open(PictureJoinPaths paths);
+
+	/// <summary>
+	///     Undoes a join that was begun: the pictures that moved into the target are files again and the target is
+	///     deleted, so that slides can be added to the presentation.
+	/// </summary>
+	/// <param name="paths">The files of the join.</param>
+	/// <returns><see langword="false" /> in the cases in which <see cref="Open" /> gives <see langword="null" />.</returns>
+	/// <exception cref="IOException">A file cannot be read or written; asking again goes on.</exception>
+	bool TakeBack(PictureJoinPaths paths);
 }
 
 /// <summary>

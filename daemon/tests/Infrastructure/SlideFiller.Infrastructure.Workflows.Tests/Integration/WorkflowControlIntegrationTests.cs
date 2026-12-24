@@ -73,7 +73,7 @@ public sealed class WorkflowControlIntegrationTests
 		harness.Settings.MaxConcurrentWorksheets = 1;
 		harness.PauseAfter(1);
 		var workflow = await harness.StartAsync([harness.BuildSpec(), harness.BuildSpec()], "stop");
-		var firstOutput = workflow.Worksheets[0].Output.OutputPath;
+		var firstOutput = workflow.Worksheets[0].Plan.PresentationPath;
 
 		await harness.IdleAsync();
 

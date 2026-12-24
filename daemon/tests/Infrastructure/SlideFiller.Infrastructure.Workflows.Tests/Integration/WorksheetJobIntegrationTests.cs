@@ -54,7 +54,7 @@ public sealed class WorksheetJobIntegrationTests
 
 		await using var harness = new WorkflowTestHarness();
 		var outputPath = Path.Combine(harness.TempRoot, "output.pptx");
-		var spec = new OutputPlan(
+		var spec = new PresentationPlan(
 			new WorksheetSource(new WorkbookIdentifier(WorkbookPath), new WorksheetIdentifier("Data"),
 				null, new IndexRangeFilter(1, 3)),
 			new PresentationSource(new PresentationIdentifier(TemplatePath), new SlideIdentifier(1)),
@@ -109,7 +109,7 @@ public sealed class WorksheetJobIntegrationTests
 			Assert.Skip("faces fixtures not downloaded: run the SlideFiller.Image.Tests integration tests first");
 
 		await using var harness = new WorkflowTestHarness();
-		var spec = new OutputPlan(
+		var spec = new PresentationPlan(
 			new WorksheetSource(new WorkbookIdentifier(WorkbookPath), new WorksheetIdentifier("Data"),
 				null, new IndexRangeFilter(1, 3)),
 			new PresentationSource(new PresentationIdentifier(TemplatePath), new SlideIdentifier(1)),
@@ -123,7 +123,7 @@ public sealed class WorksheetJobIntegrationTests
 		workflow.Status.Should().Be(Status.Complete, harness.ReadLog(workflow.Name));
 		var job = workflow.Worksheets.Single();
 		var events = harness.Events.All.OfType<RowProgressed>().ToList();
-		events.Should().OnlyContain(e => e.Run == workflow.Name && e.Worksheet == ((WorksheetJob)job).Output.Name);
+		events.Should().OnlyContain(e => e.Run == workflow.Name && e.Worksheet == ((WorksheetJob)job).Plan.Name);
 
 		events.Select(e => e.Row).Distinct().Should().Equal(1, 2, 3);
 		foreach (var slide in new[] { 1, 2, 3 })

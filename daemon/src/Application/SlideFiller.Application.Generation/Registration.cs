@@ -38,7 +38,7 @@ public static class Registration
 				return new PlaceLimit(() => (int)settings.Current.Performance.MaxConcurrentWorksheets);
 			});
 			services.AddSingleton<ImageCacheFactory>();
-			services.AddSingleton<SlideServices>();
+			services.AddSingleton<WorksheetServices>();
 			services.AddSingleton<GenerationRunFactory>();
 			services.AddSingleton<IWorkflowFactory>(sp => sp.GetRequiredService<GenerationRunFactory>());
 			services.AddSingleton<ICompiler, Compiler>();

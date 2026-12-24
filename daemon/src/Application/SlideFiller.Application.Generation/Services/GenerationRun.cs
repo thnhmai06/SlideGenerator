@@ -31,12 +31,12 @@ public sealed class GenerationRun : Workflow
 
 	private readonly ImageCacheFactory _caches;
 	private readonly Lock _lock = new();
-	private readonly SlideServices _services;
+	private readonly WorksheetServices _services;
 	private readonly string _working;
 	private readonly HashSet<(string, int, object)> _told = [];
 	private ImageCache? _images;
 
-	internal GenerationRun(GenerationInput input, SlideServices services, ImageCacheFactory caches)
+	internal GenerationRun(GenerationInput input, WorksheetServices services, ImageCacheFactory caches)
 		: base(input.Request.Name, KindName, input)
 	{
 		Input = input;
@@ -45,9 +45,9 @@ public sealed class GenerationRun : Workflow
 		_working = Path.Combine(services.Workspace.WorkingRoot, Naming.FolderName(Name));
 		// The folder forms of two names can be the same, so the later one is numbered: from the input alone, so a
 		// restored run finds its folders again.
-		var folders = Naming.Unique([.. input.Outputs.Select(output =>
+		var folders = Naming.Unique([.. input.Presentations.Select(output =>
 			Path.Combine(Naming.FolderName(output.WorkbookName), Naming.FolderName(output.Name)))]);
-		foreach (var (output, folder) in input.Outputs.Zip(folders))
+		foreach (var (output, folder) in input.Presentations.Zip(folders))
 			Add(new WorksheetJob(output, Path.Combine(_working, folder), services));
 	}
 
@@ -96,7 +96,7 @@ public sealed class GenerationRun : Workflow
 	/// <inheritdoc />
 	public override ILog LogOf(Job job)
 	{
-		return WorkbookLog((WorksheetJob)job).At("worksheet", ((WorksheetJob)job).Output.Name, job.Attempt);
+		return WorkbookLog((WorksheetJob)job).At("worksheet", ((WorksheetJob)job).Plan.Name, job.Attempt);
 	}
 
 	/// <inheritdoc />
@@ -118,7 +118,7 @@ public sealed class GenerationRun : Workflow
 
 	private bool Untold(WorksheetJob job, object what)
 	{
-		var key = (job.Output.WorkbookName, AttemptAt(job), what);
+		var key = (job.Plan.WorkbookName, AttemptAt(job), what);
 		lock (_lock)
 		{
 			return _told.Add(key);
@@ -127,14 +127,14 @@ public sealed class GenerationRun : Workflow
 
 	private ILog WorkbookLog(WorksheetJob job)
 	{
-		return Log.At("workbook", job.Output.WorkbookName, AttemptAt(job));
+		return Log.At("workbook", job.Plan.WorkbookName, AttemptAt(job));
 	}
 
 	// The attempt at a workbook is the highest one of its files.
 	private int AttemptAt(WorksheetJob job)
 	{
 		return Jobs.Cast<WorksheetJob>()
-			.Where(other => other.Output.WorkbookName == job.Output.WorkbookName)
+			.Where(other => other.Plan.WorkbookName == job.Plan.WorkbookName)
 			.Select(other => other.Attempt)
 			.Append(job.Attempt)
 			.Max();

@@ -39,7 +39,7 @@ public sealed class WorkflowResumeIntegrationTests
 	{
 		await using var first = new WorkflowTestHarness();
 		var workflow = await first.StartAsync([first.BuildSpec()], "crash");
-		var outputPath = workflow.Worksheets[0].Output.OutputPath;
+		var outputPath = workflow.Worksheets[0].Plan.PresentationPath;
 		await WorkflowTestHarness.WaitUntilAsync(() => workflow.Worksheets[0].State.Saved >= 1, TestTimeout,
 			"the job saved a row", Ct);
 

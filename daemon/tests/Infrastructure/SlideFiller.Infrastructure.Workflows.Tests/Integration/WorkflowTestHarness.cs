@@ -253,23 +253,23 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 		return new WorkflowTestHarness(previous.DbPath);
 	}
 
-	/// <summary>Builds the standard Data.xlsx + Template.pptx <see cref="OutputPlan" /> with the given row range.</summary>
+	/// <summary>Builds the standard Data.xlsx + Template.pptx <see cref="PresentationPlan" /> with the given row range.</summary>
 	/// <param name="worksheetName">Worksheet name; <c>"NonExistent"</c> deliberately triggers a job-level failure.</param>
 	/// <param name="rowRange">Optional inclusive 1-based row range; <see langword="null" /> means all rows.</param>
 	/// <param name="outputPath">
 	///     Output <c>.pptx</c> path. Defaults to a unique file under <see cref="TempRoot" /> so multiple jobs of
 	///     one workflow can write to distinct files without colliding.
 	/// </param>
-	public OutputPlan BuildSpec(
+	public PresentationPlan BuildSpec(
 		string worksheetName = "Data",
 		IndexRangeFilter? rowRange = null,
 		string? outputPath = null)
 	{
 		outputPath ??= Path.Combine(TempRoot, $"{Guid.NewGuid():N}.pptx");
 
-		// Keep this OutputPlan aligned with WorksheetJobIntegrationTests: it is the minimum set of
+		// Keep this PresentationPlan aligned with WorksheetJobIntegrationTests: it is the minimum set of
 		// TextInstructions that exercises Phase C's Mustache composition against the fixture's placeholders.
-		return new OutputPlan(
+		return new PresentationPlan(
 			new WorksheetSource(new WorkbookIdentifier(WorkbookPath), new WorksheetIdentifier(worksheetName),
 				null, rowRange),
 			new PresentationSource(new PresentationIdentifier(TemplatePath), new SlideIdentifier(1)),
@@ -287,10 +287,10 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 
 	/// <summary>Starts a generation workflow of the given outputs through the real runtime.</summary>
 	/// <returns>The running workflow.</returns>
-	public async Task<GenerationRun> StartAsync(IReadOnlyList<OutputPlan> specs, string? name = null)
+	public async Task<GenerationRun> StartAsync(IReadOnlyList<PresentationPlan> specs, string? name = null)
 	{
 		var factory = _provider.GetRequiredService<GenerationRunFactory>();
-		var request = new GenerationRequest(name ?? (Runtime.IsTaken("test") ? $"test-{Guid.NewGuid():N}" : "test"), TempRoot, OutputType.Pptx, false, false, new Recipe([]));
+		var request = new GenerationRequest(name ?? (Runtime.IsTaken("test") ? $"test-{Guid.NewGuid():N}" : "test"), TempRoot, ResultType.Pptx, false, false, new Recipe([]));
 		var workflow = factory.Create(new GenerationInput(request, specs));
 		return (GenerationRun)await Runtime.StartAsync(workflow).ConfigureAwait(false);
 	}
@@ -496,6 +496,11 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 		{
 			Opened++;
 			return real.Open(paths) is { } join ? new Stepped(join, this, time) : null;
+		}
+
+		public bool TakeBack(PictureJoinPaths paths)
+		{
+			return real.TakeBack(paths);
 		}
 
 		private sealed class Stepped(IPictureJoin real, SteppedJoiner owner, StepTime time) : IPictureJoin

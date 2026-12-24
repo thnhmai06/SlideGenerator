@@ -13,7 +13,6 @@
  */
 
 using System.Drawing;
-using NetVips;
 using SlideFiller.Domain.Images;
 using Image = SlideFiller.Domain.Images.Image;
 using NetVipsEnums = NetVips.Enums;
@@ -24,7 +23,7 @@ namespace SlideFiller.Infrastructure.Images.Adapters;
 /// <summary>
 ///     Adapter wrapping a <see cref="NetVipsImage" /> that implements <see cref="Domain.Images.Image" />.
 /// </summary>
-internal sealed class VipsImage(NetVipsImage core, bool plain = false) : Image
+internal sealed class VipsImage(NetVipsImage core) : Image
 {
 	internal NetVipsImage Native => core;
 
@@ -53,45 +52,9 @@ internal sealed class VipsImage(NetVipsImage core, bool plain = false) : Image
 		core.WriteToFile(path);
 	}
 
-	public override bool CanCopy()
-	{
-		if (!plain) return false;
-		try
-		{
-			// The header alone does not tell that the pixels are all there.
-			_ = core.Avg();
-			return true;
-		}
-		catch (VipsException)
-		{
-			return false;
-		}
-	}
-
 	public override void Encode(Stream destination)
 	{
-		if (!core.HasAlpha())
-		{
-			SaveJpeg(core, destination);
-			return;
-		}
-
-		using var alpha = core.ExtractBand(core.Bands - 1);
-		if (alpha.Min() < 255)
-		{
-			core.PngsaveStream(destination, keep: NetVipsEnums.ForeignKeep.None);
-			return;
-		}
-
-		using var opaque = core.ExtractBand(0, core.Bands - 1);
-		SaveJpeg(opaque, destination);
-	}
-
-	// Quality 92 with full chroma, so that text and sharp coloured edges stay clean.
-	private static void SaveJpeg(NetVipsImage image, Stream destination)
-	{
-		image.JpegsaveStream(destination, q: 92, optimizeCoding: true,
-			subsampleMode: NetVipsEnums.ForeignSubsample.Off, keep: NetVipsEnums.ForeignKeep.None);
+		core.PngsaveStream(destination, keep: NetVipsEnums.ForeignKeep.None);
 	}
 
 	public override void Dispose()

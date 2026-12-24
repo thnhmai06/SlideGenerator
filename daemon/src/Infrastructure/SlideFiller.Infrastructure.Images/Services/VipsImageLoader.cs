@@ -13,7 +13,6 @@
  */
 
 using System.Drawing;
-using System.Text;
 using NetVips;
 using SlideFiller.Application.Images.Ports;
 using SlideFiller.Domain.Images;
@@ -32,9 +31,8 @@ internal sealed class VipsImageLoader : IImageLoader
 	{
 		// Cut off pixels are an error, not grey ones.
 		using var source = NetVipsImage.NewFromFile(path, failOn: NetVipsEnums.FailOn.Truncated);
-		var plain = IsPlain(source);
 		using var upright = source.Autorot();
-		return new VipsImage(ToStandard(upright), plain);
+		return new VipsImage(ToStandard(upright));
 	}
 
 	public ImageMetadata GetMetadata(string path)
@@ -55,23 +53,6 @@ internal sealed class VipsImageLoader : IImageLoader
 			metadata = default;
 			return false;
 		}
-	}
-
-	private static bool IsPlain(NetVipsImage image)
-	{
-		return image.Get("vips-loader") is "jpegload" or "pngload"
-		       && image.Format == NetVipsEnums.BandFormat.Uchar
-		       && image.Interpretation is NetVipsEnums.Interpretation.Srgb or NetVipsEnums.Interpretation.Bw
-		       && (!image.Contains("orientation") || (int)image.Get("orientation") == 1)
-		       && (!image.Contains(Profile) || IsSrgb((byte[])image.Get(Profile)));
-	}
-
-	// shortcut: the name of the profile is searched for, not parsed; parse the tags if a profile that only mentions
-	// sRGB ever shows wrong colours.
-	private static bool IsSrgb(byte[] profile)
-	{
-		return profile.AsSpan().IndexOf("sRGB"u8) >= 0
-		       || profile.AsSpan().IndexOf(Encoding.BigEndianUnicode.GetBytes("sRGB")) >= 0;
 	}
 
 	// 8-bit sRGB, or grey without a profile. The operations are lazy: the file is decoded once, when pixels are read.

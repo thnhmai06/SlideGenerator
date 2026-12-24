@@ -20,7 +20,7 @@ namespace SlideFiller.Protocol.Contract;
 #region Request
 
 /// <summary>The kind of presentation a run makes.</summary>
-public enum OutputType
+public enum ResultType
 {
 	/// <summary>A presentation.</summary>
 	Pptx,
@@ -33,7 +33,7 @@ public enum OutputType
 public sealed record GenerationRequest(
 	string Name,
 	string SaveFolder,
-	OutputType PresentationType,
+	ResultType PresentationType,
 	bool AllowLocalPaths,
 	bool FillNotes,
 	Recipe Recipe);

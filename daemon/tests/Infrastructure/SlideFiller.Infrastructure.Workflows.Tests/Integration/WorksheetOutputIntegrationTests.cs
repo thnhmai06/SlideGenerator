@@ -194,7 +194,7 @@ public sealed class WorksheetOutputIntegrationTests
 		workflow.Status.Should().Be(Status.Complete, harness.ReadLog(workflow.Name));
 		var resumed = await harness.TextsOfAsync(outputPath, Ct);
 		resumed.Should().HaveCount(18).And.OnlyHaveUniqueItems("every row has its own link");
-		resumed.Should().Equal(await harness.TextsOfAsync(uninterrupted.OutputPath, Ct));
+		resumed.Should().Equal(await harness.TextsOfAsync(uninterrupted.PresentationPath, Ct));
 	}
 
 	/// <summary>A job with no row to generate completes without touching the previous result.</summary>

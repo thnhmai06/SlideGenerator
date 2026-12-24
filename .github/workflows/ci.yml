@@ -105,7 +105,7 @@ jobs:
           }
 
       - name: Build
-        run: dotnet build SlideFiller.slnx --no-restore
+        run: dotnet build SlideFiller.slnx -c Release --no-restore
 
       - name: Run tests
         run: |
@@ -113,25 +113,7 @@ jobs:
           Get-ChildItem -Path tests -Filter *.csproj -Recurse | Sort-Object Name | ForEach-Object {
             $name = $_.BaseName
             Write-Host "::group::$name"
-            dotnet test $_.FullName --report-trx --report-trx-filename "$name.trx" --results-directory "TestResults/$name"
-            if ($LASTEXITCODE -ne 0) { $rc = $LASTEXITCODE }
-            Write-Host "::endgroup::"
-          }
-          exit $rc
-
-      # Release obfuscates an assembly, so it is tested too; one runner is enough, as that step does not depend on the OS.
-      - name: Build (Release)
-        if: matrix.name == 'linux-x64'
-        run: dotnet build SlideFiller.slnx -c Release --no-restore
-
-      - name: Run tests (Release)
-        if: matrix.name == 'linux-x64'
-        run: |
-          $rc = 0
-          Get-ChildItem -Path tests -Filter *.csproj -Recurse | Sort-Object Name | ForEach-Object {
-            $name = $_.BaseName
-            Write-Host "::group::$name (Release)"
-            dotnet test $_.FullName -c Release --no-build --report-trx --report-trx-filename "$name-Release.trx" --results-directory "TestResults/Release/$name"
+            dotnet test $_.FullName -c Release --no-build --report-trx --report-trx-filename "$name.trx" --results-directory "TestResults/$name"
             if ($LASTEXITCODE -ne 0) { $rc = $LASTEXITCODE }
             Write-Host "::endgroup::"
           }

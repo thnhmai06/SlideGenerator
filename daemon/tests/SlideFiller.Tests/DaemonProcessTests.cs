@@ -244,26 +244,27 @@ public sealed class DaemonProcessTests : IAsyncLifetime
 		}
 	}
 
-	/// <summary>A file that is no database is set aside, replacing an older one, and the daemon starts with a new one.</summary>
+	/// <summary>A file that is no database is deleted with all that its runs left, and the daemon starts with a new one.</summary>
 	[Fact]
-	public async Task Start_DamagedDatabase_SetsItAsideAndKeepsTheFolders()
+	public async Task Start_DamagedDatabase_DeletesItAndWhatItsRunsLeft()
 	{
 		var database = InUser("Runs", "Data.db");
 		WriteFile(database, "this is not a database, and it is long enough to have a header");
-		WriteFile(InUser("Runs", "Data.broken.db"), "older");
 		WriteFile(InUser("Runs", "Working", "gone", "a.pptx"), "x");
+		WriteFile(InUser("Logs", "Runs", "gone.log"), "x");
 
 		var (runs, log) = await RunOnceAsync();
 
 		runs.Should().BeEmpty();
-		(await File.ReadAllTextAsync(InUser("Runs", "Data.broken.db"))).Should().StartWith("this is not a database");
-		log.Should().Contain("Data.broken.db");
-		File.Exists(InUser("Runs", "Working", "gone", "a.pptx")).Should().BeTrue();
+		log.Should().Contain("The database was damaged");
+		Directory.GetFiles(InUser("Runs"), "*broken*").Should().BeEmpty();
+		Directory.Exists(InUser("Runs", "Working", "gone")).Should().BeFalse();
+		File.Exists(InUser("Logs", "Runs", "gone.log")).Should().BeFalse();
 	}
 
-	/// <summary>Damage that only shows when the rows are read sets the database aside too.</summary>
+	/// <summary>Damage that only shows when the rows are read replaces the database too.</summary>
 	[Fact]
-	public async Task Start_DamagedRows_SetsTheDatabaseAside()
+	public async Task Start_DamagedRows_ReplacesTheDatabase()
 	{
 		await StoreRunsAsync([.. Enumerable.Range(1, 200).Select(i => ($"run{i:000}", true))]);
 		var database = InUser("Runs", "Data.db");
@@ -272,10 +273,10 @@ public sealed class DaemonProcessTests : IAsyncLifetime
 		bytes.AsSpan(bytes.Length - 3 * 4096).Fill(0xFF);
 		await File.WriteAllBytesAsync(database, bytes);
 
-		var (runs, _) = await RunOnceAsync();
+		var (runs, log) = await RunOnceAsync();
 
 		runs.Should().BeEmpty();
-		File.Exists(InUser("Runs", "Data.broken.db")).Should().BeTrue();
+		log.Should().Contain("The database was damaged");
 	}
 
 	/// <summary>A row that cannot be read skips its run only, and nothing is cleaned away.</summary>
@@ -310,16 +311,16 @@ public sealed class DaemonProcessTests : IAsyncLifetime
 		}
 	}
 
-	/// <summary>Settings that are not JSON are set aside before defaults are written.</summary>
+	/// <summary>Settings that are not JSON are replaced by the defaults.</summary>
 	[Fact]
-	public async Task Start_BrokenSettings_SetsThemAsideAndWritesDefaults()
+	public async Task Start_BrokenSettings_AreReplacedByDefaults()
 	{
 		var settings = InUser("Settings", "UserSettings.json");
 		WriteFile(settings, "{ broken");
 
 		await RunOnceAsync();
 
-		(await File.ReadAllTextAsync(InUser("Settings", "UserSettings.broken.json"))).Should().Be("{ broken");
+		Directory.GetFiles(InUser("Settings"), "*broken*").Should().BeEmpty();
 		(await File.ReadAllTextAsync(settings)).Should().Contain("Application");
 	}
 
@@ -363,7 +364,6 @@ public sealed class DaemonProcessTests : IAsyncLifetime
 		daemon.ExitCode.Should().Be(1);
 		ReadLog().Should().Contain("SQLite Error");
 		Directory.Exists(InUser("Runs", "Data.db")).Should().BeTrue();
-		File.Exists(InUser("Runs", "Data.broken.db")).Should().BeFalse();
 	}
 
 	private string InUser(params string[] parts)
@@ -416,7 +416,7 @@ public sealed class DaemonProcessTests : IAsyncLifetime
 		var now = DateTimeOffset.UtcNow;
 		foreach (var (name, readable) in runs)
 		{
-			var plan = new OutputPlan(
+			var plan = new PresentationPlan(
 				new WorksheetSource(new WorkbookIdentifier(InUser("data.xlsx")), new WorksheetIdentifier("Sheet1"),
 					null, null),
 				new PresentationSource(new PresentationIdentifier(InUser("template.pptx")), new SlideIdentifier(1)),
@@ -424,7 +424,7 @@ public sealed class DaemonProcessTests : IAsyncLifetime
 			{
 				WorkbookName = "data", Name = "Sheet1"
 			};
-			var input = new GenerationInput(new GenerationRequest(name, InUser("out"), OutputType.Pptx, false, false,
+			var input = new GenerationInput(new GenerationRequest(name, InUser("out"), ResultType.Pptx, false, false,
 				new Recipe([])), [plan]);
 			await store.AddAsync(
 				new WorkflowRecord(name, GenerationRun.KindName, readable ? codec.Write(input) : "{", 1, 1, now, null),

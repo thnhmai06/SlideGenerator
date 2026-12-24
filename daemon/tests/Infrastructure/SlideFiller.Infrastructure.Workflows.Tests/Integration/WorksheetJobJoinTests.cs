@@ -121,13 +121,15 @@ public sealed class WorksheetJobJoinTests : IAsyncLifetime
 		foreach (var output in (string[])[first, second])
 		{
 			PicturesOf(output).Should().HaveCount(Count)
-				.And.AllSatisfy(bytes => bytes.Should().Equal(File.ReadAllBytes(_pictures[0])));
+				.And.AllSatisfy(bytes => bytes.Should().Equal(Pixels(File.ReadAllBytes(_pictures[0]))));
 			using var document = PresentationDocument.Open(output, false);
 			document.PresentationPart!.SlideParts.SelectMany(slide => slide.ImageParts).Distinct()
 				.Where(part =>
 				{
 					using var stream = part.GetStream(FileMode.Open, FileAccess.Read);
-					return stream.Length == new FileInfo(_pictures[0]).Length;
+					var content = new MemoryStream();
+					stream.CopyTo(content);
+					return Pixels(content.ToArray()).SequenceEqual(Pixels(File.ReadAllBytes(_pictures[0])));
 				}).Should().ContainSingle("equal pictures are stored once");
 		}
 	}
@@ -331,9 +333,9 @@ public sealed class WorksheetJobJoinTests : IAsyncLifetime
 		harness.ReadLog(job.Workflow.Name).Should().Contain("starts over");
 	}
 
-	/// <summary>Once joining has begun, more rows mean starting over before a slide is added to the old ones.</summary>
+	/// <summary>Rows added once joining has begun only add their slides: the old ones and their pictures stay.</summary>
 	[Fact]
-	public async Task Resume_MoreRowsAfterJoiningBegan_StartsOverAtOnce()
+	public async Task Resume_MoreRowsAfterJoiningBegan_GoesOnWithTheNewRows()
 	{
 		await using var harness = Harness();
 		var job = await PauseAtChunkAsync(harness, 3);
@@ -343,9 +345,9 @@ public sealed class WorksheetJobJoinTests : IAsyncLifetime
 		await ResumeAsync(harness, job);
 
 		ShouldHaveResult(harness, job, Names(1, Count + 2));
-		Made(harness).Should().Be(Count + Count + 2);
+		Made(harness).Should().Be(Count + 2);
 		harness.Joiner.Opened.Should().Be(opened + 1);
-		harness.ReadLog(job.Workflow.Name).Should().Contain("starts over");
+		harness.ReadLog(job.Workflow.Name).Should().NotContain("starts over");
 	}
 
 	/// <summary>Fewer rows keep the slides, and the join is finished.</summary>
@@ -422,6 +424,37 @@ public sealed class WorksheetJobJoinTests : IAsyncLifetime
 		harness.ReadLog(job.Workflow.Name).Should().NotContain("starts over");
 	}
 
+	/// <summary>A full disk while a pause saves the slides is told, and a resume goes on.</summary>
+	[Fact]
+	public async Task Pause_DiskFullWhileSaving_FailsAndCanGoOn()
+	{
+		var full = false;
+		await using var harness = Harness(FaultyFiles.Into(files => files.Moving = (from, _) =>
+		{
+			if (full && from.EndsWith(".saving.pptx")) throw DiskFull();
+		}));
+		harness.Events.SavesAfter = _ => false;
+		harness.PauseAfter(3);
+		var pause = harness.Events.On!;
+		harness.Events.On = @event =>
+		{
+			pause(@event);
+			full = @event is RowProgressed { Status: RowStatus.Done, Slide: 3 };
+		};
+		var workflow = await harness.StartAsync([Plan()]);
+		await harness.IdleAsync();
+		var job = workflow.Worksheets[0];
+
+		job.Status.Should().Be(Status.Failed);
+		job.Error.Should().BeOfType<DiskFullProblem>();
+		Made(harness).Should().Be(3);
+
+		full = false;
+		await ResumeAsync(harness, job);
+
+		ShouldHaveResult(harness, job, Names(1, Count));
+	}
+
 	/// <summary>A full disk while joining fails the job, keeps what is durable, and a resume goes on.</summary>
 	[Fact]
 	public async Task Run_DiskFullWhileJoining_FailsAndCanGoOn()
@@ -458,7 +491,7 @@ public sealed class WorksheetJobJoinTests : IAsyncLifetime
 		_files.Records(_pictures.Take(count));
 	}
 
-	private OutputPlan Plan(string? output = null)
+	private PresentationPlan Plan(string? output = null)
 	{
 		return _files.Plan(output, [
 			new ImageInstruction(new HashSet<ShapeIdentifier> { new("Picture 7") },
@@ -553,7 +586,7 @@ public sealed class WorksheetJobJoinTests : IAsyncLifetime
 		return (harness, job);
 	}
 
-	// The picture of each slide, in slide order.
+	// The pixels of the picture of each slide, in slide order.
 	private static List<byte[]> PicturesOf(string path)
 	{
 		using var document = PresentationDocument.Open(path, false);
@@ -570,16 +603,22 @@ public sealed class WorksheetJobJoinTests : IAsyncLifetime
 				using var stream = slide.GetPartById(id).GetStream(FileMode.Open, FileAccess.Read);
 				var content = new MemoryStream();
 				stream.CopyTo(content);
-				return content.ToArray();
+				return Pixels(content.ToArray());
 			})
 			.ToList();
+	}
+
+	private static byte[] Pixels(byte[] picture)
+	{
+		using var image = NetVips.Image.NewFromBuffer(picture);
+		return image.WriteToMemory<byte>();
 	}
 
 	private void ShouldHaveResult(WorkflowTestHarness harness, WorksheetJob job, IEnumerable<string> records)
 	{
 		job.Status.Should().Be(Status.Complete, harness.ReadLog(job.Workflow.Name));
 		var pictures = PicturesOf(_files.Output);
-		var expected = records.Select(name => File.ReadAllBytes(Path.Combine(_files.Root, name + ".png"))).ToList();
+		var expected = records.Select(name => Pixels(File.ReadAllBytes(Path.Combine(_files.Root, name + ".png")))).ToList();
 		pictures.Should().HaveCount(expected.Count);
 		for (var i = 0; i < expected.Count; i++) pictures[i].Should().Equal(expected[i], $"of slide {i + 1}");
 		Beside().Should().BeEmpty();
@@ -593,6 +632,11 @@ public sealed class WorksheetJobJoinTests : IAsyncLifetime
 		{
 			Opened++;
 			return null;
+		}
+
+		public bool TakeBack(PictureJoinPaths paths)
+		{
+			return false;
 		}
 	}
 

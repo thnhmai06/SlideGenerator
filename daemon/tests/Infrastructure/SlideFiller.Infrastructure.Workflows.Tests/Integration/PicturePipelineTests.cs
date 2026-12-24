@@ -137,9 +137,9 @@ public sealed class PicturePipelineTests : IDisposable
 		ShouldBe(result, 80, 80, 200, 100, 50);
 	}
 
-	/// <summary>One transparent pixel is enough for a PNG.</summary>
+	/// <summary>Transparent pixels stay transparent.</summary>
 	[Fact]
-	public async Task PickAsync_TransparentPixels_StaysPng()
+	public async Task PickAsync_TransparentPixels_StayTransparent()
 	{
 		using var source = Solid(100, 50, Interpretation.Srgb, false, 10, 20, 30, 0);
 
@@ -151,17 +151,21 @@ public sealed class PicturePipelineTests : IDisposable
 		result[25, 25][3].Should().Be(0);
 	}
 
-	/// <summary>An alpha channel that hides nothing does not count.</summary>
+	/// <summary>A cropped JPEG becomes a PNG with the very pixels of the original, so nothing is compressed again.</summary>
 	[Fact]
-	public async Task PickAsync_OpaqueAlpha_BecomesJpeg()
+	public async Task PickAsync_CroppedJpeg_IsALosslessPng()
 	{
-		using var source = Solid(100, 50, Interpretation.Srgb, false, 200, 100, 50, 255);
+		using var noise = Vips.Gaussnoise(200, 100, sigma: 60, mean: 128).Cast(NetVips.Enums.BandFormat.Uchar);
+		using var source = noise.Bandjoin(noise.Rot180(), noise.Rot180()).Copy(interpretation: Interpretation.Srgb);
+		var path = Save(source, "noise.jpg");
 
-		var picked = await PickAsync(Save(source, "opaque.png"), new Size(10, 10));
+		var picked = await PickAsync(path, new Size(100, 100));
 
-		IsPng(picked).Should().BeFalse();
+		IsPng(picked).Should().BeTrue();
 		using var result = Vips.NewFromBuffer(picked.Image!.ToArray());
-		ShouldBe(result, 50, 50, 200, 100, 50);
+		using var original = Vips.NewFromFile(path);
+		using var middle = original.ExtractArea(50, 0, 100, 100);
+		result.WriteToMemory<byte>().Should().Equal(middle.WriteToMemory<byte>());
 	}
 
 	/// <summary>A picture smaller than the frame is cut to its proportions and never enlarged.</summary>
@@ -211,23 +215,36 @@ public sealed class PicturePipelineTests : IDisposable
 		result.Contains("orientation").Should().BeFalse();
 	}
 
-	/// <summary>A picture that already fits goes in byte for byte, even when it is a pixel off.</summary>
+	/// <summary>
+	///     A picture that already fits becomes a PNG of all its pixels, even when it is a pixel off, without its
+	///     metadata.
+	/// </summary>
 	[Theory]
 	[InlineData("same.jpg", 3, 200)]
 	[InlineData("same.png", 3, 200)]
 	[InlineData("grey.png", 1, 200)]
 	[InlineData("near.jpg", 3, 401)]
-	public async Task PickAsync_AlreadyFits_IsTheOriginalBytes(string name, int bands, int frameWidth)
+	public async Task PickAsync_AlreadyFits_IsAPngWithoutMetadata(string name, int bands, int frameWidth)
 	{
 		using var source = bands == 1
 			? Solid(200, 100, Interpretation.Bw, false, 90)
 			: Solid(200, 100, Interpretation.Srgb, false, 90, 60, 30);
-		var path = Save(source, name);
-		var original = await File.ReadAllBytesAsync(path, TestContext.Current.CancellationToken);
+		using var described = source.Mutate(image =>
+		{
+			image.Set(NetVips.GValue.GStrType, "exif-ifd0-Model", "SECRET");
+			image.Set(NetVips.GValue.GStrType, "png-comment-0-Comment", "SECRET");
+		});
+		var path = Save(described, name);
+		await File.AppendAllTextAsync(path, "SECRET", TestContext.Current.CancellationToken);
 
 		var picked = await PickAsync(path, new Size(frameWidth, frameWidth == 401 ? 200 : 100));
 
-		picked.Image!.ToArray().Should().Equal(original);
+		var bytes = picked.Image!.ToArray();
+		IsPng(picked).Should().BeTrue();
+		System.Text.Encoding.Latin1.GetString(bytes).Should().NotContain("SECRET").And.NotContain("Exif");
+		using var result = Vips.NewFromBuffer(bytes);
+		using var original = Vips.NewFromFile(path);
+		result.WriteToMemory<byte>().Should().Equal(original.WriteToMemory<byte>());
 		picked.Crop.Should().NotBeNull();
 	}
 

@@ -26,7 +26,7 @@ namespace SlideFiller.Application.Generation.Models;
 public sealed record GenerationRequest(
 	string Name,
 	string SaveFolder,
-	OutputType PresentationType,
+	ResultType PresentationType,
 	bool AllowLocalPaths,
 	bool FillNotes,
 	Recipe Recipe)
@@ -68,7 +68,7 @@ public sealed record GenerationRequest(
 }
 
 /// <summary>The types presentations are written as.</summary>
-public enum OutputType : byte
+public enum ResultType : byte
 {
 	/// <summary>A presentation.</summary>
 	Pptx,

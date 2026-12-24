@@ -31,7 +31,7 @@ public sealed record Run(
 	IReadOnlyList<Workbook> Workbooks);
 
 /// <summary>A run without its workbooks.</summary>
-public sealed record RunRow(
+public sealed record RunInfo(
 	string Name,
 	Status Status,
 	int? Order,
@@ -45,7 +45,7 @@ public sealed record RunRow(
 public sealed record Workbook(string Name, string Path, Status Status, int Warnings, IReadOnlyList<Worksheet> Worksheets);
 
 /// <summary>A workbook of a run without its worksheets.</summary>
-public sealed record WorkbookRow(string Name, string Path, Status Status, int Warnings);
+public sealed record WorkbookInfo(string Name, string Path, Status Status, int Warnings);
 
 /// <summary>A worksheet of a run.</summary>
 /// <param name="Source">The name of the sheet in the workbook.</param>

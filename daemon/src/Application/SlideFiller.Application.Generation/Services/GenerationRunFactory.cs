@@ -20,7 +20,7 @@ using Workflow = SlideFiller.Application.Workflows.Services.Workflow;
 namespace SlideFiller.Application.Generation.Services;
 
 /// <summary>Rebuilds a stored generation run; its worksheets get their saved state back from the run.</summary>
-internal sealed class GenerationRunFactory(IStateCodec codec, SlideServices services, ImageCacheFactory caches)
+internal sealed class GenerationRunFactory(IStateCodec codec, WorksheetServices services, ImageCacheFactory caches)
 	: IWorkflowFactory
 {
 	/// <inheritdoc />

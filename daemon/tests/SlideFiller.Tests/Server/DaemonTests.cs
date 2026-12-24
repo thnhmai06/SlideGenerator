@@ -615,7 +615,7 @@ public sealed class DaemonTests
 
 	private static GenerationRequest Request(params Mapping[] mappings)
 	{
-		return new GenerationRequest("x", Path.GetFullPath(Path.GetTempPath()), Protocol.Contract.OutputType.Pptx, false,
+		return new GenerationRequest("x", Path.GetFullPath(Path.GetTempPath()), Protocol.Contract.ResultType.Pptx, false,
 			false, new Protocol.Contract.Recipe(mappings));
 	}
 

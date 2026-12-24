@@ -39,24 +39,24 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 {
 	private const int PrefetchRows = 3;
 
-	private readonly WorksheetOutput _files;
-	private readonly SlideServices _services;
+	private readonly WorksheetFiles _files;
+	private readonly WorksheetServices _services;
 
 	// What is being written, for a disk that gets full.
 	private string _writing;
 
-	internal WorksheetJob(OutputPlan output, string folder, SlideServices services)
+	internal WorksheetJob(PresentationPlan output, string folder, WorksheetServices services)
 		: base($"{output.WorkbookName}/{output.Name}", "generation.slides",
 			state => new JobProgress(state.Saved, state.Total))
 	{
-		Output = output;
+		Plan = output;
 		_services = services;
-		_files = new WorksheetOutput(output.OutputPath, folder);
+		_files = new WorksheetFiles(output.PresentationPath, folder);
 		_writing = folder;
 	}
 
 	/// <summary>The output this worksheet produces.</summary>
-	public OutputPlan Output { get; }
+	public PresentationPlan Plan { get; }
 
 	/// <inheritdoc />
 	public override Task DiscardAsync()
@@ -87,15 +87,15 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 		// and none can open it meanwhile.
 		string? older = null;
 		IDisposable? held = null;
-		if (files.FileExists(Output.OutputPath))
+		if (files.FileExists(Plan.PresentationPath))
 			try
 			{
-				older = Hash(Output.OutputPath);
-				held = files.LockFile(Output.OutputPath);
+				older = Hash(Plan.PresentationPath);
+				held = files.LockFile(Plan.PresentationPath);
 			}
 			catch (Exception ex) when (IsRefusal(ex))
 			{
-				return new PresentationProblem.Locked(Output.OutputPath);
+				return new PresentationProblem.Locked(Plan.PresentationPath);
 			}
 
 		using var lockOfOlder = held;
@@ -107,14 +107,14 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 		var records = sheet.Records;
 		Log.Write(LogLevel.Information, new WorksheetRead(records.Count));
 
-		var templateId = Output.Template.Presentation;
+		var templateId = Plan.Template.Presentation;
 		var loaded = await _services.Presentations.OpenPresentationReadOnlyAsync(templateId, ct)
 			.ConfigureAwait(false);
 		if (!loaded.TryGet(out var template, out problem)) return problem;
 
 		// Kept open for the rest of the run: every slide is copied out of it.
 		using var templateHandle = template;
-		var index = Output.Template.Slide.Index;
+		var index = Plan.Template.Slide.Index;
 		if (index > template.SlideCount) return new TemplateProblem.InvalidSlide(templateId.Path, index);
 		var source = template.Slides.ElementAt(index - 1);
 
@@ -146,7 +146,7 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 				switch (next)
 				{
 					case Continuation.Done:
-						Log.Write(LogLevel.Information, new WorksheetSaved(Output.OutputPath));
+						Log.Write(LogLevel.Information, new WorksheetSaved(Plan.PresentationPath));
 						_files.Discard(files, Log);
 						return null;
 					case Continuation.NothingToCreate:
@@ -157,7 +157,7 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 						await SaveAsync(new WorksheetState(0, 0), 0).ConfigureAwait(false);
 						return null;
 					// Pictures of the kept slides may be in the partial file only, which takes no further slide.
-					case Continuation.GoOn when files.FileExists(_files.Join.ZipDirectory):
+					case Continuation.GoOn when files.FileExists(_files.Join.ZipDirectory) && !TakePicturesBack():
 						working!.Dispose();
 						working = null;
 						await StartOverAsync(records.Count, state.Missing).ConfigureAwait(false);
@@ -230,14 +230,14 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 				held?.Dispose();
 				try
 				{
-					files.MoveFile(_files.Partial, Output.OutputPath, true);
+					files.MoveFile(_files.Partial, Plan.PresentationPath, true);
 				}
 				catch (Exception ex) when (IsRefusal(ex))
 				{
-					return new PresentationProblem.Locked(Output.OutputPath);
+					return new PresentationProblem.Locked(Plan.PresentationPath);
 				}
 
-				Log.Write(LogLevel.Information, new WorksheetSaved(Output.OutputPath));
+				Log.Write(LogLevel.Information, new WorksheetSaved(Plan.PresentationPath));
 				_files.Discard(files, Log);
 				return null;
 			}
@@ -281,7 +281,7 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 					{
 						join.MakeDurable();
 					}
-					catch (Exception ex)
+					catch (Exception ex) when (!DiskFullProblem.Caused(ex))
 					{
 						Log.Write(LogLevel.Warning, "Could not save on pause; the last pictures will be added again.", ex);
 					}
@@ -298,6 +298,20 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 		catch (InvalidDataException ex)
 		{
 			Log.Write(LogLevel.Debug, "The pictures could not be joined.", ex);
+			return false;
+		}
+	}
+
+	// Undoes a join, for a worksheet that got more rows since. False when the slides have to be made again.
+	private bool TakePicturesBack()
+	{
+		try
+		{
+			return _services.Pictures.TakeBack(_files.Join);
+		}
+		catch (InvalidDataException ex)
+		{
+			Log.Write(LogLevel.Debug, "The pictures could not be taken back.", ex);
 			return false;
 		}
 	}
@@ -340,7 +354,7 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 	// The rows are read at once and the workbook closed, so the user can edit it while the slides are made.
 	private async Task<Result<SheetRows>> ReadRecordsAsync(CancellationToken ct)
 	{
-		var (book, sheet, columns, filter) = Output.Source;
+		var (book, sheet, columns, filter) = Plan.Source;
 		var opened = await _services.Workbooks.OpenWorkbookAsync(book, ct).ConfigureAwait(false);
 		if (!opened.TryGet(out var workbook, out var problem)) return problem;
 
@@ -391,9 +405,9 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 		var total = records.Count;
 		var images = ((GenerationRun)Workflow).Images;
 		var picker = new PicturePicker(_services.Files, _services.ImageLoader, _services.Cropper, images,
-			Output.AllowLocalPaths);
+			Plan.AllowLocalPaths);
 		var placeholders = source.Placeholders
-			.Concat(Output.FillNotes ? source.NotePlaceholders : [])
+			.Concat(Plan.FillNotes ? source.NotePlaceholders : [])
 			.ToHashSet(StringComparer.Ordinal);
 		var clock = new SaveClock(_services.Time);
 		var saved = kept;
@@ -423,9 +437,9 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 
 				var slide = working.AddSlide(source);
 
-				var values = BuildRowTextValues(records[i], Output.TextInstructions);
+				var values = BuildRowTextValues(records[i], Plan.TextInstructions);
 				foreach (var box in slide.TextBoxes) _services.Text.Compose(box, values);
-				if (Output.FillNotes && slide.Notes is { } notes) _services.Text.Compose(notes, values);
+				if (Plan.FillNotes && slide.Notes is { } notes) _services.Text.Compose(notes, values);
 				log.Write(LogLevel.Information, new RowTextsFilled(placeholders.Count(values.ContainsKey)));
 
 				var unplaced = await PlacePicturesAsync(picker, slide, records[i], row, log, ct)
@@ -438,7 +452,7 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 
 				if (done == total || clock.IsDue)
 				{
-					Report(row, RowStatus.Processing, RowStage.SavingOutput);
+					Report(row, RowStatus.Processing, RowStage.SavingSlide);
 					await SaveWorkingAsync().ConfigureAwait(false);
 				}
 
@@ -453,7 +467,7 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 				while (working.SlideCount > done) working.RemoveSlideAt(working.SlideCount - 1);
 				await SaveWorkingAsync().ConfigureAwait(false);
 			}
-			catch (Exception ex)
+			catch (Exception ex) when (!DiskFullProblem.Caused(ex))
 			{
 				Log.Write(LogLevel.Warning, "Could not save on pause; the slides since the last save will be remade.",
 					ex);
@@ -467,10 +481,10 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 	private string[] TellMissing(SheetRows sheet, ReadOnlySlide source, string[]? told)
 	{
 		var found = MissingNames.In(
-			(Output.Source.Workbook.Path, Output.Source.Worksheet.Name, sheet.Headers, sheet.Duplicates),
-			(Output.Template.Presentation.Path, Output.Template.Slide.Index, source.Placeholders,
+			(Plan.Source.Workbook.Path, Plan.Source.Worksheet.Name, sheet.Headers, sheet.Duplicates),
+			(Plan.Template.Presentation.Path, Plan.Template.Slide.Index, source.Placeholders,
 				source.NotePlaceholders, source.Shapes.Where(shape => shape.HasImage).Select(shape => shape.Name)),
-			Output.TextInstructions, Output.ImageInstructions, Output.FillNotes);
+			Plan.TextInstructions, Plan.ImageInstructions, Plan.FillNotes);
 		foreach (var (key, problem) in found)
 			if (told?.Contains(key) != true)
 				Log.Write(LogLevel.Warning, problem);
@@ -483,7 +497,7 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 	{
 		var missing = 0;
 		// Several shapes may carry the same name: each gets the picture, cropped to its own frame.
-		foreach (var instruction in Output.ImageInstructions)
+		foreach (var instruction in Plan.ImageInstructions)
 		foreach (var shape in slide.Shapes.Where(s => s.HasImage && instruction.Shapes.Contains(s.Identifier)))
 		{
 			var size = new Size(
@@ -513,7 +527,7 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 
 	private void Report(int row, RowStatus status, RowStage stage = RowStage.None, int? slide = null)
 	{
-		Announce(new RowProgressed(Workflow.Name, Output.WorkbookName, Output.Name, row, slide, status, stage));
+		Announce(new RowProgressed(Workflow.Name, Plan.WorkbookName, Plan.Name, row, slide, status, stage));
 	}
 
 	internal static IReadOnlyDictionary<string, string> BuildRowTextValues(
@@ -531,14 +545,14 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 
 	private void PrefetchAhead(Records records, int currentIndex, ImageCache images)
 	{
-		if (Output.ImageInstructions.Count == 0) return;
+		if (Plan.ImageInstructions.Count == 0) return;
 
 		var last = Math.Min(currentIndex + PrefetchRows, records.Count - 1);
 		for (var r = currentIndex + 1; r <= last; r++)
-			foreach (var instruction in Output.ImageInstructions)
+			foreach (var instruction in Plan.ImageInstructions)
 				if (ImageSourcePolicy.Classify(
 					    RowValues.GetSource(records[r], instruction.Columns),
-					    Output.AllowLocalPaths,
+					    Plan.AllowLocalPaths,
 					    out var url) == ImageSourceKind.Url)
 					images.Prefetch(url!);
 	}

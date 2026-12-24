@@ -53,7 +53,7 @@ public sealed class GeneratorTests : IAsyncDisposable
 		await _harness.IdleAsync();
 
 		var workflow = _harness.Find(run).Should().BeOfType<GenerationRun>().Subject;
-		workflow.Worksheets.Select(job => job.Output.Source.Worksheet.Name).Should().Equal("A", "C");
+		workflow.Worksheets.Select(job => job.Plan.Source.Worksheet.Name).Should().Equal("A", "C");
 		workflow.Worksheets.Select(job => job.Name).Should().Equal("book/A", "book/C");
 		File.Exists(Path.Combine(_files.Output, "book", "A.pptx")).Should().BeTrue();
 		File.Exists(Path.Combine(_files.Output, "book", "B.pptx")).Should().BeFalse();
@@ -80,7 +80,7 @@ public sealed class GeneratorTests : IAsyncDisposable
 			Texts = [new TextInstruction(new HashSet<string> { "name" }, [new ColumnIdentifier("Provider")])]
 		});
 
-		(await Generator.RunAsync(request with { PresentationType = OutputType.Ppsx, FillNotes = fill })).Require();
+		(await Generator.RunAsync(request with { PresentationType = ResultType.Ppsx, FillNotes = fill })).Require();
 		await _harness.IdleAsync();
 
 		_harness.Runtime.All.Single().Jobs.Single().Error.Should().BeNull();

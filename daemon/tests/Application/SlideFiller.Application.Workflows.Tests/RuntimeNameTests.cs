@@ -151,9 +151,12 @@ public sealed class RuntimeNameTests
 		await host.Runtime.ShutdownAsync().WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
 	}
 
-	/// <summary>A root that cannot be listed or a folder that cannot be removed does not keep the others.</summary>
+	/// <summary>
+	///     A root that cannot be listed or a folder that cannot be removed does not keep the others, and the logs of no
+	///     known run go too.
+	/// </summary>
 	[Fact]
-	public async Task DeleteOrphanFolders_SomeCannotBeCleaned_RemovesTheRest()
+	public async Task DeleteOrphans_SomeCannotBeCleaned_RemovesTheRest()
 	{
 		var host = new Host(0);
 		await host.StartAs("mine", "a");
@@ -163,13 +166,17 @@ public sealed class RuntimeNameTests
 		host.Files.GetDirectories("working").Returns(folders);
 		host.Files.When(files => files.DeleteDirectory(folders[0], true)).Do(_ => throw new IOException());
 
-		host.Runtime.DeleteOrphanFolders();
+		host.Files.GetFiles(Path.GetTempPath()).Returns(["logs/mine.log", "logs/old.v2.log"]);
+
+		host.Runtime.DeleteOrphans();
 
 		host.Files.Received().DeleteDirectory(folders[2], true);
 		host.Files.DidNotReceive().DeleteDirectory(folders[1], Arg.Any<bool>());
+		host.Files.Received().DeleteFile("logs/old.v2.log");
+		host.Files.DidNotReceive().DeleteFile("logs/mine.log");
 	}
 
-	/// <summary>A job of a deleted run is still unwinding: the name stays taken and nothing it tells goes out.</summary>
+	/// <summary>A job of a deleted run is still unwinding: the answer waits for the name to be free, and nothing it tells goes out.</summary>
 	[Fact]
 	public async Task DeleteAsync_JobStillAtWork_NameIsTakenAndLateEventsAreDropped()
 	{
@@ -181,10 +188,10 @@ public sealed class RuntimeNameTests
 
 		var deletion = host.Runtime.DeleteAsync(["same"]);
 		host.Runtime.IsTaken("same").Should().BeTrue();
+		deletion.IsCompleted.Should().BeFalse();
 
 		job.Unwind();
 		await deletion;
-		await host.Runtime.WaitIdleAsync();
 		job.Tell(new WorkflowDeleted("late"));
 
 		host.Runtime.IsTaken("same").Should().BeFalse();

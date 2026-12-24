@@ -114,7 +114,7 @@ internal sealed class RunBoard(Func<string, RunShape> shapeOf, Action<string, ob
 			var shaped = shape.Worksheets[job.Name];
 			var book = run.Books.Find(b => b.Row.Name == shaped.Workbook);
 			if (book is null)
-				run.Books.Add(book = new Book { Row = new WorkbookRow(shaped.Workbook, shaped.Path, default, 0) });
+				run.Books.Add(book = new Book { Row = new WorkbookInfo(shaped.Workbook, shaped.Path, default, 0) });
 			book.Worksheets.Add(new Sheet(job.Name, Wire(job, shaped.Name, shaped.Source, shaped.Presentation)));
 			_addresses[Address(run.Row.Name, shaped.Workbook, shaped.Name)] = job.Name;
 		}
@@ -195,7 +195,7 @@ internal sealed class RunBoard(Func<string, RunShape> shapeOf, Action<string, ob
 			new WorksheetsReordered(++_revision, run.Row.Name, [.. jobs.Select(job => named[job])], time));
 	}
 
-	private static WorkbookRow Summed(Book book)
+	private static WorkbookInfo Summed(Book book)
 	{
 		return book.Row with
 		{
@@ -215,9 +215,9 @@ internal sealed class RunBoard(Func<string, RunShape> shapeOf, Action<string, ob
 			]);
 	}
 
-	private static RunRow Row(WorkflowView view, string saveFolder, string logPath)
+	private static RunInfo Row(WorkflowView view, string saveFolder, string logPath)
 	{
-		return new RunRow(view.Name, view.Status, (int?)view.Order, view.Created,
+		return new RunInfo(view.Name, view.Status, (int?)view.Order, view.Created,
 			view.Finished, saveFolder, logPath, view.Warnings);
 	}
 
@@ -229,14 +229,14 @@ internal sealed class RunBoard(Func<string, RunShape> shapeOf, Action<string, ob
 
 	private sealed class RunNode
 	{
-		public required RunRow Row { get; set; }
+		public required RunInfo Row { get; set; }
 
 		public List<Book> Books { get; } = [];
 	}
 
 	private sealed class Book
 	{
-		public required WorkbookRow Row { get; set; }
+		public required WorkbookInfo Row { get; set; }
 
 		public List<Sheet> Worksheets { get; } = [];
 	}

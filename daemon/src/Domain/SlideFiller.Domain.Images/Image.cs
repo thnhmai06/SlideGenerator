@@ -77,13 +77,7 @@ public abstract class Image : IDisposable, ICloneable
 	public abstract void ToPng(string path);
 
 	/// <summary>
-	///     Whether the bytes of the file this image was opened from can be used as they are: a whole JPEG or PNG
-	///     that needs no rotation and holds 8-bit sRGB or grey. A crop of an image never can.
-	/// </summary>
-	public abstract bool CanCopy();
-
-	/// <summary>
-	///     Writes the image as 8-bit sRGB or grey: PNG when at least one pixel is transparent, JPEG otherwise.
+	///     Writes the image as a PNG in 8-bit sRGB or grey, without metadata.
 	/// </summary>
 	/// <param name="destination">The stream that receives the file.</param>
 	public abstract void Encode(Stream destination);

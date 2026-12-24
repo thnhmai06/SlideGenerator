@@ -85,7 +85,7 @@ public sealed class CompilerTests : IAsyncDisposable
 
 		var sheets = await CompileAsync(_files.Request(_files.Map(CompileFiles.Source(book, "A"))) with
 		{
-			PresentationType = OutputType.Ppsx
+			PresentationType = ResultType.Ppsx
 		});
 
 		sheets.Single().Presentation.Should().EndWith("A.ppsx");

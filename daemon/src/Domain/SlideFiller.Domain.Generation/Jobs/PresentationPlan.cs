@@ -3,7 +3,7 @@
  *
  * Solution: SlideFiller
  * Project: SlideFiller.Domain.Generation
- * File: OutputPlan.cs
+ * File: PresentationPlan.cs
  *
  * This file is part of this solution.
  * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
@@ -29,17 +29,17 @@ namespace SlideFiller.Domain.Generation.Jobs;
 /// <param name="Template">The template slide, with the presentation that hosts it.</param>
 /// <param name="TextInstructions">Rules for mapping worksheet columns to slide text placeholders.</param>
 /// <param name="ImageInstructions">Rules for mapping worksheet columns to slide image shapes.</param>
-/// <param name="OutputPath">Absolute path to the presentation for this worksheet.</param>
+/// <param name="PresentationPath">Absolute path to the presentation for this worksheet.</param>
 /// <param name="AllowLocalPaths">
 ///     Whether a cell value naming an existing local file may be used as an image source; resolved from the
 ///     request at spawn time.
 /// </param>
-public sealed record OutputPlan(
+public sealed record PresentationPlan(
 	WorksheetSource Source,
 	PresentationSource Template,
 	IReadOnlyList<TextInstruction> TextInstructions,
 	IReadOnlyList<ImageInstruction> ImageInstructions,
-	string OutputPath,
+	string PresentationPath,
 	bool AllowLocalPaths = false)
 {
 	/// <summary>Gets whether the placeholders in the speaker notes are filled too.</summary>

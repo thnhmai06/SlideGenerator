@@ -50,7 +50,7 @@ public sealed class GenerationRunLogTests
 		workspace.CacheRoot.Returns(Path.Combine(Path.GetTempPath(), "sg-workflow-log-tests"));
 		var caches = new ImageCacheFactory(files, Substitute.For<ICloudClient>(), Substitute.For<IImageLoader>(),
 			Substitute.For<IHttpClientFactory>(), Substitute.For<ISettingProvider>(), workspace);
-		var services = new SlideServices(Substitute.For<IWorkbookService>(), Substitute.For<IPresentationService>(),
+		var services = new WorksheetServices(Substitute.For<IWorkbookService>(), Substitute.For<IPresentationService>(),
 			files, new TextComposer(Substitute.For<ITemplateEngine>()), Substitute.For<ICropper>(),
 			Substitute.For<IImageLoader>(), TimeProvider.System, Substitute.For<IPictureJoiner>(), workspace);
 		var codec = Substitute.For<IStateCodec>();
@@ -64,7 +64,7 @@ public sealed class GenerationRunLogTests
 			NullLogger<Runtime>.Instance);
 
 		var workflow = await runtime.StartAsync(factory.Create(new GenerationInput(
-			new GenerationRequest("t", Path.GetTempPath(), OutputType.Pptx, false, false, new Recipe([])), [])));
+			new GenerationRequest("t", Path.GetTempPath(), ResultType.Pptx, false, false, new Recipe([])), [])));
 		await runtime.DeleteAsync([workflow.Name]);
 		await runtime.WaitIdleAsync().WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 

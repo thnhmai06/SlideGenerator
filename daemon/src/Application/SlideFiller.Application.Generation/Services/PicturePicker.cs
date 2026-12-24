@@ -144,27 +144,14 @@ internal sealed class PicturePicker(
 		try
 		{
 			// A picture that already has the proportions of the frame has nothing to crop.
-			if (edit.RoiOptions is [var only, ..] && Fits(image.Metadata.Size, size) && image.CanCopy())
-			{
-				var original = new MemoryStream();
-				await using (var file = files.OpenRead(path))
-				{
-					await file.CopyToAsync(original).ConfigureAwait(false);
-				}
-
-				original.Position = 0;
-				return (original, only, null);
-			}
+			if (edit.RoiOptions is [var only, ..] && Fits(image.Metadata.Size, size)) return (Encode(image), only, null);
 
 			// One option a time, to tell which one was used.
 			foreach (var option in edit.RoiOptions)
 			{
 				using var cropped = await cropper.CropAsync(image, size, option).ConfigureAwait(false);
 				if (cropped is null) continue;
-				var encoded = new MemoryStream();
-				cropped.Encode(encoded);
-				encoded.Position = 0;
-				return (encoded, option, null);
+				return (Encode(cropped), option, null);
 			}
 		}
 		catch (Exception ex) when (ex is not OperationCanceledException)
@@ -173,6 +160,14 @@ internal sealed class PicturePicker(
 		}
 
 		return (null, null, new PictureProblem.CropFailed(column, source));
+	}
+
+	private static MemoryStream Encode(Image image)
+	{
+		var encoded = new MemoryStream();
+		image.Encode(encoded);
+		encoded.Position = 0;
+		return encoded;
 	}
 
 	// Less than one pixel would be cut off.

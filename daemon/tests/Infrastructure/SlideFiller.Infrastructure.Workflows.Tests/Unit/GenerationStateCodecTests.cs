@@ -50,7 +50,7 @@ public sealed class GenerationStateCodecTests
 	public void Read_AfterWriteOfGenerationInput_ReturnsTheSameInput()
 	{
 		var codec = CreateCodec();
-		var plan = new OutputPlan(
+		var plan = new PresentationPlan(
 			new WorksheetSource(new WorkbookIdentifier(Path.GetFullPath("data.xlsx")),
 				new WorksheetIdentifier("Sheet1"),
 				new HashSet<ColumnIdentifier> { new("Name") }, new PartitionBlockFilter(1, 3)),
@@ -73,7 +73,7 @@ public sealed class GenerationStateCodecTests
 		{
 			WorkbookName = "data", Name = "Sheet1"
 		};
-		var input = new GenerationInput(new GenerationRequest("run", Path.GetFullPath("out"), OutputType.Ppsx, true, true,
+		var input = new GenerationInput(new GenerationRequest("run", Path.GetFullPath("out"), ResultType.Ppsx, true, true,
 				new Recipe([new Mapping([plan.Source], plan.Template, plan.TextInstructions, plan.ImageInstructions)])),
 			[plan]);
 
@@ -82,11 +82,11 @@ public sealed class GenerationStateCodecTests
 
 		codec.Write(back).Should().Be(json);
 		back.Request.Name.Should().Be(input.Request.Name);
-		back.Request.PresentationType.Should().Be(OutputType.Ppsx);
+		back.Request.PresentationType.Should().Be(ResultType.Ppsx);
 		back.Request.FillNotes.Should().BeTrue();
 		back.Request.Recipe.Mappings.Should().ContainSingle();
-		var output = back.Outputs.Should().ContainSingle().Subject;
-		output.OutputPath.Should().Be(plan.OutputPath);
+		var output = back.Presentations.Should().ContainSingle().Subject;
+		output.PresentationPath.Should().Be(plan.PresentationPath);
 		(output.WorkbookName, output.Name).Should().Be(("data", "Sheet1"));
 		output.AllowLocalPaths.Should().BeTrue();
 		output.Source.RowFilter.Should().Be(new PartitionBlockFilter(1, 3));
@@ -105,7 +105,7 @@ public sealed class GenerationStateCodecTests
 		var template = new PresentationSource(new PresentationIdentifier(Path.GetFullPath("template.pptx")),
 			new SlideIdentifier(1));
 		var stored = JsonNode.Parse(codec.Write(new GenerationInput(new GenerationRequest("run",
-			Path.GetFullPath("out"), OutputType.Pptx, false, false, new Recipe([new Mapping([], template, [], [])])),
+			Path.GetFullPath("out"), ResultType.Pptx, false, false, new Recipe([new Mapping([], template, [], [])])),
 			[])))!;
 		var mapping = stored["Request"]!["Recipe"]!["Mappings"]![0]!;
 		mapping["Sources"] = mapping["Texts"] = mapping["Images"] = null;

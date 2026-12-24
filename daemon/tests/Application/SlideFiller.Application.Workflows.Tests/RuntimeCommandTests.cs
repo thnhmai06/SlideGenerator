@@ -449,14 +449,14 @@ public sealed class RuntimeCommandTests
 		await a.Started();
 		a.Slow = true;
 
-		(await host.Runtime.DeleteAsync([run.Name])).Should().Equal(Outcome.Accepted);
+		var deletion = host.Runtime.DeleteAsync([run.Name]);
 
 		host.Store.Runs.Should().BeEmpty();
 		host.Runtime.List().Should().ContainSingle();
 		host.Runtime.Pause([run.Name]).Should().Equal(Outcome.NotAllowed);
 		host.Runtime.Stop([run.Name]).Should().Equal(Outcome.Accepted);
 		a.Unwind();
-		await host.Runtime.WaitIdleAsync();
+		(await deletion).Should().Equal(Outcome.Accepted);
 
 		host.Runtime.List().Should().BeEmpty();
 		(a.Discards, b.Discards).Should().Be((1, 1));

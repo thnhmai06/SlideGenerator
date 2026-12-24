@@ -30,8 +30,7 @@ internal sealed class ZipPictureJoiner(long chunkBytes = 8 * 1024 * 1024) : IPic
 	/// <inheritdoc />
 	public IPictureJoin? Open(PictureJoinPaths paths)
 	{
-		paths = new PictureJoinPaths(Path.GetFullPath(paths.Presentation), Path.GetFullPath(paths.Pictures),
-			Path.GetFullPath(paths.Target), Path.GetFullPath(paths.ZipDirectory));
+		paths = Full(paths);
 		var presentation = Hash(paths.Presentation);
 		var markers = ReadMarkers(paths.Presentation);
 
@@ -59,6 +58,46 @@ internal sealed class ZipPictureJoiner(long chunkBytes = 8 * 1024 * 1024) : IPic
 		// A crash can come between a batch becoming durable and its pictures being deleted.
 		Delete(paths.Pictures, markers.Values, pending);
 		return new Join(paths, saved, pending, chunkBytes);
+	}
+
+	/// <inheritdoc />
+	public bool TakeBack(PictureJoinPaths paths)
+	{
+		paths = Full(paths);
+		var markers = ReadMarkers(paths.Presentation);
+		var saved = SavedDirectory.Read(paths.ZipDirectory);
+		if (saved is not null && saved.Presentation.AsSpan().SequenceEqual(Hash(paths.Presentation)) &&
+		    Restore(paths.Target, saved))
+		{
+			using var target = ZipFile.OpenRead(paths.Target);
+			foreach (var (name, picture) in markers)
+			{
+				var path = Path.Combine(paths.Pictures, picture);
+				if (File.Exists(path) || target.GetEntry(name) is not { } entry) continue;
+
+				using (var from = entry.Open())
+				using (var to = new FileStream(path + ".tmp", FileMode.Create))
+				{
+					from.CopyTo(to);
+					to.Flush(true);
+				}
+
+				File.Move(path + ".tmp", path, true);
+			}
+		}
+
+		if (!markers.Values.All(picture => File.Exists(Path.Combine(paths.Pictures, picture)))) return false;
+
+		// The directory goes last: it tells that a join was begun.
+		File.Delete(paths.Target);
+		File.Delete(paths.ZipDirectory);
+		return true;
+	}
+
+	private static PictureJoinPaths Full(PictureJoinPaths paths)
+	{
+		return new PictureJoinPaths(Path.GetFullPath(paths.Presentation), Path.GetFullPath(paths.Pictures),
+			Path.GetFullPath(paths.Target), Path.GetFullPath(paths.ZipDirectory));
 	}
 
 	private static byte[] Hash(string path)

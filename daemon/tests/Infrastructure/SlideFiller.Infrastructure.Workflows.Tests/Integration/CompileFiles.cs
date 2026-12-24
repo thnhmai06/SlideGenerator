@@ -107,6 +107,6 @@ internal sealed class CompileFiles : IDisposable
 
 	public GenerationRequest Request(params Mapping[] mappings)
 	{
-		return new GenerationRequest("run", Output, OutputType.Pptx, false, false, new Recipe(mappings));
+		return new GenerationRequest("run", Output, ResultType.Pptx, false, false, new Recipe(mappings));
 	}
 }
