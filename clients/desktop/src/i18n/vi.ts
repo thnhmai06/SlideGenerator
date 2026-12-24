@@ -1,9 +1,11 @@
 import type { Words } from "./en";
+import { about } from "./vi/about";
 import { create } from "./vi/create";
 import { log } from "./vi/log";
 import { problems } from "./vi/problems";
 import { rules } from "./vi/rules";
 import { runs } from "./vi/runs";
+import { settings } from "./vi/settings";
 
 export const vi: Words = {
   shell: {
@@ -24,4 +26,6 @@ export const vi: Words = {
   log,
   problems,
   runs,
+  settings,
+  about,
 };
