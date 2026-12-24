@@ -45,16 +45,16 @@ internal sealed class Generator(
 		await _runLock.WaitAsync().ConfigureAwait(false);
 		try
 		{
-			var compiled = await compiler.CompileAsync(request).ConfigureAwait(false);
-			if (compiled.Count == 0 || compiled.Any(job => job.Problems.Count > 0))
-				return new CompileFailed(compiled);
+			var (problems, compiled) = await compiler.CompileAsync(request).ConfigureAwait(false);
+			if (problems.Count > 0 || compiled.Count == 0 || compiled.Any(job => job.Problems.Count > 0))
+				return new CompileFailed(problems, compiled);
 
 			var outputs = PlanOutputs(request, compiled);
 			var workflow = await runtime.StartAsync(factory.Create(new GenerationInput(request, outputs)))
 				.ConfigureAwait(false);
-			logger.LogInformation("Request started | RunId: {RunId} | Worksheets: {Count}", workflow.Id,
+			logger.LogInformation("Request started | Run: {Run} | Worksheets: {Count}", workflow.Name,
 				outputs.Count);
-			return workflow.Id.ToString();
+			return workflow.Name;
 		}
 		finally
 		{
@@ -67,18 +67,17 @@ internal sealed class Generator(
 	{
 		var chosen = request.Recipe.Mappings
 			.SelectMany(mapping => mapping.Sources.Select(source => (Mapping: mapping, Source: source)));
-		var workbooks = new Dictionary<(string, string?), Guid>();
 
 		return
 		[
 			.. chosen.Zip(compiled).Where(pair => pair.Second.Rows != 0).Select(pair =>
 			{
 				var ((mapping, source), sheet) = pair;
-				var key = (source.Workbook.Path.ToUpperInvariant(), source.Workbook.Password);
-				if (!workbooks.TryGetValue(key, out var workbook)) workbooks[key] = workbook = Guid.CreateVersion7();
-
 				return new OutputPlan(source, mapping.Template, mapping.Texts, mapping.Images, sheet.Presentation,
-					request.AllowLocalPaths) { WorkbookId = workbook, FillNotes = request.FillNotes };
+					request.AllowLocalPaths)
+				{
+					WorkbookName = sheet.WorkbookName, Name = sheet.Name, FillNotes = request.FillNotes
+				};
 			})
 		];
 	}

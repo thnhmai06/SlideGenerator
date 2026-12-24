@@ -25,4 +25,6 @@ namespace SlideFiller.Domain.Generation.Jobs;
 ///     The slide of each warning, 0 for one about the whole file. A slide that is made again takes its warnings with
 ///     it.
 /// </param>
-public readonly record struct WorksheetState(int Saved, int? Total, string? Replacing = null, int[]? Warned = null);
+/// <param name="Missing">What the recipe names and the files lack, as far as the log was told.</param>
+public readonly record struct WorksheetState(int Saved, int? Total, string? Replacing = null, int[]? Warned = null,
+	string[]? Missing = null);

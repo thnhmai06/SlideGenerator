@@ -49,6 +49,7 @@ using SlideFiller.Infrastructure.Images;
 using SlideFiller.Infrastructure.Logging;
 using SlideFiller.Infrastructure.Storage;
 using Workflow = SlideFiller.Application.Workflows.Services.Workflow;
+using SlideFiller.Shared;
 
 namespace SlideFiller.Infrastructure.Workflows.Tests.Integration;
 
@@ -274,7 +275,7 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 				new TextInstruction(new HashSet<string> { "Url" }, [new ColumnIdentifier("Url")])
 			],
 			[],
-			outputPath);
+			outputPath) { WorkbookName = "book", Name = Path.GetFileNameWithoutExtension(outputPath) };
 	}
 
 	/// <summary>Starts a generation workflow of the given outputs through the real runtime.</summary>
@@ -282,7 +283,7 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 	public async Task<GenerationRun> StartAsync(IReadOnlyList<OutputPlan> specs, string? name = null)
 	{
 		var factory = _provider.GetRequiredService<GenerationRunFactory>();
-		var request = new GenerationRequest(name ?? "test", TempRoot, OutputType.Pptx, false, false, new Recipe([]));
+		var request = new GenerationRequest(name ?? (Runtime.IsTaken("test") ? $"test-{Guid.NewGuid():N}" : "test"), TempRoot, OutputType.Pptx, false, false, new Recipe([]));
 		var workflow = factory.Create(new GenerationInput(request, specs));
 		return (GenerationRun)await Runtime.StartAsync(workflow).ConfigureAwait(false);
 	}
@@ -306,7 +307,7 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 		CancellationToken ct = default)
 	{
 		return WaitUntilAsync(() => workflow.Status == status, timeout,
-			$"workflow {workflow.Id} reaches {status} (now {workflow.Status})", ct);
+			$"workflow {workflow.Name} reaches {status} (now {workflow.Status})", ct);
 	}
 
 	/// <summary>Waits until no job is at work.</summary>
@@ -323,22 +324,22 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 	{
 		Events.On = @event =>
 		{
-			if (@event is not RowProgressed { Status: RowStatus.Done } done || done.Row != slide) return;
+			if (@event is not RowProgressed { Status: RowStatus.Done } done || done.Slide != slide) return;
 			Events.On = null;
-			Runtime.Pause([done.Id]).Should().Equal(Outcome.Accepted);
+			Runtime.Pause([done.Run]).Should().Equal(Outcome.Accepted);
 		};
 	}
 
-	/// <summary>The live workflow of an identifier, or <see langword="null" />.</summary>
-	public Workflow? Find(WorkflowId id)
+	/// <summary>The live workflow of a name, or <see langword="null" />.</summary>
+	public Workflow? Find(string name)
 	{
-		return Runtime.All.SingleOrDefault(workflow => workflow.Id == id);
+		return Runtime.All.SingleOrDefault(workflow => workflow.Name == name);
 	}
 
 	/// <summary>The contents of the workflow's <c>.log</c> file, or an empty text when there is none.</summary>
-	public string ReadLog(WorkflowId id)
+	public string ReadLog(string name)
 	{
-		var path = Path.Combine(LogFolder, $"{id.Value}.log");
+		var path = Path.Combine(LogFolder, $"{Naming.FolderName(name)}.log");
 		if (!File.Exists(path)) return "";
 
 		using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
@@ -347,9 +348,9 @@ internal sealed class WorkflowTestHarness : IAsyncDisposable
 	}
 
 	/// <summary>The lines announced for the workflow's log, in publish order.</summary>
-	public IReadOnlyList<LogLine> Announced(WorkflowId id)
+	public IReadOnlyList<LogLine> Announced(string name)
 	{
-		return [.. Events.All.OfType<WorkflowLogWritten>().Where(e => e.Id == id).Select(e => e.Line)];
+		return [.. Events.All.OfType<WorkflowLogWritten>().Where(e => e.Workflow == name).Select(e => e.Line)];
 	}
 
 	/// <summary>

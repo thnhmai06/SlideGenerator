@@ -49,9 +49,9 @@ public sealed class CompilerTests : IAsyncDisposable
 		return CompileAsync(_files.Request(mappings));
 	}
 
-	private Task<IReadOnlyList<CompiledWorksheet>> CompileAsync(GenerationRequest request)
+	private async Task<IReadOnlyList<CompiledWorksheet>> CompileAsync(GenerationRequest request)
 	{
-		return _harness.Service<ICompiler>().CompileAsync(request, Ct);
+		return (await _harness.Service<ICompiler>().CompileAsync(request, Ct)).Worksheets;
 	}
 
 	private async Task<CompiledWorksheet> CompileOneAsync(WorksheetSource source)
@@ -125,9 +125,9 @@ public sealed class CompilerTests : IAsyncDisposable
 			new WorksheetProblem.InvalidRowFilter(book, "Gone"));
 	}
 
-	/// <summary>A worksheet without records beside others warns, makes no file and takes no name.</summary>
+	/// <summary>A worksheet without rows beside others warns and makes no file; its workbook keeps the name.</summary>
 	[Fact]
-	public async Task CompileAsync_OneEmptyWorksheet_WarnsAndTakesNoName()
+	public async Task CompileAsync_OneEmptyWorksheet_WarnsAndMakesNoFile()
 	{
 		var book = _files.Workbook("book.xlsx", ("A", 0), ("B", 2));
 		Directory.CreateDirectory(Path.Combine(_files.Root, "sub"));
@@ -140,7 +140,7 @@ public sealed class CompilerTests : IAsyncDisposable
 		sheets[0].Warnings.Should().Equal(new WorksheetProblem.NoRows(book, "A"));
 		sheets[0].Rows.Should().Be(0);
 		sheets[0].Presentation.Should().Be(Path.Combine(_files.Output, "book", "A.pptx"));
-		sheets[2].Presentation.Should().Be(sheets[0].Presentation);
+		sheets[2].Presentation.Should().Be(Path.Combine(_files.Output, "book (1)", "A.pptx"));
 	}
 
 	/// <summary>A workbook none of whose chosen worksheets has a record blocks on each of them.</summary>
@@ -287,11 +287,14 @@ public sealed class CompilerTests : IAsyncDisposable
 		sheets.Should().HaveCount(2).And.AllSatisfy(job =>
 		{
 			job.Problems.Should().BeEmpty();
-			job.Warnings.Should().Equal(new FallbackNotFound(fallback));
+			job.Warnings.Should().Equal(new TemplateProblem.ShapeNotFound(_files.Template, 1, "Photo"),
+				new FallbackNotFound(fallback));
 		});
 	}
 
-	/// <summary>Outputs that would share a name are numbered, past files already on disk.</summary>
+	/// <summary>
+	///     A worksheet used twice is numbered; a file already on disk is replaced, never passed over.
+	/// </summary>
 	[Fact]
 	public async Task CompileAsync_SharedNames_NumbersTheLaterOnes()
 	{
@@ -301,7 +304,8 @@ public sealed class CompilerTests : IAsyncDisposable
 
 		var sheets = await CompileAsync(_files.Map(CompileFiles.Source(book, "A"), CompileFiles.Source(book, "A")));
 
-		sheets.Select(job => Path.GetFileName(job.Presentation)).Should().Equal("A.pptx", "A (2).pptx");
+		sheets.Select(job => Path.GetFileName(job.Presentation)).Should().Equal("A.pptx", "A (1).pptx");
+		sheets[1].Warnings.OfType<PresentationProblem.WillOverwrite>().Should().ContainSingle();
 	}
 
 	/// <summary>A file where the folder should be, a relative folder and an invalid one cannot be written to.</summary>

@@ -1,17 +1,3 @@
-/*
- * Copyright (C) 2026 Thành Mai (thnhmai06)
- *
- * Solution: SlideFiller
- * Project: SlideFiller.Infrastructure.Workflows
- * File: 20261211035804_InitialCreate.cs
- *
- * This file is part of this solution.
- * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
- *
- * Licensed under the Apache License 2.0.
- * See the LICENSE file in the project root for full license information.
- */
-
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -19,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace SlideFiller.Infrastructure.Workflows.Persistence.Migrations;
 
 /// <inheritdoc />
-public partial class _20261211035804_InitialCreate : Migration
+public partial class _20261224055108_InitialCreate : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -28,33 +14,40 @@ public partial class _20261211035804_InitialCreate : Migration
             name: "Jobs",
             columns: table => new
             {
-                WorkflowId = table.Column<string>(type: "TEXT", nullable: false),
-                Index = table.Column<int>(type: "INTEGER", nullable: false),
+                Workflow = table.Column<string>(type: "TEXT", nullable: false),
+                Key = table.Column<string>(type: "TEXT", nullable: false),
+                Name = table.Column<string>(type: "TEXT", nullable: false),
                 Kind = table.Column<string>(type: "TEXT", nullable: false),
                 Status = table.Column<string>(type: "TEXT", nullable: false),
+                Order = table.Column<long>(type: "INTEGER", nullable: false),
+                Attempt = table.Column<int>(type: "INTEGER", nullable: false),
+                Warnings = table.Column<int>(type: "INTEGER", nullable: false),
+                Finished = table.Column<string>(type: "TEXT", nullable: true),
+                Error = table.Column<string>(type: "TEXT", nullable: true),
                 State = table.Column<string>(type: "TEXT", nullable: false),
                 Updated = table.Column<string>(type: "TEXT", nullable: false)
             },
             constraints: table =>
             {
-                table.PrimaryKey("PK_Jobs", x => new { x.WorkflowId, x.Index });
+                table.PrimaryKey("PK_Jobs", x => new { x.Workflow, x.Key });
             });
 
         migrationBuilder.CreateTable(
             name: "Workflows",
             columns: table => new
             {
-                Id = table.Column<string>(type: "TEXT", nullable: false),
+                Key = table.Column<string>(type: "TEXT", nullable: false),
                 Kind = table.Column<string>(type: "TEXT", nullable: false),
                 Name = table.Column<string>(type: "TEXT", nullable: false),
                 Input = table.Column<string>(type: "TEXT", nullable: false),
-                Status = table.Column<string>(type: "TEXT", nullable: false),
+                Order = table.Column<long>(type: "INTEGER", nullable: true),
+                Attempt = table.Column<int>(type: "INTEGER", nullable: false),
                 Created = table.Column<string>(type: "TEXT", nullable: false),
                 Finished = table.Column<string>(type: "TEXT", nullable: true)
             },
             constraints: table =>
             {
-                table.PrimaryKey("PK_Workflows", x => x.Id);
+                table.PrimaryKey("PK_Workflows", x => x.Key);
             });
     }
 

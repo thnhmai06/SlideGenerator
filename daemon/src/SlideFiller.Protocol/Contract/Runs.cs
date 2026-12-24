@@ -20,7 +20,6 @@ namespace SlideFiller.Protocol.Contract;
 
 /// <summary>A run with its whole tree.</summary>
 public sealed record Run(
-	string Id,
 	string Name,
 	Status Status,
 	int? Order,
@@ -33,7 +32,6 @@ public sealed record Run(
 
 /// <summary>A run without its workbooks.</summary>
 public sealed record RunRow(
-	string Id,
 	string Name,
 	Status Status,
 	int? Order,
@@ -44,16 +42,16 @@ public sealed record RunRow(
 	int Warnings);
 
 /// <summary>A workbook of a run with its worksheets.</summary>
-public sealed record Workbook(string Id, string Path, Status Status, int Warnings, IReadOnlyList<Worksheet> Worksheets);
+public sealed record Workbook(string Name, string Path, Status Status, int Warnings, IReadOnlyList<Worksheet> Worksheets);
 
 /// <summary>A workbook of a run without its worksheets.</summary>
-public sealed record WorkbookRow(string Id, string Path, Status Status, int Warnings);
+public sealed record WorkbookRow(string Name, string Path, Status Status, int Warnings);
 
 /// <summary>A worksheet of a run.</summary>
 /// <param name="Source">The name of the sheet in the workbook.</param>
 /// <param name="Presentation">The path of the result.</param>
 public sealed record Worksheet(
-	string Id,
+	string Name,
 	string Source,
 	string Presentation,
 	Status Status,
@@ -70,6 +68,9 @@ public sealed record Worksheet(
 
 /// <summary>The address of a worksheet.</summary>
 public sealed record WorksheetRef(string Run, string Workbook, string Worksheet);
+
+/// <summary>A worksheet of a run that is already named.</summary>
+public sealed record WorksheetName(string Workbook, string Worksheet);
 
 /// <summary>The level of a run that a log line belongs to.</summary>
 public sealed record At(string Run, string? Workbook, string? Worksheet, int? Row);

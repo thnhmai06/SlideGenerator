@@ -55,7 +55,7 @@ public sealed class WorksheetJobNotesIntegrationTests
 		harness.ReadLog(id).Split('\n').Count(line => line.Contains("links to other slides are left out")).Should().Be(1);
 	}
 
-	private static async Task<(WorkflowId Id, string Output)> RunAsync(WorkflowTestHarness harness, int slide)
+	private static async Task<(string Name, string Output)> RunAsync(WorkflowTestHarness harness, int slide)
 	{
 		var output = Path.Combine(harness.TempRoot, "notes.pptx");
 		var spec = harness.BuildSpec(rowRange: new IndexRangeFilter(1, 2), outputPath: output) with
@@ -71,7 +71,7 @@ public sealed class WorksheetJobNotesIntegrationTests
 		};
 		var workflow = await harness.StartAsync([spec]);
 		await harness.IdleAsync();
-		workflow.Status.Should().Be(Status.Complete, harness.ReadLog(workflow.Id));
-		return (workflow.Id, output);
+		workflow.Status.Should().Be(Status.Complete, harness.ReadLog(workflow.Name));
+		return (workflow.Name, output);
 	}
 }

@@ -55,7 +55,7 @@ public sealed class WorkflowControlIntegrationTests
 		first.State.Saved.Should().Be(parkedAt);
 		harness.Events.All.Count.Should().Be(eventCount, "nothing happens while paused");
 
-		harness.Runtime.Resume([workflow.Id]).Should().Equal(Outcome.Accepted);
+		harness.Runtime.Resume([workflow.Name]).Should().Equal(Outcome.Accepted);
 		await WorkflowTestHarness.WaitForStatusAsync(workflow, Status.Complete, TestTimeout, Ct);
 
 		workflow.Jobs.Should().OnlyContain(job => job.Status == Status.Complete);
@@ -77,7 +77,7 @@ public sealed class WorkflowControlIntegrationTests
 
 		await harness.IdleAsync();
 
-		harness.Runtime.Stop([workflow.Id]).Should().Equal(Outcome.Accepted);
+		harness.Runtime.Stop([workflow.Name]).Should().Equal(Outcome.Accepted);
 		await harness.IdleAsync();
 
 		workflow.Status.Should().Be(Status.Cancelled);
@@ -97,12 +97,12 @@ public sealed class WorkflowControlIntegrationTests
 		await WorkflowTestHarness.WaitUntilAsync(() => workflow.Worksheets[0].Status == Status.Running, TestTimeout,
 			"the job is running", Ct);
 
-		(await harness.Runtime.DeleteAsync([workflow.Id])).Should().Equal(Outcome.Accepted);
+		(await harness.Runtime.DeleteAsync([workflow.Name])).Should().Equal(Outcome.Accepted);
 		await harness.IdleAsync();
 
-		harness.Find(workflow.Id).Should().BeNull();
+		harness.Find(workflow.Name).Should().BeNull();
 		(await harness.Store.LoadAllAsync()).Should().BeEmpty();
-		(await harness.Runtime.DeleteAsync([workflow.Id])).Should().Equal([Outcome.NotFound],
+		(await harness.Runtime.DeleteAsync([workflow.Name])).Should().Equal([Outcome.NotFound],
 			"it is no longer in the runtime");
 	}
 }

@@ -32,6 +32,21 @@ public sealed record PathProblem(string Type, string Message, string Path) : Pro
 public sealed record SheetProblem(string Type, string Message, string Path, string Worksheet)
 	: Problem(Type, Message);
 
+/// <summary>A problem with a column the recipe names.</summary>
+public sealed record ColumnProblem(string Type, string Message, string Path, string Worksheet, string Column)
+	: Problem(Type, Message);
+
+/// <summary>A problem with a shape the recipe names.</summary>
+public sealed record ShapeProblem(string Type, string Message, string Path, int Slide, string Shape)
+	: Problem(Type, Message);
+
+/// <summary>A problem with a placeholder the recipe fills.</summary>
+public sealed record PlaceholderProblem(string Type, string Message, string Path, int Slide, string Placeholder)
+	: Problem(Type, Message);
+
+/// <summary>A run name another run has.</summary>
+public sealed record NameProblem(string Type, string Message, string Name) : Problem(Type, Message);
+
 /// <summary>A problem with a slide of a template.</summary>
 public sealed record SlideProblem(string Type, string Message, string Path, int Slide) : Problem(Type, Message);
 
@@ -45,7 +60,11 @@ public sealed record LinkProblem(string Type, string Message, string? Column, st
 	: Problem(Type, Message);
 
 /// <summary>A run that was not started.</summary>
-public sealed record CompileProblem(string Type, string Message, IReadOnlyList<CompiledWorksheet> Worksheets)
+public sealed record CompileProblem(
+	string Type,
+	string Message,
+	IReadOnlyList<Problem> Problems,
+	IReadOnlyList<CompiledWorksheet> Worksheets)
 	: Problem(Type, Message);
 
 /// <summary>Settings that are not allowed, named by their paths.</summary>

@@ -71,12 +71,12 @@ public sealed class WorksheetJobIntegrationTests
 					new ImageEditInstruction([new AnchorOption { Type = AnchorType.Image }]),
 					FallbackImagePath)
 			],
-			outputPath);
+			outputPath) { WorkbookName = "book", Name = "Data" };
 
 		var workflow = await harness.StartAsync([spec]);
 		await harness.IdleAsync();
 
-		workflow.Status.Should().Be(Status.Complete, harness.ReadLog(workflow.Id));
+		workflow.Status.Should().Be(Status.Complete, harness.ReadLog(workflow.Name));
 		var job = workflow.Worksheets.Single();
 		job.Status.Should().Be(Status.Complete);
 		job.State.Saved.Should().Be(3);
@@ -115,15 +115,15 @@ public sealed class WorksheetJobIntegrationTests
 			new PresentationSource(new PresentationIdentifier(TemplatePath), new SlideIdentifier(1)),
 			[new TextInstruction(new HashSet<string> { "Provider" }, [new ColumnIdentifier("Provider")])],
 			[],
-			Path.Combine(harness.TempRoot, "rows.pptx"));
+			Path.Combine(harness.TempRoot, "rows.pptx")) { WorkbookName = "book", Name = "Data" };
 
 		var workflow = await harness.StartAsync([spec]);
 		await harness.IdleAsync();
 
-		workflow.Status.Should().Be(Status.Complete, harness.ReadLog(workflow.Id));
+		workflow.Status.Should().Be(Status.Complete, harness.ReadLog(workflow.Name));
 		var job = workflow.Worksheets.Single();
 		var events = harness.Events.All.OfType<RowProgressed>().ToList();
-		events.Should().OnlyContain(e => e.Id == workflow.Id && e.Worksheet == job.Id);
+		events.Should().OnlyContain(e => e.Run == workflow.Name && e.Worksheet == ((WorksheetJob)job).Output.Name);
 
 		events.Select(e => e.Row).Distinct().Should().Equal(1, 2, 3);
 		foreach (var slide in new[] { 1, 2, 3 })

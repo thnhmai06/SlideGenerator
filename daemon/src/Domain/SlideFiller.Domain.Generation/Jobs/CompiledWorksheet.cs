@@ -29,11 +29,23 @@ public sealed record CompiledWorksheet(
 	string Presentation,
 	int? Rows,
 	IReadOnlyList<Problem> Problems,
-	IReadOnlyList<Problem> Warnings);
+	IReadOnlyList<Problem> Warnings)
+{
+	/// <summary>Gets what the workbook is called in the run.</summary>
+	public string WorkbookName { get; init; } = "";
+
+	/// <summary>Gets what the worksheet is called in its workbook.</summary>
+	public string Name { get; init; } = "";
+}
+
+/// <summary>What a request would give.</summary>
+/// <param name="Problems">What is wrong with the whole run.</param>
+/// <param name="Worksheets">One entry for each chosen worksheet, in the order of the recipe.</param>
+public sealed record Compilation(IReadOnlyList<Problem> Problems, IReadOnlyList<CompiledWorksheet> Worksheets);
 
 /// <summary>The run was not started.</summary>
-/// <param name="Worksheets">Every chosen worksheet with its findings.</param>
-public sealed record CompileFailed(IReadOnlyList<CompiledWorksheet> Worksheets) : Problem
+/// <param name="Problems">What is wrong with the whole run.</param>
+public sealed record CompileFailed(IReadOnlyList<Problem> Problems, IReadOnlyList<CompiledWorksheet> Worksheets) : Problem
 {
 	/// <inheritdoc />
 	public override string Message => "The run was not started: the request has problems.";

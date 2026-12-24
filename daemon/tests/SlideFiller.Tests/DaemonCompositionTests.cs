@@ -79,7 +79,7 @@ public sealed class DaemonCompositionTests : IDisposable
 		var sender = provider.GetRequiredService<ISender>();
 
 		(await sender.Send(new CompileGeneration(new GenerationRequest("x", Path.GetTempPath(), OutputType.Pptx, false,
-			false, new Recipe([]))))).Should().BeEmpty();
+			false, new Recipe([]))))).Worksheets.Should().BeEmpty();
 		(await sender.Send(new GetSettings())).Should().NotBeNull();
 		await sender.Send(new CheckUpdate());
 		(await sender.Send(new GetUpdate())).Status.Should().Be(UpdateStatus.Idle);
@@ -92,7 +92,7 @@ public sealed class DaemonCompositionTests : IDisposable
 		await using var provider = Compose();
 		var run = Guid.NewGuid().ToString();
 		var path = Path.Combine(_userPath, $"{run}.log");
-		using (var log = provider.GetRequiredService<IRunLogFactory>().Open(path, _ => { }))
+		using (var log = provider.GetRequiredService<IRunLogFactory>().Open(path, run, _ => { }))
 		{
 			log.At("worksheet", "j").Write(LogLevel.Information, new WorkflowStarted(3));
 		}

@@ -15,6 +15,8 @@
 using SlideFiller.Domain.Workflows.Control;
 using SlideFiller.Domain.Workflows.Jobs;
 
+using SlideFiller.Shared;
+
 namespace SlideFiller.Domain.Workflows.Workflows;
 
 /// <summary>The one list of work: the runs by their order, and in each its jobs.</summary>
@@ -38,23 +40,24 @@ public static class Queue
 
 	/// <summary>Moves items together, in the order given, to just before another one; all or nothing.</summary>
 	/// <param name="items">The list, reordered in place.</param>
-	/// <param name="idOf">Identifier of an item.</param>
+	/// <param name="nameOf">Identifier of an item.</param>
 	/// <param name="moved">Items to move.</param>
 	/// <param name="before">Item to put them before; <see langword="null" /> for the end.</param>
 	/// <param name="queued">Whether an item has a place in the queue.</param>
-	public static Outcome Move<T, TId>(List<T> items, Func<T, TId> idOf, IReadOnlyList<TId> moved, TId? before,
-		Func<T, bool> queued) where TId : struct
+	public static Outcome Move<T>(List<T> items, Func<T, string> nameOf, IReadOnlyList<string> moved, string? before,
+		Func<T, bool> queued)
 	{
-		var byId = items.ToDictionary(idOf);
-		var ids = moved.Distinct().ToList();
-		var named = before is { } target ? [.. ids, target] : ids;
+		var byName = items.ToDictionary(nameOf, Naming.Names);
+		var names = moved.Distinct(Naming.Names).ToList();
+		var named = before is { } target ? [.. names, target] : names;
 
-		if (!named.All(byId.ContainsKey)) return Outcome.NotFound;
-		if (!named.All(id => queued(byId[id])) || (before is { } own && ids.Contains(own))) return Outcome.NotAllowed;
+		if (!named.All(byName.ContainsKey)) return Outcome.NotFound;
+		if (!named.All(name => queued(byName[name])) ||
+		    (before is { } own && names.Contains(own, Naming.Names))) return Outcome.NotAllowed;
 
-		var block = ids.Select(id => byId[id]).ToList();
+		var block = names.Select(name => byName[name]).ToList();
 		items.RemoveAll(block.Contains);
-		items.InsertRange(before is { } next ? items.IndexOf(byId[next]) : items.Count, block);
+		items.InsertRange(before is { } next ? items.IndexOf(byName[next]) : items.Count, block);
 		return Outcome.Accepted;
 	}
 }

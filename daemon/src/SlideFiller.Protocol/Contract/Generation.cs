@@ -122,6 +122,11 @@ public sealed record InterestCrop(InterestType InterestType) : Crop;
 
 #region Compile
 
+/// <summary>What a request would give.</summary>
+/// <param name="Problems">What is wrong with the whole run.</param>
+/// <param name="Worksheets">One entry for each chosen worksheet, in the order of the recipe.</param>
+public sealed record CompileResult(IReadOnlyList<Problem> Problems, IReadOnlyList<CompiledWorksheet> Worksheets);
+
 /// <summary>The presentation a run would make and what is in the way.</summary>
 /// <param name="Rows">The rows left after the filter; <c>null</c> when the worksheet cannot be read.</param>
 /// <param name="Problems">What blocks the run.</param>

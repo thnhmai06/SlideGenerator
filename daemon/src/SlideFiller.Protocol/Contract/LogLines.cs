@@ -37,6 +37,9 @@ public sealed record SavedContent(string Type, string Path) : LogContent(Type);
 /// <summary>The texts of a row were filled.</summary>
 public sealed record CountContent(string Type, int Count) : LogContent(Type);
 
+/// <summary>The slide a row became.</summary>
+public sealed record SlideContent(string Type, int Slide) : LogContent(Type);
+
 /// <summary>A picture was put into its shape.</summary>
 public sealed record PlacedContent(string Type, string Shape, string Column, Crop Crop) : LogContent(Type);
 

@@ -100,9 +100,10 @@ public sealed record PictureMissing(string Shape, bool UsedFallback, IReadOnlyLi
 		$"No picture for '{Shape}': {string.Join(" ", Causes.Select(cause => cause.Message.ReplaceLineEndings(" ")))}";
 }
 
-/// <summary>A slide is finished.</summary>
-public sealed record RowDone : LogContent
+/// <summary>A row has its slide.</summary>
+/// <param name="Slide">The slide of the row, from 1.</param>
+public sealed record RowDone(int Slide) : LogContent
 {
 	/// <inheritdoc />
-	public override string Message => "Row done.";
+	public override string Message => $"Row done on slide {Slide}.";
 }

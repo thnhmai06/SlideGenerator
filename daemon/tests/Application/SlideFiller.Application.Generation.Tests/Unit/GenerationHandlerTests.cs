@@ -36,11 +36,11 @@ public sealed class GenerationHandlerTests
 
 	private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-	/// <summary>A started run is answered with its id.</summary>
+	/// <summary>A started run is answered with its name.</summary>
 	[Fact]
 	public async Task Handle_RunGenerationStarted_ReturnsTheRun()
 	{
-		var run = WorkflowId.New().ToString();
+		const string run = "t";
 		_generator.RunAsync(Request).Returns(run);
 
 		var result = await new RunGenerationHandler(_generator).Handle(new RunGeneration(Request), Ct);
@@ -52,7 +52,7 @@ public sealed class GenerationHandlerTests
 	[Fact]
 	public async Task Handle_RunGenerationBlocked_ThrowsTheProblem()
 	{
-		Result<string> failed = new CompileFailed([]);
+		Result<string> failed = new CompileFailed([], []);
 		_generator.RunAsync(Request).Returns(failed);
 
 		var act = async () => await new RunGenerationHandler(_generator).Handle(new RunGeneration(Request), Ct);

@@ -16,6 +16,7 @@ using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using SlideFiller.Domain.Documents.Workbooks;
 using Xunit;
+using SlideFiller.Shared;
 
 namespace SlideFiller.Infrastructure.Workflows.Tests.Integration;
 
@@ -39,17 +40,17 @@ public sealed class WorkflowLogIntegrationTests
 
 		await harness.IdleAsync();
 
-		harness.Runtime.Resume([workflow.Id]);
+		harness.Runtime.Resume([workflow.Name]);
 		await harness.IdleAsync();
 
-		var file = harness.Announced(workflow.Id);
+		var file = harness.Announced(workflow.Name);
 		file.Select(e => e.Number).Should().Equal(Enumerable.Range(1, file.Count).Select(n => (long)n));
-		harness.ReadLog(workflow.Id).Split('\n', StringSplitOptions.RemoveEmptyEntries).Should().HaveCount(file.Count);
+		harness.ReadLog(workflow.Name).Split('\n', StringSplitOptions.RemoveEmptyEntries).Should().HaveCount(file.Count);
 		var messages = file.Select(e => e.Message).ToList();
 		messages.Should().Contain(m => m.StartsWith("Started", StringComparison.Ordinal)).And.Contain("Paused.")
 			.And.Contain("Resumed.").And.Contain(m => m.StartsWith("Read ", StringComparison.Ordinal))
-			.And.Contain(m => m == "Row done.").And.Contain(m => m.StartsWith("Saved ", StringComparison.Ordinal));
-		file.Where(e => e.Message == "Row done.").Should()
+			.And.Contain(m => m.StartsWith("Row done ", StringComparison.Ordinal)).And.Contain(m => m.StartsWith("Saved ", StringComparison.Ordinal));
+		file.Where(e => e.Message.StartsWith("Row done ", StringComparison.Ordinal)).Should()
 			.OnlyContain(e => e.At.Any(at => at.Key == "worksheet") && e.At.Any(at => at.Key == "row"));
 	}
 
@@ -62,9 +63,9 @@ public sealed class WorkflowLogIntegrationTests
 			[harness.BuildSpec(rowRange: new IndexRangeFilter(1, 2)), harness.BuildSpec("NonExistent")], "fails");
 		await harness.IdleAsync();
 
-		var failure = harness.Announced(workflow.Id).Single(e => e.Level == LogLevel.Error);
+		var failure = harness.Announced(workflow.Name).Single(e => e.Level == LogLevel.Error);
 		failure.At.Should().ContainSingle(at => at.Key == "worksheet")
-			.Which.Value.ToString().Should().Contain(workflow.Jobs[1].Id.Value.ToString());
+			.Which.Value.ToString().Should().Be(workflow.Worksheets[1].Output.Name);
 		failure.Message.Should().Contain("NonExistent");
 	}
 
@@ -77,9 +78,9 @@ public sealed class WorkflowLogIntegrationTests
 		var workflow = await harness.StartAsync([harness.BuildSpec()], "delete");
 		await harness.IdleAsync();
 
-		await harness.Runtime.DeleteAsync([workflow.Id]);
+		await harness.Runtime.DeleteAsync([workflow.Name]);
 		await harness.IdleAsync();
 
-		File.Exists(Path.Combine(harness.LogFolder, $"{workflow.Id.Value}.log")).Should().BeFalse();
+		File.Exists(Path.Combine(harness.LogFolder, $"{Naming.FolderName(workflow.Name)}.log")).Should().BeFalse();
 	}
 }

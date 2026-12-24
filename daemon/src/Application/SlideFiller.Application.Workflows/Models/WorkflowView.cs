@@ -21,9 +21,8 @@ namespace SlideFiller.Application.Workflows.Models;
 
 /// <summary>A run as it stands; <paramref name="Order" /> is <see langword="null" /> while it is not in the queue.</summary>
 public sealed record WorkflowView(
-	WorkflowId Id,
-	string Kind,
 	string Name,
+	string Kind,
 	Status Status,
 	long? Order,
 	DateTimeOffset Created,
@@ -34,7 +33,7 @@ public sealed record WorkflowView(
 
 /// <summary>A job as it stands; <paramref name="Order" /> is <see langword="null" /> while it is not in the queue.</summary>
 public sealed record JobView(
-	JobId Id,
+	string Name,
 	string Kind,
 	Status Status,
 	long? Order,

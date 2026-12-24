@@ -3,7 +3,6 @@
     "revision": 7,
     "runs": [
       {
-        "id": "w1",
         "name": "Điểm HK2",
         "status": "Running",
         "order": 1,
@@ -14,13 +13,13 @@
         "warnings": 2,
         "workbooks": [
           {
-            "id": "b1",
+            "name": "DiemHK2",
             "path": "/in/DiemHK2.xlsx",
             "status": "Running",
             "warnings": 2,
             "worksheets": [
               {
-                "id": "j1",
+                "name": "Lop10C",
                 "source": "Lop10C",
                 "presentation": "/out/DiemHK2/Lop10C.pptx",
                 "status": "Failed",
@@ -36,7 +35,7 @@
                 }
               },
               {
-                "id": "j2",
+                "name": "Lop11A",
                 "source": "Lop11A",
                 "presentation": "/out/DiemHK2/Lop11A.pptx",
                 "status": "Pending",
@@ -55,23 +54,23 @@
   },
   "run.pause": [
     {
-      "run": "w1",
+      "run": "Điểm HK2",
       "outcome": "Accepted"
     },
     {
-      "run": "w2",
+      "run": "Đợt 2",
       "outcome": "NotFound"
     }
   ],
   "run.resume": [
     {
-      "run": "w1",
+      "run": "Điểm HK2",
       "outcome": "NotAllowed"
     }
   ],
   "run.stop": [
     {
-      "run": "w1",
+      "run": "Điểm HK2",
       "outcome": "Accepted"
     }
   ],
@@ -79,62 +78,71 @@
   "run.reorder": "Accepted",
   "run.worksheet.pause": [
     {
-      "run": "w1",
-      "workbook": "b1",
-      "worksheet": "j1",
+      "run": "Điểm HK2",
+      "workbook": "DiemHK2",
+      "worksheet": "Lop10C",
       "outcome": "Accepted"
     }
   ],
   "run.worksheet.resume": [
     {
-      "run": "w1",
-      "workbook": "b1",
-      "worksheet": "j1",
+      "run": "Điểm HK2",
+      "workbook": "DiemHK2",
+      "worksheet": "Lop10C",
       "outcome": "Accepted"
     }
   ],
   "run.worksheet.stop": [
     {
-      "run": "w1",
-      "workbook": "b1",
-      "worksheet": "j1",
+      "run": "Điểm HK2",
+      "workbook": "DiemHK2",
+      "worksheet": "Lop10C",
       "outcome": "Accepted"
     }
   ],
   "run.worksheet.delete": [],
   "run.worksheet.reorder": "NotAllowed",
-  "generation.compile": [
-    {
-      "workbook": "/in/DiemHK2.xlsx",
-      "worksheet": "Lop10C",
-      "presentation": "/out/DiemHK2/Lop10C.pptx",
-      "rows": null,
-      "problems": [
-        {
-          "type": "Workbook.PasswordRequired",
-          "message": "m",
-          "path": "/in/DiemHK2.xlsx"
-        }
-      ],
-      "warnings": [
-        {
-          "type": "Presentation.WillOverwrite",
-          "message": "m",
-          "path": "/out/DiemHK2/Lop10C.pptx"
-        }
-      ]
-    },
-    {
-      "workbook": "/in/a.csv",
-      "worksheet": "a",
-      "presentation": "/out/a/a.pptx",
-      "rows": 3,
-      "problems": [],
-      "warnings": []
-    }
-  ],
+  "generation.compile": {
+    "problems": [
+      {
+        "type": "Generation.NameTaken",
+        "message": "m",
+        "name": "Điểm HK2"
+      }
+    ],
+    "worksheets": [
+      {
+        "workbook": "/in/DiemHK2.xlsx",
+        "worksheet": "Lop10C",
+        "presentation": "/out/DiemHK2/Lop10C.pptx",
+        "rows": null,
+        "problems": [
+          {
+            "type": "Workbook.PasswordRequired",
+            "message": "m",
+            "path": "/in/DiemHK2.xlsx"
+          }
+        ],
+        "warnings": [
+          {
+            "type": "Presentation.WillOverwrite",
+            "message": "m",
+            "path": "/out/DiemHK2/Lop10C.pptx"
+          }
+        ]
+      },
+      {
+        "workbook": "/in/a.csv",
+        "worksheet": "a",
+        "presentation": "/out/a/a.pptx",
+        "rows": 3,
+        "problems": [],
+        "warnings": []
+      }
+    ]
+  },
   "generation.run": {
-    "run": "w1"
+    "run": "Điểm HK2"
   },
   "document.workbook.summarize": {
     "sheets": [

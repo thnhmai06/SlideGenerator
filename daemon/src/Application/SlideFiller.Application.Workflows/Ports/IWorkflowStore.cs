@@ -36,10 +36,10 @@ public interface IWorkflowStore
 	Task SaveNowAsync(JobRecord job);
 
 	/// <summary>Deletes a run with its jobs.</summary>
-	Task DeleteAsync(WorkflowId id);
+	Task DeleteAsync(string workflow);
 
 	/// <summary>Deletes jobs of a run.</summary>
-	Task DeleteJobsAsync(WorkflowId id, IReadOnlyList<JobId> jobs);
+	Task DeleteJobsAsync(string workflow, IReadOnlyList<string> jobs);
 
 	/// <summary>Gets everything that is stored.</summary>
 	Task<IReadOnlyList<(WorkflowRecord Workflow, IReadOnlyList<JobRecord> Jobs)>> LoadAllAsync();

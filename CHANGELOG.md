@@ -17,6 +17,9 @@ What users notice in each version. The format follows [Keep a Changelog](https:/
 - Before a run starts you see every file it will make and everything that stands in the way, all at once.
 - You can change the order of runs and files while they work. What is higher in the list goes first.
 - Two windows can be open at the same time and show the same work.
+- Each run has a name you give it. A name can be used again once the run of that name is deleted.
+- Before a run starts you are told about columns, picture shapes and placeholders your choices name but the files do not have, and about columns with the same header.
+- Results and messages refer to a row by its number in the worksheet, also when only some rows are used.
 - Release notes are shown in the app, with the date and the size of the update.
 
 ### Changed

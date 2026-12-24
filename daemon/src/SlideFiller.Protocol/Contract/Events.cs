@@ -46,7 +46,7 @@ public sealed record WorksheetChanged(long Revision, string Run, string Workbook
 public sealed record WorksheetDeleted(long Revision, string Run, string Workbook, string Worksheet, DateTimeOffset Timestamp);
 
 /// <summary>The queue of the worksheets of a run, in its new order.</summary>
-public sealed record WorksheetsReordered(long Revision, string Run, IReadOnlyList<string> Worksheets, DateTimeOffset Timestamp);
+public sealed record WorksheetsReordered(long Revision, string Run, IReadOnlyList<WorksheetName> Worksheets, DateTimeOffset Timestamp);
 
 #endregion
 
@@ -58,6 +58,7 @@ public sealed record RowProgressed(
 	string Workbook,
 	string Worksheet,
 	int Row,
+	int? Slide,
 	RowStatus Status,
 	RowStage Stage,
 	DateTimeOffset Timestamp);

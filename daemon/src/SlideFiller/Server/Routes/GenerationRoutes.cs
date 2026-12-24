@@ -34,17 +34,17 @@ internal static class GenerationRoutes
 {
 	public static void Add(Router router, ISender sender)
 	{
-		router.On<GenerationRequest, IReadOnlyList<CompiledWorksheet>>("generation.compile", request =>
+		router.On<GenerationRequest, CompileResult>("generation.compile", request =>
 		{
 			var message = new CompileGeneration(Translate(request));
 			return async () =>
 			{
-				var sheets = await sender.Send(message).ConfigureAwait(false);
-				return
+				var (problems, sheets) = await sender.Send(message).ConfigureAwait(false);
+				return new CompileResult([.. problems.Select(ProblemNames.ToWire)],
 				[
 					.. sheets.Select(sheet => new CompiledWorksheet(sheet.Workbook, sheet.Worksheet, sheet.Presentation, sheet.Rows,
 						[.. sheet.Problems.Select(ProblemNames.ToWire)], [.. sheet.Warnings.Select(ProblemNames.ToWire)]))
-				];
+				]);
 			};
 		});
 		router.On<GenerationRequest, RunStarted>("generation.run", request =>
@@ -66,7 +66,7 @@ internal static class GenerationRoutes
 
 	private static AppRequest Translate(GenerationRequest request)
 	{
-		return new AppRequest(request.Name, Paths.Full(request.SaveFolder), (AppOutput)request.PresentationType,
+		return new AppRequest(request.Name.Normalize(), Paths.Full(request.SaveFolder), (AppOutput)request.PresentationType,
 			request.AllowLocalPaths, request.FillNotes,
 			new Recipes.Recipe([.. request.Recipe.Mappings.Select(Translate)]));
 	}

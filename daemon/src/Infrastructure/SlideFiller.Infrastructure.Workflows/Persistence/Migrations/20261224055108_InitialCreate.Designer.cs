@@ -10,8 +10,8 @@ using SlideFiller.Infrastructure.Workflows.Persistence;
 namespace SlideFiller.Infrastructure.Workflows.Persistence.Migrations;
 
 [DbContext(typeof(WorkflowsDbContext))]
-[Migration("20261223171457_Queue")]
-partial class _20261223171457_Queue
+[Migration("20261224055108_InitialCreate")]
+partial class _20261224055108_InitialCreate
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -21,10 +21,10 @@ partial class _20261223171457_Queue
 
         modelBuilder.Entity("SlideFiller.Infrastructure.Workflows.Persistence.JobRow", b =>
             {
-                b.Property<string>("WorkflowId")
+                b.Property<string>("Workflow")
                     .HasColumnType("TEXT");
 
-                b.Property<string>("Id")
+                b.Property<string>("Key")
                     .HasColumnType("TEXT");
 
                 b.Property<int>("Attempt")
@@ -37,6 +37,10 @@ partial class _20261223171457_Queue
                     .HasColumnType("TEXT");
 
                 b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Name")
                     .IsRequired()
                     .HasColumnType("TEXT");
 
@@ -58,14 +62,14 @@ partial class _20261223171457_Queue
                 b.Property<int>("Warnings")
                     .HasColumnType("INTEGER");
 
-                b.HasKey("WorkflowId", "Id");
+                b.HasKey("Workflow", "Key");
 
                 b.ToTable("Jobs");
             });
 
         modelBuilder.Entity("SlideFiller.Infrastructure.Workflows.Persistence.WorkflowRow", b =>
             {
-                b.Property<string>("Id")
+                b.Property<string>("Key")
                     .HasColumnType("TEXT");
 
                 b.Property<int>("Attempt")
@@ -93,7 +97,7 @@ partial class _20261223171457_Queue
                 b.Property<long?>("Order")
                     .HasColumnType("INTEGER");
 
-                b.HasKey("Id");
+                b.HasKey("Key");
 
                 b.ToTable("Workflows");
             });

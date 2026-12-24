@@ -12,6 +12,7 @@
  * See the LICENSE file in the project root for full license information.
  */
 
+using System.Text;
 using FluentAssertions;
 using Xunit;
 
@@ -112,4 +113,38 @@ public sealed class NamingTests
 	}
 
 	#endregion
+
+	/// <summary>Names that differ only in case or in how accents are composed are one name.</summary>
+	[Fact]
+	public void Names_DifferingInCaseOrComposition_AreEqual()
+	{
+		Naming.Names.Equals("Đợt một", "đợt MỘT".Normalize(NormalizationForm.FormD)).Should().BeTrue();
+		Naming.Names.Equals("Lop10A", "Lop10B").Should().BeFalse();
+	}
+
+	/// <summary>A folder is named so that every system can hold it.</summary>
+	[Theory]
+	[InlineData("a/b:c?", "a_b_c_")]
+	[InlineData("kỳ 2. . ", "kỳ 2")]
+	[InlineData("con", "_con")]
+	[InlineData("COM1.old", "_COM1.old")]
+	[InlineData("...", "_")]
+	public void FolderName_AnyName_IsAllowedEverywhere(string name, string folder)
+	{
+		Naming.FolderName(name).Should().Be(folder);
+	}
+
+	/// <summary>A long name is cut to sixty characters.</summary>
+	[Fact]
+	public void FolderName_LongName_HasSixtyCharacters()
+	{
+		Naming.FolderName(new string('a', 61)).Should().HaveLength(60);
+	}
+
+	/// <summary>Later equal names are numbered, past a name another item has by itself.</summary>
+	[Fact]
+	public void Unique_RepeatedName_SkipsTheNumberThatIsTaken()
+	{
+		Naming.Unique(["X", "x", "X (1)", "X"]).Should().Equal("X", "x (2)", "X (1)", "X (3)");
+	}
 }

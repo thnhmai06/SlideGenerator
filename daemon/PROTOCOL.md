@@ -24,10 +24,16 @@ client that asked.
 state. You use them at the first connection and after losing it, so there is one way to get the state and it is used every
 day. The daemon sends no snapshot event at connection, which would be a second way to do the same thing.
 
-**Who it is, where it stands and how urgent it is are three things.** A run, a workbook and a worksheet each have a random id
-that never changes and is never reused. An address reads from the oldest ancestor down: `{run, workbook, worksheet, row}`.
+**Who it is, where it stands and how urgent it is are three things.** A run, a workbook and a worksheet are known by
+their names, which never change. An address reads from the oldest ancestor down: `{run, workbook, worksheet, row}`.
 `order` says how urgent it is, and the user changes it at any time. An index that also meant priority would change its
 meaning when the user drags, and a command on its way would hit another worksheet.
+
+A name is unique inside its parent only. The user names a run. A workbook is named after its file without the extension,
+and a worksheet after its sheet; when one run holds two workbooks of one name, or one sheet twice, the later ones are
+`DiemHK2 (1)` or `Lop10A (1)`. Names are told apart composed the same way (NFC) and ignoring case, in events as in
+requests. The name of a run is also taken by any name that would give the same folder (`a?b` and `a*b`), and it is free
+again only when a deleted run has stopped and its log and cache are gone.
 
 **Order is priority.** The list the user sees is the queue. The worksheets at the top run.
 
@@ -72,7 +78,7 @@ A request calls the method `send` with the message name and its body. The body i
 fields:
 
 ```json
-{"jsonrpc":"2.0","id":1,"method":"send","params":["run.pause",{"runs":["01a28523-57a1-79ed-9600-dce19da8e3c8"]}]}
+{"jsonrpc":"2.0","id":1,"method":"send","params":["run.pause",{"runs":["Diem HK2"]}]}
 ```
 
 The answer carries the same `id` and either `result` or `error`. Answers may arrive in another order than the requests.
@@ -89,7 +95,7 @@ answer.
 ## Conventions
 
 - Field names are camelCase and enum values PascalCase strings. Times are ISO 8601.
-- An id is a plain string. Names are flat: `"worksheet": "Lop10C"`.
+- A name is a plain string. Addresses are flat: `"worksheet": "Lop10C"`.
 - A field marked `?` may be left out of a request. In a reply or an event every field is present, and `null` means that
   there is no value.
 - Paths are absolute. A path that is not is refused.
@@ -102,17 +108,18 @@ The shapes below use TypeScript notation because it is short.
 ## Shared types
 
 ```ts
-type Id = string
+type Name = string
 type Time = string
 
-type WorksheetRef = { run: Id, workbook: Id, worksheet: Id }
-type At = { run: Id, workbook: Id | null, worksheet: Id | null, row: number | null }
+type WorksheetName = { workbook: Name, worksheet: Name }   // inside one run
+type WorksheetRef = { run: Name, workbook: Name, worksheet: Name }
+type At = { run: Name, workbook: Name | null, worksheet: Name | null, row: number | null }
 
 type Status = "Pending" | "Running" | "Paused" | "Complete" | "Failed" | "Cancelled"
 type Outcome = "Accepted" | "NotAllowed" | "NotFound"
 
 type Run = {
-  id: Id, name: string, status: Status,
+  name: Name, status: Status,
   order: number | null,                     // null: it is not in the queue
   created: Time, finished: Time | null,
   saveFolder: string, logPath: string,
@@ -120,12 +127,12 @@ type Run = {
   workbooks: Workbook[]
 }
 type Workbook = {
-  id: Id, path: string, status: Status,
+  name: Name, path: string, status: Status,
   warnings: number,                         // the sum of its worksheets
   worksheets: Worksheet[]
 }
 type Worksheet = {
-  id: Id,
+  name: Name,
   source: string,                           // the name of the sheet in the workbook
   presentation: string,                     // the path of the result
   status: Status, order: number | null,
@@ -177,13 +184,13 @@ flowchart LR
 
 ```ts
 run.pause | resume | stop | delete
-  { runs: Id[] }  ->  { run: Id, outcome: Outcome }[]
+  { runs: Name[] }  ->  { run: Name, outcome: Outcome }[]
 
 run.worksheet.pause | resume | stop | delete
-  { worksheets: WorksheetRef[] }  ->  { run: Id, workbook: Id, worksheet: Id, outcome: Outcome }[]
+  { worksheets: WorksheetRef[] }  ->  { run: Name, workbook: Name, worksheet: Name, outcome: Outcome }[]
 
-run.reorder            { runs: Id[], before: Id | null }                  ->  Outcome
-run.worksheet.reorder  { run: Id, worksheets: Id[], before: Id | null }   ->  Outcome
+run.reorder            { runs: Name[], before: Name | null }              ->  Outcome
+run.worksheet.reorder  { run: Name, worksheets: WorksheetName[], before: WorksheetName | null }  ->  Outcome
 ```
 
 The daemon judges every item on its own and answers in the order of the request. One refused item does not affect the
@@ -196,7 +203,7 @@ others. There is no command for a workbook: send all its worksheets.
 | stop | `Pending`, `Running`, `Paused`, `Failed` | such a worksheet |
 | delete | `Complete`, `Failed`, `Cancelled` | any status: a run that is not over is stopped first |
 
-- `NotFound`: the id is unknown, or the address does not fit together (the worksheet is not in that workbook or that run).
+- `NotFound`: the name is unknown, or the address does not fit together (the worksheet is not in that workbook or that run).
 - `Accepted` means that the daemon took the command, not that the work already stopped. Events tell the rest.
 - Deleting removes the item from the lists and never deletes a finished presentation. A deleted `Failed` worksheet leaves no
   working file behind. A deleted run takes its log file and its picture cache with it, and stays deleted after a restart.
@@ -207,7 +214,7 @@ Reordering:
 
 - The named items move together, in the order given, to just before `before`. `null` puts them at the end. When the order
   is A, B, C, D, then `{"runs": ["C", "D"], "before": "A"}` gives C, D, A, B.
-- It is all or nothing. An unknown id gives `NotFound`. An item without a place in the queue, or a `before` that is one of
+- It is all or nothing. An unknown name gives `NotFound`. An item without a place in the queue, or a `before` that is one of
   the moved items, gives `NotAllowed`. Either way nothing moves.
 - To drag a workbook, send all its worksheets. A workbook stands where its first worksheet stands.
 
@@ -245,15 +252,20 @@ type CompiledWorksheet = {
   problems: Problem[],                                       // block the run
   warnings: Problem[]                                        // do not
 }
+type Compilation = {
+  problems: Problem[],                   // of the whole run: Generation.NameMissing, Generation.NameTaken
+  worksheets: CompiledWorksheet[]
+}
 
-generation.compile  GenerationRequest  ->  CompiledWorksheet[]
-generation.run      GenerationRequest  ->  { run: Id }
+generation.compile  GenerationRequest  ->  Compilation
+generation.run      GenerationRequest  ->  { run: Name }
 ```
 
 - `generation.compile` answers "if I started now, which presentations would be made and what is in the way?". It creates nothing
   and remembers nothing. It returns one item for each chosen worksheet, in the order of the recipe, with all its problems.
-- `generation.run` compiles again, because files may have changed since. If any item has a problem it starts nothing and
-  fails with `Generation.CompileFailed`, which carries the list. Otherwise it starts the run and returns its id.
+- `generation.run` compiles again, because files may have changed since. If any item has a problem, or the run has one, it starts
+  nothing and fails with `Generation.CompileFailed`, which carries both lists. Otherwise it starts the run and returns its
+  name. Of two clients asking for one name, one gets it.
 - The daemon does not watch files or remember a form. It becomes responsible at `generation.run`, with the input it gets
   there.
 - The new run is last in the queue. Its input is stored, so later changes to the form do not touch it.
@@ -278,7 +290,7 @@ document.template.previewSlides  { path: string, slides: number[] }
 ```
 
 - `previewRows` returns at most 20 rows, those the filter keeps. `total` is how many it keeps. `row` is the number in
-  the worksheet, not in the filtered list. `values` follow the order of `headers`.
+  the worksheet, header not counted, not in the filtered list. It is the `row` of the log and of `run.row.progressed`. `values` follow the order of `headers`.
 - `shapes` are those that can take a picture, listed from back to front. Sizes and positions are pixels at 96 dpi.
 - `placeholders` come from every text box of the slide: shapes, cells of tables, SmartArt graphics, and the titles, labels
   and text boxes of charts. `notePlaceholders` come from the speaker notes and are filled only with `fillNotes`. Both are
@@ -367,18 +379,18 @@ resumes by itself.
 ```ts
 "run.added"             { revision, run: Run }                      // the whole tree
 "run.changed"           { revision, run: Run without workbooks }
-"run.deleted"           { revision, run: Id }
-"run.reordered"         { revision, runs: Id[] }                              // the whole queue
-"run.logged"            { run: Id, line: LogLine }
+"run.deleted"           { revision, run: Name }
+"run.reordered"         { revision, runs: Name[] }                            // the whole queue
+"run.logged"            { run: Name, line: LogLine }
 
-"run.workbook.changed"  { revision, run: Id, workbook: Workbook without worksheets }
-"run.workbook.deleted"  { revision, run: Id, workbook: Id }
+"run.workbook.changed"  { revision, run: Name, workbook: Workbook without worksheets }
+"run.workbook.deleted"  { revision, run: Name, workbook: Name }
 
-"run.worksheet.changed"    { revision, run: Id, workbook: Id, worksheet: Worksheet }
-"run.worksheet.deleted"    { revision, run: Id, workbook: Id, worksheet: Id }
-"run.worksheet.reordered"  { revision, run: Id, worksheets: Id[] }           // the whole queue of the run
+"run.worksheet.changed"    { revision, run: Name, workbook: Name, worksheet: Worksheet }
+"run.worksheet.deleted"    { revision, run: Name, workbook: Name, worksheet: Name }
+"run.worksheet.reordered"  { revision, run: Name, worksheets: WorksheetName[] } // the whole queue of the run
 
-"run.row.progressed"  { run: Id, workbook: Id, worksheet: Id, row: number,
+"run.row.progressed"  { run: Name, workbook: Name, worksheet: Name, row: number, slide: number | null,
                                status: "Processing" | "Done",
                                stage: "None" | "Downloading" | "CroppingImage" | "SavingOutput" }
 
@@ -394,6 +406,7 @@ resumes by itself.
 - One change of a worksheet is told for the worksheet, then its workbook, then its run.
 - `run.row.progressed` is about the row being made right now. It is not stored, so it has no `revision`. When a
   worksheet stops being `Running`, forget its unfinished row.
+- `row` is the row of the worksheet, and `slide` the slide it became, known once the row is `Done`.
 
 ## Revision, connecting and losing the connection
 
@@ -452,12 +465,16 @@ has its `type` and `message`.
 | `Worksheet.NotFound` | `path`, `worksheet` | The workbook has no such worksheet |
 | `Worksheet.InvalidRowFilter` | `path`, `worksheet` | The filter makes no sense, such as an end before its start |
 | `Worksheet.NoRows` | `path`, `worksheet` | This worksheet has no row, and others of its workbook do |
+| `Worksheet.ColumnNotFound` | `path`, `worksheet`, `column` | A column the recipe uses is not there |
+| `Worksheet.DuplicateColumn` | `path`, `worksheet`, `column` | Two columns have this header; the first is used |
 | `Template.NotFound` | `path` | It does not exist or cannot be reached |
 | `Template.Locked` | `path` | Another program holds it |
 | `Template.Corrupt` | `path` | It cannot be read as a presentation |
 | `Template.PasswordProtected` | `path` | It needs a password, which is not supported |
 | `Template.InvalidSlide` | `path`, `slide` | It has no such slide |
 | `Template.NothingToReplace` | `path`, `slide` | No text and no picture is to be replaced |
+| `Template.ShapeNotFound` | `path`, `slide`, `shape` | The slide has no picture shape of this name |
+| `Template.PlaceholderNotFound` | `path`, `slide`, `placeholder` | The slide does not hold it (with `fillNotes`, nor do its notes) |
 | `Template.Changed` | `path`, `slide` | It was edited during the run and does not fit the unfinished presentation any more |
 | `Presentation.Locked` | `path` | The old result is open in another program |
 | `Presentation.FolderNotWritable` | `path` | The folder cannot be created or written to |
@@ -470,7 +487,9 @@ has its `type` and `message`.
 | `Picture.PathNotFull` | `column`, `source` | A local path that is not absolute |
 | `Picture.CropFailed` | `column`, `source` | None of the crops works on it |
 | `Picture.FallbackNotFound` | `path` | The fallback picture does not exist |
-| `Generation.CompileFailed` | `worksheets: CompiledWorksheet[]` | The run was not started |
+| `Generation.NameMissing` | | The run has no name |
+| `Generation.NameTaken` | `name` | A run of this name, or with the same folder, is there, or a deleted one has not stopped yet |
+| `Generation.CompileFailed` | `problems: Problem[]`, `worksheets: CompiledWorksheet[]` | The run was not started |
 | `Settings.OutOfRange` | `fields: string[]` | Values that are not allowed |
 | `Update.CheckFailed`, `Update.DownloadFailed` | | |
 | `Protocol.UnknownMessage`, `Protocol.InvalidBody` | | A mistake of the client |
@@ -531,11 +550,16 @@ Content of the log of a run (▲: counted as a warning):
 | row | `Row.TextsFilled` | `count` | |
 | row | `Picture.Placed` | `shape`, `column`, `crop` | |
 | row | `Picture.Missing` ▲ | `shape`, `usedFallback`, `causes: Problem[]` | once per picture, whatever was tried |
-| row | `Row.Done` | | |
+| row | `Row.Done` | `slide` | |
 
 An error is written once, on its own level, as a line whose content is the `Problem`. The end of the run only summarizes
-it. To build the list of rows of a worksheet, read this log: for a row that appears more than once, the last lines count,
-and rows after `Worksheet.current` are not done, whatever older lines say.
+it. To build the list of rows of a worksheet, read this log: for a row that appears more than once the last `Row.Done`
+counts, and `Worksheet.StartedOver` clears the rows before it. A `Row.Done` whose `slide` is after
+`Worksheet.current` is not done, whatever older lines say.
+
+The warnings `Worksheet.ColumnNotFound`, `Worksheet.DuplicateColumn`, `Template.ShapeNotFound` and
+`Template.PlaceholderNotFound` are looked for again when a worksheet runs, in the files as they are then, and each is
+written once on the worksheet and counted in `warnings`.
 
 ## Example
 

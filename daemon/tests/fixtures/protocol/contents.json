@@ -93,6 +93,7 @@
     ]
   },
   "Row.Done": {
-    "type": "Row.Done"
+    "type": "Row.Done",
+    "slide": 6
   }
 }

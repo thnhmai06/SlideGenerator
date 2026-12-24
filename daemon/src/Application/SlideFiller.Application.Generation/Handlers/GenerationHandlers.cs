@@ -22,10 +22,10 @@ namespace SlideFiller.Application.Generation.Handlers;
 
 /// <summary>Handles <see cref="CompileGeneration" />.</summary>
 public sealed class CompileGenerationHandler(ICompiler compiler)
-	: IRequestHandler<CompileGeneration, IReadOnlyList<CompiledWorksheet>>
+	: IRequestHandler<CompileGeneration, Compilation>
 {
 	/// <inheritdoc />
-	public async ValueTask<IReadOnlyList<CompiledWorksheet>> Handle(CompileGeneration request, CancellationToken ct)
+	public async ValueTask<Compilation> Handle(CompileGeneration request, CancellationToken ct)
 	{
 		return await compiler.CompileAsync(request.Request, ct).ConfigureAwait(false);
 	}

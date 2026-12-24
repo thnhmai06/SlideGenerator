@@ -48,26 +48,26 @@ public sealed class WorkflowResumeIntegrationTests
 		await first.ForceRunningRowsAsync(Ct);
 		var persistedRow = Persisted(await first.Store.LoadAllAsync(), first).Saved;
 		persistedRow.Should().BeGreaterThanOrEqualTo(1);
-		var linesBefore = first.ReadLog(workflow.Id).Split('\n').Length;
+		var linesBefore = first.ReadLog(workflow.Name).Split('\n').Length;
 
 		await using var second = WorkflowTestHarness.OpenRecoveredOn(first);
 		await second.Runtime.RecoverAsync(Ct);
 
-		var recovered = second.Find(workflow.Id).Should().BeOfType<GenerationRun>().Subject;
+		var recovered = second.Find(workflow.Name).Should().BeOfType<GenerationRun>().Subject;
 		recovered.Status.Should().Be(Status.Paused, "recovery never runs anything by itself");
 		recovered.Worksheets[0].Status.Should().Be(Status.Paused);
 		recovered.Worksheets[0].State.Saved.Should().Be(persistedRow);
 		File.Exists(outputPath).Should().BeFalse();
 
-		second.Runtime.Resume([recovered.Id]).Should().Equal(Outcome.Accepted);
+		second.Runtime.Resume([recovered.Name]).Should().Equal(Outcome.Accepted);
 		// Idle comes after the final status is stored; the status in memory changes just before that.
 		await second.IdleAsync();
 
-		recovered.Status.Should().Be(Status.Complete, second.ReadLog(workflow.Id));
+		recovered.Status.Should().Be(Status.Complete, second.ReadLog(workflow.Name));
 		recovered.Worksheets[0].Status.Should().Be(Status.Complete);
 				File.Exists(outputPath).Should().BeTrue();
 		File.Exists(Path.ChangeExtension(outputPath, ".partial.pptx")).Should().BeFalse();
-		second.ReadLog(workflow.Id).Split('\n').Length.Should().BeGreaterThan(linesBefore,
+		second.ReadLog(workflow.Name).Split('\n').Length.Should().BeGreaterThan(linesBefore,
 			"the recovered run appends to the same log file");
 		await second.Store.FlushAsync();
 		(await second.Store.LoadAllAsync()).Single().Jobs.Should().OnlyContain(job => job.Status == Status.Complete);

@@ -186,7 +186,7 @@ public sealed class WorksheetJobRecoveryTests : IDisposable
 
 		await ShouldHaveResult(harness, job, Names(1, slides));
 		job.State.Total.Should().Be(slides);
-		if (now != 12) harness.ReadLog(job.Workflow.Id).Should().Contain($"12 rows before, {now} now");
+		if (now != 12) harness.ReadLog(job.Workflow.Name).Should().Contain($"12 rows before, {now} now");
 	}
 
 	/// <summary>A pause in the middle of a slide drops that slide and keeps the finished ones and their warnings.</summary>
@@ -267,7 +267,7 @@ public sealed class WorksheetJobRecoveryTests : IDisposable
 		await ResumeAsync(harness, job);
 
 		await ShouldHaveResult(harness, job, ["new-1", .. Names(2, 12)]);
-		harness.ReadLog(job.Workflow.Id).Should().Contain("starts over");
+		harness.ReadLog(job.Workflow.Name).Should().Contain("starts over");
 	}
 
 	/// <summary>A change of the template shows on the slides made after it.</summary>
@@ -337,7 +337,7 @@ public sealed class WorksheetJobRecoveryTests : IDisposable
 		workflow.Status.Should().Be(Status.Complete);
 		File.ReadAllText(_files.Output).Should().Be("old result");
 		File.Exists(_files.Partial).Should().BeFalse();
-		harness.ReadLog(workflow.Id).Should().Contain("nothing to make");
+		harness.ReadLog(workflow.Name).Should().Contain("nothing to make");
 	}
 
 	/// <summary>Stopping drops the working file and leaves the older result alone.</summary>
@@ -348,7 +348,7 @@ public sealed class WorksheetJobRecoveryTests : IDisposable
 		await using var harness = Harness();
 		var job = await PauseAtAsync(harness, 5);
 
-		harness.Runtime.Stop([job.Workflow.Id]);
+		harness.Runtime.Stop([job.Workflow.Name]);
 		await harness.IdleAsync();
 
 		File.Exists(_files.Partial).Should().BeFalse();
@@ -428,7 +428,7 @@ public sealed class WorksheetJobRecoveryTests : IDisposable
 		await harness.IdleAsync();
 
 		workflow.Worksheets[0].Warnings.Should().Be(0);
-		harness.ReadLog(workflow.Id).Should().Contain("Placed the picture of column 'Other'");
+		harness.ReadLog(workflow.Name).Should().Contain("Placed the picture of column 'Other'");
 	}
 
 	/// <summary>The log tells no cell text, and the workbook once however many of its files fail with it.</summary>
@@ -438,17 +438,16 @@ public sealed class WorksheetJobRecoveryTests : IDisposable
 		await using var harness = Harness();
 		var workflow = await harness.StartAsync([_files.Plan()]);
 		await harness.IdleAsync();
-		harness.ReadLog(workflow.Id).Should().NotContain("rec-").And.Contain("12 rows");
+		harness.ReadLog(workflow.Name).Should().NotContain("rec-").And.Contain("12 rows");
 
 		File.Delete(_files.Workbook);
-		var workbook = Guid.CreateVersion7();
 		var failing = await harness.StartAsync([
-			_files.Plan(Path.Combine(_files.Root, "a.pptx")) with { WorkbookId = workbook },
-			_files.Plan(Path.Combine(_files.Root, "b.pptx")) with { WorkbookId = workbook }
+			_files.Plan(Path.Combine(_files.Root, "a.pptx")),
+			_files.Plan(Path.Combine(_files.Root, "b.pptx"))
 		]);
 		await harness.IdleAsync();
 
-		harness.ReadLog(failing.Id).Split('\n').Count(line => line.Contains("\"level\":\"Error\"")).Should().Be(1);
+		harness.ReadLog(failing.Name).Split('\n').Count(line => line.Contains("\"level\":\"Error\"")).Should().Be(1);
 	}
 
 	#endregion
@@ -507,7 +506,7 @@ public sealed class WorksheetJobRecoveryTests : IDisposable
 	}
 
 	// Runs a job saving every few slides until the fault hits.
-	private async Task<(WorkflowTestHarness Harness, WorkflowId Id)> CrashAsync(Action<FaultyFiles> fault, int every,
+	private async Task<(WorkflowTestHarness Harness, string Name)> CrashAsync(Action<FaultyFiles> fault, int every,
 		IReadOnlyList<ImageInstruction>? images = null)
 	{
 		var harness = Harness(FaultyFiles.Into(fault));
@@ -516,18 +515,18 @@ public sealed class WorksheetJobRecoveryTests : IDisposable
 		await harness.IdleAsync();
 		workflow.Status.Should().Be(Status.Failed);
 		await harness.Runtime.ShutdownAsync();
-		return (harness, workflow.Id);
+		return (harness, workflow.Name);
 	}
 
-	private static WorksheetState StateOf(WorkflowTestHarness harness, WorkflowId id)
+	private static WorksheetState StateOf(WorkflowTestHarness harness, string id)
 	{
 		var stored = harness.Store.LoadAllAsync().GetAwaiter().GetResult();
-		return harness.Codec.Read<WorksheetState>(stored.Single(run => run.Workflow.Id == id).Jobs.Single().State);
+		return harness.Codec.Read<WorksheetState>(stored.Single(run => run.Workflow.Name == id).Jobs.Single().State);
 	}
 
 	// A new daemon on the same database.
 	private async Task<(WorkflowTestHarness Harness, WorksheetJob Job)> ResumeAsync(WorkflowTestHarness crashed,
-		WorkflowId id)
+		string id)
 	{
 		var harness = WorkflowTestHarness.OpenRecoveredOn(crashed);
 		harness.Events.Paced = false;
@@ -539,7 +538,7 @@ public sealed class WorksheetJobRecoveryTests : IDisposable
 
 	private static async Task ResumeAsync(WorkflowTestHarness harness, WorksheetJob job)
 	{
-		harness.Runtime.Resume([job.Workflow.Id]).Should().Equal(Outcome.Accepted);
+		harness.Runtime.Resume([job.Workflow.Name]).Should().Equal(Outcome.Accepted);
 		await harness.IdleAsync();
 	}
 
@@ -553,7 +552,7 @@ public sealed class WorksheetJobRecoveryTests : IDisposable
 			if (@event is not Application.Generation.Messages.RowProgressed
 			    { Status: RowStatus.Processing } started || started.Row != slide) return;
 			harness.Events.On = null;
-			harness.Runtime.Pause([started.Id]);
+			harness.Runtime.Pause([started.Run]);
 		};
 		var workflow = await harness.StartAsync([_files.Plan(images: images)]);
 		await harness.IdleAsync();
@@ -573,7 +572,7 @@ public sealed class WorksheetJobRecoveryTests : IDisposable
 
 	private async Task ShouldHaveResult(WorkflowTestHarness harness, WorksheetJob job, IEnumerable<string> records)
 	{
-		job.Status.Should().Be(Status.Complete, harness.ReadLog(job.Workflow.Id));
+		job.Status.Should().Be(Status.Complete, harness.ReadLog(job.Workflow.Name));
 		(await RecordsOn(harness, _files.Output)).Should().Equal(records);
 		Directory.GetFiles(Path.GetDirectoryName(_files.Output)!).Should().Equal(_files.Output);
 	}

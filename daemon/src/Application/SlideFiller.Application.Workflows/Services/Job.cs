@@ -13,6 +13,7 @@
  */
 
 using SlideFiller.Application.Logging.Ports;
+using SlideFiller.Application.Workflows.Messages;
 using SlideFiller.Application.Workflows.Models;
 using SlideFiller.Application.Workflows.Ports;
 using SlideFiller.Domain.Workflows.Control;
@@ -34,8 +35,8 @@ public abstract class Job(DomainJob model)
 	/// <summary>The run the job belongs to.</summary>
 	public Workflow Workflow { get; internal set; } = null!;
 
-	/// <summary>Identifier.</summary>
-	public JobId Id => Model.Id;
+	/// <summary>Name; it tells the job from the others of its run.</summary>
+	public string Name => Model.Name;
 
 	/// <summary>What kind of work it is.</summary>
 	public string Kind => Model.Kind;
@@ -66,6 +67,10 @@ public abstract class Job(DomainJob model)
 
 	internal Execution? Execution { get; set; }
 
+	// Held while an event of the job goes out and while its execution ends, so none goes out after the end. The lock of
+	// the runtime is not taken for it: live progress must not wait for the queue.
+	internal Lock Announcing { get; } = new();
+
 	internal bool Ran { get; set; }
 
 	internal bool Waiting { get; set; }
@@ -87,7 +92,7 @@ public abstract class Job(DomainJob model)
 
 	internal JobView ToView()
 	{
-		return new JobView(Id, Kind, Status, Status.IsQueued ? Model.Order : null, Finished, Attempt, ShownWarnings,
+		return new JobView(Name, Kind, Status, Status.IsQueued ? Model.Order : null, Finished, Attempt, ShownWarnings,
 			Error, Shown.Current, Shown.Total);
 	}
 
@@ -101,6 +106,12 @@ public abstract class Job(DomainJob model)
 	}
 
 	#endregion
+
+	/// <summary>Publishes an event about the work under way; from a job that is not at work it goes nowhere.</summary>
+	protected void Announce(Event @event)
+	{
+		Workflow.Runtime?.Announce(this, @event);
+	}
 
 	/// <summary>Does the work, going on from what was saved.</summary>
 	/// <returns><see langword="null" /> when the work is done, otherwise why it cannot go on.</returns>
@@ -117,8 +128,8 @@ public abstract class Job(DomainJob model)
 public abstract class Job<TState> : Job where TState : struct
 {
 	/// <summary>Creates the job.</summary>
-	protected Job(JobId id, string kind, Func<TState, JobProgress>? describe = null)
-		: base(new Domain.Workflows.Jobs.Job<TState>(id, kind, describe))
+	protected Job(string name, string kind, Func<TState, JobProgress>? describe = null)
+		: base(new Domain.Workflows.Jobs.Job<TState>(name, kind, describe))
 	{
 	}
 

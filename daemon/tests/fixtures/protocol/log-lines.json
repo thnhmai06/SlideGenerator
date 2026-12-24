@@ -4,7 +4,7 @@
     "timestamp": "2026-12-24T09:15:00+07:00",
     "level": "Information",
     "at": {
-      "run": "w1",
+      "run": "Điểm HK2",
       "workbook": null,
       "worksheet": null,
       "row": null
@@ -22,9 +22,9 @@
     "timestamp": "2026-12-24T09:16:00+07:00",
     "level": "Warning",
     "at": {
-      "run": "w1",
-      "workbook": "b1",
-      "worksheet": "j1",
+      "run": "Điểm HK2",
+      "workbook": "DiemHK2",
+      "worksheet": "Lop10C",
       "row": 3
     },
     "attempt": 2,
@@ -42,8 +42,8 @@
     "timestamp": "2026-12-24T09:16:00+07:00",
     "level": "Trace",
     "at": {
-      "run": "w1",
-      "workbook": "b1",
+      "run": "Điểm HK2",
+      "workbook": "DiemHK2",
       "worksheet": null,
       "row": null
     },

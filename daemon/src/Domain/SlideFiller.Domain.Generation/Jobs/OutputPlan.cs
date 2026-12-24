@@ -42,12 +42,12 @@ public sealed record OutputPlan(
 	string OutputPath,
 	bool AllowLocalPaths = false)
 {
-	/// <summary>Whether placeholders in the speaker notes of the slides are filled.</summary>
+	/// <summary>Gets whether the placeholders in the speaker notes are filled too.</summary>
 	public bool FillNotes { get; init; }
 
-	/// <summary>Identifier of the worksheet that makes this output.</summary>
-	public Guid JobId { get; init; } = Guid.CreateVersion7();
+	/// <summary>Gets what the workbook is called in the run; fixed when the run starts.</summary>
+	public required string WorkbookName { get; init; }
 
-	/// <summary>Identifier of the workbook within its run.</summary>
-	public Guid WorkbookId { get; init; }
+	/// <summary>Gets what the worksheet is called in its workbook; fixed when the run starts.</summary>
+	public required string Name { get; init; }
 }

@@ -31,11 +31,11 @@ public sealed class GenerationRun : Workflow
 
 	private readonly ImageCacheFactory _caches;
 	private readonly Lock _lock = new();
-	private readonly HashSet<(Guid, int, object)> _told = [];
+	private readonly HashSet<(string, int, object)> _told = [];
 	private ImageCache? _images;
 
-	internal GenerationRun(WorkflowId id, GenerationInput input, SlideServices services, ImageCacheFactory caches)
-		: base(id, input.Request.Name, KindName, input)
+	internal GenerationRun(GenerationInput input, SlideServices services, ImageCacheFactory caches)
+		: base(input.Request.Name, KindName, input)
 	{
 		Input = input;
 		_caches = caches;
@@ -55,7 +55,7 @@ public sealed class GenerationRun : Workflow
 		{
 			lock (_lock)
 			{
-				return _images ??= _caches.Create(Id, Log);
+				return _images ??= _caches.Create(Name, Log);
 			}
 		}
 	}
@@ -69,14 +69,14 @@ public sealed class GenerationRun : Workflow
 			_images = null;
 		}
 
-		if (over) _caches.DeleteFolder(Id, Log);
+		if (over) _caches.DeleteFolder(Name, Log);
 		return default;
 	}
 
 	/// <inheritdoc />
 	public override ILog LogOf(Job job)
 	{
-		return WorkbookLog((WorksheetJob)job).At("worksheet", job.Id, job.Attempt);
+		return WorkbookLog((WorksheetJob)job).At("worksheet", ((WorksheetJob)job).Output.Name, job.Attempt);
 	}
 
 	/// <inheritdoc />
@@ -98,7 +98,7 @@ public sealed class GenerationRun : Workflow
 
 	private bool Untold(WorksheetJob job, object what)
 	{
-		var key = (job.Output.WorkbookId, AttemptAt(job), what);
+		var key = (job.Output.WorkbookName, AttemptAt(job), what);
 		lock (_lock)
 		{
 			return _told.Add(key);
@@ -107,14 +107,14 @@ public sealed class GenerationRun : Workflow
 
 	private ILog WorkbookLog(WorksheetJob job)
 	{
-		return Log.At("workbook", job.Output.WorkbookId, AttemptAt(job));
+		return Log.At("workbook", job.Output.WorkbookName, AttemptAt(job));
 	}
 
 	// The attempt at a workbook is the highest one of its files.
 	private int AttemptAt(WorksheetJob job)
 	{
 		return Jobs.Cast<WorksheetJob>()
-			.Where(other => other.Output.WorkbookId == job.Output.WorkbookId)
+			.Where(other => other.Output.WorkbookName == job.Output.WorkbookName)
 			.Select(other => other.Attempt)
 			.Append(job.Attempt)
 			.Max();

@@ -54,7 +54,7 @@ public sealed class WorksheetOutputIntegrationTests
 		]);
 		await harness.IdleAsync();
 
-		workflow.Status.Should().Be(Status.Complete, harness.ReadLog(workflow.Id));
+		workflow.Status.Should().Be(Status.Complete, harness.ReadLog(workflow.Name));
 		(await File.ReadAllBytesAsync(outputPath, Ct)).Should().NotEqual(PreviousResult);
 		using var output = await harness.OpenPresentationReadOnlyAsync(outputPath, Ct);
 		output.SlideCount.Should().Be(3);
@@ -78,7 +78,7 @@ public sealed class WorksheetOutputIntegrationTests
 		var open = () => File.OpenRead(outputPath).Dispose();
 		open.Should().Throw<IOException>("nobody may open the old result while the job runs");
 
-		harness.Runtime.Stop([workflow.Id]).Should().Equal(Outcome.Accepted);
+		harness.Runtime.Stop([workflow.Name]).Should().Equal(Outcome.Accepted);
 		await harness.IdleAsync();
 
 		workflow.Worksheets[0].Status.Should().Be(Status.Cancelled);
@@ -135,10 +135,10 @@ public sealed class WorksheetOutputIntegrationTests
 		(await File.ReadAllBytesAsync(outputPath, Ct)).Should().Equal(PreviousResult);
 		File.Exists(PartialOf(outputPath)).Should().BeFalse("the file is checked before any work");
 
-		harness.Runtime.ResumeJobs([new JobRef(workflow.Id, workflow.Jobs[0].Id)]).Should().Equal(Outcome.Accepted);
+		harness.Runtime.ResumeJobs([new JobRef(workflow.Name, workflow.Jobs[0].Name)]).Should().Equal(Outcome.Accepted);
 		await harness.IdleAsync();
 
-		workflow.Status.Should().Be(Status.Complete, harness.ReadLog(workflow.Id));
+		workflow.Status.Should().Be(Status.Complete, harness.ReadLog(workflow.Name));
 		using var output = await harness.OpenPresentationReadOnlyAsync(outputPath, Ct);
 		output.SlideCount.Should().Be(2);
 	}
@@ -158,12 +158,12 @@ public sealed class WorksheetOutputIntegrationTests
 		var spec = harness.BuildSpec(outputPath: outputPath);
 		harness.Events.SavesAfter = _ => false;
 		var rows = 0;
-		harness.Events.Holding = e => e is RowProgressed { Status: RowStatus.Done } slide && slide.Worksheet.Value == spec.JobId &&
+		harness.Events.Holding = e => e is RowProgressed { Status: RowStatus.Done } slide && slide.Worksheet == spec.Name &&
 		                              Interlocked.Increment(ref rows) == 4
 			? hold
 			: null;
 		var workflow = await harness.StartAsync([spec, uninterrupted]);
-		var job = new JobRef(workflow.Id, workflow.Jobs[0].Id);
+		var job = new JobRef(workflow.Name, workflow.Jobs[0].Name);
 		await WorkflowTestHarness.WaitUntilAsync(() => Volatile.Read(ref rows) == 4, TestTimeout, "four rows are done",
 			Ct);
 
@@ -174,7 +174,7 @@ public sealed class WorksheetOutputIntegrationTests
 
 		await harness.Store.FlushAsync();
 		var persisted = harness.Codec.Read<WorksheetState>(
-			(await harness.Store.LoadAllAsync()).Single().Jobs.Single(row => row.Id == job.Job).State);
+			(await harness.Store.LoadAllAsync()).Single().Jobs.Single(row => row.Name == job.Job).State);
 		persisted.Saved.Should().Be(4, "only the pause saved them");
 		using (var partial = await harness.OpenPresentationReadOnlyAsync(PartialOf(outputPath), Ct))
 		{
@@ -184,7 +184,7 @@ public sealed class WorksheetOutputIntegrationTests
 		harness.Runtime.ResumeJobs([job]).Should().Equal(Outcome.Accepted);
 		await harness.IdleAsync();
 
-		workflow.Status.Should().Be(Status.Complete, harness.ReadLog(workflow.Id));
+		workflow.Status.Should().Be(Status.Complete, harness.ReadLog(workflow.Name));
 		var resumed = await harness.TextsOfAsync(outputPath, Ct);
 		resumed.Should().HaveCount(18).And.OnlyHaveUniqueItems("every row has its own link");
 		resumed.Should().Equal(await harness.TextsOfAsync(uninterrupted.OutputPath, Ct));
@@ -202,9 +202,9 @@ public sealed class WorksheetOutputIntegrationTests
 		]);
 		await harness.IdleAsync();
 
-		workflow.Status.Should().Be(Status.Complete, harness.ReadLog(workflow.Id));
+		workflow.Status.Should().Be(Status.Complete, harness.ReadLog(workflow.Name));
 		(await File.ReadAllBytesAsync(outputPath, Ct)).Should().Equal(PreviousResult);
 		File.Exists(PartialOf(outputPath)).Should().BeFalse();
-		harness.ReadLog(workflow.Id).Should().Contain("nothing to make");
+		harness.ReadLog(workflow.Name).Should().Contain("nothing to make");
 	}
 }

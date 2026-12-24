@@ -21,6 +21,21 @@ namespace SlideFiller.Application.Documents.Logic;
 /// </summary>
 public static class WorksheetRows
 {
+	/// <summary>Gets how the name of a column is matched with a header: trimmed and ignoring case.</summary>
+	public static IEqualityComparer<ColumnIdentifier> Columns { get; } = new ColumnIdentifierComparer();
+
+	/// <summary>Returns the headers that several columns of the worksheet have.</summary>
+	/// <param name="worksheet">The worksheet.</param>
+	public static IReadOnlySet<ColumnIdentifier> Duplicates(Worksheet worksheet)
+	{
+		var seen = new HashSet<ColumnIdentifier>(Columns);
+		return worksheet.GetRowValues(1)
+			.Where(header => !string.IsNullOrWhiteSpace(header))
+			.Select(header => new ColumnIdentifier(header))
+			.Where(column => !seen.Add(column))
+			.ToHashSet(Columns);
+	}
+
 	/// <summary>
 	///     Reads the header row (row 1) and returns a case-insensitive map of the column identifier → 0-based
 	///     list index. The index matches the position returned by <see cref="Worksheet.GetRowValues" />, so
@@ -31,7 +46,7 @@ public static class WorksheetRows
 	public static IReadOnlyDictionary<ColumnIdentifier, int> BuildHeaderToIndexMap(Worksheet worksheet)
 	{
 		var headerRow = worksheet.GetRowValues(1);
-		var result = new Dictionary<ColumnIdentifier, int>(ColumnIdentifierComparer.Instance);
+		var result = new Dictionary<ColumnIdentifier, int>(Columns);
 		for (var i = 0; i < headerRow.Count; i++)
 		{
 			if (string.IsNullOrWhiteSpace(headerRow[i])) continue;
@@ -58,8 +73,8 @@ public static class WorksheetRows
 	{
 		if (usedColumns is null) return headerToIndex;
 
-		var used = new HashSet<ColumnIdentifier>(usedColumns, ColumnIdentifierComparer.Instance);
-		var result = new Dictionary<ColumnIdentifier, int>(ColumnIdentifierComparer.Instance);
+		var used = new HashSet<ColumnIdentifier>(usedColumns, Columns);
+		var result = new Dictionary<ColumnIdentifier, int>(Columns);
 		foreach (var (column, index) in headerToIndex)
 			if (used.Contains(column))
 				result[column] = index;
@@ -88,7 +103,7 @@ public static class WorksheetRows
 		{
 			var row = worksheet.GetRowValues(dataRow + 1); // row 1 = header => data row N = absolute row N+1
 			var values = new Dictionary<ColumnIdentifier, string>(
-				headerToIndex.Count, ColumnIdentifierComparer.Instance);
+				headerToIndex.Count, Columns);
 			foreach (var (column, index) in headerToIndex)
 				values[column] = index < row.Count ? row[index] : string.Empty;
 			result.Add(values);
@@ -100,8 +115,6 @@ public static class WorksheetRows
 	/// <summary>Equality on <see cref="ColumnIdentifier.Name" /> that ignores case and outer spaces.</summary>
 	private sealed class ColumnIdentifierComparer : IEqualityComparer<ColumnIdentifier>
 	{
-		public static readonly ColumnIdentifierComparer Instance = new();
-
 		public bool Equals(ColumnIdentifier x, ColumnIdentifier y)
 		{
 			return string.Equals(x.Name.Trim(), y.Name.Trim(), StringComparison.OrdinalIgnoreCase);

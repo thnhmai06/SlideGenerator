@@ -29,7 +29,7 @@ internal sealed class ClientTree
 	public ClientTree(RunList list)
 	{
 		Revision = list.Revision;
-		foreach (var run in list.Runs) _runs.Add(run.Id, run);
+		foreach (var run in list.Runs) _runs.Add(run.Name, run);
 	}
 
 	public long Revision { get; private set; }
@@ -44,11 +44,11 @@ internal sealed class ClientTree
 		switch (@event)
 		{
 			case RunAdded e:
-				_runs[e.Run.Id] = e.Run;
+				_runs[e.Run.Name] = e.Run;
 				break;
 			case RunChanged { Run: var row }:
-				_runs[row.Id] = new Run(row.Id, row.Name, row.Status, row.Order, row.Created, row.Finished,
-					row.SaveFolder, row.LogPath, row.Warnings, _runs[row.Id].Workbooks);
+				_runs[row.Name] = new Run(row.Name, row.Status, row.Order, row.Created, row.Finished,
+					row.SaveFolder, row.LogPath, row.Warnings, _runs[row.Name].Workbooks);
 				break;
 			case RunDeleted e:
 				_runs.Remove(e.Run);
@@ -58,22 +58,22 @@ internal sealed class ClientTree
 					_runs[e.Runs[i]] = _runs[e.Runs[i]] with { Order = i + 1 };
 				break;
 			case WorkbookChanged { Workbook: var row } e:
-				Edit(e.Run, row.Id,
-					book => new Workbook(row.Id, row.Path, row.Status, row.Warnings, book.Worksheets));
+				Edit(e.Run, row.Name,
+					book => new Workbook(row.Name, row.Path, row.Status, row.Warnings, book.Worksheets));
 				break;
 			case WorkbookDeleted e:
 				_runs[e.Run] = _runs[e.Run] with
 				{
-					Workbooks = [.. _runs[e.Run].Workbooks.Where(book => book.Id != e.Workbook)]
+					Workbooks = [.. _runs[e.Run].Workbooks.Where(book => book.Name != e.Workbook)]
 				};
 				break;
 			case WorksheetChanged e:
 				Edit(e.Run, e.Workbook,
-					book => book with { Worksheets = [.. book.Worksheets.Select(job => job.Id == e.Worksheet.Id ? e.Worksheet : job)] });
+					book => book with { Worksheets = [.. book.Worksheets.Select(job => job.Name == e.Worksheet.Name ? e.Worksheet : job)] });
 				break;
 			case WorksheetDeleted e:
 				Edit(e.Run, e.Workbook,
-					book => book with { Worksheets = [.. book.Worksheets.Where(job => job.Id != e.Worksheet)] });
+					book => book with { Worksheets = [.. book.Worksheets.Where(job => job.Name != e.Worksheet)] });
 				break;
 			case WorksheetsReordered e:
 				_runs[e.Run] = _runs[e.Run] with
@@ -84,8 +84,8 @@ internal sealed class ClientTree
 						{
 							Worksheets =
 							[
-								.. book.Worksheets.Select(job => e.Worksheets.Index().FirstOrDefault(i => i.Item == job.Id) is
-									{ Item: not null } found
+								.. book.Worksheets.Select(job => e.Worksheets.Index()
+									.FirstOrDefault(i => i.Item == new WorksheetName(book.Name, job.Name)) is { Item: not null } found
 									? job with { Order = found.Index + 1 }
 									: job)
 							]
@@ -99,12 +99,12 @@ internal sealed class ClientTree
 	/// <summary>The tree as text, so that two can be compared; the order of lists does not count.</summary>
 	public override string ToString()
 	{
-		return JsonSerializer.Serialize(_runs.Values.OrderBy(run => run.Id, StringComparer.Ordinal).Select(run => run with
+		return JsonSerializer.Serialize(_runs.Values.OrderBy(run => run.Name, StringComparer.Ordinal).Select(run => run with
 		{
 			Workbooks =
 			[
-				.. run.Workbooks.OrderBy(book => book.Id, StringComparer.Ordinal)
-					.Select(book => book with { Worksheets = [.. book.Worksheets.OrderBy(job => job.Id, StringComparer.Ordinal)] })
+				.. run.Workbooks.OrderBy(book => book.Name, StringComparer.Ordinal)
+					.Select(book => book with { Worksheets = [.. book.Worksheets.OrderBy(job => job.Name, StringComparer.Ordinal)] })
 			]
 		}), ProtocolJson.Options);
 	}
@@ -113,7 +113,7 @@ internal sealed class ClientTree
 	{
 		_runs[run] = _runs[run] with
 		{
-			Workbooks = [.. _runs[run].Workbooks.Select(book => book.Id == workbook ? edit(book) : book)]
+			Workbooks = [.. _runs[run].Workbooks.Select(book => book.Name == workbook ? edit(book) : book)]
 		};
 	}
 }

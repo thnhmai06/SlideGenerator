@@ -82,18 +82,18 @@ public sealed class DaemonTests
 		var workflow = await daemon.StartWorkflowAsync();
 		await workflow.Job.Started.Task.WaitAsync(DaemonHarness.Timeout);
 
-		var id = workflow.Id.ToString();
-		await b.WaitForAsync(e => e is RunAdded added && added.Run.Id == id);
+		var id = workflow.Name;
+		await b.WaitForAsync(e => e is RunAdded added && added.Run.Name == id);
 		var progress = await b.WaitForAsync(e =>
 			e is WorksheetChanged changed && changed.Run == id && changed.Worksheet.Current == 1);
 		((WorksheetChanged)progress).Worksheet.Total.Should().Be(2);
 
 		(await a.Client.PauseRunsAsync([id])).Should().Equal(new RunOutcome(id, Outcome.Accepted));
-		await b.WaitForAsync(e => e is RunChanged c && c.Run.Id == id &&
+		await b.WaitForAsync(e => e is RunChanged c && c.Run.Name == id &&
 		                          c.Run.Status == Status.Paused);
 
 		var listed = await a.Client.ListRunsAsync();
-		listed.Runs.Should().ContainSingle(run => run.Id == id && run.Status == Status.Paused);
+		listed.Runs.Should().ContainSingle(run => run.Name == id && run.Status == Status.Paused);
 	}
 
 	/// <summary>A change of settings reaches the clients under a revision that a later read answers with.</summary>
@@ -138,7 +138,7 @@ public sealed class DaemonTests
 	{
 		await using var daemon = DaemonHarness.Start();
 		Action<AppLine>? announce = null;
-		daemon.Port<IRunLogFactory>().Open(Arg.Any<string>(), Arg.Do<Action<AppLine>>(written => announce = written))
+		daemon.Port<IRunLogFactory>().Open(Arg.Any<string>(), Arg.Any<string>(), Arg.Do<Action<AppLine>>(written => announce = written))
 			.Returns(Substitute.For<IRunLog>());
 		await using var a = await daemon.ConnectAsync();
 		await using var b = await daemon.ConnectAsync();
@@ -149,9 +149,9 @@ public sealed class DaemonTests
 		announce!(line);
 
 		var seen = (RunLogged)await b.WaitForAsync(e =>
-			e is RunLogged written && written.Run == workflow.Id.ToString());
+			e is RunLogged written && written.Run == workflow.Name);
 		seen.Line.Should().Be(new LogLine(2, line.Timestamp, LineLevel.Error,
-			new At(workflow.Id.ToString(), null, null, null), 1, null, "failed", "System.IOException: x"));
+			new At(workflow.Name, null, null, null), 1, null, "failed", "System.IOException: x"));
 	}
 
 	/// <summary>A relative path is an invalid body, not a failure of the daemon.</summary>
@@ -171,13 +171,13 @@ public sealed class DaemonTests
 		error.Message.Should().Contain("not absolute");
 	}
 
-	/// <summary>A client gets back the id of the run the daemon started.</summary>
+	/// <summary>A client gets back the name of the run the daemon started.</summary>
 	[Fact]
 	public async Task RunAsync_Generation_ReturnsTheRun()
 	{
 		await using var daemon = DaemonHarness.Start();
 		await using var client = await daemon.ConnectAsync();
-		var run = WorkflowId.New().ToString();
+		const string run = "Học kỳ 2";
 		daemon.Port<IGenerator>().RunAsync(Arg.Any<AppRequest>()).Returns(run);
 
 		(await client.Client.RunAsync(Request())).Should().Be(new RunStarted(run));
@@ -190,11 +190,11 @@ public sealed class DaemonTests
 		await using var daemon = DaemonHarness.Start();
 		using var raw = await RawAsync(daemon);
 		var folder = Path.GetFullPath(Path.GetTempPath());
-		var id = WorkflowId.New();
+		const string id = "x";
 		daemon.Port<IGenerator>().RunAsync(Arg.Is<AppRequest>(r => r.Recipe.Mappings.Count == 0 &&
 		                                                          r.SaveFolder == folder &&
 		                                                          r.AllowLocalPaths && r.FillNotes))
-			.Returns(id.ToString());
+			.Returns(id);
 		var body = JsonSerializer.SerializeToElement(new
 		{
 			recipe = new { mappings = Array.Empty<object>() }, name = "x", presentationType = "Ppsx", saveFolder = folder,
@@ -203,7 +203,7 @@ public sealed class DaemonTests
 
 		var answer = await raw.InvokeAsync<JsonElement>(RpcContract.SendMethod, "generation.run", body);
 
-		answer.GetProperty("run").GetString().Should().Be(id.ToString());
+		answer.GetProperty("run").GetString().Should().Be(id);
 	}
 
 	/// <summary>A name outside the catalog is an error, and the connection keeps working.</summary>
@@ -259,13 +259,15 @@ public sealed class DaemonTests
 		await using var client = await daemon.ConnectAsync();
 		var job = new Domain.Generation.Jobs.CompiledWorksheet("/in/a.xlsx", "S", "/out/S.pptx", null,
 			[new WorkbookProblem.NotFound("/in/a.xlsx")], []);
-		daemon.Port<IGenerator>().RunAsync(Arg.Any<AppRequest>()).Returns(new CompileFailed([job]));
+		daemon.Port<IGenerator>().RunAsync(Arg.Any<AppRequest>()).Returns(new CompileFailed([new Domain.Generation.Jobs.GenerationProblem.NameTaken("x")], [job]));
 
 		var act = () => client.Client.RunAsync(Request());
 
 		var error = (await act.Should().ThrowAsync<DaemonException>()).Which;
 		error.Code.Should().Be(RpcContract.HandlerFailed);
-		var failed = error.Problem.Should().BeOfType<CompileProblem>().Which.Worksheets.Should().ContainSingle().Which;
+		var problem = error.Problem.Should().BeOfType<CompileProblem>().Which;
+		problem.Problems.Should().ContainSingle().Which.Should().BeOfType<NameProblem>().Which.Name.Should().Be("x");
+		var failed = problem.Worksheets.Should().ContainSingle().Which;
 		failed.Problems.Should().ContainSingle().Which.Should().BeOfType<PathProblem>()
 			.Which.Type.Should().Be("Workbook.NotFound");
 	}
@@ -313,7 +315,7 @@ public sealed class DaemonTests
 			() => client.DeleteRunsAsync(["a"]), () => client.ReorderRunsAsync(["a"], null),
 			() => client.PauseWorksheetsAsync([new WorksheetRef("a", "b", "c")]), () => client.ResumeWorksheetsAsync([]),
 			() => client.StopWorksheetsAsync([]), () => client.DeleteWorksheetsAsync([]),
-			() => client.ReorderWorksheetsAsync("a", ["b"], "c"), () => client.CompileAsync(Request(mapping)),
+			() => client.ReorderWorksheetsAsync("a", [new WorksheetName("b", "c")], null), () => client.CompileAsync(Request(mapping)),
 			() => client.RunAsync(Request(mapping)), () => client.SummarizeWorkbookAsync(file),
 			() => client.PreviewRowsAsync(new RowsQuery(file, "S", filter)),
 			() => client.SummarizeTemplateAsync(template), () => client.PreviewSlidesAsync(template, [1]),
@@ -368,7 +370,7 @@ public sealed class DaemonTests
 
 		workflow.Status.Should().Be(Status.Paused);
 		var store = daemon.Port<IWorkflowStore>();
-		store.Received().Save(Arg.Is<JobRecord>(row => row.WorkflowId == workflow.Id && row.Status == Status.Paused));
+		store.Received().Save(Arg.Is<JobRecord>(row => row.Workflow == workflow.Name && row.Status == Status.Paused));
 		await store.Received().FlushAsync();
 	}
 
@@ -417,7 +419,7 @@ public sealed class DaemonTests
 		// A burst from one thread: the pump needs an asynchronous write per event, so a queue of one overflows.
 		var events = daemon.Port<IEventPublisher>();
 		for (var i = 0; i < 5_000 && !slow.DisconnectedSignal.Task.IsCompleted; i++)
-			events.Publish(new Messages.JobsReordered(workflow.Id, []));
+			events.Publish(new Messages.JobsReordered(workflow.Name, []));
 
 		await slow.DisconnectedSignal.Task.WaitAsync(DaemonHarness.Timeout);
 		await Eventually(() => daemon.Server.ClientCount == 0);

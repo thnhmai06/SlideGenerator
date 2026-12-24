@@ -48,7 +48,10 @@ public sealed class Runtime(
 {
 	private readonly Dictionary<string, IWorkflowFactory> _factories = factories.ToDictionary(factory => factory.Kind);
 	private readonly Lock _lock = new();
-	private readonly Dictionary<WorkflowId, LiveRun> _runs = [];
+	private readonly Dictionary<string, LiveRun> _runs = new(Naming.Names);
+
+	// The folder forms of the names that live, start or still leave.
+	private readonly HashSet<string> _taken = new(StringComparer.OrdinalIgnoreCase);
 	private int _busy;
 	private bool _closed;
 	private long _lastOrder;
@@ -64,6 +67,18 @@ public sealed class Runtime(
 			{
 				return [.. _runs.Values.Select(run => run.Workflow)];
 			}
+		}
+	}
+
+	/// <summary>
+	///     Gets whether a run cannot be called <paramref name="name" />: another one has it, or one whose folder would
+	///     be the same, until everything that one kept is gone.
+	/// </summary>
+	public bool IsTaken(string name)
+	{
+		lock (_lock)
+		{
+			return _taken.Contains(Naming.FolderName(name));
 		}
 	}
 
@@ -114,10 +129,11 @@ public sealed class Runtime(
 		var run = Prepare(workflow);
 		WorkflowRecord record;
 		List<JobRecord> jobs;
+		var slot = Naming.FolderName(workflow.Name);
 		lock (_lock)
 		{
-			if (_runs.ContainsKey(workflow.Id))
-				throw new InvalidOperationException($"Workflow {workflow.Id} is already in the runtime.");
+			if (!_taken.Add(slot))
+				throw new InvalidOperationException($"The name '{workflow.Name}' is taken.");
 
 			workflow.Model.Created = clock.GetUtcNow();
 			workflow.Model.Order = _lastOrder + 1;
@@ -125,13 +141,28 @@ public sealed class Runtime(
 			jobs = [.. workflow.Jobs.Select(job => Record(run, job))];
 		}
 
-		await store.AddAsync(record, jobs).ConfigureAwait(false);
+		try
+		{
+			// A run that could not be read at start-up may have left a log under this name.
+			var log = LogPath(workflow.Name);
+			if (files.FileExists(log)) files.DeleteFile(log);
+			await store.AddAsync(record, jobs).ConfigureAwait(false);
+		}
+		catch
+		{
+			lock (_lock)
+			{
+				_taken.Remove(slot);
+			}
+
+			throw;
+		}
 
 		lock (_lock)
 		{
 			workflow.Model.Order = null;
 			Place(run);
-			_runs.Add(workflow.Id, run);
+			_runs.Add(workflow.Name, run);
 			var view = View(run);
 			run.Published = view with { Jobs = [] };
 			foreach (var job in workflow.Jobs) job.Published = job.ToView();
@@ -147,88 +178,121 @@ public sealed class Runtime(
 	#region Commands
 
 	/// <summary>Pauses runs; answers in request order.</summary>
-	public IReadOnlyList<Outcome> Pause(IReadOnlyList<WorkflowId> ids)
+	public IReadOnlyList<Outcome> Pause(IReadOnlyList<string> names)
 	{
-		return Command(ids, id => EachJob(id, PauseJob, new WorkflowPaused()));
+		return Command(names, name => EachJob(name, PauseJob, new WorkflowPaused()));
 	}
 
 	/// <summary>Resumes runs; answers in request order.</summary>
-	public IReadOnlyList<Outcome> Resume(IReadOnlyList<WorkflowId> ids)
+	public IReadOnlyList<Outcome> Resume(IReadOnlyList<string> names)
 	{
-		return Command(ids, id => EachJob(id, ResumeJob, new WorkflowResumed()));
+		return Command(names, name => EachJob(name, ResumeJob, new WorkflowResumed()));
 	}
 
 	/// <summary>Stops runs; answers in request order.</summary>
-	public IReadOnlyList<Outcome> Stop(IReadOnlyList<WorkflowId> ids)
+	public IReadOnlyList<Outcome> Stop(IReadOnlyList<string> names)
 	{
-		return Command(ids, id => EachJob(id, StopJob, new WorkflowStopped()));
+		return Command(names, name => EachJob(name, StopJob, new WorkflowStopped()));
 	}
 
 	/// <summary>Pauses jobs; answers in request order.</summary>
 	public IReadOnlyList<Outcome> PauseJobs(IReadOnlyList<JobRef> jobs)
 	{
-		return Command(jobs, id => OneJob(id, PauseJob));
+		return Command(jobs, name => OneJob(name, PauseJob));
 	}
 
 	/// <summary>Resumes jobs; answers in request order.</summary>
 	public IReadOnlyList<Outcome> ResumeJobs(IReadOnlyList<JobRef> jobs)
 	{
-		return Command(jobs, id => OneJob(id, ResumeJob));
+		return Command(jobs, name => OneJob(name, ResumeJob));
 	}
 
 	/// <summary>Stops jobs; answers in request order.</summary>
 	public IReadOnlyList<Outcome> StopJobs(IReadOnlyList<JobRef> jobs)
 	{
-		return Command(jobs, id => OneJob(id, StopJob));
+		return Command(jobs, name => OneJob(name, StopJob));
 	}
 
-	/// <summary>Deletes runs, stopping those that are not over; they are gone from the store when the task completes.</summary>
-	public async Task<IReadOnlyList<Outcome>> DeleteAsync(IReadOnlyList<WorkflowId> ids)
+	/// <summary>
+	///     Deletes runs, stopping those that are not over; they are gone from the store when the task completes, and the
+	///     name of one that had no job at work is free again.
+	/// </summary>
+	public async Task<IReadOnlyList<Outcome>> DeleteAsync(IReadOnlyList<string> names)
 	{
-		var accepted = new List<WorkflowId>();
-		var outcomes = Command(ids, id =>
+		var accepted = new List<(LiveRun Run, TaskCompletionSource Erased)>();
+		var outcomes = Command(names, name =>
 		{
-			if (!_runs.TryGetValue(id, out var run)) return Outcome.NotFound;
+			if (!_runs.TryGetValue(name, out var run)) return Outcome.NotFound;
 
-			accepted.Add(id);
+			accepted.Add((run, Erasing(run)));
 			Delete(run);
 			return Outcome.Accepted;
 		});
 
-		foreach (var id in accepted) await store.DeleteAsync(id).ConfigureAwait(false);
+		try
+		{
+			foreach (var (run, _) in accepted) await store.DeleteAsync(run.Workflow.Name).ConfigureAwait(false);
+		}
+		finally
+		{
+			// All of them, also after a failure: a run that is never told so would keep the daemon from stopping.
+			foreach (var (_, erased) in accepted) erased.TrySetResult();
+		}
+
+		foreach (var (run, _) in accepted)
+			if (run.Removed)
+				await run.Gone.Task.ConfigureAwait(false);
+
 		return outcomes;
 	}
 
 	/// <summary>Deletes ended jobs; they are gone from the store when the task completes.</summary>
 	public async Task<IReadOnlyList<Outcome>> DeleteJobsAsync(IReadOnlyList<JobRef> jobs)
 	{
-		var marked = new List<(LiveRun Run, JobId Job)>();
+		var marked = new List<(LiveRun Run, string Job)>();
 		var outcomes = new List<Outcome>();
-		var emptied = new List<WorkflowId>();
-		var rows = new List<(WorkflowId Run, List<JobId> Jobs)>();
+		var emptied = new List<(string Run, TaskCompletionSource Erased)>();
+		var rows = new List<(string Run, List<string> Jobs, TaskCompletionSource Erased)>();
 		lock (_lock)
 		{
 			outcomes.AddRange(jobs.Select(job => DeleteJob(job, marked)));
 			foreach (var group in marked.GroupBy(item => item.Run, item => item.Job))
 				if (group.Key.Workflow.Jobs.All(job => job.Deleting))
-					emptied.Add(group.Key.Workflow.Id);
+					emptied.Add((group.Key.Workflow.Name, Erasing(group.Key)));
 				else
-					rows.Add((group.Key.Workflow.Id, [.. group]));
+					rows.Add((group.Key.Workflow.Name, [.. group], Erasing(group.Key)));
 			Dispatch();
 		}
 
-		foreach (var id in emptied) await store.DeleteAsync(id).ConfigureAwait(false);
-		foreach (var (run, ids) in rows) await store.DeleteJobsAsync(run, ids).ConfigureAwait(false);
+		try
+		{
+			foreach (var (run, _) in emptied) await store.DeleteAsync(run).ConfigureAwait(false);
+			foreach (var (run, names, _) in rows) await store.DeleteJobsAsync(run, names).ConfigureAwait(false);
+		}
+		finally
+		{
+			foreach (var (_, erased) in emptied) erased.TrySetResult();
+			foreach (var (_, _, erased) in rows) erased.TrySetResult();
+		}
+
 		return outcomes;
 	}
 
+	// Called under the lock, before the run can be removed.
+	private static TaskCompletionSource Erasing(LiveRun run)
+	{
+		var erased = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		run.Erasing.Add(erased.Task);
+		return erased;
+	}
+
 	/// <summary>Moves runs together to just before another one; <see langword="null" /> for the end.</summary>
-	public Outcome Reorder(IReadOnlyList<WorkflowId> ids, WorkflowId? before)
+	public Outcome Reorder(IReadOnlyList<string> names, string? before)
 	{
 		lock (_lock)
 		{
 			var runs = _runs.Values.OrderBy(run => run.Workflow.Order ?? long.MaxValue).ToList();
-			var outcome = Queue.Move(runs, run => run.Workflow.Id, ids, before,
+			var outcome = Queue.Move(runs, run => run.Workflow.Name, names, before,
 				run => run.Workflow.Status.IsQueued);
 			if (outcome != Outcome.Accepted) return outcome;
 
@@ -247,13 +311,13 @@ public sealed class Runtime(
 	}
 
 	/// <summary>Moves jobs of a run together to just before another one; <see langword="null" /> for the end.</summary>
-	public Outcome ReorderJobs(WorkflowId id, IReadOnlyList<JobId> ids, JobId? before)
+	public Outcome ReorderJobs(string workflow, IReadOnlyList<string> names, string? before)
 	{
 		lock (_lock)
 		{
-			if (!_runs.TryGetValue(id, out var run)) return Outcome.NotFound;
+			if (!_runs.TryGetValue(workflow, out var run)) return Outcome.NotFound;
 
-			var outcome = run.Workflow.Move(ids, before);
+			var outcome = run.Workflow.Move(names, before);
 			if (outcome != Outcome.Accepted) return outcome;
 
 			foreach (var job in run.Workflow.Jobs)
@@ -263,12 +327,12 @@ public sealed class Runtime(
 			}
 
 			var queued = run.Workflow.Jobs.Where(job => job.Status.IsQueued).ToList();
-			events.Publish(new JobsReordered(id, [.. queued.Select(job => job.Id)]));
+			events.Publish(new JobsReordered(run.Workflow.Name, [.. queued.Select(job => job.Name)]));
 			// A client numbers the list by position. Jobs that left the queue keep their numbers, so where one stands
 			// before a job, the job's own row tells the right one.
 			for (var i = 0; i < queued.Count; i++)
 				if (queued[i].Published is { } view && view.Order != i + 1)
-					events.Publish(new JobChanged(id, view));
+					events.Publish(new JobChanged(run.Workflow.Name, view));
 			Dispatch();
 			return outcome;
 		}
@@ -302,7 +366,7 @@ public sealed class Runtime(
 			ct.ThrowIfCancellationRequested();
 			if (!_factories.TryGetValue(record.Kind, out var factory))
 			{
-				logger.LogWarning("Workflow {Id} has the unknown kind {Kind} and was skipped.", record.Id, record.Kind);
+				logger.LogWarning("Workflow {Name} has the unknown kind {Kind} and was skipped.", record.Name, record.Kind);
 				continue;
 			}
 
@@ -312,14 +376,20 @@ public sealed class Runtime(
 				Restore(workflow, record, jobs);
 				if (workflow.Jobs.Count == 0)
 				{
-					await store.DeleteAsync(record.Id).ConfigureAwait(false);
+					await store.DeleteAsync(record.Name).ConfigureAwait(false);
 					continue;
 				}
 
 				var run = Prepare(workflow);
 				lock (_lock)
 				{
-					_runs.Add(workflow.Id, run);
+					if (!_taken.Add(Naming.FolderName(workflow.Name)))
+					{
+						logger.LogWarning("Workflow {Name} has the folder of another one and was skipped.", record.Name);
+						continue;
+					}
+
+					_runs.Add(workflow.Name, run);
 					Place(run);
 					run.Over = workflow.Status.IsOver;
 					var view = View(run);
@@ -338,7 +408,7 @@ public sealed class Runtime(
 			}
 			catch (Exception ex) when (ex is not OperationCanceledException)
 			{
-				logger.LogError(ex, "Workflow {Id} of kind {Kind} could not be restored and was skipped.", record.Id,
+				logger.LogError(ex, "Workflow {Name} of kind {Kind} could not be restored and was skipped.", record.Name,
 					record.Kind);
 			}
 		}
@@ -403,6 +473,15 @@ public sealed class Runtime(
 		}
 	}
 
+	// The job object of a deleted run is never at work again, so nothing it says late reaches a namesake.
+	internal void Announce(Job job, Event @event)
+	{
+		lock (job.Announcing)
+		{
+			if (job.Execution is not null) events.Publish(@event);
+		}
+	}
+
 	internal void Show(Job job, JobProgress progress, int warnings)
 	{
 		lock (_lock)
@@ -437,7 +516,7 @@ public sealed class Runtime(
 		return Find(id) is var (run, job) ? command(run, job, true) : Outcome.NotFound;
 	}
 
-	private Outcome EachJob(WorkflowId id, Func<LiveRun, Job, bool, Outcome> command, LogContent told)
+	private Outcome EachJob(string id, Func<LiveRun, Job, bool, Outcome> command, LogContent told)
 	{
 		if (!_runs.TryGetValue(id, out var run)) return Outcome.NotFound;
 
@@ -451,7 +530,7 @@ public sealed class Runtime(
 	private (LiveRun Run, Job Job)? Find(JobRef id)
 	{
 		return _runs.TryGetValue(id.Workflow, out var run) &&
-		       run.Workflow.Jobs.FirstOrDefault(job => job.Id == id.Job) is { } found
+		       run.Workflow.Jobs.FirstOrDefault(job => Naming.Names.Equals(job.Name, id.Job)) is { } found
 			? (run, found)
 			: null;
 	}
@@ -502,14 +581,14 @@ public sealed class Runtime(
 		return Outcome.Accepted;
 	}
 
-	private Outcome DeleteJob(JobRef id, List<(LiveRun, JobId)> marked)
+	private Outcome DeleteJob(JobRef id, List<(LiveRun, string)> marked)
 	{
 		if (Find(id) is not var (run, job)) return Outcome.NotFound;
 		if (run.Deleting || job.Deleting) return Outcome.Accepted;
 		if (!job.Status.CanDelete) return Outcome.NotAllowed;
 
 		job.Deleting = true;
-		marked.Add((run, job.Id));
+		marked.Add((run, job.Name));
 		if (job.Status == Status.Failed || job.Execution is not null) Interrupt(run, job, Interruption.Delete);
 		else Remove(run, job);
 		return Outcome.Accepted;
@@ -670,7 +749,11 @@ public sealed class Runtime(
 	// The execution, its place and the visible status go in one step; only then does anything hear of it.
 	private void End(LiveRun run, Job job, Execution execution, Status status, Problem? problem, Exception? error)
 	{
-		job.Execution = null;
+		lock (job.Announcing)
+		{
+			job.Execution = null;
+		}
+
 		run.Active--;
 
 		if (job.Deleting)
@@ -712,15 +795,30 @@ public sealed class Runtime(
 			await run.Workflow.OnIdleAsync(over).ConfigureAwait(false);
 			if (run.Removed)
 			{
+				Task[] erasing;
+				lock (_lock)
+				{
+					erasing = [.. run.Erasing];
+				}
+
+				await Task.WhenAll(erasing).ConfigureAwait(false);
 				run.File.Drop();
-				files.DeleteFile(LogPath(run.Workflow.Id));
+				files.DeleteFile(LogPath(run.Workflow.Name));
+				// Once more: a write may have been queued since the run was deleted.
+				await store.DeleteAsync(run.Workflow.Name).ConfigureAwait(false);
+				lock (_lock)
+				{
+					_taken.Remove(Naming.FolderName(run.Workflow.Name));
+				}
 			}
 		}
 		catch (Exception ex)
 		{
-			logger.LogWarning(ex, "Workflow {Id} could not be cleaned up.", run.Workflow.Id);
+			// The name of a removed run stays taken: something of it is still there.
+			logger.LogWarning(ex, "Workflow {Name} could not be cleaned up.", run.Workflow.Name);
 		}
 
+		if (run.Removed) run.Gone.TrySetResult();
 		lock (_lock)
 		{
 			if (run.Active == 0) run.File.Close();
@@ -758,7 +856,7 @@ public sealed class Runtime(
 		if (view == job.Published) return;
 
 		job.Published = view;
-		events.Publish(new JobChanged(run.Workflow.Id, view));
+		events.Publish(new JobChanged(run.Workflow.Name, view));
 	}
 
 	// Gives a run that entered the queue the last place, and takes it from one that left.
@@ -794,17 +892,17 @@ public sealed class Runtime(
 	private void Remove(LiveRun run, Job job)
 	{
 		run.Workflow.Remove(job);
-		events.Publish(new JobDeleted(run.Workflow.Id, job.Id));
+		events.Publish(new JobDeleted(run.Workflow.Name, job.Name));
 		if (run.Workflow.Jobs.Count > 0) Touch(run);
 		else if (run.Active == 0) Remove(run);
 	}
 
 	private void Remove(LiveRun run)
 	{
-		if (!_runs.Remove(run.Workflow.Id)) return;
+		if (!_runs.Remove(run.Workflow.Name)) return;
 
 		run.Removed = true;
-		events.Publish(new WorkflowDeleted(run.Workflow.Id));
+		events.Publish(new WorkflowDeleted(run.Workflow.Name));
 		GoIdle(run, true);
 	}
 
@@ -814,7 +912,7 @@ public sealed class Runtime(
 		[
 			.. _runs.Values.Where(run => run.Workflow.Order is not null)
 				.OrderBy(run => run.Workflow.Order)
-				.Select(run => run.Workflow.Id)
+				.Select(run => run.Workflow.Name)
 		]));
 	}
 
@@ -824,10 +922,10 @@ public sealed class Runtime(
 
 	private LiveRun Prepare(Workflow workflow)
 	{
-		var id = workflow.Id;
+		var name = workflow.Name;
 		var file = new RunFile(
-			() => logs.Open(LogPath(id), line => events.Publish(new WorkflowLogWritten(id, line))),
-			ex => logger.LogWarning(ex, "The log of workflow {Id} cannot be opened.", id));
+			() => logs.Open(LogPath(name), name, line => events.Publish(new WorkflowLogWritten(name, line))),
+			ex => logger.LogWarning(ex, "The log of workflow {Name} cannot be opened.", name));
 		var run = new LiveRun(workflow, file);
 		workflow.Runtime = this;
 		workflow.RunLog = run.Log;
@@ -835,18 +933,18 @@ public sealed class Runtime(
 		return run;
 	}
 
-	private string LogPath(WorkflowId id)
+	private string LogPath(string name)
 	{
-		return WorkflowLog.PathOf(workspace.WorkflowLogFolder, id);
+		return WorkflowLog.PathOf(workspace.WorkflowLogFolder, name);
 	}
 
 	private void Restore(Workflow workflow, WorkflowRecord record, IReadOnlyList<JobRecord> jobs)
 	{
-		var rows = jobs.ToDictionary(row => row.Id);
+		var rows = jobs.ToDictionary(row => row.Name, Naming.Names);
 		foreach (var job in workflow.Jobs)
 		{
 			// The input still names a job that was deleted.
-			if (!rows.TryGetValue(job.Id, out var row))
+			if (!rows.TryGetValue(job.Name, out var row))
 			{
 				workflow.Remove(job);
 				continue;
@@ -874,14 +972,14 @@ public sealed class Runtime(
 	private WorkflowRecord Record(LiveRun run)
 	{
 		var workflow = run.Workflow;
-		return new WorkflowRecord(workflow.Id, workflow.Kind, workflow.Name,
+		return new WorkflowRecord(workflow.Name, workflow.Kind,
 			run.Input ??= codec.Write(workflow.Input, workflow.Input.GetType()), workflow.Order, workflow.Attempt,
 			workflow.Created, workflow.Finished);
 	}
 
 	private JobRecord Record(LiveRun run, Job job)
 	{
-		return new JobRecord(run.Workflow.Id, job.Id, job.Kind, job.Status, job.Model.Order, job.Attempt, job.Warnings,
+		return new JobRecord(run.Workflow.Name, job.Name, job.Kind, job.Status, job.Model.Order, job.Attempt, job.Warnings,
 			job.Finished, job.Error is null ? null : codec.Write(job.Error), job.WriteState(codec), clock.GetUtcNow());
 	}
 
@@ -889,7 +987,7 @@ public sealed class Runtime(
 	private static WorkflowView Row(LiveRun run)
 	{
 		var workflow = run.Workflow;
-		return new WorkflowView(workflow.Id, workflow.Kind, workflow.Name, workflow.Status, workflow.Order,
+		return new WorkflowView(workflow.Name, workflow.Kind, workflow.Status, workflow.Order,
 			workflow.Created, workflow.Finished, workflow.Attempt, workflow.Jobs.Sum(job => job.ShownWarnings), []);
 	}
 

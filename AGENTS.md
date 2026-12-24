@@ -327,6 +327,15 @@ setters of the models are `internal`: only `Runtime` writes a status, an order o
   `OnIdleAsync(over)` runs when none of its jobs is at work, `LogOf(job)` places a job in the log, and `LogFailure`
   decides on which level a problem is written.
 
+### Names
+
+There are no ids. A run is known by its name and a job by its name inside its run; the workflow module sees only strings.
+One rule, `Naming.Names` in `Shared`, tells names apart (NFC, ignoring case), and `Naming.FolderName` names the log and
+cache of a run. A name whose folder form is taken is refused, and it is free again only when the old run has stopped and
+its row, log and folder are gone. `IWorkflowStore` drops the buffered writes of what it deletes, and `Job.Announce`
+publishes nothing once the job has left, so nothing late reaches a new run of the same name. `Generation` names a job
+`{workbook name}/{worksheet name}` and keeps both parts in its `OutputPlan`; the job name is never parsed.
+
 ### Order is priority
 
 The list a user sees is the queue: the order of the runs and, within a run, the order of its jobs. There is no separate
@@ -428,12 +437,14 @@ client that falls 10,000 events behind is disconnected and reads again. A client
 
 `generation.compile` opens every workbook and template of the request once and reports every finding (`Compiler`): one
 `CompiledWorksheet` per mapping × worksheet, with the presentation path, the number of rows, the problems that block and the
-warnings. `generation.run` compiles again, starts nothing when there is a problem (`Generation.CompileFailed`, with the
-same list), and else starts one `GenerationRun`. Runs are started one at a time (`Generator`), so two requests cannot
-take the same presentation name.
+warnings, and beside them the problems of the whole run (`Generation.NameMissing`, `Generation.NameTaken`).
+`generation.run` compiles again, starts nothing when there is a problem (`Generation.CompileFailed`, with both lists),
+and else starts one `GenerationRun`. Runs are started one at a time (`Generator`), so two requests cannot take the same
+run name or presentation name.
 
-- The presentation is `{saveFolder}/{workbook name}/{worksheet name}{ext}`. When several presentations of one request get the same
-  path, the later ones get ` (1)`, ` (2)`. Paths are compared ignoring case.
+- The presentation is `{saveFolder}/{workbook name}/{worksheet name}{ext}`. Only presentations whose names give the same
+  path after forbidden characters are replaced are numbered. A file already there is the warning
+  `Presentation.WillOverwrite`, never a reason for a new number.
 - A worksheet without rows beside others that have some is a warning and gets no job.
 - A run that is `Pending`, `Running`, `Paused` or `Failed` owns its presentation names, because it may go on.
 - What can only be found later, such as a workbook that is open in Excel when the job starts, becomes the error of the
@@ -487,10 +498,12 @@ than a rule that fits in one sentence.
 - **What a cell may mean** is decided by `ImageSourcePolicy` alone: a full local path (only with `allowLocalPaths`), an
   `http`/`https` URL with a dotted DNS or IP host (a value without `://` gets `https://` first), or nothing usable. The
   fallback picture belongs to the author of the request and is exempt.
-- **Warnings** are missing pictures and removed links to other slides, and nothing else. They describe the file as it is:
-  a slide made again is not counted twice.
+- **Warnings** are missing pictures, removed links to other slides, and the names the recipe uses that the files do not
+  have (`MissingNames`: column, duplicate column, picture shape, placeholder), and nothing else. The compiler and the job
+  share that rule. They describe the file as it is: a slide made again is not counted twice, and
+  `WorksheetState.Missing` keeps a name from being told twice after a resume.
 
-`ImageCache` is one per run, shared by its jobs, in `Cache/Workflows/{id}`. Looking up and downloading a link happen once,
+`ImageCache` is one per run, shared by its jobs, in `Cache/Workflows/{run folder name}`. Looking up and downloading a link happen once,
 with retries from `Network.Retry` (not for an answer that will not change, such as 404). At most 4 downloads run at once,
 capped by `MaxDownloadBytes`; a file is checked to be a real picture before it gets its final name. `Prefetch` warms the
 next 3 rows. The folder is deleted when the run is over.
@@ -539,7 +552,7 @@ presentation. `Previews` is cleared at every start.
 
 ## Logs and persistence
 
-**The log of a run is a file of data**, `Logs/Workflows/{id}.log`: one JSON object per line (`LogLine`). Clients read the
+**The log of a run is a file of data**, `Logs/Workflows/{run folder name}.log`: one JSON object per line (`LogLine`). Clients read the
 file themselves, and the state of each finished slide comes from there. There is no second store of slides and no request
 to page through one.
 
@@ -706,7 +719,7 @@ UserPath/
 
 UserPath/Cache/ (TempFolder.RootPath) — per-user, so other users of the machine cannot read or plant files in it
 (the shared OS temp folder is deliberately not used):
-Cache/Workflows/{workflowId}/{hash(url)}   (TempFolder.WorkflowsPath = IWorkspace.TempRoot; ImageCache). Shared by
+Cache/Workflows/{run folder name}/{hash(url)}   (TempFolder.WorkflowsPath = IWorkspace.TempRoot; ImageCache). Shared by
                                      the workflow's jobs, deleted when the run is over (`OnIdleAsync`); a paused
                                      run keeps it.
 Cache/Previews/{hash(path)}/{ticks}-{hash(font)}/{n}.png (TempFolder.PreviewsPath; slide previews, see ISlideRenderer).

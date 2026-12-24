@@ -19,8 +19,8 @@ namespace SlideFiller.Domain.Workflows.Jobs;
 
 /// <summary>A job as it is stored; <paramref name="Error" /> and <paramref name="State" /> are encoded text.</summary>
 public sealed record JobRecord(
-	WorkflowId WorkflowId,
-	JobId Id,
+	string Workflow,
+	string Name,
 	string Kind,
 	Status Status,
 	long Order,

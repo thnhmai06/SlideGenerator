@@ -26,7 +26,7 @@ using SlideFiller.Domain.Generation.Jobs;
 using SlideFiller.Domain.Generation.Recipes;
 using SlideFiller.Domain.Workflows.Jobs;
 using SlideFiller.Shared;
-using Records = System.Collections.Generic.List<System.Collections.Generic.IReadOnlyDictionary<
+using Records = System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyDictionary<
 	SlideFiller.Domain.Documents.Workbooks.ColumnIdentifier, string>>;
 
 namespace SlideFiller.Application.Generation.Services;
@@ -42,7 +42,7 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 	private readonly SlideServices _services;
 
 	internal WorksheetJob(OutputPlan output, SlideServices services)
-		: base(new JobId(output.JobId), "generation.slides",
+		: base($"{output.WorkbookName}/{output.Name}", "generation.slides",
 			state => new JobProgress(state.Saved, state.Total))
 	{
 		Output = output;
@@ -81,8 +81,9 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 
 		using var lockOfOlder = held;
 
-		if (!(await ReadRecordsAsync(ct).ConfigureAwait(false)).TryGet(out var records, out var problem))
+		if (!(await ReadRecordsAsync(ct).ConfigureAwait(false)).TryGet(out var sheet, out var problem))
 			return problem;
+		var records = sheet.Records;
 		Log.Write(LogLevel.Information, new WorksheetRead(records.Count));
 
 		var templateId = Output.Template.Presentation;
@@ -149,9 +150,13 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 				warned.Add(0);
 			}
 
+			// Slides that are only moved were checked when they were made.
+			var missing = next is Continuation.Move ? state.Missing ?? [] : TellMissing(sheet, source, state.Missing);
+
 			// Before the working file is touched, so that the state is never ahead of it.
 			var total = Math.Max(records.Count, kept);
-			await SaveAsync(new WorksheetState(kept, total, null, [.. warned]), warned.Count).ConfigureAwait(false);
+			await SaveAsync(new WorksheetState(kept, total, null, [.. warned], missing), warned.Count + missing.Length)
+				.ConfigureAwait(false);
 
 			if (next is Continuation.NewFile)
 			{
@@ -165,7 +170,7 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 			while (working.SlideCount > kept) working.RemoveSlideAt(working.SlideCount - 1);
 
 			if (next is not Continuation.Move)
-				await MakeSlidesAsync(working, source, records, kept, warned, ct).ConfigureAwait(false);
+				await MakeSlidesAsync(working, source, sheet, kept, warned, missing, ct).ConfigureAwait(false);
 			else if (dropped)
 				WorksheetOutput.SavePartial(files, working, Output.OutputPath);
 
@@ -173,7 +178,8 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 			working = null;
 
 			// Saved first: should the process die around the move, this tells the older result from the new one.
-			await SaveAsync(new WorksheetState(total, total, older ?? "", [.. warned]), warned.Count)
+			await SaveAsync(new WorksheetState(total, total, older ?? "", [.. warned], missing),
+					warned.Count + missing.Length)
 				.ConfigureAwait(false);
 
 			// Windows does not replace a file that is open, so the lock is given up for the move. When another program
@@ -209,10 +215,17 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 		return Convert.ToHexString(SHA256.HashData(stream));
 	}
 
+	// The rows of the run with their numbers in the worksheet, and its headers.
+	private sealed record SheetRows(
+		IReadOnlyList<int> Numbers,
+		Records Records,
+		IReadOnlyDictionary<ColumnIdentifier, int> Headers,
+		IReadOnlySet<ColumnIdentifier> Duplicates);
+
 	#region Files
 
 	// The rows are read at once and the workbook closed, so the user can edit it while the slides are made.
-	private async Task<Result<Records>> ReadRecordsAsync(CancellationToken ct)
+	private async Task<Result<SheetRows>> ReadRecordsAsync(CancellationToken ct)
 	{
 		var (book, sheet, columns, filter) = Output.Source;
 		var opened = await _services.Workbooks.OpenWorkbookAsync(book, ct).ConfigureAwait(false);
@@ -226,9 +239,10 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 			if (filter is { IsValid: false }) return new WorksheetProblem.InvalidRowFilter(book.Path, sheet.Name);
 
 			var headers = WorksheetRows.FilterColumns(WorksheetRows.BuildHeaderToIndexMap(worksheet), columns);
+			var duplicates = WorksheetRows.Duplicates(worksheet);
 			var count = Math.Max(0, worksheet.RowCount - 1);
 			var rows = (filter?.GetIndices(count) ?? Enumerable.Range(1, count)).ToList();
-			return WorksheetRows.ReadRows(worksheet, headers, rows).ToList();
+			return new SheetRows(rows, WorksheetRows.ReadRows(worksheet, headers, rows), headers, duplicates);
 		}
 	}
 
@@ -257,9 +271,10 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 
 	#region Slides
 
-	private async Task MakeSlidesAsync(Presentation working, ReadOnlySlide source, Records records, int kept,
-		List<int> warned, CancellationToken ct)
+	private async Task MakeSlidesAsync(Presentation working, ReadOnlySlide source, SheetRows sheet, int kept,
+		List<int> warned, string[] missing, CancellationToken ct)
 	{
+		var records = sheet.Records;
 		var total = records.Count;
 		var images = ((GenerationRun)Workflow).Images;
 		var picker = new PicturePicker(_services.Files, _services.ImageLoader, _services.Cropper, images,
@@ -275,7 +290,8 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 		{
 			clock.Time(() => WorksheetOutput.SavePartial(_services.Files, working, Output.OutputPath));
 			saved = done;
-			await SaveAsync(new WorksheetState(saved, total, null, [.. warned]), warned.Count).ConfigureAwait(false);
+			await SaveAsync(new WorksheetState(saved, total, null, [.. warned], missing), warned.Count + missing.Length)
+				.ConfigureAwait(false);
 		}
 
 		try
@@ -286,8 +302,10 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 				ct.ThrowIfCancellationRequested();
 
 				var number = i + 1;
-				var log = Log.At("row", number);
-				Report(number, RowStatus.Processing);
+				// The number in the worksheet, before the filter; the slide is the position in the presentation.
+				var row = sheet.Numbers[i];
+				var log = Log.At("row", row);
+				Report(row, RowStatus.Processing);
 				PrefetchAhead(records, i, images);
 
 				var slide = working.AddSlide(source);
@@ -297,21 +315,21 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 				if (Output.FillNotes && slide.Notes is { } notes) _services.Text.Compose(notes, values);
 				log.Write(LogLevel.Information, new RowTextsFilled(placeholders.Count(values.ContainsKey)));
 
-				var missing = await PlacePicturesAsync(picker, slide, records[i], number, log, ct)
+				var unplaced = await PlacePicturesAsync(picker, slide, records[i], row, log, ct)
 					.ConfigureAwait(false);
-				warned.AddRange(Enumerable.Repeat(number, missing));
+				warned.AddRange(Enumerable.Repeat(number, unplaced));
 				done = number;
 				// Live progress only: the saved position must never run ahead of the working file.
-				Show(new WorksheetState(done, total), warned.Count);
-				log.Write(LogLevel.Information, new RowDone());
+				Show(new WorksheetState(done, total), warned.Count + missing.Length);
+				log.Write(LogLevel.Information, new RowDone(number));
 
 				if (done == total || clock.IsDue)
 				{
-					Report(number, RowStatus.Processing, RowStage.SavingOutput);
+					Report(row, RowStatus.Processing, RowStage.SavingOutput);
 					await SaveWorkingAsync().ConfigureAwait(false);
 				}
 
-				Report(number, RowStatus.Done);
+				Report(row, RowStatus.Done, slide: number);
 			}
 		}
 		catch (OperationCanceledException) when (ct.IsCancellationRequested && done > saved)
@@ -330,6 +348,20 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 
 			throw;
 		}
+	}
+
+	// Looks for what the recipe names in the files as they are now, and logs what the log was not told yet.
+	private string[] TellMissing(SheetRows sheet, ReadOnlySlide source, string[]? told)
+	{
+		var found = MissingNames.In(
+			(Output.Source.Workbook.Path, Output.Source.Worksheet.Name, sheet.Headers, sheet.Duplicates),
+			(Output.Template.Presentation.Path, Output.Template.Slide.Index, source.Placeholders,
+				source.NotePlaceholders, source.Shapes.Where(shape => shape.HasImage).Select(shape => shape.Name)),
+			Output.TextInstructions, Output.ImageInstructions, Output.FillNotes);
+		foreach (var (key, problem) in found)
+			if (told?.Contains(key) != true)
+				Log.Write(LogLevel.Warning, problem);
+		return [.. found.Select(item => item.Key)];
 	}
 
 	// The number of pictures that could not be had.
@@ -365,9 +397,9 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 		return missing;
 	}
 
-	private void Report(int slide, RowStatus status, RowStage stage = RowStage.None)
+	private void Report(int row, RowStatus status, RowStage stage = RowStage.None, int? slide = null)
 	{
-		_services.Events.Publish(new RowProgressed(Workflow.Id, Output.WorkbookId, Id, slide, status, stage));
+		Announce(new RowProgressed(Workflow.Name, Output.WorkbookName, Output.Name, row, slide, status, stage));
 	}
 
 	internal static IReadOnlyDictionary<string, string> BuildRowTextValues(

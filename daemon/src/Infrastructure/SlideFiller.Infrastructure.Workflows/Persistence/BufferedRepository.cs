@@ -79,6 +79,28 @@ internal abstract class BufferedRepository<TKey, TValue> : IAsyncDisposable wher
 	/// <summary>Rose after each successful flush with the batch that was just persisted.</summary>
 	public event Action<IReadOnlyList<TValue>>? Flushed;
 
+	/// <summary>
+	///     Drops the queued values whose keys match, then does <paramref name="work" /> while no batch is being written,
+	///     so nothing queued before can reach the store afterwards.
+	/// </summary>
+	public async Task ForgetAsync(Func<TKey, bool> matches, Func<Task> work)
+	{
+		await _flushLock.WaitAsync().ConfigureAwait(false);
+		try
+		{
+			lock (_gate)
+			{
+				foreach (var key in _dirty.Keys.Where(matches).ToList()) _dirty.Remove(key);
+			}
+
+			await work().ConfigureAwait(false);
+		}
+		finally
+		{
+			_flushLock.Release();
+		}
+	}
+
 	/// <summary>Persists one batch of dirty values in a single round-trip.</summary>
 	protected abstract Task UpsertBatchAsync(IReadOnlyList<TValue> batch, CancellationToken ct);
 

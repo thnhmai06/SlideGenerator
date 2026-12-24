@@ -52,20 +52,20 @@ public sealed class GenerationRunLogTests
 			Substitute.For<IHttpClientFactory>(), Substitute.For<ISettingProvider>(), workspace);
 		var services = new SlideServices(Substitute.For<IWorkbookService>(), Substitute.For<IPresentationService>(),
 			files, new TextComposer(Substitute.For<ITemplateEngine>()), Substitute.For<ICropper>(),
-			Substitute.For<IImageLoader>(), Substitute.For<IEventPublisher>(), TimeProvider.System);
+			Substitute.For<IImageLoader>(), TimeProvider.System);
 		var codec = Substitute.For<IStateCodec>();
 		codec.Write(Arg.Any<GenerationInput>()).Returns("{}");
 		var factory = new GenerationRunFactory(codec, services, caches);
 		var log = Substitute.For<IRunLog>();
 		var logs = Substitute.For<IRunLogFactory>();
-		logs.Open(Arg.Any<string>(), Arg.Any<Action<LogLine>>()).Returns(log);
+		logs.Open(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<Action<LogLine>>()).Returns(log);
 		var runtime = new Runtime(Substitute.For<IWorkflowStore>(), codec, Substitute.For<IEventPublisher>(), logs,
 			workspace, Substitute.For<IFileStore>(), () => 5, TimeProvider.System, [factory],
 			NullLogger<Runtime>.Instance);
 
 		var workflow = await runtime.StartAsync(factory.Create(new GenerationInput(
 			new GenerationRequest("t", Path.GetTempPath(), OutputType.Pptx, false, false, new Recipe([])), [])));
-		await runtime.DeleteAsync([workflow.Id]);
+		await runtime.DeleteAsync([workflow.Name]);
 		await runtime.WaitIdleAsync().WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 
 		log.Received(1).Write(LogLevel.Warning,

@@ -568,10 +568,10 @@ public sealed class ImageCacheTests : IDisposable
 		var root = Path.Combine(_tempRoot, "root");
 		Directory.CreateDirectory(root);
 
-		var activeId = WorkflowId.New();
-		var active = activeId.ToString().ToUpperInvariant(); // different case — must still be kept
-		var inactive1 = WorkflowId.New().ToString();
-		var inactive2 = "not-a-workflow-id";
+		const string activeName = "Học kỳ 2";
+		var active = activeName.ToUpperInvariant(); // different case — must still be kept
+		const string inactive1 = "Old run";
+		const string inactive2 = "Older run";
 
 		Directory.CreateDirectory(Path.Combine(root, active));
 		Directory.CreateDirectory(Path.Combine(root, inactive1));
@@ -580,12 +580,11 @@ public sealed class ImageCacheTests : IDisposable
 		File.WriteAllBytes(Path.Combine(root, inactive1, "garbage"), new byte[] { 2 });
 		File.WriteAllBytes(Path.Combine(root, inactive2, "garbage"), new byte[] { 3 });
 
-		ImageCache.DeleteOrphans(new LocalFileStore(), root, new HashSet<WorkflowId> { activeId });
+		ImageCache.DeleteOrphans(new LocalFileStore(), root, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { activeName });
 
 		Directory.Exists(Path.Combine(root, active)).Should().BeTrue("active workflows keep their folders");
 		Directory.Exists(Path.Combine(root, inactive1)).Should().BeFalse("orphan folder removed");
-		Directory.Exists(Path.Combine(root, inactive2)).Should()
-			.BeFalse("a name that is not a workflow id is orphaned");
+		Directory.Exists(Path.Combine(root, inactive2)).Should().BeFalse("orphan folder removed");
 	}
 
 	/// <summary>Helper: a real PNG-header-shaped byte buffer (loader validity is controlled by the fake).</summary>

@@ -156,6 +156,13 @@
   "Generation.CompileFailed": {
     "type": "Generation.CompileFailed",
     "message": "m",
+    "problems": [
+      {
+        "type": "Generation.NameTaken",
+        "message": "m",
+        "name": "Điểm HK2"
+      }
+    ],
     "worksheets": [
       {
         "workbook": "/in/DiemHK2.xlsx",
@@ -206,5 +213,42 @@
   "Daemon.Failed": {
     "type": "Daemon.Failed",
     "message": "m"
+  },
+  "Generation.NameMissing": {
+    "type": "Generation.NameMissing",
+    "message": "m"
+  },
+  "Generation.NameTaken": {
+    "type": "Generation.NameTaken",
+    "message": "m",
+    "name": "Điểm HK2"
+  },
+  "Worksheet.ColumnNotFound": {
+    "type": "Worksheet.ColumnNotFound",
+    "message": "m",
+    "path": "/in/DiemHK2.xlsx",
+    "worksheet": "Lop10C",
+    "column": "Anh"
+  },
+  "Worksheet.DuplicateColumn": {
+    "type": "Worksheet.DuplicateColumn",
+    "message": "m",
+    "path": "/in/DiemHK2.xlsx",
+    "worksheet": "Lop10C",
+    "column": "Anh"
+  },
+  "Template.ShapeNotFound": {
+    "type": "Template.ShapeNotFound",
+    "message": "m",
+    "path": "/in/a.pptx",
+    "slide": 1,
+    "shape": "Photo"
+  },
+  "Template.PlaceholderNotFound": {
+    "type": "Template.PlaceholderNotFound",
+    "message": "m",
+    "path": "/in/a.pptx",
+    "slide": 1,
+    "placeholder": "Name"
   }
 }

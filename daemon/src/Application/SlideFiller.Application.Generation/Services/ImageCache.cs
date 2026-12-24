@@ -133,11 +133,11 @@ internal sealed class ImageCache(
 
 	/// <summary>
 	///     Deletes every immediate sub-directory of <paramref name="rootPath" /> (when it exists) whose name
-	///     is not in <paramref name="activeRunIds" /> (a folder name that is not a run id is orphaned). Each folder
+	///     is not in <paramref name="activeFolders" /> (a case-insensitive set). Each folder
 	///     is removed
 	///     best-effort — a failed folder is logged and the next one continues.
 	/// </summary>
-	public static void DeleteOrphans(IFileStore files, string rootPath, IReadOnlySet<WorkflowId> activeRunIds)
+	public static void DeleteOrphans(IFileStore files, string rootPath, IReadOnlySet<string> activeFolders)
 	{
 		if (!files.DirectoryExists(rootPath)) return;
 
@@ -155,7 +155,7 @@ internal sealed class ImageCache(
 		foreach (var entry in entries)
 		{
 			var name = Path.GetFileName(entry);
-			if (Guid.TryParse(name, out var id) && activeRunIds.Contains(new WorkflowId(id))) continue;
+			if (activeFolders.Contains(name)) continue;
 
 			try
 			{
@@ -406,12 +406,12 @@ internal sealed class ImageCacheFactory(
 	ISettingProvider settingProvider,
 	IWorkspace workspace)
 {
-	/// <summary>Creates a new cache rooted at <c>%TEMP%\SlideFiller\{runId}</c>.</summary>
-	/// <param name="runId">The run the cache serves.</param>
+	/// <summary>Creates a new cache rooted at <c>%TEMP%\SlideFiller\{run}</c>.</summary>
+	/// <param name="run">The run the cache serves.</param>
 	/// <param name="log">The log of the run; the cache is shared by its worksheets, so it writes at run level.</param>
-	public ImageCache Create(WorkflowId runId, ILog log)
+	public ImageCache Create(string run, ILog log)
 	{
-		var folder = Path.Combine(workspace.TempRoot, runId.ToString());
+		var folder = Path.Combine(workspace.TempRoot, Naming.FolderName(run));
 		return new ImageCache(
 			files,
 			folder,
@@ -423,11 +423,11 @@ internal sealed class ImageCacheFactory(
 	}
 
 	/// <summary>Deletes the downloads of a run that has finished, best-effort.</summary>
-	/// <param name="runId">The finished run.</param>
+	/// <param name="run">The finished run.</param>
 	/// <param name="log">The log of the run, told when the folder cannot be removed.</param>
-	public void DeleteFolder(WorkflowId runId, ILog log)
+	public void DeleteFolder(string run, ILog log)
 	{
-		var folder = Path.Combine(workspace.TempRoot, runId.ToString());
+		var folder = Path.Combine(workspace.TempRoot, Naming.FolderName(run));
 		try
 		{
 			if (files.DirectoryExists(folder)) files.DeleteDirectory(folder, true);
@@ -439,8 +439,8 @@ internal sealed class ImageCacheFactory(
 	}
 
 	/// <summary>Removes every run folder under the temp root that does not belong to an active run.</summary>
-	public void DeleteOrphans(IReadOnlySet<WorkflowId> activeRunIds)
+	public void DeleteOrphans(IReadOnlySet<string> activeFolders)
 	{
-		ImageCache.DeleteOrphans(files, workspace.TempRoot, activeRunIds);
+		ImageCache.DeleteOrphans(files, workspace.TempRoot, activeFolders);
 	}
 }

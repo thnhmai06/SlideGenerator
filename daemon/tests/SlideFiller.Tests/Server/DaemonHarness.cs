@@ -76,8 +76,8 @@ internal sealed class DaemonHarness : IAsyncDisposable
 			services.AddSingleton<ISystemLogReader>(new SystemLogReader());
 		}
 
-		services.AddSingleton<Func<WorkflowId, RunShape>>(provider => id =>
-			Shape(provider.GetRequiredService<Runtime>().All.First(workflow => workflow.Id == id)));
+		services.AddSingleton<Func<string, RunShape>>(provider => name =>
+			Shape(provider.GetRequiredService<Runtime>().All.First(workflow => workflow.Name == name)));
 		services.AddDaemon(new DaemonOptions { PipeName = PipeName, ChannelCapacity = capacity }, daemonLog);
 		_services = services.BuildServiceProvider();
 		// Daemon.RunAsync attaches the publisher itself; the server alone does not.
@@ -128,8 +128,8 @@ internal sealed class DaemonHarness : IAsyncDisposable
 	// The test runs have one workbook each, named after the run.
 	private static RunShape Shape(Workflow run)
 	{
-		return new RunShape("/out", $"/logs/{run.Id}.log", run.Jobs.ToDictionary(job => job.Id,
-			job => new WorksheetShape(run.Id.ToString(), "/in/a.xlsx", "S", $"/out/{job.Id}.pptx")));
+		return new RunShape("/out", $"/logs/{run.Name}.log", run.Jobs.ToDictionary(job => job.Name,
+			job => new WorksheetShape(run.Name, "S", "/in/a.xlsx", "S", $"/out/{run.Name}.pptx")));
 	}
 
 	// Mediator creates every handler up front, so each port a handler asks for needs some registration.
@@ -180,10 +180,12 @@ internal sealed class DaemonHarness : IAsyncDisposable
 		return seen;
 	}
 
+	private int _started;
+
 	/// <summary>Starts a <see cref="GatedWorkflow" /> in the daemon.</summary>
 	public async Task<GatedWorkflow> StartWorkflowAsync()
 	{
-		var workflow = new GatedWorkflow(WorkflowId.New());
+		var workflow = new GatedWorkflow($"gated-{Interlocked.Increment(ref _started)}");
 		await Runtime.StartAsync(workflow).WaitAsync(Timeout);
 		return workflow;
 	}

@@ -53,7 +53,7 @@ internal static class WireModels
 		Add<PicturePlaced>(c => new PlacedContent("Picture.Placed", c.Shape, c.Column, CropOf(c.Crop)));
 		Add<PictureMissing>(c => new MissingContent("Picture.Missing", c.Shape, c.UsedFallback,
 			[.. c.Causes.Select(ProblemNames.ToWire)]));
-		Add<RowDone>(_ => new PlainContent("Row.Done"));
+		Add<RowDone>(c => new SlideContent("Row.Done", c.Slide));
 	}
 
 	/// <summary>Checks whether a type of log content has a wire form.</summary>
@@ -76,12 +76,11 @@ internal static class WireModels
 	/// <summary>A line of the log of a run.</summary>
 	/// <param name="line">The line.</param>
 	/// <param name="run">The run of the log.</param>
-	/// <param name="workbookOf">Finds the workbook of a worksheet, for a line that names only the worksheet.</param>
-	public static Protocol.Contract.LogLine Line(LogLine line, string run, Func<string, string?> workbookOf)
+	public static Protocol.Contract.LogLine Line(LogLine line, string run)
 	{
 		var at = line.At.ToDictionary(level => level.Key, level => level.Value);
 		var worksheet = at.GetValueOrDefault("worksheet")?.ToString();
-		var workbook = at.GetValueOrDefault("workbook")?.ToString() ?? (worksheet is null ? null : workbookOf(worksheet));
+		var workbook = at.GetValueOrDefault("workbook")?.ToString();
 		return new Protocol.Contract.LogLine(checked((int)line.Number), line.Timestamp, (LineLevel)line.Level,
 			new At(run, workbook, worksheet, at.GetValueOrDefault("row") as int?), line.Attempt,
 			Content(line.Content), line.Message, line.Error);

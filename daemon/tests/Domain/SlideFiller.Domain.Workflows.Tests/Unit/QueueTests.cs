@@ -88,7 +88,7 @@ public sealed class QueueTests
 	{
 		var items = new List<char>("ABCD");
 
-		var outcome = Queue.Move(items, c => c, [.. moved], before?[0], _ => true);
+		var outcome = Queue.Move(items, c => c.ToString(), [.. moved.Select(c => c.ToString())], before, _ => true);
 
 		outcome.Should().Be(Outcome.Accepted);
 		new string([.. items]).Should().Be(expected);
@@ -105,7 +105,7 @@ public sealed class QueueTests
 	{
 		var items = new List<char>("AXBC");
 
-		var outcome = Queue.Move(items, c => c, [.. moved], before?[0], c => c != 'X');
+		var outcome = Queue.Move(items, c => c.ToString(), [.. moved.Select(c => c.ToString())], before, c => c != 'X');
 
 		outcome.Should().Be(expected);
 		new string([.. items]).Should().Be("AXBC");
@@ -119,8 +119,8 @@ public sealed class QueueTests
 		run.Status.Should().Be(Status.Pending);
 		var (a, b, c) = (run.Jobs[0], run.Jobs[1], run.Jobs[2]);
 
-		run.Move([c.Id], a.Id).Should().Be(Outcome.NotAllowed, "a complete job has no place in the queue");
-		run.Move([c.Id], null).Should().Be(Outcome.Accepted);
+		run.Move([c.Name], a.Name).Should().Be(Outcome.NotAllowed, "a complete job has no place in the queue");
+		run.Move([c.Name], null).Should().Be(Outcome.Accepted);
 		run.Remove(a);
 
 		run.Jobs.Should().Equal(b, c);
@@ -130,8 +130,8 @@ public sealed class QueueTests
 
 	private static Workflow Run(long? order, params Status[] statuses)
 	{
-		var run = new Workflow(WorkflowId.New(), "run", "test", new object()) { Order = order };
-		foreach (var status in statuses) run.Add(new Job(JobId.New(), "test")).Status = status;
+		var run = new Workflow("run", "test", new object()) { Order = order };
+		foreach (var status in statuses) run.Add(new Job($"j{run.Jobs.Count}", "test")).Status = status;
 		return run;
 	}
 }

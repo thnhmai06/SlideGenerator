@@ -46,6 +46,21 @@ public static class ProblemNames
 			(string n, WorksheetProblem.InvalidRowFilter p) => new SheetProblem(n, p.Message, p.Path, p.Worksheet));
 		Add("Worksheet.NoRows",
 			(string n, WorksheetProblem.NoRows p) => new SheetProblem(n, p.Message, p.Path, p.Worksheet));
+		Add("Worksheet.ColumnNotFound",
+			(string n, WorksheetProblem.ColumnNotFound p) =>
+				new ColumnProblem(n, p.Message, p.Path, p.Worksheet, p.Column));
+		Add("Worksheet.DuplicateColumn",
+			(string n, WorksheetProblem.DuplicateColumn p) =>
+				new ColumnProblem(n, p.Message, p.Path, p.Worksheet, p.Column));
+		Add("Template.ShapeNotFound",
+			(string n, TemplateProblem.ShapeNotFound p) => new ShapeProblem(n, p.Message, p.Path, p.Slide, p.Shape));
+		Add("Template.PlaceholderNotFound",
+			(string n, TemplateProblem.PlaceholderNotFound p) =>
+				new PlaceholderProblem(n, p.Message, p.Path, p.Slide, p.Placeholder));
+		Add("Generation.NameMissing",
+			(string n, GenerationProblem.NameMissing p) => new PlainProblem(n, p.Message));
+		Add("Generation.NameTaken",
+			(string n, GenerationProblem.NameTaken p) => new NameProblem(n, p.Message, p.Name));
 		Add("Template.NotFound", (string n, TemplateProblem.NotFound p) => new PathProblem(n, p.Message, p.Path));
 		Add("Template.Locked", (string n, TemplateProblem.Locked p) => new PathProblem(n, p.Message, p.Path));
 		Add("Template.Corrupt", (string n, TemplateProblem.Corrupt p) => new PathProblem(n, p.Message, p.Path));
@@ -79,6 +94,7 @@ public static class ProblemNames
 		Add(Unforeseen, (string n, UnexpectedProblem p) => new PlainProblem(n, p.Message));
 
 		Add("Generation.CompileFailed", (string n, CompileFailed p) => new CompileProblem(n, p.Message,
+			p.Problems.Select(ToWire).ToList(),
 			p.Worksheets.Select(sheet => new CompiledWorksheet(sheet.Workbook, sheet.Worksheet, sheet.Presentation, sheet.Rows,
 				sheet.Problems.Select(ToWire).ToList(), sheet.Warnings.Select(ToWire).ToList())).ToList()));
 		ProblemShapes.Add("Protocol.UnknownMessage", typeof(PlainProblem));
@@ -103,7 +119,7 @@ public static class ProblemNames
 		["Worksheet.StartedOver"] = typeof(PlainContent),
 		["Worksheet.SlideLinksRemoved"] = typeof(PlainContent),
 		["Worksheet.NothingToCreate"] = typeof(PlainContent),
-		["Row.Done"] = typeof(PlainContent),
+		["Row.Done"] = typeof(SlideContent),
 		["Run.Started"] = typeof(WorksheetsContent),
 		["Run.Finished"] = typeof(SummaryContent),
 		["Worksheet.Read"] = typeof(RowsContent),

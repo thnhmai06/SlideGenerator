@@ -167,15 +167,15 @@ public sealed class DaemonClient : IAsyncDisposable
 	}
 
 	/// <summary>Moves worksheets of a run to just before another one; <c>null</c> for the end.</summary>
-	public Task<Outcome> ReorderWorksheetsAsync(string run, IReadOnlyList<string> worksheets, string? before, CancellationToken ct = default)
+	public Task<Outcome> ReorderWorksheetsAsync(string run, IReadOnlyList<WorksheetName> worksheets, WorksheetName? before, CancellationToken ct = default)
 	{
 		return SendAsync<Outcome>("run.worksheet.reorder", new WorksheetMove(run, worksheets, before), ct);
 	}
 
-	/// <summary>Lists the worksheets a request would make and what is in their way.</summary>
-	public Task<IReadOnlyList<CompiledWorksheet>> CompileAsync(GenerationRequest request, CancellationToken ct = default)
+	/// <summary>Lists the worksheets a request would make and what is in the way.</summary>
+	public Task<CompileResult> CompileAsync(GenerationRequest request, CancellationToken ct = default)
 	{
-		return SendAsync<IReadOnlyList<CompiledWorksheet>>("generation.compile", request, ct);
+		return SendAsync<CompileResult>("generation.compile", request, ct);
 	}
 
 	/// <summary>Starts a run.</summary>

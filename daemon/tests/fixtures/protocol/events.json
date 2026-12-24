@@ -2,8 +2,7 @@
   "run.added": {
     "revision": 1,
     "run": {
-      "id": "w1",
-      "name": "n",
+      "name": "Điểm HK2",
       "status": "Pending",
       "order": 1,
       "created": "2026-12-24T09:15:00+07:00",
@@ -18,8 +17,7 @@
   "run.changed": {
     "revision": 2,
     "run": {
-      "id": "w1",
-      "name": "n",
+      "name": "Điểm HK2",
       "status": "Complete",
       "order": null,
       "created": "2026-12-24T09:15:00+07:00",
@@ -32,25 +30,25 @@
   },
   "run.deleted": {
     "revision": 3,
-    "run": "w1",
+    "run": "Điểm HK2",
     "timestamp": "2026-12-24T09:15:00.25+07:00"
   },
   "run.reordered": {
     "revision": 4,
     "runs": [
-      "w2",
-      "w1"
+      "Đợt 2",
+      "Điểm HK2"
     ],
     "timestamp": "2026-12-24T09:15:00.25+07:00"
   },
   "run.logged": {
-    "run": "w1",
+    "run": "Điểm HK2",
     "line": {
       "number": 1,
       "timestamp": "2026-12-24T09:15:00+07:00",
       "level": "Information",
       "at": {
-        "run": "w1",
+        "run": "Điểm HK2",
         "workbook": null,
         "worksheet": null,
         "row": null
@@ -67,9 +65,9 @@
   },
   "run.workbook.changed": {
     "revision": 5,
-    "run": "w1",
+    "run": "Điểm HK2",
     "workbook": {
-      "id": "b1",
+      "name": "DiemHK2",
       "path": "/in/DiemHK2.xlsx",
       "status": "Paused",
       "warnings": 1
@@ -78,16 +76,16 @@
   },
   "run.workbook.deleted": {
     "revision": 6,
-    "run": "w1",
-    "workbook": "b1",
+    "run": "Điểm HK2",
+    "workbook": "DiemHK2",
     "timestamp": "2026-12-24T09:15:00.25+07:00"
   },
   "run.worksheet.changed": {
     "revision": 7,
-    "run": "w1",
-    "workbook": "b1",
+    "run": "Điểm HK2",
+    "workbook": "DiemHK2",
     "worksheet": {
-      "id": "j1",
+      "name": "Lop10C",
       "source": "Lop10C",
       "presentation": "/out/DiemHK2/Lop10C.pptx",
       "status": "Failed",
@@ -106,34 +104,42 @@
   },
   "run.worksheet.deleted": {
     "revision": 8,
-    "run": "w1",
-    "workbook": "b1",
-    "worksheet": "j1",
+    "run": "Điểm HK2",
+    "workbook": "DiemHK2",
+    "worksheet": "Lop10C",
     "timestamp": "2026-12-24T09:15:00.25+07:00"
   },
   "run.worksheet.reordered": {
     "revision": 9,
-    "run": "w1",
+    "run": "Điểm HK2",
     "worksheets": [
-      "j2",
-      "j1"
+      {
+        "workbook": "DiemHK2",
+        "worksheet": "Lop11A"
+      },
+      {
+        "workbook": "DiemHK2",
+        "worksheet": "Lop10C"
+      }
     ],
     "timestamp": "2026-12-24T09:15:00.25+07:00"
   },
   "run.row.progressed": {
-    "run": "w1",
-    "workbook": "b1",
-    "worksheet": "j1",
+    "run": "Điểm HK2",
+    "workbook": "DiemHK2",
+    "worksheet": "Lop10C",
     "row": 15,
+    "slide": null,
     "status": "Processing",
     "stage": "CroppingImage",
     "timestamp": "2026-12-24T09:15:00.25+07:00"
   },
   "run.row.progressed (done)": {
-    "run": "w1",
-    "workbook": "b1",
-    "worksheet": "j1",
+    "run": "Điểm HK2",
+    "workbook": "DiemHK2",
+    "worksheet": "Lop10C",
     "row": 15,
+    "slide": 6,
     "status": "Done",
     "stage": "None",
     "timestamp": "2026-12-24T09:15:00.25+07:00"

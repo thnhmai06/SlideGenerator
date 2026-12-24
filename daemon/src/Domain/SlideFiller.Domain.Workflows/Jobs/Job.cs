@@ -18,10 +18,10 @@ using SlideFiller.Shared;
 namespace SlideFiller.Domain.Workflows.Jobs;
 
 /// <summary>One unit of work of a run.</summary>
-public class Job(JobId id, string kind)
+public class Job(string name, string kind)
 {
 	/// <summary>Identifier.</summary>
-	public JobId Id { get; } = id;
+	public string Name { get; } = name;
 
 	/// <summary>What kind of work it is.</summary>
 	public string Kind { get; } = kind;
@@ -62,7 +62,7 @@ public class Job(JobId id, string kind)
 }
 
 /// <summary>A job with a state of type <typeparamref name="TState" />, from which it goes on.</summary>
-public sealed class Job<TState>(JobId id, string kind, Func<TState, JobProgress>? describe = null) : Job(id, kind)
+public sealed class Job<TState>(string name, string kind, Func<TState, JobProgress>? describe = null) : Job(name, kind)
 	where TState : struct
 {
 	/// <summary>What was last saved.</summary>
@@ -77,3 +77,6 @@ public sealed class Job<TState>(JobId id, string kind, Func<TState, JobProgress>
 		return describe?.Invoke(state) ?? JobProgress.None;
 	}
 }
+
+/// <summary>Address of a job: its run and itself.</summary>
+public readonly record struct JobRef(string Workflow, string Job);

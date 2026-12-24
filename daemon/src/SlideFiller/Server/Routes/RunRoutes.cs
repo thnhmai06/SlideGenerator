@@ -16,7 +16,6 @@ using Mediator;
 using SlideFiller.Application.Workflows.Messages;
 using SlideFiller.Domain.Workflows.Control;
 using SlideFiller.Domain.Workflows.Jobs;
-using SlideFiller.Domain.Workflows.Workflows;
 using SlideFiller.Protocol.Contract;
 using Told = SlideFiller.Domain.Workflows.Jobs;
 
@@ -36,18 +35,31 @@ internal static class RunRoutes
 		Worksheets(router, sender, board, "run.worksheet.resume", jobs => new ResumeJobs(jobs));
 		Worksheets(router, sender, board, "run.worksheet.stop", jobs => new StopJobs(jobs));
 		Worksheets(router, sender, board, "run.worksheet.delete", jobs => new DeleteJobs(jobs));
-		router.Do<RunMove, Outcome>("run.reorder", move => sender.Send(new ReorderWorkflows(
-			[.. move.Runs.Select(RunIdOf)], move.Before is null ? null : RunIdOf(move.Before))).AsTask());
-		router.Do<WorksheetMove, Outcome>("run.worksheet.reorder", move => sender.Send(new ReorderJobs(RunIdOf(move.Run),
-			[.. move.Worksheets.Select(JobIdOf)], move.Before is null ? null : JobIdOf(move.Before))).AsTask());
+		router.Do<RunMove, Outcome>("run.reorder",
+			move => sender.Send(new ReorderWorkflows(move.Runs, move.Before)).AsTask());
+		router.Do<WorksheetMove, Outcome>("run.worksheet.reorder", async move =>
+		{
+			// A worksheet the run does not have names no job.
+			string? JobOf(WorksheetName sheet)
+			{
+				return board.Find(new WorksheetRef(move.Run, sheet.Workbook, sheet.Worksheet));
+			}
+
+			var jobs = move.Worksheets.Select(JobOf).ToList();
+			var before = move.Before is null ? null : JobOf(move.Before);
+			if (jobs.Contains(null) || (move.Before is not null && before is null)) return Outcome.NotFound;
+
+			return await sender.Send(new ReorderJobs(move.Run, [.. jobs.OfType<string>()], before))
+				.ConfigureAwait(false);
+		});
 	}
 
 	private static void Runs(Router router, ISender sender, string name,
-		Func<IReadOnlyList<WorkflowId>, IRequest<IReadOnlyList<Outcome>>> command)
+		Func<IReadOnlyList<string>, IRequest<IReadOnlyList<Outcome>>> command)
 	{
 		router.Do<RunIds, IReadOnlyList<RunOutcome>>(name, async request =>
 		{
-			var outcomes = await sender.Send(command([.. request.Runs.Select(RunIdOf)])).ConfigureAwait(false);
+			var outcomes = await sender.Send(command(request.Runs)).ConfigureAwait(false);
 			return [.. request.Runs.Zip(outcomes, (id, outcome) => new RunOutcome(id, outcome))];
 		});
 	}
@@ -58,28 +70,17 @@ internal static class RunRoutes
 	{
 		router.Do<WorksheetRefs, IReadOnlyList<WorksheetOutcome>>(name, async request =>
 		{
-			var fitting = request.Worksheets.Select(board.Fits).ToList();
+			var found = request.Worksheets.Select(board.Find).ToList();
 			var outcomes = new Queue<Outcome>(await sender.Send(command(
 			[
-				.. request.Worksheets.Where((_, i) => fitting[i])
-					.Select(sheet => new Told.JobRef(RunIdOf(sheet.Run), JobIdOf(sheet.Worksheet)))
+				.. request.Worksheets.Zip(found).Where(pair => pair.Second is not null)
+					.Select(pair => new Told.JobRef(pair.First.Run, pair.Second!))
 			])).ConfigureAwait(false));
 			return
 			[
 				.. request.Worksheets.Select((sheet, i) => new WorksheetOutcome(sheet.Run, sheet.Workbook, sheet.Worksheet,
-					fitting[i] ? outcomes.Dequeue() : Outcome.NotFound))
+					found[i] is not null ? outcomes.Dequeue() : Outcome.NotFound))
 			];
 		});
-	}
-
-	// An id that no daemon made names nothing, as an unknown one does.
-	private static WorkflowId RunIdOf(string id)
-	{
-		return new WorkflowId(Guid.TryParse(id, out var value) ? value : Guid.Empty);
-	}
-
-	private static JobId JobIdOf(string id)
-	{
-		return new JobId(Guid.TryParse(id, out var value) ? value : Guid.Empty);
 	}
 }

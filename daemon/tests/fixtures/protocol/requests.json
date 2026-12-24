@@ -2,18 +2,18 @@
   "run.list": {},
   "run.pause": {
     "runs": [
-      "w1",
-      "w2"
+      "Điểm HK2",
+      "Đợt 2"
     ]
   },
   "run.resume": {
     "runs": [
-      "w1"
+      "Điểm HK2"
     ]
   },
   "run.stop": {
     "runs": [
-      "w1"
+      "Điểm HK2"
     ]
   },
   "run.delete": {
@@ -24,7 +24,7 @@
       "w3",
       "w4"
     ],
-    "before": "w1"
+    "before": "Điểm HK2"
   },
   "run.reorder (to the end)": {
     "runs": [
@@ -35,27 +35,27 @@
   "run.worksheet.pause": {
     "worksheets": [
       {
-        "run": "w1",
-        "workbook": "b1",
-        "worksheet": "j1"
+        "run": "Điểm HK2",
+        "workbook": "DiemHK2",
+        "worksheet": "Lop10C"
       }
     ]
   },
   "run.worksheet.resume": {
     "worksheets": [
       {
-        "run": "w1",
-        "workbook": "b1",
-        "worksheet": "j1"
+        "run": "Điểm HK2",
+        "workbook": "DiemHK2",
+        "worksheet": "Lop10C"
       }
     ]
   },
   "run.worksheet.stop": {
     "worksheets": [
       {
-        "run": "w1",
-        "workbook": "b1",
-        "worksheet": "j1"
+        "run": "Điểm HK2",
+        "workbook": "DiemHK2",
+        "worksheet": "Lop10C"
       }
     ]
   },
@@ -63,16 +63,25 @@
     "worksheets": []
   },
   "run.worksheet.reorder": {
-    "run": "w1",
+    "run": "Điểm HK2",
     "worksheets": [
-      "j2"
+      {
+        "workbook": "DiemHK2",
+        "worksheet": "Lop11A"
+      }
     ],
-    "before": "j1"
+    "before": {
+      "workbook": "DiemHK2",
+      "worksheet": "Lop10C"
+    }
   },
   "run.worksheet.reorder (to the end)": {
-    "run": "w1",
+    "run": "Điểm HK2",
     "worksheets": [
-      "j2"
+      {
+        "workbook": "DiemHK2",
+        "worksheet": "Lop11A"
+      }
     ],
     "before": null
   },

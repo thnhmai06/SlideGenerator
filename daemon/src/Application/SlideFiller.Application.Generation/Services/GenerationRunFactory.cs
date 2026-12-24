@@ -29,14 +29,14 @@ internal sealed class GenerationRunFactory(IStateCodec codec, SlideServices serv
 	/// <inheritdoc />
 	public Workflow Restore(WorkflowRecord record)
 	{
-		return new GenerationRun(record.Id, codec.Read<GenerationInput>(record.Input), services, caches);
+		return new GenerationRun(codec.Read<GenerationInput>(record.Input), services, caches);
 	}
 
 	/// <summary>Creates a new run for a request that was just planned.</summary>
 	/// <param name="input">The request and its presentations.</param>
-	/// <returns>A run with a new id, not yet started.</returns>
+	/// <returns>A run that is not started yet.</returns>
 	public GenerationRun Create(GenerationInput input)
 	{
-		return new GenerationRun(WorkflowId.New(), input, services, caches);
+		return new GenerationRun(input, services, caches);
 	}
 }

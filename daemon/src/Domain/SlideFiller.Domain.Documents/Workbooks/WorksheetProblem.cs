@@ -47,4 +47,27 @@ public abstract record WorksheetProblem(string Path, string Worksheet) : Problem
 		/// <inheritdoc />
 		public override string Message => $"The worksheet '{Worksheet}' in '{Path}' has no row.";
 	}
+
+	/// <summary>The recipe names a column the worksheet does not have.</summary>
+	/// <param name="Path">The workbook.</param>
+	/// <param name="Worksheet">The name of the worksheet.</param>
+	/// <param name="Column">The column as the recipe names it.</param>
+	public sealed record ColumnNotFound(string Path, string Worksheet, string Column)
+		: WorksheetProblem(Path, Worksheet)
+	{
+		/// <inheritdoc />
+		public override string Message => $"The worksheet '{Worksheet}' in '{Path}' has no column '{Column}'.";
+	}
+
+	/// <summary>Several columns have the header the recipe names; the first one is used.</summary>
+	/// <param name="Path">The workbook.</param>
+	/// <param name="Worksheet">The name of the worksheet.</param>
+	/// <param name="Column">The column as the recipe names it.</param>
+	public sealed record DuplicateColumn(string Path, string Worksheet, string Column)
+		: WorksheetProblem(Path, Worksheet)
+	{
+		/// <inheritdoc />
+		public override string Message =>
+			$"The worksheet '{Worksheet}' in '{Path}' has several columns '{Column}'; the first one is used.";
+	}
 }

@@ -54,12 +54,14 @@ public sealed class RuntimeRandomTests
 			checks++;
 		}
 
-		foreach (var run in runs) host.Runtime.Stop([run.Id]);
+		foreach (var run in runs) host.Runtime.Stop([run.Name]);
 		foreach (var job in host.Runtime.Interrupted.Cast<FakeJob>()) job.Unwind();
 		await host.Runtime.WaitIdleAsync();
 		checks.Should().BeGreaterThan(100);
 		host.Runtime.IsBusy.Should().BeFalse();
 	}
+
+	private static readonly string[] Pool = ["Đợt", "đợt", "a?b", "a*b", "c", "d", "e"];
 
 	private static async Task<string> Step(Host host, List<TestWorkflow> runs, Random random)
 	{
@@ -68,7 +70,23 @@ public sealed class RuntimeRandomTests
 		if (op == 0 && live.Count >= 4) op = 1;
 		if (op == 0)
 		{
-			var run = await host.Start([.. Enumerable.Range(0, random.Next(1, 4)).Select(i => $"j{i}")]);
+			// Few names, some of them the same one in another form, so that a name is often reused or still taken.
+			var name = Pool[random.Next(Pool.Length)];
+			string[] names = [.. Enumerable.Range(0, random.Next(1, 4)).Select(i => $"j{i}")];
+			// A run that is there keeps its name. A deleted one gives it up on its own time, so no rule for that one.
+			var there = host.Runtime.All.Any(run =>
+				string.Equals(Naming.FolderName(run.Name), Naming.FolderName(name), StringComparison.OrdinalIgnoreCase));
+			TestWorkflow run;
+			try
+			{
+				run = await host.StartAs(name, names);
+			}
+			catch (InvalidOperationException)
+			{
+				return $"refused {name}";
+			}
+
+			there.Should().BeFalse($"{name} was taken");
 			foreach (var added in run.Jobs.Cast<FakeJob>()) added.Slow = random.Next(4) == 0;
 			runs.Add(run);
 			return "start";
@@ -83,16 +101,16 @@ public sealed class RuntimeRandomTests
 			case 2 when job is not null: return $"resume {job.Name} {host.Resume(target, job.Name)}";
 			case 3 when job is not null: return $"stop {job.Name} {host.Stop(target, job.Name)}";
 			case 4 when job is not null: return $"delete {job.Name} {await host.Delete(target, job.Name)}";
-			case 5: return $"pause run {host.Runtime.Pause([target.Id])[0]}";
-			case 6: return $"resume run {host.Runtime.Resume([target.Id])[0]}";
-			case 7: return $"stop run {host.Runtime.Stop([target.Id])[0]}";
-			case 8 when random.Next(3) == 0: return $"delete run {(await host.Runtime.DeleteAsync([target.Id]))[0]}";
+			case 5: return $"pause run {host.Runtime.Pause([target.Name])[0]}";
+			case 6: return $"resume run {host.Runtime.Resume([target.Name])[0]}";
+			case 7: return $"stop run {host.Runtime.Stop([target.Name])[0]}";
+			case 8 when random.Next(3) == 0: return $"delete run {(await host.Runtime.DeleteAsync([target.Name]))[0]}";
 			case 9:
-				var other = live[random.Next(live.Count)].Id;
-				return $"reorder {host.Runtime.Reorder([target.Id], random.Next(3) == 0 ? null : other)}";
+				var other = live[random.Next(live.Count)].Name;
+				return $"reorder {host.Runtime.Reorder([target.Name], random.Next(3) == 0 ? null : other)}";
 			case 10 when job is not null:
-				var before = jobs[random.Next(jobs.Count)].Id;
-				return $"reorder jobs {host.Runtime.ReorderJobs(target.Id, [job.Id], random.Next(3) == 0 ? null : before)}";
+				var before = jobs[random.Next(jobs.Count)].Name;
+				return $"reorder jobs {host.Runtime.ReorderJobs(target.Name, [job.Name], random.Next(3) == 0 ? null : before)}";
 			case 11:
 				// A job that got its place under the old limit may still be about to enter; it must not count as too many.
 				await host.Until(() => live.SelectMany(run => run.Jobs.Cast<FakeJob>())
@@ -131,12 +149,12 @@ public sealed class RuntimeRandomTests
 		{
 			run.Status.Should().Be(run.Jobs.Select(job => job.Status).Combine(), because);
 			(run.Order is not null).Should().Be(run.Status.IsQueued, because);
-			var stored = host.Store.Runs[run.Id];
+			var stored = host.Store.Runs[run.Name];
 			(stored.Order, stored.Attempt, stored.Finished).Should()
 				.Be((run.Order, run.Attempt, run.Finished), because);
 			foreach (var job in run.Jobs)
 			{
-				var row = host.Store.Jobs[job.Id];
+				var row = host.Store.Jobs[(run.Name, job.Name)];
 				(row.Status, row.Attempt, row.Finished).Should().Be((job.Status, job.Attempt, job.Finished), because);
 				if (job.Order is { } order) row.Order.Should().Be(order, because);
 			}

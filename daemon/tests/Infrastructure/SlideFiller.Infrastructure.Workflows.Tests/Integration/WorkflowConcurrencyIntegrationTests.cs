@@ -55,11 +55,11 @@ public sealed class WorkflowConcurrencyIntegrationTests
 
 		// Replay the status changes in publish order: the jobs whose latest status is Running are exactly the
 		// jobs simultaneously inside WorksheetJob (status and place change in one step).
-		var latest = new Dictionary<JobId, Status>();
+		var latest = new Dictionary<(string, string), Status>();
 		var peak = 0;
 		foreach (var change in harness.Events.All.OfType<JobChanged>())
 		{
-			latest[change.Job.Id] = change.Job.Status;
+			latest[(change.Workflow, change.Job.Name)] = change.Job.Status;
 			peak = Math.Max(peak, latest.Values.Count(status => status == Status.Running));
 		}
 
@@ -67,7 +67,7 @@ public sealed class WorkflowConcurrencyIntegrationTests
 		foreach (var workflow in workflows)
 		{
 			workflow.Jobs.Should().OnlyContain(job => job.Status == Status.Complete,
-				$"every job must reach Complete despite the cap. Log:\n{harness.ReadLog(workflow.Id)}");
+				$"every job must reach Complete despite the cap. Log:\n{harness.ReadLog(workflow.Name)}");
 			workflow.Status.Should().Be(Status.Complete);
 		}
 	}

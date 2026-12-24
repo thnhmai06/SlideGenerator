@@ -35,16 +35,13 @@ public abstract class Workflow
 	private volatile Job[] _jobs = [];
 
 	/// <summary>Creates the run.</summary>
-	protected Workflow(WorkflowId id, string name, string kind, object input)
+	protected Workflow(string name, string kind, object input)
 	{
-		Model = new DomainWorkflow(id, name, kind, input);
+		Model = new DomainWorkflow(name, kind, input);
 	}
 
 	/// <summary>The domain run.</summary>
 	public DomainWorkflow Model { get; }
-
-	/// <summary>Identifier.</summary>
-	public WorkflowId Id => Model.Id;
 
 	/// <summary>Name.</summary>
 	public string Name => Model.Name;
@@ -103,7 +100,7 @@ public abstract class Workflow
 		Refresh();
 	}
 
-	internal Outcome Move(IReadOnlyList<JobId> moved, JobId? before)
+	internal Outcome Move(IReadOnlyList<string> moved, string? before)
 	{
 		var outcome = Model.Move(moved, before);
 		Refresh();
@@ -133,7 +130,7 @@ public abstract class Workflow
 	/// <summary>Gets the log of the run at one of its jobs.</summary>
 	public virtual ILog LogOf(Job job)
 	{
-		return Log.At("job", job.Id, job.Attempt);
+		return Log.At("job", job.Name, job.Attempt);
 	}
 
 	/// <summary>Writes why a job failed.</summary>

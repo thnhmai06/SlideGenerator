@@ -56,12 +56,12 @@ internal sealed class WorkflowsDbContext(DbContextOptions<WorkflowsDbContext> op
 		modelBuilder.Entity<WorkflowRow>(e =>
 		{
 			e.ToTable("Workflows");
-			e.HasKey(r => r.Id);
+			e.HasKey(r => r.Key);
 		});
 		modelBuilder.Entity<JobRow>(e =>
 		{
 			e.ToTable("Jobs");
-			e.HasKey(r => new { r.WorkflowId, r.Id });
+			e.HasKey(r => new { r.Workflow, r.Key });
 		});
 	}
 
@@ -87,7 +87,8 @@ internal sealed class WorkflowsDbContext(DbContextOptions<WorkflowsDbContext> op
 /// <summary>A row of the <c>Workflows</c> table.</summary>
 internal sealed class WorkflowRow
 {
-	public string Id { get; set; } = "";
+	// The name as names are told apart: SQLite compares letters outside ASCII exactly.
+	public string Key { get; set; } = "";
 	public string Kind { get; set; } = "";
 	public string Name { get; set; } = "";
 	public string Input { get; set; } = "";
@@ -99,8 +100,9 @@ internal sealed class WorkflowRow
 
 internal sealed class JobRow
 {
-	public string WorkflowId { get; set; } = "";
-	public string Id { get; set; } = "";
+	public string Workflow { get; set; } = "";
+	public string Key { get; set; } = "";
+	public string Name { get; set; } = "";
 	public string Kind { get; set; } = "";
 	public string Status { get; set; } = "";
 	public long Order { get; set; }

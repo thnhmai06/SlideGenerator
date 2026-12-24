@@ -17,7 +17,6 @@ using SlideFiller.Application.Generation.Logic;
 using SlideFiller.Application.Images.Ports;
 using SlideFiller.Application.Images.Services;
 using SlideFiller.Application.Storage.Ports;
-using SlideFiller.Application.Workflows.Ports;
 
 namespace SlideFiller.Application.Generation.Services;
 
@@ -28,7 +27,6 @@ namespace SlideFiller.Application.Generation.Services;
 /// <param name="Text">Fills the text of a slide.</param>
 /// <param name="Cropper">Crops images to their shape.</param>
 /// <param name="ImageLoader">Opens image files.</param>
-/// <param name="Events">Where the live progress of the rows is published.</param>
 internal sealed record SlideServices(
 	IWorkbookService Workbooks,
 	IPresentationService Presentations,
@@ -36,5 +34,4 @@ internal sealed record SlideServices(
 	TextComposer Text,
 	ICropper Cropper,
 	IImageLoader ImageLoader,
-	IEventPublisher Events,
 	TimeProvider Time);

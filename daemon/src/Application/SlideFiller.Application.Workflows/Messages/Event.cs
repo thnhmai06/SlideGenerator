@@ -34,19 +34,19 @@ public sealed record WorkflowAdded(WorkflowView Workflow) : Event;
 public sealed record WorkflowChanged(WorkflowView Workflow) : Event;
 
 /// <summary>A run is gone.</summary>
-public sealed record WorkflowDeleted(WorkflowId Id) : Event;
+public sealed record WorkflowDeleted(string Workflow) : Event;
 
 /// <summary>The queue of runs changed; these are all of it, in order.</summary>
-public sealed record WorkflowsReordered(IReadOnlyList<WorkflowId> Workflows) : Event;
+public sealed record WorkflowsReordered(IReadOnlyList<string> Workflows) : Event;
 
 /// <summary>The row of a job changed.</summary>
-public sealed record JobChanged(WorkflowId Id, JobView Job) : Event;
+public sealed record JobChanged(string Workflow, JobView Job) : Event;
 
 /// <summary>A job is gone.</summary>
-public sealed record JobDeleted(WorkflowId Id, JobId Job) : Event;
+public sealed record JobDeleted(string Workflow, string Job) : Event;
 
 /// <summary>The queue of the jobs of a run changed; these are all of it, in order.</summary>
-public sealed record JobsReordered(WorkflowId Id, IReadOnlyList<JobId> Jobs) : Event;
+public sealed record JobsReordered(string Workflow, IReadOnlyList<string> Jobs) : Event;
 
 /// <summary>A line was written to the log of a run.</summary>
-public sealed record WorkflowLogWritten(WorkflowId Id, LogLine Line) : Event;
+public sealed record WorkflowLogWritten(string Workflow, LogLine Line) : Event;

@@ -68,7 +68,10 @@ public sealed class GenerationStateCodecTests
 					FallbackPath)
 			],
 			Path.GetFullPath("out.pptx"),
-			true);
+			true)
+		{
+			WorkbookName = "data", Name = "Sheet1"
+		};
 		var input = new GenerationInput(new GenerationRequest("run", Path.GetFullPath("out"), OutputType.Ppsx, true, true,
 				new Recipe([new Mapping([plan.Source], plan.Template, plan.TextInstructions, plan.ImageInstructions)])),
 			[plan]);
@@ -83,6 +86,7 @@ public sealed class GenerationStateCodecTests
 		back.Request.Recipe.Mappings.Should().ContainSingle();
 		var output = back.Outputs.Should().ContainSingle().Subject;
 		output.OutputPath.Should().Be(plan.OutputPath);
+		(output.WorkbookName, output.Name).Should().Be(("data", "Sheet1"));
 		output.AllowLocalPaths.Should().BeTrue();
 		output.Source.RowFilter.Should().Be(new PartitionBlockFilter(1, 3));
 		output.Source.UsedColumns.Should().BeEquivalentTo(plan.Source.UsedColumns);
@@ -98,8 +102,8 @@ public sealed class GenerationStateCodecTests
 	{
 		var codec = CreateCodec();
 
-		var back = codec.Read<WorksheetState>(codec.Write(new WorksheetState(10, 18, "AB", [0, 3, 3])));
+		var back = codec.Read<WorksheetState>(codec.Write(new WorksheetState(10, 18, "AB", [0, 3, 3], ["Column:Url"])));
 
-		back.Should().BeEquivalentTo(new WorksheetState(10, 18, "AB", [0, 3, 3]));
+		back.Should().BeEquivalentTo(new WorksheetState(10, 18, "AB", [0, 3, 3], ["Column:Url"]));
 	}
 }

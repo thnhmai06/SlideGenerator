@@ -16,9 +16,8 @@ namespace SlideFiller.Domain.Workflows.Workflows;
 
 /// <summary>A run as it is stored; its status follows from its jobs.</summary>
 public sealed record WorkflowRecord(
-	WorkflowId Id,
-	string Kind,
 	string Name,
+	string Kind,
 	string Input,
 	long? Order,
 	int Attempt,

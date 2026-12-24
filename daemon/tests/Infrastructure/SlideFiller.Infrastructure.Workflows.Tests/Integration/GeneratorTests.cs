@@ -52,10 +52,9 @@ public sealed class GeneratorTests : IAsyncDisposable
 		var run = (await Generator.RunAsync(request)).Require();
 		await _harness.IdleAsync();
 
-		var workflow = _harness.Find(new WorkflowId(Guid.Parse(run))).Should().BeOfType<GenerationRun>().Subject;
+		var workflow = _harness.Find(run).Should().BeOfType<GenerationRun>().Subject;
 		workflow.Worksheets.Select(job => job.Output.Source.Worksheet.Name).Should().Equal("A", "C");
-		workflow.Worksheets.Select(job => job.Output.WorkbookId).Distinct().Should().ContainSingle()
-			.Which.Should().NotBeEmpty();
+		workflow.Worksheets.Select(job => job.Name).Should().Equal("book/A", "book/C");
 		File.Exists(Path.Combine(_files.Output, "book", "A.pptx")).Should().BeTrue();
 		File.Exists(Path.Combine(_files.Output, "book", "B.pptx")).Should().BeFalse();
 	}
@@ -131,5 +130,21 @@ public sealed class GeneratorTests : IAsyncDisposable
 			run.Problem.Should().BeOfType<CompileFailed>().Which.Worksheets.Single().Problems.Should()
 				.Equal(new PresentationProblem.UsedByAnotherRun(output)));
 		_harness.Runtime.All.Should().ContainSingle();
+	}
+
+	/// <summary>Of two clients that ask for one name at once, exactly one gets the run.</summary>
+	[Fact]
+	public async Task RunAsync_SameNameAtOnce_OneIsRefused()
+	{
+		var book = _files.Workbook("book.xlsx", ("A", 1));
+		var request = _files.Request(_files.Map(CompileFiles.Source(book, "A")));
+
+		var results = await Task.WhenAll(Generator.RunAsync(request),
+			Generator.RunAsync(request with { Name = "RUN" }));
+		await _harness.IdleAsync();
+
+		results.Should().ContainSingle(result => result.Problem == null);
+		results.Single(result => result.Problem != null).Problem.Should().BeOfType<CompileFailed>()
+			.Which.Problems.Should().ContainSingle().Which.Should().BeOfType<GenerationProblem.NameTaken>();
 	}
 }
