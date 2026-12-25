@@ -13,6 +13,17 @@
 		<ApplicationIcon>appicon.ico</ApplicationIcon>
 	</PropertyGroup>
 
+	<!-- Published with its own runtime, the daemon leaves out what it does not use of .NET and of the libraries that say they
+	     allow it. Our JSON is read by reflection, so that stays on. The analysis cannot tell what is used by reflection; the
+	     packed daemon has to pass clients/desktop/e2e/package.spec.ts instead. -->
+	<PropertyGroup>
+		<PublishTrimmed>true</PublishTrimmed>
+		<TrimMode>partial</TrimMode>
+		<JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+		<EnableTrimAnalyzer>false</EnableTrimAnalyzer>
+		<SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
+	</PropertyGroup>
+
 
 	<ItemGroup Condition="'$(RELEASE_DATE)' != ''">
 		<AssemblyMetadata Include="ReleaseDate" Value="$(RELEASE_DATE)"/>

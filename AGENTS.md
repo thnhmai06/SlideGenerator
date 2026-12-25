@@ -345,6 +345,11 @@ is the name of the system, such as `linux-x64`. `package.yml` runs it for all si
 packages in a draft release when it is started by hand, and adds them to a release that is published without. GitHub shows
 the button for it only once the file is on the default branch.
 
+The daemon is published trimmed (`SlideFiller.csproj`): the package is about a quarter smaller. Only .NET and the libraries
+that say they allow it are cut (`TrimMode` is `partial`), and what only reflection uses can be cut by mistake, which shows
+when it is called and not when it is built. So `pack` runs `e2e/package.spec.ts` against the daemon it is about to pack. Work
+with a new library or a new file format belongs in that test. `SLIDEFILLER_DAEMON` runs any e2e test against such a daemon.
+
 To release a version: raise it in `tauri.conf.json`, `Cargo.toml`, `package.json` and `SlideFiller.csproj` (`pack.ts`
 refuses when the first and the last differ), give its section in `CHANGELOG.md` its number, start `release.yml`, and publish
 the draft.

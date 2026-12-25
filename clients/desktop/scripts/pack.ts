@@ -47,6 +47,9 @@ run("bun", "run", "tauri", "build", "--no-bundle");
 copyFileSync(join(desktop, "src-tauri/target/release", `SlideFiller${exe}`), join(content, `SlideFiller${exe}`));
 // Both programs are called SlideFiller, so the daemon has a folder of its own.
 run("dotnet", "publish", project, "-c", "Release", "-r", target, "--self-contained", "-o", join(content, "daemon"));
+// Publishing cuts out the code that is not used. What was cut by mistake shows here, and not at a user's.
+process.env.SLIDEFILLER_DAEMON = join(content, "daemon", `SlideFiller${exe}`);
+run("bun", "run", "test:e2e", "package.spec.ts");
 
 const folder = resolve(output);
 mkdirSync(folder, { recursive: true });

@@ -8,30 +8,6 @@ import { expect } from "./test";
 
 const TEMPLATE = resolve(import.meta.dirname, "../../../daemon/tests/fixtures/data/Template.pptx");
 
-/** Asks the daemon as another client would, so the app only hears of it. */
-async function ask(daemon: TestDaemon, message: string, body: unknown): Promise<{ result?: unknown }> {
-  const socket = daemon.connect();
-  await once(socket, "connect");
-  const call = Buffer.from(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "send", params: [message, body] }));
-  const head = Buffer.alloc(4);
-  head.writeUInt32BE(call.length);
-  socket.write(Buffer.concat([head, call]));
-  let buffer = Buffer.alloc(0);
-  return new Promise((done) =>
-    socket.on("data", (chunk: Buffer) => {
-      buffer = Buffer.concat([buffer, chunk]);
-      while (buffer.length >= 4 && buffer.length >= 4 + buffer.readUInt32BE()) {
-        const end = 4 + buffer.readUInt32BE();
-        const answer = JSON.parse(buffer.toString("utf8", 4, end));
-        buffer = buffer.subarray(end);
-        if (answer.id !== 1) continue;
-        socket.destroy();
-        done(answer);
-      }
-    }),
-  );
-}
-
 /** A picture that is not there, and is only said to be so when the test is ready: until then the run is at work. */
 async function slowPicture() {
   const waiting: ServerResponse[] = [];
@@ -56,7 +32,7 @@ export async function startSlowRun(daemon: TestDaemon) {
   const workbook = join(daemon.folder, "Grades.csv");
   writeFileSync(workbook, `Provider,Photo\nAlpha,${picture.url}\n`);
   mkdirSync(join(daemon.folder, "out"));
-  const answer = await ask(daemon, "generation.run", {
+  const answer = await daemon.ask("generation.run", {
     name: "Term 2",
     saveFolder: join(daemon.folder, "out"),
     presentationType: "Pptx",

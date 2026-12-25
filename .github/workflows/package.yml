@@ -12,6 +12,8 @@ on:
     paths:
       - "clients/desktop/scripts/**"
       - "clients/desktop/.config/**"
+      - "clients/desktop/e2e/package.spec.ts"
+      - "daemon/src/SlideFiller/SlideFiller.csproj"
       - ".github/workflows/package.yml"
 
 permissions:
