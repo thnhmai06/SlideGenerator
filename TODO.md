@@ -6,8 +6,10 @@ thì xóa mục đó; hết mục thì xóa tệp.
 ## Tình hình
 
 - Daemon (.NET, `daemon/`) và app desktop (Tauri 2 + React, `clients/desktop/`) đều đã xong, đã merge vào `develop`
-  (PR #32 đến #42). **Chưa có bản phát hành nào.**
+  (PR #32 đến #43). **Chưa có bản phát hành nào.**
 - Làm việc trên `develop`. Nhánh mặc định `main` vẫn là mã cũ.
+- CI: `ci.yml` chạy Daemon (C#) và Desktop (Rust, TypeScript) song song, rồi Integration. Nhánh chỉ chạy Windows và Linux x64;
+  `develop` chạy đủ 6 hệ, nên sau mỗi lần merge phải xem lại Mac và arm64.
 - Kiến trúc, lệnh build, test và cách phát hành: `AGENTS.md`. Hợp đồng giữa app và daemon: `daemon/PROTOCOL.md`.
 
 ## Cách làm việc chủ dự án đã yêu cầu
@@ -38,6 +40,9 @@ thì xóa mục đó; hết mục thì xóa tệp.
 
 ## Xem lại, làm được trên cloud session
 
+- [ ] **Test lúc đỏ lúc xanh**: `Connect_BrokenFrameThenDrop_LeavesNoUnobservedException` đỏ một lần trên Windows arm64 (commit
+  `316d322e`, `ConnectionLostException`). Test đếm cả lỗi của các test chạy cùng lúc; chưa rõ lỗi đến từ daemon hay từ test khác.
+- [ ] **Kết quả CodeQL của app**: TypeScript và Rust mới được quét, chưa ai đọc danh sách ở *Security → Code scanning*.
 - [ ] **Chữ tiếng Anh** trong `clients/desktop/src/i18n/en/` (8 tệp). Bản tiếng Việt cùng tên ở `src/i18n/vi/`.
 - [ ] **Tên người trong About**: `clients/desktop/src/features/about/`.
 - [ ] **Chạy `/review` đầy đủ cho PR #35 và #36.** Lúc làm, hai PR này chỉ được tự đọc lại và chạy test, không review đủ bước.
@@ -57,9 +62,15 @@ thì xóa mục đó; hết mục thì xóa tệp.
 - Nút X ẩn cửa sổ: Windows và Linux xuống khay, macOS xuống Dock (không có icon trên thanh menu). Không ẩn được, hoặc đã tắt
   tùy chọn đó, thì X là thoát.
 
+- CI: test Daemon và Desktop riêng, cả hai không đỏ mới chạy Integration. Sửa `assets/` thì không chạy test.
+- Gói chỉ được đóng khi có người yêu cầu hoặc khi phát hành, không chạy theo push.
+- Bỏ Qodana và danh sách nhà tài trợ. CodeQL quét thêm TypeScript và Rust, chỉ sau khi merge.
+- Mọi icon nằm chung trong `assets/logo/icons`.
+
 ## Phải thử trên máy thật
 
-Gói nằm trong mục *Artifacts* của lượt chạy `Package` mới nhất trên GitHub Actions, giữ 7 ngày.
+Gói nằm trong mục *Artifacts* của lượt chạy `Package` trên GitHub Actions, giữ 7 ngày. Lượt mới nhất (`316d322e`) làm trước PR #43,
+nên muốn thử cách thoát mới thì phải chạy `Package` lại trên `develop`.
 
 - [ ] **Linux có card đồ họa**: đổi sáng/tối vài lần. Đã thử với WebKitGTK 2.52.6 trên máy ảo không có đồ họa.
 - [ ] **Windows**, chưa ai mở thử: giải nén `SlideFiller-win-x64-Portable.zip`, mở `SlideFiller.exe` ở thư mục ngoài cùng.
