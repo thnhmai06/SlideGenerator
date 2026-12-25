@@ -30,9 +30,16 @@ The OpenCV packages come from GitHub Packages, which asks for a login even for p
 
 `dotnet` reads them from the environment and not from `.env`.
 
-### Syncfusion license (optional)
+### Syncfusion (optional)
 
-Only the slide previews use Syncfusion. Without a key they carry a trial watermark and everything else works, including the tests. If you have a key, copy `.env.example` to `.env` and fill in `SYNCFUSION_LICENSE_KEY`. Never commit `.env`.
+Copy `.env.example` to `.env` and fill in the keys you have:
+
+| Variable | Value |
+|---|---|
+| `SYNCFUSION_LICENSE_KEY` | your Syncfusion license key, for the slide previews |
+| `SYNCFUSION_API_KEY` | your API key for the Syncfusion MCP server in `.mcp.json` |
+
+Only the slide previews use the license. Without it they carry a trial watermark and everything else works, including the tests. The build reads it from `.env` first, then from the environment. The API key is only for AI agents that use the MCP server. Never commit `.env`.
 
 ## Build and test
 

@@ -2,7 +2,7 @@
 
 What users notice in each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [2.0.0]
 
 ### Added
 
@@ -21,11 +21,11 @@ What users notice in each version. The format follows [Keep a Changelog](https:/
 - Before a run starts you are told about columns, picture shapes and placeholders your choices name but the files do not have, and about columns with the same header. A column is not reported while another one you chose for the same text or picture is there.
 - Results and messages refer to a row by its number in the worksheet, also when only some rows are used.
 - A run shows how many rows each worksheet has from the start, also for worksheets that are still waiting.
-- Release notes are shown in the app, with the date and the size of the update.
-- The app has a new look, in English and Vietnamese, light and dark.
+- Release notes now come with the date and the size of the update.
+- The app has a new look.
 - What you set up in New is kept when you close the app. Passwords of workbooks are not.
-- Closing the window keeps the app in the system tray, on macOS in the Dock, while runs go on. The title and the
-  taskbar show how far they are.
+- Closing the window keeps the app in the system tray, on macOS in the Dock, while runs go on. The title of the
+  window now shows how far they are, as the taskbar does.
 - A notification tells when a run is finished and when something in it goes wrong. Click it to open the run.
 - Quitting while runs are at work pauses them and saves what is done, without a question. Resume them the next time.
 
@@ -61,13 +61,12 @@ What users notice in each version. The format follows [Keep a Changelog](https:/
 
 ### Removed
 
-- Files with macros (`.xlsm`, `.pptm`) are no longer accepted. Save them as `.xlsx` or `.pptx` first.
+- Workbooks with macros (`.xlsm`) are no longer accepted. Save them as `.xlsx` first.
 - Runs, settings and exported configurations of SlideGenerator 1.x are not carried over.
+- What you set up in New can no longer be exported to a file or imported from one.
 
 ### Fixed
 
-- A cell such as `[2024, 2025]` or `{1, 2, 3}` is written on the slide as it is, not as a technical name.
-- Emoji and accented letters are no longer broken where the text of a placeholder changes its formatting.
 - 16-bit, grey and CMYK pictures, and pictures with their own colour profile, keep their colours. A 16-bit picture no
   longer turns white.
 - A file that is not a picture and a picture that cannot be cropped are told apart, and the log of the run says why.
@@ -78,7 +77,6 @@ What users notice in each version. The format follows [Keep a Changelog](https:/
 - The log says which column each text came from. A text that no column gives stays empty and is counted as a warning.
 - A row whose picture columns are all blank is told in the log and counted as a warning.
 - When the app cannot write to its own folder the file stops and says so. Allow it and resume.
-- A cell that looks like an internal tag, such as `<pb_99999999999/>`, no longer stops the worksheet.
 
 ### Security
 
