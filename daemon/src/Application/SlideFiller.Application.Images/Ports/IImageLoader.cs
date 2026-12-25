@@ -47,5 +47,13 @@ public interface IImageLoader
 	/// <returns>
 	///     <c>true</c> if the metadata was successfully retrieved; otherwise, <c>false</c>.
 	/// </returns>
+	/// <exception cref="Exception">The image library itself does not work (<see cref="IsBroken" />).</exception>
 	bool TryGetMetadata(string path, out ImageMetadata metadata);
+
+	/// <summary>Whether an error says that a native library cannot be loaded, so it is no fault of the picture.</summary>
+	/// <param name="error">What working on a picture threw.</param>
+	static bool IsBroken(Exception error)
+	{
+		return error is TypeInitializationException or TypeLoadException or BadImageFormatException;
+	}
 }

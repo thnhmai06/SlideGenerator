@@ -50,7 +50,10 @@ internal static class WireModels
 		Add<WorksheetSaved>(c => new SavedContent("Worksheet.Saved", c.Path));
 		Add<WorksheetNothingToCreate>(_ => new PlainContent("Worksheet.NothingToCreate"));
 		Add<RowTextsFilled>(c => new CountContent("Row.TextsFilled", c.Count));
-		Add<PicturePlaced>(c => new PlacedContent("Picture.Placed", c.Shape, c.Column, CropOf(c.Crop)));
+		Add<PicturePlaced>(c => new PlacedContent("Picture.Placed", c.Shape, c.Column, CropOf(c.Crop),
+			[.. c.Skipped.Select(CropOf)]));
+		Add<PictureRecovered>(c => new RecoveredContent("Picture.Recovered", c.Shape,
+			[.. c.Causes.Select(ProblemNames.ToWire)]));
 		Add<PictureMissing>(c => new MissingContent("Picture.Missing", c.Shape, c.UsedFallback,
 			[.. c.Causes.Select(ProblemNames.ToWire)]));
 		Add<RowDone>(c => new SlideContent("Row.Done", c.Slide));

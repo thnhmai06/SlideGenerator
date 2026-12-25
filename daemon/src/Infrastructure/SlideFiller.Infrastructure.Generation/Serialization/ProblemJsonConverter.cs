@@ -61,8 +61,10 @@ internal sealed class ProblemJsonConverter : JsonConverter<Problem>
 		["Picture.TooLarge"] = typeof(PictureProblem.TooLarge),
 		["Picture.PathNotFull"] = typeof(PictureProblem.PathNotFull),
 		["Picture.CropFailed"] = typeof(PictureProblem.CropFailed),
+		["Picture.ProcessingFailed"] = typeof(PictureProblem.ProcessingFailed),
 		["Picture.FallbackNotFound"] = typeof(FallbackNotFound),
 		["Daemon.DiskFull"] = typeof(DiskFullProblem),
+		["Daemon.NotWritable"] = typeof(NotWritableProblem),
 		["Daemon.Failed"] = typeof(UnexpectedProblem)
 	};
 

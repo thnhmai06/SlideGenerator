@@ -77,7 +77,33 @@
         "y": 0.5
       },
       "anchorType": "Face"
-    }
+    },
+    "skipped": [
+      {
+        "type": "Anchor",
+        "anchorRatio": {
+          "x": 0.5,
+          "y": 0.25
+        },
+        "pivot": {
+          "x": 0.5,
+          "y": 0.5
+        },
+        "anchorType": "Eyes"
+      }
+    ]
+  },
+  "Picture.Recovered": {
+    "type": "Picture.Recovered",
+    "shape": "Picture 1",
+    "causes": [
+      {
+        "type": "Picture.ProcessingFailed",
+        "message": "m",
+        "column": "Photo",
+        "source": "a.png"
+      }
+    ]
   },
   "Picture.Missing": {
     "type": "Picture.Missing",

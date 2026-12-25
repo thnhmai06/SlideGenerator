@@ -12,8 +12,7 @@ export function logText(words: Words, line: Line, workbook = ""): string {
     | ((content: Content, at: { workbook: string; causes: string }) => string)
     | undefined;
   if (text) {
-    const causes =
-      content.type === "Picture.Missing" ? content.causes.map((c) => problemText(words, c)).join("; ") : "";
+    const causes = "causes" in content ? content.causes.map((c) => problemText(words, c)).join("; ") : "";
     return text(content as Content, { workbook, causes });
   }
   // A type of a newer daemon has only its English sentence: a problem carries it, any other content leaves it on the line.

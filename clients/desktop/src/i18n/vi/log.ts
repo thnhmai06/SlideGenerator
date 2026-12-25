@@ -28,9 +28,11 @@ const lines: typeof en.lines = {
   "Worksheet.Saved": (c) => `Đã lưu ${fileName(c.path)}`,
   "Worksheet.NothingToCreate": () => "Không có hàng nào, không tạo file",
   "Row.TextsFilled": (c) => `Đã điền ${formatNumber(c.count)} placeholder`,
-  "Picture.Placed": (c) => `Đã đặt ảnh vào “${c.shape}”, lấy từ cột “${c.column}”`,
+  "Picture.Placed": (c) =>
+    `Đã đặt ảnh vào “${c.shape}”, lấy từ cột “${c.column}”${c.skipped?.length ? ", không thấy khuôn mặt nên dùng cách cắt tiếp theo" : ""}`,
+  "Picture.Recovered": (c, { causes }) => `Phải dùng cách khác để có ảnh cho “${c.shape}”: ${causes}`,
   "Picture.Missing": (c, { causes }) =>
-    `Không có ảnh cho “${c.shape}”, ${c.usedFallback ? "dùng ảnh thay thế" : "giữ ảnh của file mẫu"}: ${causes}`,
+    `Không có ảnh cho “${c.shape}”, ${c.usedFallback ? "dùng ảnh thay thế" : "giữ ảnh của file mẫu"}: ${causes || "các cột đều trống"}`,
   "Row.Done": (c) => `Đã tạo slide ${formatNumber(c.slide)}`,
 };
 

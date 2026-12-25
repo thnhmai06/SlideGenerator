@@ -183,6 +183,7 @@ type ProblemData = {
   "Picture.TooLarge": FromCell;
   "Picture.PathNotFull": FromCell;
   "Picture.CropFailed": FromCell;
+  "Picture.ProcessingFailed": FromCell;
   "Picture.FallbackNotFound": InFile;
   "Generation.NameMissing": object;
   "Generation.NameTaken": { name: string };
@@ -193,6 +194,7 @@ type ProblemData = {
   "Protocol.UnknownMessage": object;
   "Protocol.InvalidBody": object;
   "Daemon.DiskFull": InFile;
+  "Daemon.NotWritable": InFile;
   "Daemon.Failed": object;
 };
 /** Every problem this version knows, by its type. */
@@ -225,7 +227,8 @@ type ContentData = {
   "Worksheet.Saved": { path: string };
   "Worksheet.NothingToCreate": object;
   "Row.TextsFilled": { count: number };
-  "Picture.Placed": { shape: string; column: string; crop: Crop | null };
+  "Picture.Placed": { shape: string; column: string; crop: Crop | null; skipped: Crop[] };
+  "Picture.Recovered": { shape: string; causes: Problem[] };
   "Picture.Missing": { shape: string; usedFallback: boolean; causes: Problem[] };
   "Row.Done": { slide: number };
 };

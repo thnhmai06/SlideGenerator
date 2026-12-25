@@ -32,10 +32,15 @@ namespace SlideFiller.Application.Generation.Services;
 /// <param name="Image">The cropped picture as PNG, or <see langword="null" /> when the template keeps its own.</param>
 /// <param name="Column">The column the picture came from, or <see langword="null" /> without one.</param>
 /// <param name="Crop">The crop that was used, or <see langword="null" /> without a picture.</param>
-/// <param name="Problems">Why each source that was tried gave no picture.</param>
+/// <param name="Skipped">The crops before it that found nothing to go by, such as a face.</param>
+/// <param name="Problems">What was wrong with each source that was tried, also with the one that was used.</param>
 internal sealed record PickedPicture(
-	MemoryStream? Image, string? Column, RoiOption? Crop, IReadOnlyList<Problem> Problems)
+	MemoryStream? Image, string? Column, RoiOption? Crop, IReadOnlyList<RoiOption> Skipped,
+	IReadOnlyList<Problem> Problems)
 {
+	/// <summary>Whether the app itself failed on the way, which is told even when a picture was found.</summary>
+	public bool AppFailed => Problems.Any(problem => problem is PictureProblem.ProcessingFailed);
+
 	/// <summary>Whether the picture is the fallback one.</summary>
 	public bool IsFallback => Image is not null && Column is null;
 }
@@ -95,28 +100,31 @@ internal sealed class PicturePicker(
 			}
 
 			onCropping?.Invoke();
-			var (image, crop, problem) = await CropAsync(path, column.Name, source!, size, instruction.Edit, log)
-				.ConfigureAwait(false);
-			if (image is not null) return new PickedPicture(image, column.Name, crop, problems);
-			problems.Add(problem!);
+			var cut = await CropAsync(path, column.Name, source!, size, instruction.Edit, log).ConfigureAwait(false);
+			if (cut.Problem is not null) problems.Add(cut.Problem);
+			if (cut.Image is not null)
+				return new PickedPicture(cut.Image, column.Name, cut.Crop, cut.Skipped, problems);
 		}
 
-		if (instruction.FallbackImagePath is not { } fallback) return new PickedPicture(null, null, null, problems);
+		if (instruction.FallbackImagePath is not { } fallback)
+			return new PickedPicture(null, null, null, [], problems);
 		if (!files.FileExists(fallback))
 		{
 			problems.Add(new FallbackNotFound(fallback));
-			return new PickedPicture(null, null, null, problems);
+			return new PickedPicture(null, null, null, [], problems);
 		}
 
 		onCropping?.Invoke();
-		var (other, used, broken) = await CropAsync(fallback, null, fallback, size, instruction.Edit, log)
-			.ConfigureAwait(false);
-		if (broken is not null) problems.Add(broken);
-		return new PickedPicture(other, null, used, problems);
+		var other = await CropAsync(fallback, null, fallback, size, instruction.Edit, log).ConfigureAwait(false);
+		if (other.Problem is not null) problems.Add(other.Problem);
+		return new PickedPicture(other.Image, null, other.Crop, other.Skipped, problems);
 	}
 
-	// Either the picture and its crop, or the problem.
-	private async Task<(MemoryStream? Image, RoiOption? Crop, PictureProblem? Problem)> CropAsync(
+	// A cut picture, a problem, or both when a crop failed and a later one worked.
+	private readonly record struct Cut(
+		MemoryStream? Image, RoiOption? Crop, IReadOnlyList<RoiOption> Skipped, PictureProblem? Problem);
+
+	private async Task<Cut> CropAsync(
 		string path, string? column, string source, Size size, ImageEditInstruction edit, ILog log)
 	{
 		try
@@ -126,7 +134,7 @@ internal sealed class PicturePicker(
 		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException
 			                           or NotSupportedException)
 		{
-			return (null, null, new PictureProblem.LinkUnreachable(column, source));
+			return new Cut(null, null, [], new PictureProblem.LinkUnreachable(column, source));
 		}
 
 		Image image;
@@ -137,29 +145,48 @@ internal sealed class PicturePicker(
 		catch (Exception ex) when (ex is not OperationCanceledException)
 		{
 			Explain(log, path, ex);
-			return (null, null, new PictureProblem.NotAPicture(column, source));
+			return new Cut(null, null, [], IImageLoader.IsBroken(ex)
+				? new PictureProblem.ProcessingFailed(column, source)
+				: new PictureProblem.NotAPicture(column, source));
 		}
 
 		using var opened = image;
+		// A picture that already has the proportions of the frame has nothing to crop.
+		var fits = Fits(image.Metadata.Size, size);
+		var skipped = new List<RoiOption>();
+		PictureProblem? failure = null;
+		// One option a time: to tell which one was used, and so that one that fails does not keep the next from its turn.
+		foreach (var option in edit.RoiOptions)
+			try
+			{
+				if (fits) return new Cut(Encode(image), option, skipped, failure);
+
+				using var cropped = await cropper.CropAsync(image, size, option).ConfigureAwait(false);
+				if (cropped is not null) return new Cut(Encode(cropped), option, skipped, failure);
+				skipped.Add(option);
+			}
+			catch (Exception ex) when (ex is not OperationCanceledException)
+			{
+				Explain(log, path, ex);
+				// Pixels that cannot be read are the fault of the file, and no other crop can help.
+				if (!IsReadable(image)) break;
+				failure = new PictureProblem.ProcessingFailed(column, source);
+			}
+
+		return new Cut(null, null, skipped, failure ?? new PictureProblem.CropFailed(column, source));
+	}
+
+	private static bool IsReadable(Image image)
+	{
 		try
 		{
-			// A picture that already has the proportions of the frame has nothing to crop.
-			if (edit.RoiOptions is [var only, ..] && Fits(image.Metadata.Size, size)) return (Encode(image), only, null);
-
-			// One option a time, to tell which one was used.
-			foreach (var option in edit.RoiOptions)
-			{
-				using var cropped = await cropper.CropAsync(image, size, option).ConfigureAwait(false);
-				if (cropped is null) continue;
-				return (Encode(cropped), option, null);
-			}
+			image.Encode(Stream.Null);
+			return true;
 		}
-		catch (Exception ex) when (ex is not OperationCanceledException)
+		catch (Exception ex)
 		{
-			Explain(log, path, ex);
+			return IImageLoader.IsBroken(ex);
 		}
-
-		return (null, null, new PictureProblem.CropFailed(column, source));
 	}
 
 	private static MemoryStream Encode(Image image)

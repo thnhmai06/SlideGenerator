@@ -83,21 +83,35 @@ public sealed record RowTextsFilled(int Count) : LogContent
 /// <param name="Shape">The name of the shape.</param>
 /// <param name="Column">The column the picture came from.</param>
 /// <param name="Crop">The crop that worked.</param>
-public sealed record PicturePlaced(string Shape, string Column, RoiOption Crop) : LogContent
+/// <param name="Skipped">The crops before it that found nothing to go by, such as a face.</param>
+public sealed record PicturePlaced(string Shape, string Column, RoiOption Crop, IReadOnlyList<RoiOption> Skipped)
+	: LogContent
 {
 	/// <inheritdoc />
 	public override string Message => $"Placed the picture of column '{Column}' into '{Shape}'.";
 }
 
+/// <summary>A picture was placed, but the app failed on the way to it.</summary>
+/// <param name="Shape">The name of the shape.</param>
+/// <param name="Causes">What was wrong with each source or crop that was tried.</param>
+public sealed record PictureRecovered(string Shape, IReadOnlyList<Problem> Causes) : LogContent
+{
+	/// <inheritdoc />
+	public override string Message =>
+		$"The picture for '{Shape}' needed another way: {string.Join(" ", Causes.Select(cause => cause.Message.ReplaceLineEndings(" ")))}";
+}
+
 /// <summary>No column gave a picture for a shape.</summary>
 /// <param name="Shape">The name of the shape.</param>
 /// <param name="UsedFallback">Whether the fallback picture took its place; else the template's picture stays.</param>
-/// <param name="Causes">What was wrong with each source that was tried.</param>
+/// <param name="Causes">What was wrong with each source that was tried; none when all columns are blank.</param>
 public sealed record PictureMissing(string Shape, bool UsedFallback, IReadOnlyList<Problem> Causes) : LogContent
 {
 	/// <inheritdoc />
 	public override string Message =>
-		$"No picture for '{Shape}': {string.Join(" ", Causes.Select(cause => cause.Message.ReplaceLineEndings(" ")))}";
+		Causes.Count == 0
+			? $"No picture for '{Shape}': the columns are blank."
+			: $"No picture for '{Shape}': {string.Join(" ", Causes.Select(cause => cause.Message.ReplaceLineEndings(" ")))}";
 }
 
 /// <summary>A row has its slide.</summary>

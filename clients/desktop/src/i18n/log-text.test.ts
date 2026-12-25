@@ -18,6 +18,18 @@ test("logText_aCause_isToldInsideTheLine", () => {
   expect(logText(vi, missing)).toContain("không tải được (404)");
 });
 
+test("logText_noCause_saysTheColumnsAreBlank", () => {
+  const missing = line({ type: "Picture.Missing", shape: "Portrait", usedFallback: true, causes: [] }, "Warning");
+  expect(logText(en, missing)).toBe("No picture for “Portrait”, used the replacement picture: the columns are blank");
+  expect(logText(vi, missing)).toContain("các cột đều trống");
+});
+
+test("logText_aSkippedCrop_isToldWithThePicture", () => {
+  const placed = { type: "Picture.Placed", shape: "Portrait", column: "Photo", crop: null };
+  expect(logText(en, line({ ...placed, skipped: [] }))).toBe("Placed a picture in “Portrait” from column “Photo”");
+  expect(logText(en, line({ ...placed, skipped: [{ type: "Anchor" }] }))).toContain("found no face");
+});
+
 test("logText_aProblem_isAnError_unlessItIsAWarning", () => {
   const locked = { type: "Workbook.Locked", message: "m", path: "/d/A.xlsx" };
   expect(logText(en, line(locked, "Error"))).toBe("Error: A.xlsx is open in another program");

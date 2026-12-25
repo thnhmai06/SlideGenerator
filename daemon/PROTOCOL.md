@@ -508,7 +508,8 @@ has its `type` and `message`.
 | `Picture.NotAPicture` | `column`, `source` | What is there is not a picture |
 | `Picture.TooLarge` | `column`, `source` | It is larger than `maxDownloadBytes` |
 | `Picture.PathNotFull` | `column`, `source` | A local path that is not absolute |
-| `Picture.CropFailed` | `column`, `source` | None of the crops works on it, or cutting or writing it failed |
+| `Picture.CropFailed` | `column`, `source` | None of the crops works on it, or its pixels cannot be read |
+| `Picture.ProcessingFailed` | `column`, `source` | The app failed while it cut or read it, or its image library does not work; the picture itself may be fine |
 | `Picture.FallbackNotFound` | `path` | The fallback picture does not exist |
 | `Generation.NameMissing` | | The run has no name |
 | `Generation.NameTaken` | `name` | A run of this name, or with the same folder, is there, or a deleted one has not stopped yet |
@@ -519,6 +520,7 @@ has its `type` and `message`.
 The `column` of a `Picture.*` problem is `null` for the fallback picture.
 | `Protocol.UnknownMessage`, `Protocol.InvalidBody` | | A mistake of the client |
 | `Daemon.DiskFull` | `path` | A disk is full, so this file or folder could not be written. What was saved stays: free space and resume |
+| `Daemon.NotWritable` | `path` | The app cannot write to its own folder, though there is room. What was saved stays: allow it and resume |
 | `Daemon.Failed` | | Anything unexpected; `message` says what |
 
 ## Log files
@@ -574,8 +576,10 @@ Content of the log of a run (▲: counted as a warning):
 | worksheet | `Worksheet.Saved` | `path` | the result is in place |
 | worksheet | `Worksheet.NothingToCreate` | | no row was left and no slide was made |
 | row | `Row.TextsFilled` | `count` | |
-| row | `Picture.Placed` | `shape`, `column`, `crop` | |
-| row | `Picture.Missing` ▲ | `shape`, `usedFallback`, `causes: Problem[]` | once per picture, whatever was tried |
+| row | `Picture.Placed` | `shape`, `column`, `crop`, `skipped: Crop[]` | `skipped`: the crops before it that found nothing to go by, such as a face |
+| row | `Picture.Recovered` ▲ | `shape`, `causes: Problem[]` | the picture was placed, but the app failed on the way (`Picture.ProcessingFailed`) and another crop or column was used; once per picture |
+| row | `Picture.Missing` ▲ | `shape`, `usedFallback`, `causes: Problem[]` | once per picture, whatever was tried; no `causes`: all columns are blank |
+| row | a `Picture.*` problem | | what was wrong with a column before the one that gave the picture |
 | row | `Row.Done` | `slide` | |
 
 An error is written once, on its own level, as a line whose content is the `Problem`. The end of the run only summarizes

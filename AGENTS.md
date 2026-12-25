@@ -563,12 +563,16 @@ than a rule that fits in one sentence.
   placeholder no column is bound to stays as it is written, so a forgotten one is visible.
 - **Pictures** (`PicturePicker`). The columns are tried in turn and the first that gives a *usable* picture wins, then the
   fallback, then the template keeps its own. Example: column "Ảnh" has a dead link and "Ảnh cũ" a good one, so the slide
-  gets "Ảnh cũ" and no warning. When none works, all failed attempts are one `Picture.Missing`. A picture never fails a
-  slide, except when the disk is full.
+  gets "Ảnh cũ" and no warning. When no column works, blank ones included, all failed attempts are one `Picture.Missing`,
+  also when the fallback took its place. A picture never fails a slide. Only a folder of the app that cannot be written
+  stops the worksheet (`Daemon.DiskFull`, `Daemon.NotWritable`).
+- **Fallbacks and warnings.** What another column or crop makes good is logged as `Information`. What nothing makes good is
+  a warning. A failure of the app itself (`Picture.ProcessingFailed`: a crop throws, a native library does not load) is
+  always a warning, `Picture.Recovered` when the picture was found another way. There is one warning per picture at most.
 - **What a cell may mean** is decided by `ImageSourcePolicy` alone: a full local path (only with `allowLocalPaths`), an
   `http`/`https` URL with a dotted DNS or IP host (a value without `://` gets `https://` first), or nothing usable. The
   fallback picture belongs to the author of the request and is exempt.
-- **Warnings** are missing pictures, removed links to other slides, and the names the recipe uses that the files do not
+- **Warnings** are missing pictures, pictures the app failed on, removed links to other slides, and the names the recipe uses that the files do not
   have (`MissingNames`: column, duplicate column, picture shape, placeholder), and nothing else. A missing column counts
   only when the worksheet has none of the columns of its instruction. The compiler and the job share that rule. They
   describe the file as it is: a slide made again is not counted twice, and `WorksheetState.Missing` keeps a name from
@@ -703,8 +707,9 @@ the working folder of the worksheet (`Shape.LinkImage` names the file).
 - **What goes into the slide** (`PicturePicker`) is always a PNG without metadata (`Image.Encode`), so nothing is compressed
   with loss a second time. When less than one pixel would be cut off, the whole picture is taken and no crop is looked
   for, so a face crop of such a picture succeeds without a face.
-- A file that does not open is `Picture.NotAPicture`, a failure after that `Picture.CropFailed`; the message of the
-  library goes to the run log on `Debug`, without the path.
+- A file that does not open is `Picture.NotAPicture`; one whose pixels cannot be read, or on which no crop finds anything to
+  go by, `Picture.CropFailed`. A crop that throws on a readable picture is `Picture.ProcessingFailed`, and the next option has
+  its turn. The message of the library goes to the run log on `Debug`, without the path.
 
 - `ICropper.CropAsync(Image, Size targetSize, params RoiOption[] options)` → `Image?` — tries each `RoiOption` in
   order (`AnchorOption` via `IAnchorCropper`, `InterestOption` via `IInterestCropper`) and returns the first that

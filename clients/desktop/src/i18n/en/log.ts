@@ -35,9 +35,11 @@ const lines: Texts = {
   "Worksheet.Saved": (c) => `Saved ${fileName(c.path)}`,
   "Worksheet.NothingToCreate": () => "No rows, so no file was made",
   "Row.TextsFilled": (c) => `Filled ${many(c.count, "placeholder")}`,
-  "Picture.Placed": (c) => `Placed a picture in “${c.shape}” from column “${c.column}”`,
+  "Picture.Placed": (c) =>
+    `Placed a picture in “${c.shape}” from column “${c.column}”${c.skipped?.length ? ", found no face and used the next crop" : ""}`,
+  "Picture.Recovered": (c, { causes }) => `Had to use another way to get a picture for “${c.shape}”: ${causes}`,
   "Picture.Missing": (c, { causes }) =>
-    `No picture for “${c.shape}”, ${c.usedFallback ? "used the replacement picture" : "kept the one of the template"}: ${causes}`,
+    `No picture for “${c.shape}”, ${c.usedFallback ? "used the replacement picture" : "kept the one of the template"}: ${causes || "the columns are blank"}`,
   "Row.Done": (c) => `Made slide ${formatNumber(c.slide)}`,
 };
 

@@ -48,7 +48,7 @@ internal sealed class VipsImageLoader : IImageLoader
 			metadata = GetMetadata(path);
 			return true;
 		}
-		catch
+		catch (Exception ex) when (!IImageLoader.IsBroken(ex))
 		{
 			metadata = default;
 			return false;

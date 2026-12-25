@@ -97,7 +97,11 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 		{
 			Log.Write(LogLevel.Debug, "Writing failed.", ex);
 			if (DiskFullProblem.Caused(ex)) return new DiskFullProblem(_writing);
-			if (_writing != Plan.PresentationPath) throw;
+			if (_writing != Plan.PresentationPath)
+			{
+				if (_services.Files.CanWriteTo(_writing)) throw;
+				return new NotWritableProblem(_writing);
+			}
 
 			if (!_services.Files.DirectoryExists(SaveFolder) || !_services.Files.CanWriteTo(SaveFolder))
 				return new PresentationProblem.FolderNotWritable(SaveFolder);
@@ -386,7 +390,7 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 		return [.. found.Select(item => item.Key)];
 	}
 
-	// The number of pictures that could not be had.
+	// The number of pictures that give a warning.
 	private async Task<int> PlacePicturesAsync(PicturePicker picker, Slide slide,
 		IReadOnlyDictionary<ColumnIdentifier, string> record, int number, ILog log, CancellationToken ct)
 	{
@@ -405,16 +409,29 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 			await using var image = picked.Image;
 			if (image is not null) shape.LinkImage(_files.Store(_services.Files, image));
 
-			if (picked.Column is null && picked.Problems.Count > 0)
+			// A column the worksheet does not have was told once for the whole worksheet.
+			if (picked.Column is null
+			    && (picked.Problems.Count > 0 || instruction.Columns.Any(record.ContainsKey)))
 			{
 				log.Write(LogLevel.Warning, new PictureMissing(shape.Name, picked.IsFallback, picked.Problems));
 				missing++;
 				continue;
 			}
 
-			foreach (var cause in picked.Problems) log.Write(LogLevel.Debug, cause);
-			if (picked.Column is { } column)
-				log.Write(LogLevel.Information, new PicturePlaced(shape.Name, column, picked.Crop!));
+			if (picked.Column is not { } column) continue;
+
+			if (picked.AppFailed)
+			{
+				log.Write(LogLevel.Warning, new PictureRecovered(shape.Name, picked.Problems));
+				missing++;
+			}
+			else
+			{
+				foreach (var cause in picked.Problems) log.Write(LogLevel.Information, cause);
+			}
+
+			log.Write(LogLevel.Information,
+				new PicturePlaced(shape.Name, column, picked.Crop!, picked.Skipped));
 		}
 
 		return missing;

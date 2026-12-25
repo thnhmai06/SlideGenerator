@@ -81,8 +81,23 @@ internal sealed partial class JobFiles : IDisposable
 			{ Id = workbook.GetIdOfPart(part), SheetId = 1, Name = sheet }));
 	}
 
+	/// <summary>Writes a worksheet with these cells, the first row being the headers. A text after <c>!</c> is an error of Excel.</summary>
+	public void Cells(params string[][] rows)
+	{
+		using var document = SpreadsheetDocument.Create(Workbook, SpreadsheetDocumentType.Workbook);
+		var workbook = document.AddWorkbookPart();
+		var part = workbook.AddNewPart<WorksheetPart>();
+		part.Worksheet = new Worksheet(new SheetData(rows.Select((cells, row) => (OpenXmlElement)new Row(
+			cells.Select((text, column) => Cell($"{(char)('A' + column)}{row + 1}", text))) { RowIndex = (uint)row + 1 })));
+		workbook.Workbook = new Workbook(new Sheets(new Sheet
+			{ Id = workbook.GetIdOfPart(part), SheetId = 1, Name = "Data" }));
+	}
+
 	private static Cell Cell(string reference, string text)
 	{
+		if (text.StartsWith('!'))
+			return new Cell { CellReference = reference, DataType = CellValues.Error, CellValue = new CellValue(text[1..]) };
+
 		return new Cell
 		{
 			CellReference = reference,

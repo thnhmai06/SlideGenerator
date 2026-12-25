@@ -303,14 +303,32 @@ internal sealed class ImageCache(
 			}
 
 			// Validate the bytes are a real image BEFORE promoting to the final path.
-			if (!imageLoader.TryGetMetadata(tmp, out _))
+			try
+			{
+				if (!imageLoader.TryGetMetadata(tmp, out _))
+				{
+					TryDelete(tmp);
+					return new PictureProblem.NotAPicture(null, information.Uri.OriginalString);
+				}
+			}
+			catch (Exception ex) when (IImageLoader.IsBroken(ex))
 			{
 				TryDelete(tmp);
-				return new PictureProblem.NotAPicture(null, information.Uri.OriginalString);
+				log.Write(LogLevel.Debug, $"The image library does not work: {ex.GetType().Name}.");
+				return new PictureProblem.ProcessingFailed(null, information.Uri.OriginalString);
 			}
 
 			files.MoveFile(tmp, final, true);
 			return final;
+		}
+		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+		{
+			// The folder of the cache, not the link. Not kept either: the next one asking tries again.
+			_downloads.TryRemove(target, out _);
+			log.Write(LogLevel.Debug, "The cache cannot be written.", ex);
+			throw new ProblemException(DiskFullProblem.Caused(ex)
+				? new DiskFullProblem(folder)
+				: new NotWritableProblem(folder));
 		}
 		finally
 		{

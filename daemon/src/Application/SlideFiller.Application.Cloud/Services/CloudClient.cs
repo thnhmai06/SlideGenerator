@@ -202,7 +202,7 @@ internal sealed class CloudClient(
 	#region Private helpers
 
 	// A disk that cannot be written is no fault of the server, so it must not pass for one.
-	private static async Task<T> OnDisk<T>(string path, Func<Task<T>> write)
+	private async Task<T> OnDisk<T>(string path, Func<Task<T>> write)
 	{
 		try
 		{
@@ -210,9 +210,10 @@ internal sealed class CloudClient(
 		}
 		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
 		{
+			logger?.LogDebug(ex, "A picture cannot be written to disk");
 			throw new ProblemException(DiskFullProblem.Caused(ex)
 				? new DiskFullProblem(path)
-				: new UnexpectedProblem($"A picture cannot be written to disk. {ex.Message}"));
+				: new NotWritableProblem(path));
 		}
 	}
 
