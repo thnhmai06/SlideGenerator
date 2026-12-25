@@ -138,7 +138,7 @@ named `SlideFiller.{Layer}.{Module}`.
 │   └── tools/ApplyCopyright/           — build-time tool (in the slnx, not a module)
 ├── .env(.example)                      — Syncfusion license and MCP key, GitHub Packages credentials (`.env` is git-ignored)
 ├── CHANGELOG.md                        — what users notice, per version; the source of the release notes
-├── assets/                             — logos and other artwork shared by every client
+├── assets/                             — logos and other artwork; the app and the daemon only hold links to them (`logo/icons` is made by `bunx tauri icon` from `logo/ico/app-icon.svg`). Git on Windows needs the Developer Mode and `core.symlinks` for the links
 ├── clients/desktop/                    — Tauri 2 + Vite + React + TypeScript (Bun) UI; a client of the daemon, outside `daemon/`
 │   └── src/                            — feature-based: `app/` (bootstrap, router), `features/<name>/` (components, store, hooks; features never import each other), `components/ui/` (shared primitives), `daemon/` (client of the daemon), `lib/` (pure helpers)
 └── .github/                            — workflows (daemon, desktop, integration, package, release, codeql, qodana, sponsors), codeql config, CODEOWNERS
@@ -323,6 +323,9 @@ src/i18n/        en and vi, one file for each feature
   text missing in Vietnamese does not compile. A `Problem` gets its text from its name, never from `message`.
 - **Large runs.** Events come in batches, components subscribe to the least they need, rows are memoised and long lists
   draw only what is visible. A run of 20,000 worksheets has to stay smooth.
+- **The theme** spreads from the button with a view transition on Windows and macOS. On Linux the colours fade
+  (`app/theme.ts`): a view transition can end the process of WebKitGTK, and nothing tells beforehand on which machine.
+- **The save folder of a run starts empty**, and is empty again after each run. Without one nothing is compiled.
 - **Quitting goes through `services/leaving.ts`**, from the tray, the window and an update: it asks when runs are at work,
   then stops the daemon, which pauses them.
 - The preferences of the app are in `Settings/DesktopSettings.json` beside those of the daemon. The draft of New is in the
@@ -889,7 +892,6 @@ for this; replicate the pattern in any new service that logs file paths from ext
 - Installing an update was tried on Linux only, with a package put where the daemon downloads it to.
 - On macOS, quitting from the menu of the dock does not ask, and the daemon goes on until its runs are done.
 - Linux has no taskbar progress without an end, and Windows reports a click on a notification only while it is on the screen.
-- An app that starts before the tray of the desktop does (a restored session) has no tray until it is started again.
 
 ## Invariants Checklist
 
