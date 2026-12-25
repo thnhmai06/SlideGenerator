@@ -19,7 +19,7 @@
 
 </div>
 
-**SlideFiller** (formerly SlideGenerator) turns each workbook row into a slide. Design one with [Mustache](https://mustache.github.io/mustache.5.html) placeholders like `{{Name}}`; each worksheet becomes a presentation.
+**SlideFiller** *(formerly SlideGenerator)* turns each workbook row into a slide. Design one with [Mustache](https://mustache.github.io/mustache.5.html) placeholders like `{{Name}}`; each worksheet becomes a presentation.
 
 <table>
   <tr>
