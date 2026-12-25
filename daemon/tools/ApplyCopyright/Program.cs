@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 Thành Mai (thnhmai06)
+ * Copyright (C) 2027 Mai Thành (thnhmai06)
  *
  * Solution: SlideFiller
  * Project: ApplyCopyright
@@ -16,8 +16,8 @@ using System.Text;
 using System.Text.RegularExpressions;
 using ApplyCopyright;
 
-const string year = "2026";
-const string author = "Thành Mai (thnhmai06)";
+const string year = "2027";
+const string author = "Mai Thành (thnhmai06)";
 const string solutionName = "SlideFiller";
 const string repoUrl = "https://github.com/thnhmai06/SlideFiller";
 
