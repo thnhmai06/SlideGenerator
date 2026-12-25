@@ -23,7 +23,17 @@ tag khi chưa được yêu cầu.
 - [ ] **Chạy `/review` đầy đủ cho PR #35 và #36.** Lúc làm, hai PR này chỉ được tự đọc lại và chạy test, không review đủ bước.
 - [ ] **CodeFactor**: các PR #35, #36, #37 còn kẹt trong hàng đợi của họ khi ghi tệp này. Lỗi đã biết sửa ở #37, nhưng chưa
   được CodeFactor xác nhận. Có thể còn hàm bị báo quá phức tạp.
-- [ ] **PR #38, cắt bớt phần .NET không dùng**: xem đã merge chưa. Chỉ merge khi cả 6 lượt `package-*` xanh.
+- [ ] **PR #38, cắt bớt phần .NET không dùng: đang để mở, chưa merge.** Daemon Linux x64 giảm từ 216 còn 158 MB.
+  - Hai gói `package-linux-*` hỏng ở bước tự kiểm (`e2e/package.spec.ts`): lượt chạy xong nhưng có 2 cảnh báo thay vì 0.
+    Gói macOS arm64 qua. Ba gói còn lại chưa có kết quả khi ghi dòng này.
+  - Nghi do OpenCV chứ không do cắt bớt, **chưa kiểm chứng**: `libOpenCvSharpExtern.so` đòi glibc 2.38, mà hai gói Linux
+    đóng trên Ubuntu 22.04 (glibc 2.35). Nếu đúng thì cắt ảnh theo khuôn mặt không chạy trên mọi Linux có glibc cũ hơn
+    2.38, kể cả với daemon chưa cắt.
+  - Thử tiếp: chạy `e2e/package.spec.ts` với daemon **chưa cắt** trên Ubuntu 22.04 (biến `SLIDEFILLER_DAEMON`). Vẫn 2 cảnh
+    báo là đúng do OpenCV.
+  - Nếu đúng, chọn một: build lại OpenCV trên Ubuntu 22.04 ở repo `SlideGenerator.OpenCvSharp`
+    (`slidegenerator-runtimes.yml` đang dùng 24.04), hoặc đóng gói Linux trên 24.04 và bỏ hỗ trợ các bản Linux cũ hơn.
+  - Chỉ merge khi cả 6 lượt `package-*` xanh.
 
 ## Phải thử trên máy thật
 
