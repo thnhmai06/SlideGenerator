@@ -26,6 +26,8 @@ const lines: Texts = {
     ]
       .filter(Boolean)
       .join(", ")}`,
+  "Run.NetworkLost": () => "No network, waiting for it",
+  "Run.NetworkBack": () => "The network is back",
   "Workbook.Opened": (_, { workbook }) => `Opened ${workbook}`,
   "Worksheet.Waiting": () => "Waiting for its turn",
   "Worksheet.Started": () => "Started",
@@ -63,6 +65,7 @@ export const log = {
     stage: {
       None: "Working",
       Downloading: "Getting pictures",
+      WaitingForNetwork: "Waiting for the network",
       CroppingImage: "Cropping pictures",
       SavingSlide: "Saving",
     },

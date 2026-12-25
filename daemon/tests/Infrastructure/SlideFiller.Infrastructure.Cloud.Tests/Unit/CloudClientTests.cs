@@ -295,6 +295,19 @@ public sealed class CloudClientTests : IDisposable
 		result.Uri.Should().Be(folderUri);
 	}
 
+	/// <summary>A Google Drive folder that is refused is a link that cannot be reached, with its status.</summary>
+	[Fact]
+	public async Task InspectAsync_GoogleDriveFolderIsRefused_ThrowsTheStatus()
+	{
+		var folderUri = new Uri("https://drive.google.com/drive/folders/PRIVATE");
+		using var client = new HttpClient(new FakeHttpHandler(request => new HttpResponseMessage(
+			request.RequestUri!.AbsoluteUri.Contains("embeddedfolderview") ? HttpStatusCode.Forbidden : HttpStatusCode.OK)));
+
+		var inspect = () => _sut.InspectAsync(folderUri, client, TestContext.Current.CancellationToken);
+
+		(await inspect.Should().ThrowAsync<HttpRequestException>()).Which.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+	}
+
 	#endregion
 
 	#region InspectAsync — HEAD fallback

@@ -23,6 +23,9 @@ public static class HttpClients
 {
 	/// <summary>The client that downloads images; its handler carries the proxy setting.</summary>
 	public const string Download = "SlideFiller";
+
+	/// <summary>The client that asks whether a server is there; it is content with a redirect.</summary>
+	public const string Probe = "SlideFiller.Probe";
 }
 
 /// <summary>Creates the HTTP clients that download images.</summary>
@@ -36,9 +39,9 @@ internal static class DownloadClient
 	///     recycles the handler. Call this at the point of use instead of caching one client for reuse.
 	/// </summary>
 	internal static HttpClient CreateHttpClientWithSetting(this IHttpClientFactory httpClientFactory,
-		ISettingProvider settingProvider)
+		ISettingProvider settingProvider, string name = HttpClients.Download)
 	{
-		var client = httpClientFactory.CreateClient(HttpClients.Download);
+		var client = httpClientFactory.CreateClient(name);
 		client.Timeout = TimeSpan.FromSeconds(settingProvider.Current.Network.Retry.Timeout);
 		return client;
 	}

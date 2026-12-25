@@ -45,6 +45,9 @@ What users notice in each version. The format follows [Keep a Changelog](https:/
 - Pictures keep their own resolution. They are only cut to the shape of their frame, so presentations are larger.
 - Pictures are stored as PNG and never compressed with loss again. The camera, the time and the place a photo tells are left out.
 - Presentations with many large pictures need much less memory.
+- When the network is lost, pictures are not given up: the row waits and goes on by itself once the network is back. Pausing
+  and stopping work while it waits.
+- A Google Drive folder that cannot be read for a moment is tried again.
 - A full disk is reported as such, with what could not be written. Free some space and resume.
 - Everything the app stores is in one folder, sorted into `Settings`, `Runs`, `Previews` and `Logs`. Runs and settings of
   earlier builds are not moved there.

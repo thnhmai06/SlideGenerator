@@ -19,6 +19,8 @@ const lines: typeof en.lines = {
     ]
       .filter(Boolean)
       .join(", ")}`,
+  "Run.NetworkLost": () => "Mất mạng, đang chờ mạng",
+  "Run.NetworkBack": () => "Đã có mạng lại",
   "Workbook.Opened": (_, { workbook }) => `Đã mở ${workbook}`,
   "Worksheet.Waiting": () => "Đang chờ tới lượt",
   "Worksheet.Started": () => "Bắt đầu tạo",
@@ -51,7 +53,13 @@ export const log: typeof en = {
     of: (sheet) => `Các hàng của ${sheet}`,
     name: (row) => `Hàng ${row}`,
     state: { Error: "Lỗi", Processing: "Đang xử lý", Done: "Xong" },
-    stage: { None: "Đang xử lý", Downloading: "Đang tải ảnh", CroppingImage: "Đang cắt ảnh", SavingSlide: "Đang lưu" },
+    stage: {
+      None: "Đang xử lý",
+      Downloading: "Đang tải ảnh",
+      WaitingForNetwork: "Đang chờ mạng",
+      CroppingImage: "Đang cắt ảnh",
+      SavingSlide: "Đang lưu",
+    },
     goTo: "Đến hàng",
     goToOf: (sheet) => `Đến hàng số mấy của ${sheet}`,
     range: (from, to) => (from ? `từ ${from} đến ${to}` : `/ ${to}`),

@@ -37,6 +37,8 @@ internal static class WireModels
 		Add<WorkflowResumed>(_ => new PlainContent("Run.Resumed"));
 		Add<WorkflowStopped>(_ => new PlainContent("Run.Stopped"));
 		Add<WorkflowFinished>(c => new SummaryContent("Run.Finished", c.Jobs, c.Warnings, c.Failed));
+		Add<NetworkLost>(_ => new PlainContent("Run.NetworkLost"));
+		Add<NetworkBack>(_ => new PlainContent("Run.NetworkBack"));
 		Add<JobWaiting>(_ => new PlainContent("Worksheet.Waiting"));
 		Add<JobStarted>(_ => new PlainContent("Worksheet.Started"));
 		Add<JobResumed>(_ => new PlainContent("Worksheet.Resumed"));

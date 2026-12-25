@@ -29,12 +29,13 @@ public abstract class CloudResolver
 	/// <summary>
 	///     Resolves <paramref name="uri" /> to a direct download URI, or returns
 	///     <see langword="null" /> when no downloadable resource can be found
-	///     (e.g., permission denied, empty folder, non-existent file).
+	///     (e.g., empty folder).
 	///     Callers must verify support via <see cref="IsResolvable" /> before calling this method.
 	/// </summary>
 	/// <exception cref="ArgumentException">
 	///     Thrown when <paramref name="uri" /> is not supported by this module.
 	/// </exception>
+	/// <exception cref="HttpRequestException">The provider cannot be reached or refuses.</exception>
 	public abstract Task<Uri?> ResolveAsync(
 		Uri uri,
 		HttpClient httpClient,

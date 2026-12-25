@@ -18,6 +18,12 @@
     "warnings": 1,
     "failed": 0
   },
+  "Run.NetworkLost": {
+    "type": "Run.NetworkLost"
+  },
+  "Run.NetworkBack": {
+    "type": "Run.NetworkBack"
+  },
   "Workbook.Opened": {
     "type": "Workbook.Opened"
   },

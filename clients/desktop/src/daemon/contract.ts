@@ -217,6 +217,8 @@ type ContentData = {
   "Run.Resumed": object;
   "Run.Stopped": object;
   "Run.Finished": { worksheets: number; warnings: number; failed: number };
+  "Run.NetworkLost": object;
+  "Run.NetworkBack": object;
   "Workbook.Opened": object;
   "Worksheet.Waiting": object;
   "Worksheet.Started": object;
@@ -315,7 +317,7 @@ export type Events = {
       row: number;
       slide: number | null;
       status: "Processing" | "Done";
-      stage: "None" | "Downloading" | "CroppingImage" | "SavingSlide";
+      stage: "None" | "Downloading" | "WaitingForNetwork" | "CroppingImage" | "SavingSlide";
     }
   >;
   "settings.changed": Changed<{ settings: Settings }>;

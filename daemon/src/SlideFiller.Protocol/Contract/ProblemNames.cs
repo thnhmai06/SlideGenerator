@@ -114,6 +114,8 @@ public static class ProblemNames
 		["Run.Paused"] = typeof(PlainContent),
 		["Run.Resumed"] = typeof(PlainContent),
 		["Run.Stopped"] = typeof(PlainContent),
+		["Run.NetworkLost"] = typeof(PlainContent),
+		["Run.NetworkBack"] = typeof(PlainContent),
 		["Workbook.Opened"] = typeof(PlainContent),
 		["Worksheet.Waiting"] = typeof(PlainContent),
 		["Worksheet.Started"] = typeof(PlainContent),

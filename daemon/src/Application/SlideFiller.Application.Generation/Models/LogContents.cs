@@ -18,6 +18,20 @@ using SlideFiller.Shared;
 
 namespace SlideFiller.Application.Generation.Models;
 
+/// <summary>No server answers, so the run waits for the network.</summary>
+public sealed record NetworkLost : LogContent
+{
+	/// <inheritdoc />
+	public override string Message => "The network is gone. Waiting for it.";
+}
+
+/// <summary>The network is back, and the run goes on.</summary>
+public sealed record NetworkBack : LogContent
+{
+	/// <inheritdoc />
+	public override string Message => "The network is back.";
+}
+
 /// <summary>A workbook was read.</summary>
 public sealed record WorkbookOpened : LogContent
 {

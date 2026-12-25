@@ -59,9 +59,11 @@ internal sealed class PicturePicker(
 	/// <param name="size">The size of the frame the picture is cropped to.</param>
 	/// <param name="onDownloading">Told before a download starts.</param>
 	/// <param name="ct">Cancels the wait for a download.</param>
+	/// <param name="onWaiting">Told when the wait for a lost network starts and ends.</param>
 	public async Task<PickedPicture> PickAsync(
 		ImageInstruction instruction, IReadOnlyDictionary<ColumnIdentifier, string> row, Size size,
-		Action<Uri>? onDownloading, Action? onCropping, ILog log, CancellationToken ct)
+		Action<Uri>? onDownloading, Action? onCropping, ILog log, CancellationToken ct,
+		Action<bool>? onWaiting = null)
 	{
 		var problems = new List<Problem>();
 		foreach (var column in instruction.Columns)
@@ -75,7 +77,7 @@ internal sealed class PicturePicker(
 					break;
 
 				case ImageSourceKind.Url:
-					var fetched = await cache.FetchAsync(url!, onDownloading, ct).ConfigureAwait(false);
+					var fetched = await cache.FetchAsync(url!, onDownloading, ct, onWaiting).ConfigureAwait(false);
 					if (!fetched.TryGet(out var file, out var failure))
 					{
 						problems.Add(failure is PictureProblem picture

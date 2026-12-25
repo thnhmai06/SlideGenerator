@@ -415,7 +415,7 @@ resumes by itself.
 
 "run.row.progressed"  { run: Name, workbook: Name, worksheet: Name, row: number, slide: number | null,
                                status: "Processing" | "Done",
-                               stage: "None" | "Downloading" | "CroppingImage" | "SavingSlide" }
+                               stage: "None" | "Downloading" | "WaitingForNetwork" | "CroppingImage" | "SavingSlide" }
 
 "settings.changed"           { revision, settings: Settings }
 "update.changed"             { revision, update: UpdateState }
@@ -565,6 +565,7 @@ Content of the log of a run (▲: counted as a warning):
 | run | `Run.Started` | `worksheets` | |
 | run | `Run.Paused`, `Run.Resumed`, `Run.Stopped` | | |
 | run | `Run.Finished` | `worksheets`, `warnings`, `failed` | the last line, a summary |
+| run | `Run.NetworkLost`, `Run.NetworkBack` | | no server answers, so the pictures that are needed wait; the rows show `WaitingForNetwork` |
 | workbook | `Workbook.Opened` | | |
 | worksheet | `Worksheet.Waiting` | | it wants to run and has no place |
 | worksheet | `Worksheet.Started`, `Worksheet.Resumed` | | |
