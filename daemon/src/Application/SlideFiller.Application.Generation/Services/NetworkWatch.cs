@@ -45,6 +45,7 @@ internal sealed class NetworkWatch(
 	private TaskCompletionSource _back = Signal();
 	private Task<bool>? _check;
 	private TaskCompletionSource _lost = Signal();
+	private int _outages;
 
 	/// <summary>Completes when the network is gone; it already has while a wait is under way.</summary>
 	public Task Lost
@@ -64,6 +65,15 @@ internal sealed class NetworkWatch(
 		}
 	}
 
+	/// <summary>How often the network was lost and came back.</summary>
+	public int Outages
+	{
+		get
+		{
+			lock (_lock) return _outages;
+		}
+	}
+
 	/// <summary>Remembers a server that gave a picture.</summary>
 	/// <param name="address">Where the picture was.</param>
 	public void Answered(Uri address)
@@ -80,12 +90,16 @@ internal sealed class NetworkWatch(
 
 	/// <summary>Finds out whether the network is gone, and if so waits until it is back.</summary>
 	/// <param name="link">The link that gave no answer, as written in its cell.</param>
+	/// <param name="outages">The <see cref="Outages" /> before the link was tried.</param>
 	/// <param name="stopped">Ends the wait of everyone, when the run has no worksheet at work any more.</param>
 	/// <returns><see langword="false" /> when the network was there all the time, so the link is at fault.</returns>
-	public Task<bool> WaitAsync(Uri link, CancellationToken stopped)
+	public Task<bool> WaitAsync(Uri link, int outages, CancellationToken stopped)
 	{
 		lock (_lock)
 		{
+			// The network was gone during the try, so its failure says nothing about the link.
+			if (_outages != outages) return Task.FromResult(true);
+
 			if (_check is not { IsCompleted: false }) _check = Task.Run(() => CheckAsync(link, stopped), stopped);
 			return _check;
 		}
@@ -114,6 +128,7 @@ internal sealed class NetworkWatch(
 		log.Write(LogLevel.Information, new NetworkBack());
 		lock (_lock)
 		{
+			_outages++;
 			_lost = Signal();
 			_back.SetResult();
 		}

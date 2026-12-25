@@ -91,6 +91,9 @@ public sealed class NetworkWatchTests : IDisposable
 		var (first, firstWaits, firstTold) = Fetch(Link);
 		var (second, secondWaits, secondTold) = Fetch(Other);
 		await Task.WhenAll(firstWaits, secondWaits).WaitAsync(Ct);
+		// Told to wait is one thing; both links must have been refused themselves.
+		while (_network.Refused.Distinct().Count(host => host == Link.Host || host == Other.Host) < 2)
+			await Task.Delay(20, Ct);
 		first.IsCompleted.Should().BeFalse();
 
 		_network.IsGone = false;
@@ -101,6 +104,24 @@ public sealed class NetworkWatchTests : IDisposable
 		secondTold.Should().Equal(true, false);
 		_log.Received(1).Write(LogLevel.Information, Arg.Any<NetworkLost>());
 		_log.Received(1).Write(LogLevel.Information, Arg.Any<NetworkBack>());
+	}
+
+	/// <summary>A try that began before the network was lost and fails after it is back is no proof against its link.</summary>
+	[Fact]
+	public async Task FetchAsync_TryOutlastsTheOutage_IsTriedAgain()
+	{
+		_network.Hangs = Other.Host;
+		var late = _cache.FetchAsync(Other, null, Ct);
+		await _network.Hanging.Task.WaitAsync(Ct);
+		_network.IsGone = true;
+		var (fetch, waits, _) = Fetch(Link);
+		await waits.WaitAsync(Ct);
+		_network.IsGone = false;
+		await fetch;
+
+		_network.BreaksOff.SetResult();
+
+		(await late).Value.Should().NotBeNull();
 	}
 
 	/// <summary>A link that stays silent once the network is back is given up like any broken one.</summary>
@@ -198,11 +219,28 @@ public sealed class NetworkWatchTests : IDisposable
 
 		public ConcurrentBag<string> Probed { get; } = [];
 
-		public Task<ContentInformation> InspectAsync(Uri uri, HttpClient? httpClient = null,
+		public ConcurrentBag<string> Refused { get; } = [];
+
+		/// <summary>The host whose next request gives nothing until <see cref="BreaksOff" />.</summary>
+		public string? Hangs { get; set; }
+
+		public TaskCompletionSource Hanging { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		public TaskCompletionSource BreaksOff { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		public async Task<ContentInformation> InspectAsync(Uri uri, HttpClient? httpClient = null,
 			CancellationToken cancellationToken = default)
 		{
+			if (uri.Host == Hangs)
+			{
+				Hangs = null;
+				Hanging.SetResult();
+				await BreaksOff.Task.WaitAsync(cancellationToken);
+				throw new HttpRequestException("Broken off.");
+			}
+
 			Ask(uri);
-			return Task.FromResult(new ContentInformation(uri, "image/png", 1));
+			return new ContentInformation(uri, "image/png", 1);
 		}
 
 		public Task DownloadToFileAsync(Uri uri, string savePath, long maxBytes, HttpClient? httpClient = null,
@@ -232,7 +270,10 @@ public sealed class NetworkWatchTests : IDisposable
 
 		private void Ask(Uri uri)
 		{
-			if (IsGone || Silent.ContainsKey(uri.Host)) throw new HttpRequestException("No answer.");
+			if (!IsGone && !Silent.ContainsKey(uri.Host)) return;
+
+			Refused.Add(uri.Host);
+			throw new HttpRequestException("No answer.");
 		}
 	}
 }

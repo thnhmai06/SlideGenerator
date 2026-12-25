@@ -205,6 +205,7 @@ internal sealed class ImageCache(
 	{
 		while (true)
 		{
+			var outages = _network.Outages;
 			using var httpClient = httpClientFactory.CreateHttpClientWithSetting(settingProvider);
 			try
 			{
@@ -213,7 +214,7 @@ internal sealed class ImageCache(
 			}
 			catch (Exception ex) when (!_cts.IsCancellationRequested && IsSilence(ex))
 			{
-				if (!await _network.WaitAsync(source, _cts.Token).ConfigureAwait(false)) throw;
+				if (!await _network.WaitAsync(source, outages, _cts.Token).ConfigureAwait(false)) throw;
 			}
 		}
 	}
