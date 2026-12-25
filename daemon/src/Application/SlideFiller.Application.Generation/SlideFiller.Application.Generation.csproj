@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<TargetFramework>net11.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<IsPackable>false</IsPackable>
+	</PropertyGroup>
+	<ItemGroup>
+		<PackageReference Include="Mediator.Abstractions" Version="3.0.2"/>
+		<PackageReference Include="Polly.Core" Version="8.9.1"/>
+		<PackageReference Include="Microsoft.Extensions.Http" Version="11.0.1"/>
+		<PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1"/>
+	</ItemGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\SlideFiller.Application.Cloud\SlideFiller.Application.Cloud.csproj"/>
+		<ProjectReference Include="..\SlideFiller.Application.Documents\SlideFiller.Application.Documents.csproj"/>
+		<ProjectReference Include="..\SlideFiller.Application.Images\SlideFiller.Application.Images.csproj"/>
+		<ProjectReference Include="..\SlideFiller.Application.Logging\SlideFiller.Application.Logging.csproj"/>
+		<ProjectReference Include="..\SlideFiller.Application.Settings\SlideFiller.Application.Settings.csproj"/>
+		<ProjectReference Include="..\SlideFiller.Application.Storage\SlideFiller.Application.Storage.csproj"/>
+		<ProjectReference Include="..\SlideFiller.Application.Workflows\SlideFiller.Application.Workflows.csproj"/>
+		<ProjectReference Include="..\..\Domain\SlideFiller.Domain.Cloud\SlideFiller.Domain.Cloud.csproj"/>
+		<ProjectReference Include="..\..\Domain\SlideFiller.Domain.Documents\SlideFiller.Domain.Documents.csproj"/>
+		<ProjectReference Include="..\..\Domain\SlideFiller.Domain.Images\SlideFiller.Domain.Images.csproj"/>
+		<ProjectReference Include="..\..\Domain\SlideFiller.Domain.Generation\SlideFiller.Domain.Generation.csproj"/>
+		<ProjectReference Include="..\..\Domain\SlideFiller.Domain.Settings\SlideFiller.Domain.Settings.csproj"/>
+		<ProjectReference Include="..\..\Domain\SlideFiller.Domain.Workflows\SlideFiller.Domain.Workflows.csproj"/>
+		<ProjectReference Include="..\..\SlideFiller.Shared\SlideFiller.Shared.csproj"/>
+	</ItemGroup>
+	<ItemGroup>
+		<InternalsVisibleTo Include="DynamicProxyGenAssembly2"/>
+		<InternalsVisibleTo Include="SlideFiller.Application.Generation.Tests"/>
+		<InternalsVisibleTo Include="SlideFiller.Domain.Workflows.Tests"/>
+		<InternalsVisibleTo Include="SlideFiller.Domain.Generation"/>
+		<InternalsVisibleTo Include="SlideFiller.Domain.Generation.Tests"/>
+		<InternalsVisibleTo Include="SlideFiller.Infrastructure.Workflows.Tests"/>
+		<InternalsVisibleTo Include="SlideFiller.Infrastructure.Persistence"/>
+		<InternalsVisibleTo Include="SlideFiller.Infrastructure.Generation"/>
+		<InternalsVisibleTo Include="SlideFiller.Infrastructure.Generation.Tests"/>
+	</ItemGroup>
+</Project>

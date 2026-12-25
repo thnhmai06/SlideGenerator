@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<TargetFramework>net11.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<IsPackable>false</IsPackable>
+	</PropertyGroup>
+	<ItemGroup>
+		<InternalsVisibleTo Include="SlideFiller.Infrastructure.Persistence"/>
+		<InternalsVisibleTo Include="SlideFiller.Infrastructure.Storage"/>
+		<InternalsVisibleTo Include="SlideFiller.Shared.Tests"/>
+	</ItemGroup>
+</Project>

@@ -1,0 +1,37 @@
+/*
+ * Copyright (C) 2027 Mai Thành (thnhmai06)
+ *
+ * Solution: SlideFiller
+ * Project: SlideFiller.Infrastructure.Storage
+ * File: Registration.cs
+ *
+ * This file is part of this solution.
+ * You can find the full source code here: https://github.com/thnhmai06/SlideFiller.
+ *
+ * Licensed under the Apache License 2.0.
+ * See the LICENSE file in the project root for full license information.
+ */
+
+using Microsoft.Extensions.DependencyInjection;
+using SlideFiller.Application.Storage.Ports;
+using SlideFiller.Infrastructure.Storage.Services;
+
+namespace SlideFiller.Infrastructure.Storage;
+
+/// <summary>
+///     Registers the local storage services.
+/// </summary>
+public static class Registration
+{
+	extension(IServiceCollection services)
+	{
+		/// <summary>Adds the local file system behind <see cref="IFileStore" />.</summary>
+		/// <returns>The updated service collection.</returns>
+		public IServiceCollection AddStorageServices()
+		{
+			services.AddSingleton<IFileStore, LocalFileStore>();
+			services.AddSingleton<IWorkspace, AppWorkspace>();
+			return services;
+		}
+	}
+}

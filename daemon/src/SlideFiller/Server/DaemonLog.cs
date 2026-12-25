@@ -1,0 +1,49 @@
+/*
+ * Copyright (C) 2027 Mai Thành (thnhmai06)
+ *
+ * Solution: SlideFiller
+ * Project: SlideFiller
+ * File: DaemonLog.cs
+ *
+ * This file is part of this solution.
+ * You can find the full source code here: https://github.com/thnhmai06/SlideFiller.
+ *
+ * Licensed under the Apache License 2.0.
+ * See the LICENSE file in the project root for full license information.
+ */
+
+using SlideFiller.Application.Logging.Models;
+
+namespace SlideFiller.Server;
+
+/// <summary>
+///     The daemon's own log of this run: where its file is, and the bridge that turns each entry the file takes into an
+///     event. The log file exists before the container does, so the events start flowing once the daemon
+///     <see cref="Attach" />es the clients; what was written before is only in the file.
+/// </summary>
+/// <param name="path">The log file of this run; empty when the daemon has none.</param>
+internal sealed class DaemonLog(string path)
+{
+	private volatile Action<SystemLine>? _announce;
+
+	/// <summary>The log file of this run.</summary>
+	public string Path => path;
+
+	/// <summary>Called by the log file's sink with each line once it is in the file. It only queues work.</summary>
+	/// <param name="line">The line.</param>
+	public void Write(SystemLine line)
+	{
+		_announce?.Invoke(line);
+	}
+
+	public void Attach(Action<SystemLine> announce)
+	{
+		_announce = announce;
+	}
+
+	/// <summary>Stops publishing, before the container that owns the publisher goes away.</summary>
+	public void Detach()
+	{
+		_announce = null;
+	}
+}

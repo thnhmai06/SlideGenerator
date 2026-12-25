@@ -1,0 +1,107 @@
+/*
+ * Copyright (C) 2027 Mai Thành (thnhmai06)
+ *
+ * Solution: SlideFiller
+ * Project: SlideFiller.Infrastructure.Documents
+ * File: LinkedPictures.cs
+ *
+ * This file is part of this solution.
+ * You can find the full source code here: https://github.com/thnhmai06/SlideFiller.
+ *
+ * Licensed under the Apache License 2.0.
+ * See the LICENSE file in the project root for full license information.
+ */
+
+using System.Text;
+using System.Text.RegularExpressions;
+using DocumentFormat.OpenXml.Packaging;
+
+namespace SlideFiller.Infrastructure.Documents.Adapters.Presentations;
+
+/// <summary>
+///     The pictures a presentation only names: each is one image part that holds a marker, shared by every shape that
+///     shows it.
+/// </summary>
+internal sealed partial class LinkedPictures
+{
+	private const string Prefix = "sf-picture:";
+
+	/// <summary>More bytes than any marker has: the longest names a SHA-512 in hex.</summary>
+	public const int Longest = 150;
+
+	/// <summary>What the marker of a picture names that is already in the file, under the name of that very entry.</summary>
+	public const string Saved = "saved";
+
+	private readonly Dictionary<string, ImagePart> _parts = [];
+
+	/// <summary>Gets the content of the part that stands for a picture.</summary>
+	/// <param name="picture">The file name of the picture, or <see cref="Saved" />.</param>
+	public static byte[] Mark(string picture)
+	{
+		return Encoding.ASCII.GetBytes(Prefix + picture);
+	}
+
+	/// <summary>
+	///     Gets the picture a marker names, which may be <see cref="Saved" />, or <see langword="null" /> when the content
+	///     is not a marker.
+	/// </summary>
+	/// <param name="content">The content of a part.</param>
+	public static string? Read(Stream content)
+	{
+		var buffer = new byte[Longest];
+		var length = content.ReadAtLeast(buffer, buffer.Length, false);
+		var text = Encoding.ASCII.GetString(buffer, 0, length);
+		if (!text.StartsWith(Prefix, StringComparison.Ordinal)) return null;
+
+		var picture = text[Prefix.Length..];
+		return picture == Saved || IsName(picture) ? picture : null;
+	}
+
+	/// <summary>Gives <paramref name="owner" /> the part of a picture and returns the id it has there.</summary>
+	/// <param name="owner">The part whose shape shows the picture.</param>
+	/// <param name="picture">The file name of the picture.</param>
+	public string Attach(OpenXmlPart owner, string picture)
+	{
+		if (!IsName(picture)) throw new ArgumentException($"Not the name of a picture: {picture}", nameof(picture));
+
+		if (_parts.TryGetValue(picture, out var part) && IsAttached(part))
+		{
+			if (owner.Parts.All(pair => pair.OpenXmlPart != part)) owner.AddPart(part);
+			return owner.GetIdOfPart(part);
+		}
+
+		part = owner.AddNewPart<ImagePart>(picture.EndsWith(".jpg", StringComparison.Ordinal)
+			? "image/jpeg"
+			: "image/png");
+		using (var content = new MemoryStream(Mark(picture)))
+		{
+			part.FeedData(content);
+		}
+
+		_parts[picture] = part;
+		return owner.GetIdOfPart(part);
+	}
+
+	/// <summary>A part is destroyed with the last slide that used it, and then throws on any use.</summary>
+	public static bool IsAttached(OpenXmlPart part)
+	{
+		try
+		{
+			// Not GetParentParts, which walks the whole file.
+			_ = part.OpenXmlPackage;
+			return true;
+		}
+		catch (InvalidOperationException)
+		{
+			return false;
+		}
+	}
+
+	private static bool IsName(string picture)
+	{
+		return Name().IsMatch(picture);
+	}
+
+	[GeneratedRegex(@"^[0-9A-Za-z_-]{1,128}\.(jpg|png)\z")]
+	private static partial Regex Name();
+}

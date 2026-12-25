@@ -1,0 +1,212 @@
+{
+  "run.added": {
+    "revision": 1,
+    "run": {
+      "name": "Điểm HK2",
+      "status": "Pending",
+      "order": 1,
+      "created": "2026-12-24T09:15:00+07:00",
+      "finished": null,
+      "saveFolder": "/out",
+      "logPath": "/logs/w1.log",
+      "warnings": 0,
+      "workbooks": []
+    },
+    "timestamp": "2026-12-24T09:15:00.25+07:00"
+  },
+  "run.changed": {
+    "revision": 2,
+    "run": {
+      "name": "Điểm HK2",
+      "status": "Complete",
+      "order": null,
+      "created": "2026-12-24T09:15:00+07:00",
+      "finished": "2026-12-24T09:30:00+07:00",
+      "saveFolder": "/out",
+      "logPath": "/logs/w1.log",
+      "warnings": 0
+    },
+    "timestamp": "2026-12-24T09:15:00.25+07:00"
+  },
+  "run.deleted": {
+    "revision": 3,
+    "run": "Điểm HK2",
+    "timestamp": "2026-12-24T09:15:00.25+07:00"
+  },
+  "run.reordered": {
+    "revision": 4,
+    "runs": [
+      "Đợt 2",
+      "Điểm HK2"
+    ],
+    "timestamp": "2026-12-24T09:15:00.25+07:00"
+  },
+  "run.logged": {
+    "run": "Điểm HK2",
+    "line": {
+      "number": 1,
+      "timestamp": "2026-12-24T09:15:00+07:00",
+      "level": "Information",
+      "at": {
+        "run": "Điểm HK2",
+        "workbook": null,
+        "worksheet": null,
+        "row": null
+      },
+      "attempt": 1,
+      "content": {
+        "type": "Run.Started",
+        "worksheets": 2
+      },
+      "message": "Started with 2 files.",
+      "error": null
+    },
+    "timestamp": "2026-12-24T09:15:00.25+07:00"
+  },
+  "run.workbook.changed": {
+    "revision": 5,
+    "run": "Điểm HK2",
+    "workbook": {
+      "name": "DiemHK2",
+      "path": "/in/DiemHK2.xlsx",
+      "status": "Paused",
+      "warnings": 1
+    },
+    "timestamp": "2026-12-24T09:15:00.25+07:00"
+  },
+  "run.workbook.deleted": {
+    "revision": 6,
+    "run": "Điểm HK2",
+    "workbook": "DiemHK2",
+    "timestamp": "2026-12-24T09:15:00.25+07:00"
+  },
+  "run.worksheet.changed": {
+    "revision": 7,
+    "run": "Điểm HK2",
+    "workbook": "DiemHK2",
+    "worksheet": {
+      "name": "Lop10C",
+      "source": "Lop10C",
+      "presentation": "/out/DiemHK2/Lop10C.pptx",
+      "status": "Failed",
+      "order": null,
+      "current": 14,
+      "total": 32,
+      "warnings": 2,
+      "finished": "2026-12-24T09:20:00+07:00",
+      "error": {
+        "type": "Presentation.Locked",
+        "message": "The file is open.",
+        "path": "/out/DiemHK2/Lop10C.pptx"
+      }
+    },
+    "timestamp": "2026-12-24T09:15:00.25+07:00"
+  },
+  "run.worksheet.deleted": {
+    "revision": 8,
+    "run": "Điểm HK2",
+    "workbook": "DiemHK2",
+    "worksheet": "Lop10C",
+    "timestamp": "2026-12-24T09:15:00.25+07:00"
+  },
+  "run.worksheet.reordered": {
+    "revision": 9,
+    "run": "Điểm HK2",
+    "worksheets": [
+      {
+        "workbook": "DiemHK2",
+        "worksheet": "Lop11A"
+      },
+      {
+        "workbook": "DiemHK2",
+        "worksheet": "Lop10C"
+      }
+    ],
+    "timestamp": "2026-12-24T09:15:00.25+07:00"
+  },
+  "run.row.progressed": {
+    "run": "Điểm HK2",
+    "workbook": "DiemHK2",
+    "worksheet": "Lop10C",
+    "row": 15,
+    "slide": null,
+    "status": "Processing",
+    "stage": "CroppingImage",
+    "timestamp": "2026-12-24T09:15:00.25+07:00"
+  },
+  "run.row.progressed (done)": {
+    "run": "Điểm HK2",
+    "workbook": "DiemHK2",
+    "worksheet": "Lop10C",
+    "row": 15,
+    "slide": 6,
+    "status": "Done",
+    "stage": "None",
+    "timestamp": "2026-12-24T09:15:00.25+07:00"
+  },
+  "settings.changed": {
+    "revision": 2,
+    "settings": {
+      "performance": {
+        "maxConcurrentWorksheets": 5
+      },
+      "network": {
+        "proxy": {
+          "useProxy": false,
+          "proxyAddress": "",
+          "domain": "",
+          "username": "",
+          "password": ""
+        },
+        "retry": {
+          "maxRetries": 3,
+          "timeout": 30,
+          "maxRetryDelay": 16
+        },
+        "maxDownloadBytes": 52428800,
+        "maxBytesPerSecond": 0
+      },
+      "preview": {
+        "fallbackFont": "Arial"
+      },
+      "update": {
+        "autoUpdate": true
+      }
+    },
+    "timestamp": "2026-12-24T09:15:00.25+07:00"
+  },
+  "update.changed": {
+    "revision": 4,
+    "update": {
+      "status": "Failed",
+      "lastChecked": null,
+      "release": {
+        "version": "2.1.0",
+        "date": null,
+        "size": 0,
+        "added": [],
+        "changed": [],
+        "deprecated": [],
+        "removed": [],
+        "fixed": [],
+        "security": []
+      },
+      "downloaded": 10,
+      "error": {
+        "type": "Update.DownloadFailed",
+        "message": "Downloading the update failed."
+      }
+    },
+    "timestamp": "2026-12-24T09:15:00.25+07:00"
+  },
+  "daemon.logged": {
+    "line": {
+      "number": 4,
+      "timestamp": "2026-12-24T09:15:00+07:00",
+      "level": "Error",
+      "message": "Failed.",
+      "error": "stack"
+    },
+    "timestamp": "2026-12-24T09:15:00.25+07:00"
+  }
+}

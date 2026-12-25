@@ -1,0 +1,42 @@
+/*
+ * Copyright (C) 2027 Mai Thành (thnhmai06)
+ *
+ * Solution: SlideFiller
+ * Project: SlideFiller.Application.Generation
+ * File: GenerationHandlers.cs
+ *
+ * This file is part of this solution.
+ * You can find the full source code here: https://github.com/thnhmai06/SlideFiller.
+ *
+ * Licensed under the Apache License 2.0.
+ * See the LICENSE file in the project root for full license information.
+ */
+
+using SlideFiller.Domain.Generation.Jobs;
+using Mediator;
+using SlideFiller.Application.Generation.Messages;
+using SlideFiller.Application.Generation.Models;
+using SlideFiller.Application.Generation.Services;
+
+namespace SlideFiller.Application.Generation.Handlers;
+
+/// <summary>Handles <see cref="CompileGeneration" />.</summary>
+public sealed class CompileGenerationHandler(ICompiler compiler)
+	: IRequestHandler<CompileGeneration, Compilation>
+{
+	/// <inheritdoc />
+	public async ValueTask<Compilation> Handle(CompileGeneration request, CancellationToken ct)
+	{
+		return await compiler.CompileAsync(request.Request, ct).ConfigureAwait(false);
+	}
+}
+
+/// <summary>Handles <see cref="RunGeneration" />.</summary>
+public sealed class RunGenerationHandler(IGenerator generator) : IRequestHandler<RunGeneration, string>
+{
+	/// <inheritdoc />
+	public async ValueTask<string> Handle(RunGeneration request, CancellationToken ct)
+	{
+		return (await generator.RunAsync(request.Request).ConfigureAwait(false)).Require();
+	}
+}

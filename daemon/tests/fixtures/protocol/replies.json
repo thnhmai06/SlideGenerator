@@ -1,0 +1,313 @@
+{
+  "run.list": {
+    "revision": 7,
+    "runs": [
+      {
+        "name": "Điểm HK2",
+        "status": "Running",
+        "order": 1,
+        "created": "2026-12-24T09:15:00+07:00",
+        "finished": null,
+        "saveFolder": "/out",
+        "logPath": "/logs/w1.log",
+        "warnings": 2,
+        "workbooks": [
+          {
+            "name": "DiemHK2",
+            "path": "/in/DiemHK2.xlsx",
+            "status": "Running",
+            "warnings": 2,
+            "worksheets": [
+              {
+                "name": "Lop10C",
+                "source": "Lop10C",
+                "presentation": "/out/DiemHK2/Lop10C.pptx",
+                "status": "Failed",
+                "order": null,
+                "current": 14,
+                "total": 32,
+                "warnings": 2,
+                "finished": "2026-12-24T09:20:00+07:00",
+                "error": {
+                  "type": "Presentation.Locked",
+                  "message": "The file is open.",
+                  "path": "/out/DiemHK2/Lop10C.pptx"
+                }
+              },
+              {
+                "name": "Lop11A",
+                "source": "Lop11A",
+                "presentation": "/out/DiemHK2/Lop11A.pptx",
+                "status": "Pending",
+                "order": 2,
+                "current": 0,
+                "total": null,
+                "warnings": 0,
+                "finished": null,
+                "error": null
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "run.pause": [
+    {
+      "run": "Điểm HK2",
+      "outcome": "Accepted"
+    },
+    {
+      "run": "Đợt 2",
+      "outcome": "NotFound"
+    }
+  ],
+  "run.resume": [
+    {
+      "run": "Điểm HK2",
+      "outcome": "NotAllowed"
+    }
+  ],
+  "run.stop": [
+    {
+      "run": "Điểm HK2",
+      "outcome": "Accepted"
+    }
+  ],
+  "run.delete": [],
+  "run.reorder": "Accepted",
+  "run.worksheet.pause": [
+    {
+      "run": "Điểm HK2",
+      "workbook": "DiemHK2",
+      "worksheet": "Lop10C",
+      "outcome": "Accepted"
+    }
+  ],
+  "run.worksheet.resume": [
+    {
+      "run": "Điểm HK2",
+      "workbook": "DiemHK2",
+      "worksheet": "Lop10C",
+      "outcome": "Accepted"
+    }
+  ],
+  "run.worksheet.stop": [
+    {
+      "run": "Điểm HK2",
+      "workbook": "DiemHK2",
+      "worksheet": "Lop10C",
+      "outcome": "Accepted"
+    }
+  ],
+  "run.worksheet.delete": [],
+  "run.worksheet.reorder": "NotAllowed",
+  "generation.compile": {
+    "problems": [
+      {
+        "type": "Generation.NameTaken",
+        "message": "m",
+        "name": "Điểm HK2"
+      }
+    ],
+    "worksheets": [
+      {
+        "workbook": "/in/DiemHK2.xlsx",
+        "worksheet": "Lop10C",
+        "presentation": "/out/DiemHK2/Lop10C.pptx",
+        "rows": null,
+        "problems": [
+          {
+            "type": "Workbook.PasswordRequired",
+            "message": "m",
+            "path": "/in/DiemHK2.xlsx"
+          }
+        ],
+        "warnings": [
+          {
+            "type": "Presentation.WillOverwrite",
+            "message": "m",
+            "path": "/out/DiemHK2/Lop10C.pptx"
+          }
+        ]
+      },
+      {
+        "workbook": "/in/a.csv",
+        "worksheet": "a",
+        "presentation": "/out/a/a.pptx",
+        "rows": 3,
+        "problems": [],
+        "warnings": []
+      }
+    ]
+  },
+  "generation.run": {
+    "run": "Điểm HK2"
+  },
+  "document.workbook.summarize": {
+    "sheets": [
+      {
+        "name": "Lop10C",
+        "rows": 32,
+        "headers": [
+          "Name",
+          "Photo"
+        ]
+      }
+    ]
+  },
+  "document.workbook.previewRows": {
+    "total": 32,
+    "rows": [
+      {
+        "row": 1,
+        "values": [
+          "An",
+          ""
+        ]
+      }
+    ]
+  },
+  "document.template.summarize": {
+    "slides": [
+      {
+        "slide": 1,
+        "width": 1280,
+        "height": 720,
+        "placeholders": [
+          "Name"
+        ],
+        "notePlaceholders": [],
+        "shapes": [
+          {
+            "name": "Picture 1",
+            "x": 10.5,
+            "y": 20,
+            "width": 300,
+            "height": 400
+          }
+        ]
+      }
+    ]
+  },
+  "document.template.previewSlides": [
+    {
+      "slide": 1,
+      "path": "/cache/1.png",
+      "error": null
+    },
+    {
+      "slide": 3,
+      "path": null,
+      "error": {
+        "type": "Template.InvalidSlide",
+        "message": "m",
+        "path": "/in/Template.pptx",
+        "slide": 3
+      }
+    }
+  ],
+  "settings.get": {
+    "revision": 1,
+    "settings": {
+      "performance": {
+        "maxConcurrentWorksheets": 5
+      },
+      "network": {
+        "proxy": {
+          "useProxy": false,
+          "proxyAddress": "",
+          "domain": "",
+          "username": "",
+          "password": ""
+        },
+        "retry": {
+          "maxRetries": 3,
+          "timeout": 30,
+          "maxRetryDelay": 16
+        },
+        "maxDownloadBytes": 52428800,
+        "maxBytesPerSecond": 0
+      },
+      "preview": {
+        "fallbackFont": "Arial"
+      },
+      "update": {
+        "autoUpdate": true
+      }
+    }
+  },
+  "settings.getDefaults": {
+    "performance": {
+      "maxConcurrentWorksheets": 5
+    },
+    "network": {
+      "proxy": {
+        "useProxy": false,
+        "proxyAddress": "",
+        "domain": "",
+        "username": "",
+        "password": ""
+      },
+      "retry": {
+        "maxRetries": 3,
+        "timeout": 30,
+        "maxRetryDelay": 16
+      },
+      "maxDownloadBytes": 52428800,
+      "maxBytesPerSecond": 0
+    },
+    "preview": {
+      "fallbackFont": "Arial"
+    },
+    "update": {
+      "autoUpdate": true
+    }
+  },
+  "settings.update": {},
+  "update.get": {
+    "revision": 3,
+    "update": {
+      "status": "Available",
+      "lastChecked": "2026-12-24T09:00:00+07:00",
+      "release": {
+        "version": "2.1.0",
+        "date": "2026-12-20T00:00:00+00:00",
+        "size": 1048576,
+        "added": [
+          "A"
+        ],
+        "changed": [
+          "B"
+        ],
+        "deprecated": [],
+        "removed": [],
+        "fixed": [
+          "C"
+        ],
+        "security": []
+      },
+      "downloaded": 0,
+      "error": null
+    }
+  },
+  "update.get (nothing released)": {
+    "revision": 0,
+    "update": {
+      "status": "Idle",
+      "lastChecked": null,
+      "release": null,
+      "downloaded": 0,
+      "error": null
+    }
+  },
+  "update.check": {},
+  "update.download": {},
+  "daemon.getInfo": {
+    "version": "2.0.0",
+    "releasedAt": "2026-12-20T00:00:00+00:00",
+    "logPath": "/logs/system.log",
+    "folder": "/slidefiller"
+  },
+  "daemon.shutdown": {}
+}

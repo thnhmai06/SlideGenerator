@@ -1,0 +1,85 @@
+/*
+ * Copyright (C) 2027 Mai Thành (thnhmai06)
+ *
+ * Solution: SlideFiller
+ * Project: SlideFiller.Application.Generation
+ * File: Generator.cs
+ *
+ * This file is part of this solution.
+ * You can find the full source code here: https://github.com/thnhmai06/SlideFiller.
+ *
+ * Licensed under the Apache License 2.0.
+ * See the LICENSE file in the project root for full license information.
+ */
+
+using Microsoft.Extensions.Logging;
+using SlideFiller.Application.Generation.Models;
+using SlideFiller.Application.Workflows.Services;
+using SlideFiller.Domain.Generation.Jobs;
+using SlideFiller.Shared;
+
+namespace SlideFiller.Application.Generation.Services;
+
+/// <summary>Starts the run of a request that nothing blocks.</summary>
+public interface IGenerator
+{
+	/// <summary>Compiles a request again and starts its run.</summary>
+	/// <param name="request">What the user asks for.</param>
+	/// <returns>The new run, or <see cref="CompileFailed" /> with what is in the way.</returns>
+	Task<Result<string>> RunAsync(GenerationRequest request);
+}
+
+/// <inheritdoc cref="IGenerator" />
+internal sealed class Generator(
+	ICompiler compiler,
+	Runtime runtime,
+	GenerationRunFactory factory,
+	ILogger<Generator> logger) : IGenerator
+{
+	private readonly SemaphoreSlim _runLock = new(1, 1);
+
+	/// <inheritdoc />
+	public async Task<Result<string>> RunAsync(GenerationRequest request)
+	{
+		// From the check of the presentation names until the run owns them, no other run may be checked.
+		await _runLock.WaitAsync().ConfigureAwait(false);
+		try
+		{
+			var (problems, compiled) = await compiler.CompileAsync(request).ConfigureAwait(false);
+			if (problems.Count > 0 || compiled.Count == 0 || compiled.Any(job => job.Problems.Count > 0))
+				return new CompileFailed(problems, compiled);
+
+			var outputs = PlanPresentations(request, compiled);
+			var workflow = await runtime.StartAsync(factory.Create(new GenerationInput(request, outputs)))
+				.ConfigureAwait(false);
+			logger.LogInformation("Request started | Run: {Run} | Worksheets: {Count}", workflow.Name,
+				outputs.Count);
+			return workflow.Name;
+		}
+		finally
+		{
+			_runLock.Release();
+		}
+	}
+
+	private static IReadOnlyList<PresentationPlan> PlanPresentations(GenerationRequest request,
+		IReadOnlyList<CompiledWorksheet> compiled)
+	{
+		var chosen = request.Recipe.Mappings
+			.SelectMany(mapping => mapping.Sources.Select(source => (Mapping: mapping, Source: source)));
+
+		return
+		[
+			.. chosen.Zip(compiled).Where(pair => pair.Second.Rows != 0).Select(pair =>
+			{
+				var ((mapping, source), sheet) = pair;
+				return new PresentationPlan(source, mapping.Template, mapping.Texts, mapping.Images, sheet.Presentation,
+					request.AllowLocalPaths)
+				{
+					WorkbookName = sheet.WorkbookName, Name = sheet.Name, FillNotes = mapping.FillNotes,
+					Rows = sheet.Rows
+				};
+			})
+		];
+	}
+}

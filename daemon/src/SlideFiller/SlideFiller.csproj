@@ -1,0 +1,94 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Version>2.0.0</Version>
+		<OutputType>Exe</OutputType>
+		<TargetFramework>net11.0</TargetFramework>
+		<RuntimeIdentifiers>win-x64;win-arm64;osx-x64;osx-arm64;linux-x64;linux-arm64</RuntimeIdentifiers>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<IsPackable>false</IsPackable>
+		<AssemblyName>SlideFiller</AssemblyName>
+		<RootNamespace>SlideFiller</RootNamespace>
+		<PackageId>SlideFiller</PackageId>
+		<ApplicationIcon>appicon.ico</ApplicationIcon>
+	</PropertyGroup>
+
+	<!-- Published with its own runtime, the daemon leaves out what it does not use of .NET and of the libraries that say they
+	     allow it. Our own code and the other libraries stay whole. Our JSON is read by reflection, so that stays on.
+	     IL2026 is off: all of it was our JSON, the database context, its migration and StreamJsonRpc, which name types that stay.
+	     IL2104 names each library that uses reflection. A new name in that list has to be looked at. The packed daemon also has
+	     to pass clients/desktop/e2e/package.spec.ts. -->
+	<PropertyGroup>
+		<PublishTrimmed>true</PublishTrimmed>
+		<TrimMode>partial</TrimMode>
+		<JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+		<NoWarn>$(NoWarn);IL2026</NoWarn>
+		<PublishReadyToRun>true</PublishReadyToRun>
+	</PropertyGroup>
+
+	<!-- Cutting .NET also loses its machine code, and the daemon would start slower than uncut. So it is compiled again, without
+	     the large libraries that the start does not need. -->
+	<ItemGroup>
+		<PublishReadyToRunExclude Include="DocumentFormat.OpenXml.dll;DocumentFormat.OpenXml.Framework.dll;OpenCvSharp.dll"/>
+		<PublishReadyToRunExclude Include="Syncfusion.Compression.NET.dll;Syncfusion.Licensing.dll;Syncfusion.Markdown.dll"/>
+		<PublishReadyToRunExclude Include="Syncfusion.MetafileRenderer.NET.dll;Syncfusion.OfficeChart.NET.dll;Syncfusion.Telemetry.dll"/>
+		<PublishReadyToRunExclude Include="Syncfusion.Pdf.Imaging.NET.dll;Syncfusion.Pdf.NET.dll;Syncfusion.SkiaSharpHelper.NET.dll"/>
+		<PublishReadyToRunExclude Include="Syncfusion.Presentation.NET.dll;Syncfusion.PresentationRenderer.NET.dll"/>
+	</ItemGroup>
+
+
+	<ItemGroup Condition="'$(RELEASE_DATE)' != ''">
+		<AssemblyMetadata Include="ReleaseDate" Value="$(RELEASE_DATE)"/>
+	</ItemGroup>
+
+	<ItemGroup>
+		<EmbeddedResource Include="appsettings.json">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</EmbeddedResource>
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Velopack" Version="1.2.161"/>
+		<PackageReference Include="Mediator.Abstractions" Version="3.0.2"/>
+		<PackageReference Include="Mediator.SourceGenerator" Version="3.0.2" PrivateAssets="all"/>
+		<PackageReference Include="StreamJsonRpc" Version="2.26.154"/>
+		<PackageReference Include="Microsoft.Extensions.Hosting" Version="11.0.1"/>
+		<PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1"/>
+		<PackageReference Include="Serilog" Version="4.4.2"/>
+		<PackageReference Include="Serilog.Exceptions" Version="8.4.0"/>
+		<PackageReference Include="Serilog.Sinks.Console" Version="6.1.2"/>
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Application\SlideFiller.Application.Settings\SlideFiller.Application.Settings.csproj"/>
+		<ProjectReference Include="..\Application\SlideFiller.Application.Storage\SlideFiller.Application.Storage.csproj"/>
+		<ProjectReference Include="..\Domain\SlideFiller.Domain.Images\SlideFiller.Domain.Images.csproj"/>
+		<ProjectReference Include="..\Application\SlideFiller.Application.Updates\SlideFiller.Application.Updates.csproj"/>
+		<ProjectReference Include="..\Domain\SlideFiller.Domain.Updates\SlideFiller.Domain.Updates.csproj"/>
+		<ProjectReference Include="..\Infrastructure\SlideFiller.Infrastructure.Updates\SlideFiller.Infrastructure.Updates.csproj"/>
+		<ProjectReference Include="..\Domain\SlideFiller.Domain.Workflows\SlideFiller.Domain.Workflows.csproj"/>
+		<ProjectReference Include="..\Domain\SlideFiller.Domain.Documents\SlideFiller.Domain.Documents.csproj"/>
+		<ProjectReference Include="..\Domain\SlideFiller.Domain.Generation\SlideFiller.Domain.Generation.csproj"/>
+		<ProjectReference Include="..\Domain\SlideFiller.Domain.Settings\SlideFiller.Domain.Settings.csproj"/>
+		<ProjectReference Include="..\SlideFiller.Protocol\SlideFiller.Protocol.csproj"/>
+		<ProjectReference Include="..\Application\SlideFiller.Application.Documents\SlideFiller.Application.Documents.csproj"/>
+		<ProjectReference Include="..\Application\SlideFiller.Application.Cloud\SlideFiller.Application.Cloud.csproj"/>
+		<ProjectReference Include="..\Application\SlideFiller.Application.Workflows\SlideFiller.Application.Workflows.csproj"/>
+		<ProjectReference Include="..\Application\SlideFiller.Application.Generation\SlideFiller.Application.Generation.csproj"/>
+		<ProjectReference Include="..\Application\SlideFiller.Application.Images\SlideFiller.Application.Images.csproj"/>
+		<ProjectReference Include="..\Application\SlideFiller.Application.Logging\SlideFiller.Application.Logging.csproj"/>
+		<ProjectReference Include="..\Infrastructure\SlideFiller.Infrastructure.Cloud\SlideFiller.Infrastructure.Cloud.csproj"/>
+		<ProjectReference Include="..\Infrastructure\SlideFiller.Infrastructure.Documents\SlideFiller.Infrastructure.Documents.csproj"/>
+		<ProjectReference Include="..\Infrastructure\SlideFiller.Infrastructure.Workflows\SlideFiller.Infrastructure.Workflows.csproj"/>
+		<ProjectReference Include="..\Infrastructure\SlideFiller.Infrastructure.Images\SlideFiller.Infrastructure.Images.csproj"/>
+		<ProjectReference Include="..\Infrastructure\SlideFiller.Infrastructure.Generation\SlideFiller.Infrastructure.Generation.csproj"/>
+		<ProjectReference Include="..\Infrastructure\SlideFiller.Infrastructure.Settings\SlideFiller.Infrastructure.Settings.csproj"/>
+		<ProjectReference Include="..\Infrastructure\SlideFiller.Infrastructure.Storage\SlideFiller.Infrastructure.Storage.csproj"/>
+		<ProjectReference Include="..\Infrastructure\SlideFiller.Infrastructure.Logging\SlideFiller.Infrastructure.Logging.csproj"/>
+		<ProjectReference Include="..\SlideFiller.Shared\SlideFiller.Shared.csproj"/>
+	</ItemGroup>
+	<ItemGroup>
+		<InternalsVisibleTo Include="SlideFiller.Tests"/>
+		<AssemblyMetadata Include="ReleaseDate" Value="$(RELEASE_DATE)" Condition="'$(RELEASE_DATE)' != ''"/>
+	</ItemGroup>
+</Project>

@@ -1,0 +1,97 @@
+<Solution>
+	<Folder Name="/Sources/Domain/">
+		<Project Path="src/Domain/SlideFiller.Domain.Documents/SlideFiller.Domain.Documents.csproj"/>
+		<Project Path="src/Domain/SlideFiller.Domain.Workflows/SlideFiller.Domain.Workflows.csproj"/>
+		<Project Path="src/Domain/SlideFiller.Domain.Images/SlideFiller.Domain.Images.csproj"/>
+		<Project Path="src/Domain/SlideFiller.Domain.Cloud/SlideFiller.Domain.Cloud.csproj"/>
+		<Project Path="src/Domain/SlideFiller.Domain.Generation/SlideFiller.Domain.Generation.csproj"/>
+		<Project Path="src/Domain/SlideFiller.Domain.Settings/SlideFiller.Domain.Settings.csproj"/>
+		<Project Path="src/Domain/SlideFiller.Domain.Updates/SlideFiller.Domain.Updates.csproj"/>
+	</Folder>
+	<Folder Name="/Sources/">
+		<Project Path="src/SlideFiller.Shared/SlideFiller.Shared.csproj"/>
+		<Project Path="src/SlideFiller/SlideFiller.csproj"/>
+		<Project Path="src/SlideFiller.Protocol/SlideFiller.Protocol.csproj"/>
+		<Project Path="src/SlideFiller.Client/SlideFiller.Client.csproj"/>
+	</Folder>
+	<Folder Name="/Sources/Application/">
+		<Project Path="src/Application/SlideFiller.Application.Cloud/SlideFiller.Application.Cloud.csproj"/>
+		<Project Path="src/Application/SlideFiller.Application.Logging/SlideFiller.Application.Logging.csproj"/>
+		<Project Path="src/Application/SlideFiller.Application.Storage/SlideFiller.Application.Storage.csproj"/>
+		<Project
+			Path="src/Application/SlideFiller.Application.Documents/SlideFiller.Application.Documents.csproj"/>
+		<Project Path="src/Application/SlideFiller.Application.Images/SlideFiller.Application.Images.csproj"/>
+		<Project Path="src/Application/SlideFiller.Application.Generation/SlideFiller.Application.Generation.csproj"/>
+		<Project Path="src/Application/SlideFiller.Application.Settings/SlideFiller.Application.Settings.csproj"/>
+		<Project
+			Path="src/Application/SlideFiller.Application.Workflows/SlideFiller.Application.Workflows.csproj"/>
+		<Project Path="src/Application/SlideFiller.Application.Updates/SlideFiller.Application.Updates.csproj"/>
+	</Folder>
+	<Folder Name="/Sources/Infrastructure/">
+		<Project
+			Path="src/Infrastructure/SlideFiller.Infrastructure.Cloud/SlideFiller.Infrastructure.Cloud.csproj"/>
+		<Project
+			Path="src/Infrastructure/SlideFiller.Infrastructure.Documents/SlideFiller.Infrastructure.Documents.csproj"/>
+		<Project
+			Path="src/Infrastructure/SlideFiller.Infrastructure.Workflows/SlideFiller.Infrastructure.Workflows.csproj"/>
+		<Project
+			Path="src/Infrastructure/SlideFiller.Infrastructure.Images/SlideFiller.Infrastructure.Images.csproj"/>
+		<Project
+			Path="src/Infrastructure/SlideFiller.Infrastructure.Logging/SlideFiller.Infrastructure.Logging.csproj"/>
+		<Project
+			Path="src/Infrastructure/SlideFiller.Infrastructure.Persistence/SlideFiller.Infrastructure.Persistence.csproj"/>
+		<Project
+			Path="src/Infrastructure/SlideFiller.Infrastructure.Generation/SlideFiller.Infrastructure.Generation.csproj"/>
+		<Project
+			Path="src/Infrastructure/SlideFiller.Infrastructure.Settings/SlideFiller.Infrastructure.Settings.csproj"/>
+		<Project
+			Path="src/Infrastructure/SlideFiller.Infrastructure.Storage/SlideFiller.Infrastructure.Storage.csproj"/>
+		<Project Path="src/Infrastructure/SlideFiller.Infrastructure.Updates/SlideFiller.Infrastructure.Updates.csproj"/>
+	</Folder>
+	<Folder Name="/Tests/Domain/">
+		<Project
+			Path="tests/Domain/SlideFiller.Domain.Workflows.Tests/SlideFiller.Domain.Workflows.Tests.csproj"/>
+		<Project Path="tests/Domain/SlideFiller.Domain.Generation.Tests/SlideFiller.Domain.Generation.Tests.csproj"/>
+		<Project Path="tests/Domain/SlideFiller.Domain.Updates.Tests/SlideFiller.Domain.Updates.Tests.csproj"/>
+	</Folder>
+	<Folder Name="/Tests/">
+		<Project Path="tests/SlideFiller.Architecture.Tests/SlideFiller.Architecture.Tests.csproj"/>
+		<Project Path="tests/SlideFiller.Protocol.Tests/SlideFiller.Protocol.Tests.csproj"/>
+		<Project Path="tests/SlideFiller.Shared.Tests/SlideFiller.Shared.Tests.csproj"/>
+		<Project Path="tests/SlideFiller.Tests/SlideFiller.Tests.csproj"/>
+	</Folder>
+	<Folder Name="/Tests/Application/">
+		<Project
+			Path="tests/Application/SlideFiller.Application.Generation.Tests/SlideFiller.Application.Generation.Tests.csproj"/>
+		<Project
+			Path="tests/Application/SlideFiller.Application.Images.Tests/SlideFiller.Application.Images.Tests.csproj"/>
+		<Project
+			Path="tests/Application/SlideFiller.Application.Workflows.Tests/SlideFiller.Application.Workflows.Tests.csproj"/>
+		<Project
+			Path="tests/Application/SlideFiller.Application.Settings.Tests/SlideFiller.Application.Settings.Tests.csproj"/>
+		<Project
+			Path="tests/Application/SlideFiller.Application.Documents.Tests/SlideFiller.Application.Documents.Tests.csproj"/>
+		<Project Path="tests/Application/SlideFiller.Application.Updates.Tests/SlideFiller.Application.Updates.Tests.csproj"/>
+	</Folder>
+	<Folder Name="/Tests/Infrastructure/">
+		<Project
+			Path="tests/Infrastructure/SlideFiller.Infrastructure.Cloud.Tests/SlideFiller.Infrastructure.Cloud.Tests.csproj"/>
+		<Project
+			Path="tests/Infrastructure/SlideFiller.Infrastructure.Documents.Tests/SlideFiller.Infrastructure.Documents.Tests.csproj"/>
+		<Project
+			Path="tests/Infrastructure/SlideFiller.Infrastructure.Workflows.Tests/SlideFiller.Infrastructure.Workflows.Tests.csproj"/>
+		<Project
+			Path="tests/Infrastructure/SlideFiller.Infrastructure.Images.Tests/SlideFiller.Infrastructure.Images.Tests.csproj"/>
+		<Project
+			Path="tests/Infrastructure/SlideFiller.Infrastructure.Logging.Tests/SlideFiller.Infrastructure.Logging.Tests.csproj"/>
+		<Project
+			Path="tests/Infrastructure/SlideFiller.Infrastructure.Persistence.Tests/SlideFiller.Infrastructure.Persistence.Tests.csproj"/>
+		<Project
+			Path="tests/Infrastructure/SlideFiller.Infrastructure.Generation.Tests/SlideFiller.Infrastructure.Generation.Tests.csproj"/>
+		<Project
+			Path="tests/Infrastructure/SlideFiller.Infrastructure.Settings.Tests/SlideFiller.Infrastructure.Settings.Tests.csproj"/>
+	</Folder>
+	<Folder Name="/Tools/">
+		<Project Path="tools/ApplyCopyright/ApplyCopyright.csproj"/>
+	</Folder>
+</Solution>

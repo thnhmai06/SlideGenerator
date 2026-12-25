@@ -1,0 +1,4 @@
+name: "SlideFiller CodeQL Config"
+paths-ignore:
+  - "daemon/tests/**"
+  - "scripts/**"

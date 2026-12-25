@@ -1,0 +1,58 @@
+﻿/*
+ * Copyright (C) 2027 Mai Thành (thnhmai06)
+ *
+ * Solution: SlideFiller
+ * Project: SlideFiller.Infrastructure.Workflows.Tests
+ * File: WorkflowFailureIntegrationTests.cs
+ *
+ * This file is part of this solution.
+ * You can find the full source code here: https://github.com/thnhmai06/SlideFiller.
+ *
+ * Licensed under the Apache License 2.0.
+ * See the LICENSE file in the project root for full license information.
+ */
+
+using FluentAssertions;
+using SlideFiller.Domain.Documents.Workbooks;
+using SlideFiller.Domain.Generation.Jobs;
+using SlideFiller.Domain.Workflows.Control;
+using Xunit;
+
+namespace SlideFiller.Infrastructure.Workflows.Tests.Integration;
+
+/// <summary>
+///     Failure isolation: one job of the workflow fails (its worksheet does not exist, which <c>WorksheetJob</c>
+///     rejects before any row is processed); its siblings still complete and the workflow ends Failed.
+/// </summary>
+public sealed class WorkflowFailureIntegrationTests
+{
+	private static readonly TimeSpan TestTimeout = TimeSpan.FromSeconds(60);
+
+	/// <summary>The middle of three jobs names a missing sheet: it fails, the others complete, the workflow fails.</summary>
+	[Fact(DisplayName = "INTEGRATION: (c) one failing job, siblings complete, workflow fails")]
+	public async Task OneFailingJob_SiblingsComplete_WorkflowFails()
+	{
+		await using var harness = new WorkflowTestHarness();
+		harness.Settings.MaxConcurrentWorksheets = 3;
+
+		var workflow = await harness.StartAsync(
+		[
+			harness.BuildSpec(rowRange: new IndexRangeFilter(1, 3)),
+			harness.BuildSpec("NonExistent", new IndexRangeFilter(1, 3)),
+			harness.BuildSpec(rowRange: new IndexRangeFilter(1, 3))
+		], "one-fails");
+		await harness.IdleAsync();
+
+		workflow.Jobs.Select(job => job.Status).Should()
+			.Equal(Status.Complete, Status.Failed, Status.Complete);
+		workflow.Worksheets[0].State.Saved.Should().Be(3);
+		workflow.Worksheets[1].State.Should().Be(default(WorksheetState),
+			"the failing job saved nothing");
+		workflow.Status.Should().Be(Status.Failed);
+
+		await harness.Store.FlushAsync();
+		var stored = (await harness.Store.LoadAllAsync()).Single();
+		stored.Jobs.Select(job => job.Status).Should()
+			.Equal(Status.Complete, Status.Failed, Status.Complete);
+	}
+}

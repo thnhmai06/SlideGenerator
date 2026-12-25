@@ -1,0 +1,58 @@
+/*
+ * Copyright (C) 2027 Mai Thành (thnhmai06)
+ *
+ * Solution: SlideFiller
+ * Project: SlideFiller.Infrastructure.Cloud.Tests
+ * File: TestCase.cs
+ *
+ * This file is part of this solution.
+ * You can find the full source code here: https://github.com/thnhmai06/SlideFiller.
+ *
+ * Licensed under the Apache License 2.0.
+ * See the LICENSE file in the project root for full license information.
+ */
+
+using Xunit.Sdk;
+
+namespace SlideFiller.Infrastructure.Cloud.Tests.Integration.Models;
+
+/// <summary>
+///     Maps a single row from <c>Data.json</c> used in integration tests.
+///     Implements <see cref="IXunitSerializable" /> so xUnit can serialize and display each test case
+///     by name in the test runner.
+/// </summary>
+public sealed class TestCase : IXunitSerializable
+{
+	/// <summary>Gets or sets the cloud provider name (e.g. <c>Google Drive</c>, <c>Raw</c>).</summary>
+	public string Provider { get; set; } = string.Empty;
+
+	/// <summary>Gets or sets the human-readable description of the test scenario.</summary>
+	public string Type { get; set; } = string.Empty;
+
+	/// <summary>
+	///     Gets or sets whether the full resolve-then-inspect pipeline should confirm
+	///     the resource as a downloadable image (<see langword="true" />) or not (<see langword="false" />).
+	/// </summary>
+	public bool ShouldDownload { get; set; }
+
+	/// <summary>Gets or sets the URL under test. May be <see langword="null" /> or empty.</summary>
+	public string? Url { get; set; }
+
+	/// <inheritdoc />
+	public void Serialize(IXunitSerializationInfo info)
+	{
+		info.AddValue(nameof(Provider), Provider);
+		info.AddValue(nameof(Type), Type);
+		info.AddValue(nameof(ShouldDownload), ShouldDownload);
+		info.AddValue(nameof(Url), Url);
+	}
+
+	/// <inheritdoc />
+	public void Deserialize(IXunitSerializationInfo info)
+	{
+		Provider = info.GetValue<string>(nameof(Provider)) ?? string.Empty;
+		Type = info.GetValue<string>(nameof(Type)) ?? string.Empty;
+		ShouldDownload = info.GetValue<bool>(nameof(ShouldDownload));
+		Url = info.GetValue<string?>(nameof(Url));
+	}
+}

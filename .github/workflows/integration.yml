@@ -1,0 +1,81 @@
+name: "Integration"
+
+# The app and a real daemon together. `ci.yml` starts it once both passed on their own.
+on:
+  workflow_call:
+    inputs:
+      systems:
+        description: "The systems to run on, a JSON list of name and runner"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  packages: read
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+
+jobs:
+  together:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(inputs.systems) }}
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: clients/desktop
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: daemon/global.json
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            clients/desktop/src-tauri/target
+          key: cargo-${{ matrix.name }}-${{ hashFiles('clients/desktop/src-tauri/Cargo.lock') }}
+      - name: Build the daemon
+        run: dotnet build src/SlideFiller/SlideFiller.csproj
+        working-directory: daemon
+        env:
+          SYNCFUSION_LICENSE_KEY: ${{ secrets.SYNCFUSION_LICENSE_KEY || 'empty' }}
+          GITHUB_USERNAME: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # The page with a daemon, in a browser. One system is enough: the pipe is tested on each below.
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        if: matrix.name == 'linux-x64'
+      - run: bun install --frozen-lockfile
+        if: matrix.name == 'linux-x64'
+      - run: bunx playwright install --with-deps chromium
+        if: matrix.name == 'linux-x64'
+      - run: bun run test:e2e
+        if: matrix.name == 'linux-x64'
+      - uses: actions/upload-artifact@v7
+        if: failure() && matrix.name == 'linux-x64'
+        with:
+          name: playwright-traces
+          path: clients/desktop/test-results
+          if-no-files-found: ignore
+          retention-days: 14
+
+      # The Rust side with a daemon, over the pipe of the system.
+      - name: Install the libraries of the web view
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+      - name: Stand in for the built page
+        run: New-Item -ItemType Directory -Force dist | Out-Null
+      - name: cargo test
+        working-directory: clients/desktop/src-tauri
+        run: |
+          $exe = $IsWindows ? '.exe' : ''
+          $env:SLIDEFILLER_DAEMON = Resolve-Path "../../../daemon/src/SlideFiller/bin/Debug/net11.0/SlideFiller$exe"
+          cargo test --test real_daemon

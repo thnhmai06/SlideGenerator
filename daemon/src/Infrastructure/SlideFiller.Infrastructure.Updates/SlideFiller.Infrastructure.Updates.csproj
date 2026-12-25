@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<TargetFramework>net11.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<IsPackable>false</IsPackable>
+	</PropertyGroup>
+	<ItemGroup>
+		<PackageReference Include="Velopack" Version="1.2.161"/>
+	</ItemGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\..\Application\SlideFiller.Application.Settings\SlideFiller.Application.Settings.csproj"/>
+		<ProjectReference Include="..\..\Application\SlideFiller.Application.Updates\SlideFiller.Application.Updates.csproj"/>
+		<ProjectReference Include="..\..\Domain\SlideFiller.Domain.Settings\SlideFiller.Domain.Settings.csproj"/>
+		<ProjectReference Include="..\..\Domain\SlideFiller.Domain.Updates\SlideFiller.Domain.Updates.csproj"/>
+		<ProjectReference Include="..\..\SlideFiller.Shared\SlideFiller.Shared.csproj"/>
+	</ItemGroup>
+</Project>

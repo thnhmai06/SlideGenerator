@@ -1,0 +1,74 @@
+﻿/*
+ * Copyright (C) 2027 Mai Thành (thnhmai06)
+ *
+ * Solution: SlideFiller
+ * Project: SlideFiller.Infrastructure.Workflows.Tests
+ * File: WorkflowConcurrencyIntegrationTests.cs
+ *
+ * This file is part of this solution.
+ * You can find the full source code here: https://github.com/thnhmai06/SlideFiller.
+ *
+ * Licensed under the Apache License 2.0.
+ * See the LICENSE file in the project root for full license information.
+ */
+
+using FluentAssertions;
+using SlideFiller.Application.Generation.Services;
+using SlideFiller.Application.Workflows.Messages;
+using SlideFiller.Domain.Documents.Workbooks;
+using SlideFiller.Domain.Workflows.Jobs;
+using SlideFiller.Domain.Workflows.Control;
+using Xunit;
+
+namespace SlideFiller.Infrastructure.Workflows.Tests.Integration;
+
+/// <summary>
+///     Two workflows of three jobs each run concurrently through the real runtime and the real
+///     <c>Runtime</c>: the shared cap (<c>MaxConcurrentWorksheets</c>) holds across workflows, not just within one, and
+///     every job still completes.
+/// </summary>
+public sealed class WorkflowConcurrencyIntegrationTests
+{
+	private static readonly TimeSpan TestTimeout = TimeSpan.FromSeconds(120);
+
+	/// <summary>
+	///     With a cap of 2 and 6 jobs in two workflows, the jobs whose latest published status is Running never
+	///     exceed 2 across both workflows combined, and all 6 reach Complete.
+	/// </summary>
+	[Fact(DisplayName = "INTEGRATION: (a) cross-workflow MaxConcurrentWorksheets cap")]
+	public async Task TwoWorkflowsThreeJobs_MaxConcurrentJobsTwo_NeverExceedsTwoRunningJobsAndAllComplete()
+	{
+		await using var harness = new WorkflowTestHarness();
+		harness.Settings.MaxConcurrentWorksheets = 2;
+
+		var workflows = new List<GenerationRun>();
+		for (var w = 0; w < 2; w++)
+		{
+			var specs = Enumerable.Range(0, 3)
+				.Select(_ => harness.BuildSpec(rowRange: new IndexRangeFilter(1, 3)))
+				.ToList();
+			workflows.Add(await harness.StartAsync(specs, $"wf-{w}"));
+		}
+
+		foreach (var workflow in workflows)
+			await harness.IdleAsync();
+
+		// Replay the status changes in publish order: the jobs whose latest status is Running are exactly the
+		// jobs simultaneously inside WorksheetJob (status and place change in one step).
+		var latest = new Dictionary<(string, string), Status>();
+		var peak = 0;
+		foreach (var change in harness.Events.All.OfType<JobChanged>())
+		{
+			latest[(change.Workflow, change.Job.Name)] = change.Job.Status;
+			peak = Math.Max(peak, latest.Values.Count(status => status == Status.Running));
+		}
+
+		peak.Should().BeLessThanOrEqualTo(2, "MaxConcurrentWorksheets=2 must hold across both workflows");
+		foreach (var workflow in workflows)
+		{
+			workflow.Jobs.Should().OnlyContain(job => job.Status == Status.Complete,
+				$"every job must reach Complete despite the cap. Log:\n{harness.ReadLog(workflow.Name)}");
+			workflow.Status.Should().Be(Status.Complete);
+		}
+	}
+}

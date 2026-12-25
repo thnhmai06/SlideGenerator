@@ -1,0 +1,61 @@
+name: "Desktop"
+
+# The app on its own, page and Rust. `ci.yml` decides when and on which systems.
+on:
+  workflow_call:
+    inputs:
+      systems:
+        description: "The systems to run on, a JSON list of name and runner"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  page:
+    name: page
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: clients/desktop
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - run: bun install --frozen-lockfile
+      - run: bun run typecheck
+      - run: bun run lint
+      - run: bun run test:unit
+      - run: bun run build
+      - run: bunx playwright install --with-deps chromium
+      - run: bun run test:stories
+
+  native:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(inputs.systems) }}
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: clients/desktop/src-tauri
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            clients/desktop/src-tauri/target
+          key: cargo-${{ matrix.name }}-${{ hashFiles('clients/desktop/src-tauri/Cargo.lock') }}
+      - name: Install the libraries of the web view
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+      - name: Stand in for the built page
+        run: New-Item -ItemType Directory -Force ../dist | Out-Null
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test

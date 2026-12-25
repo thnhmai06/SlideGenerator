@@ -1,0 +1,37 @@
+/*
+ * Copyright (C) 2027 Mai Thành (thnhmai06)
+ *
+ * Solution: SlideFiller
+ * Project: SlideFiller.Domain.Cloud
+ * File: ContentInformation.cs
+ *
+ * This file is part of this solution.
+ * You can find the full source code here: https://github.com/thnhmai06/SlideFiller.
+ *
+ * Licensed under the Apache License 2.0.
+ * See the LICENSE file in the project root for full license information.
+ */
+
+namespace SlideFiller.Domain.Cloud;
+
+/// <summary>
+///     Holds metadata about a remote resource obtained by inspecting it.
+/// </summary>
+/// <param name="Uri">Final URI of the resource after following all redirects.</param>
+/// <param name="MimeType">
+///     MIME content-type (e.g. <c>image/jpeg</c>), or <see langword="null" /> when the server did not
+///     supply one. Only used to determine <see cref="IsImage" />.
+/// </param>
+/// <param name="Length">Content length in bytes, or <see langword="null" /> when unknown.</param>
+public readonly record struct ContentInformation(Uri Uri, string? MimeType, uint? Length)
+{
+	/// <summary>
+	///     Returns <see langword="true" /> when <see cref="MimeType" /> starts with <c>image/</c>
+	///     (case-insensitive), indicating the resource is an image.
+	///     Returns <see langword="false" /> when <see cref="MimeType" /> is <see langword="null" />.
+	/// </summary>
+	public bool IsImage()
+	{
+		return MimeType?.StartsWith("image/", StringComparison.OrdinalIgnoreCase) ?? false;
+	}
+}

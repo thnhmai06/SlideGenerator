@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<TargetFramework>net11.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<IsPackable>false</IsPackable>
+	</PropertyGroup>
+	<ItemGroup>
+		<PackageReference Include="Mediator.Abstractions" Version="3.0.2"/>
+	</ItemGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\SlideFiller.Application.Logging\SlideFiller.Application.Logging.csproj"/>
+		<ProjectReference Include="..\SlideFiller.Application.Storage\SlideFiller.Application.Storage.csproj"/>
+		<ProjectReference Include="..\..\Domain\SlideFiller.Domain.Workflows\SlideFiller.Domain.Workflows.csproj"/>
+		<ProjectReference Include="..\..\SlideFiller.Shared\SlideFiller.Shared.csproj"/>
+	</ItemGroup>
+	<ItemGroup>
+		<InternalsVisibleTo Include="DynamicProxyGenAssembly2"/>
+		<InternalsVisibleTo Include="SlideFiller.Application.Generation.Tests"/>
+		<InternalsVisibleTo Include="SlideFiller.Application.Workflows.Tests"/>
+		<InternalsVisibleTo Include="SlideFiller.Tests"/>
+		<InternalsVisibleTo Include="SlideFiller.Infrastructure.Persistence"/>
+		<InternalsVisibleTo Include="SlideFiller.Infrastructure.Workflows"/>
+		<InternalsVisibleTo Include="SlideFiller.Infrastructure.Workflows.Tests"/>
+	</ItemGroup>
+</Project>

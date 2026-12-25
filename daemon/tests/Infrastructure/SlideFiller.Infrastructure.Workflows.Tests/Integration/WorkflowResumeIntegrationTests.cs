@@ -1,0 +1,80 @@
+﻿/*
+ * Copyright (C) 2027 Mai Thành (thnhmai06)
+ *
+ * Solution: SlideFiller
+ * Project: SlideFiller.Infrastructure.Workflows.Tests
+ * File: WorkflowResumeIntegrationTests.cs
+ *
+ * This file is part of this solution.
+ * You can find the full source code here: https://github.com/thnhmai06/SlideFiller.
+ *
+ * Licensed under the Apache License 2.0.
+ * See the LICENSE file in the project root for full license information.
+ */
+
+using FluentAssertions;
+using SlideFiller.Application.Generation.Services;
+using SlideFiller.Domain.Generation.Jobs;
+using SlideFiller.Domain.Workflows.Control;
+using SlideFiller.Domain.Workflows.Jobs;
+using SlideFiller.Domain.Workflows.Workflows;
+using Xunit;
+
+namespace SlideFiller.Infrastructure.Workflows.Tests.Integration;
+
+/// <summary>
+///     Crash recovery. A workflow is run part-way, its rows are rewritten to Running (what a killed process
+///     leaves behind), and a brand-new runtime over the same SQLite file recovers it as Paused; resuming continues
+///     from the persisted state, completes, and keeps appending to the same <c>.log</c> file.
+/// </summary>
+public sealed class WorkflowResumeIntegrationTests
+{
+	private static readonly TimeSpan TestTimeout = TimeSpan.FromSeconds(90);
+
+	private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+	/// <summary>The recovered workflow is Paused, nothing runs until resumed, and then it finishes from its saved row.</summary>
+	[Fact(DisplayName = "INTEGRATION: (d) crash then recover then resume continues from the saved row")]
+	public async Task CrashThenRecover_IsPaused_ThenResumeContinuesFromSavedRow()
+	{
+		await using var first = new WorkflowTestHarness();
+		var workflow = await first.StartAsync([first.BuildSpec()], "crash");
+		var outputPath = workflow.Worksheets[0].Plan.PresentationPath;
+		await WorkflowTestHarness.WaitUntilAsync(() => workflow.Worksheets[0].State.Saved >= 1, TestTimeout,
+			"the job saved a row", Ct);
+
+		// The process dies mid-run: nothing but what reached the database survives.
+		await first.Runtime.ShutdownAsync();
+		await first.ForceRunningRowsAsync(Ct);
+		var persistedRow = Persisted(await first.Store.LoadAllAsync(), first).Saved;
+		persistedRow.Should().BeGreaterThanOrEqualTo(1);
+		var linesBefore = first.ReadLog(workflow.Name).Split('\n').Length;
+
+		await using var second = WorkflowTestHarness.OpenRecoveredOn(first);
+		await second.Runtime.RecoverAsync(Ct);
+
+		var recovered = second.Find(workflow.Name).Should().BeOfType<GenerationRun>().Subject;
+		recovered.Status.Should().Be(Status.Paused, "recovery never runs anything by itself");
+		recovered.Worksheets[0].Status.Should().Be(Status.Paused);
+		recovered.Worksheets[0].State.Saved.Should().Be(persistedRow);
+		(await second.TextsOfAsync(outputPath, Ct)).Should().HaveCount(persistedRow);
+
+		second.Runtime.Resume([recovered.Name]).Should().Equal(Outcome.Accepted);
+		// Idle comes after the final status is stored; the status in memory changes just before that.
+		await second.IdleAsync();
+
+		recovered.Status.Should().Be(Status.Complete, second.ReadLog(workflow.Name));
+		recovered.Worksheets[0].Status.Should().Be(Status.Complete);
+		(await second.TextsOfAsync(outputPath, Ct)).Should().HaveCount(18);
+		second.ReadLog(workflow.Name).Split('\n').Length.Should().BeGreaterThan(linesBefore,
+			"the recovered run appends to the same log file");
+		await second.Store.FlushAsync();
+		(await second.Store.LoadAllAsync()).Single().Jobs.Should().OnlyContain(job => job.Status == Status.Complete);
+	}
+
+	private static WorksheetState Persisted(
+		IReadOnlyList<(WorkflowRecord Workflow, IReadOnlyList<JobRecord> Jobs)> all, WorkflowTestHarness harness)
+	{
+		return harness.Codec.Read<WorksheetState>(all.Single().Jobs.Single().State);
+	}
+}

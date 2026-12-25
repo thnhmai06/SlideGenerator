@@ -1,0 +1,270 @@
+{
+  "Workbook.NotFound": {
+    "type": "Workbook.NotFound",
+    "message": "m",
+    "path": "/in/a.xlsx"
+  },
+  "Workbook.Locked": {
+    "type": "Workbook.Locked",
+    "message": "m",
+    "path": "/in/a.xlsx"
+  },
+  "Workbook.Corrupt": {
+    "type": "Workbook.Corrupt",
+    "message": "m",
+    "path": "/in/a.xlsx"
+  },
+  "Workbook.PasswordRequired": {
+    "type": "Workbook.PasswordRequired",
+    "message": "m",
+    "path": "/in/a.xlsx"
+  },
+  "Workbook.WrongPassword": {
+    "type": "Workbook.WrongPassword",
+    "message": "m",
+    "path": "/in/a.xlsx"
+  },
+  "Workbook.NoRows": {
+    "type": "Workbook.NoRows",
+    "message": "m",
+    "path": "/in/a.xlsx"
+  },
+  "Worksheet.NotFound": {
+    "type": "Worksheet.NotFound",
+    "message": "m",
+    "path": "/in/a.xlsx",
+    "worksheet": "S"
+  },
+  "Worksheet.InvalidRowFilter": {
+    "type": "Worksheet.InvalidRowFilter",
+    "message": "m",
+    "path": "/in/a.xlsx",
+    "worksheet": "S"
+  },
+  "Worksheet.NoRows": {
+    "type": "Worksheet.NoRows",
+    "message": "m",
+    "path": "/in/a.xlsx",
+    "worksheet": "S"
+  },
+  "Template.NotFound": {
+    "type": "Template.NotFound",
+    "message": "m",
+    "path": "/in/t.pptx"
+  },
+  "Template.Locked": {
+    "type": "Template.Locked",
+    "message": "m",
+    "path": "/in/t.pptx"
+  },
+  "Template.Corrupt": {
+    "type": "Template.Corrupt",
+    "message": "m",
+    "path": "/in/t.pptx"
+  },
+  "Template.PasswordProtected": {
+    "type": "Template.PasswordProtected",
+    "message": "m",
+    "path": "/in/t.pptx"
+  },
+  "Template.InvalidSlide": {
+    "type": "Template.InvalidSlide",
+    "message": "m",
+    "path": "/in/t.pptx",
+    "slide": 2
+  },
+  "Template.NothingToReplace": {
+    "type": "Template.NothingToReplace",
+    "message": "m",
+    "path": "/in/t.pptx",
+    "slide": 2
+  },
+  "Template.Changed": {
+    "type": "Template.Changed",
+    "message": "m",
+    "path": "/in/t.pptx",
+    "slide": 2
+  },
+  "Presentation.Locked": {
+    "type": "Presentation.Locked",
+    "message": "m",
+    "path": "/out/a.pptx"
+  },
+  "Presentation.FolderNotWritable": {
+    "type": "Presentation.FolderNotWritable",
+    "message": "m",
+    "path": "/out/a.pptx"
+  },
+  "Presentation.OverwritesInput": {
+    "type": "Presentation.OverwritesInput",
+    "message": "m",
+    "path": "/out/a.pptx"
+  },
+  "Presentation.UsedByAnotherRun": {
+    "type": "Presentation.UsedByAnotherRun",
+    "message": "m",
+    "path": "/out/a.pptx"
+  },
+  "Presentation.WillOverwrite": {
+    "type": "Presentation.WillOverwrite",
+    "message": "m",
+    "path": "/out/a.pptx"
+  },
+  "Picture.LinkUnreachable": {
+    "type": "Picture.LinkUnreachable",
+    "message": "m",
+    "column": "Photo",
+    "source": "https://example.com/a.png",
+    "status": 404
+  },
+  "Picture.LinkUnreachable (local file)": {
+    "type": "Picture.LinkUnreachable",
+    "message": "m",
+    "column": null,
+    "source": "/in/a.png",
+    "status": null
+  },
+  "Picture.NotAPicture": {
+    "type": "Picture.NotAPicture",
+    "message": "m",
+    "column": "Photo",
+    "source": "a.png"
+  },
+  "Picture.TooLarge": {
+    "type": "Picture.TooLarge",
+    "message": "m",
+    "column": "Photo",
+    "source": "a.png"
+  },
+  "Picture.PathNotFull": {
+    "type": "Picture.PathNotFull",
+    "message": "m",
+    "column": "Photo",
+    "source": "a.png"
+  },
+  "Picture.CropFailed": {
+    "type": "Picture.CropFailed",
+    "message": "m",
+    "column": "Photo",
+    "source": "a.png"
+  },
+  "Picture.ProcessingFailed": {
+    "type": "Picture.ProcessingFailed",
+    "message": "m",
+    "column": "Photo",
+    "source": "a.png"
+  },
+  "Picture.FallbackNotFound": {
+    "type": "Picture.FallbackNotFound",
+    "message": "m",
+    "path": "/in/none.png"
+  },
+  "Generation.CompileFailed": {
+    "type": "Generation.CompileFailed",
+    "message": "m",
+    "problems": [
+      {
+        "type": "Generation.NameTaken",
+        "message": "m",
+        "name": "Điểm HK2"
+      }
+    ],
+    "worksheets": [
+      {
+        "workbook": "/in/DiemHK2.xlsx",
+        "worksheet": "Lop10C",
+        "presentation": "/out/DiemHK2/Lop10C.pptx",
+        "rows": null,
+        "problems": [
+          {
+            "type": "Workbook.PasswordRequired",
+            "message": "m",
+            "path": "/in/DiemHK2.xlsx"
+          }
+        ],
+        "warnings": [
+          {
+            "type": "Presentation.WillOverwrite",
+            "message": "m",
+            "path": "/out/DiemHK2/Lop10C.pptx"
+          }
+        ]
+      }
+    ]
+  },
+  "Settings.OutOfRange": {
+    "type": "Settings.OutOfRange",
+    "message": "m",
+    "fields": [
+      "performance.maxConcurrentWorksheets",
+      "network.retry.timeout"
+    ]
+  },
+  "Update.CheckFailed": {
+    "type": "Update.CheckFailed",
+    "message": "m"
+  },
+  "Update.DownloadFailed": {
+    "type": "Update.DownloadFailed",
+    "message": "m"
+  },
+  "Protocol.UnknownMessage": {
+    "type": "Protocol.UnknownMessage",
+    "message": "m"
+  },
+  "Protocol.InvalidBody": {
+    "type": "Protocol.InvalidBody",
+    "message": "m"
+  },
+  "Daemon.NotWritable": {
+    "type": "Daemon.NotWritable",
+    "message": "m",
+    "path": "/data/Runs/Cache/a"
+  },
+  "Daemon.DiskFull": {
+    "type": "Daemon.DiskFull",
+    "message": "m",
+    "path": "/out/a.partial.pptx"
+  },
+  "Daemon.Failed": {
+    "type": "Daemon.Failed",
+    "message": "m"
+  },
+  "Generation.NameMissing": {
+    "type": "Generation.NameMissing",
+    "message": "m"
+  },
+  "Generation.NameTaken": {
+    "type": "Generation.NameTaken",
+    "message": "m",
+    "name": "Điểm HK2"
+  },
+  "Worksheet.ColumnNotFound": {
+    "type": "Worksheet.ColumnNotFound",
+    "message": "m",
+    "path": "/in/DiemHK2.xlsx",
+    "worksheet": "Lop10C",
+    "column": "Anh"
+  },
+  "Worksheet.DuplicateColumn": {
+    "type": "Worksheet.DuplicateColumn",
+    "message": "m",
+    "path": "/in/DiemHK2.xlsx",
+    "worksheet": "Lop10C",
+    "column": "Anh"
+  },
+  "Template.ShapeNotFound": {
+    "type": "Template.ShapeNotFound",
+    "message": "m",
+    "path": "/in/a.pptx",
+    "slide": 1,
+    "shape": "Photo"
+  },
+  "Template.PlaceholderNotFound": {
+    "type": "Template.PlaceholderNotFound",
+    "message": "m",
+    "path": "/in/a.pptx",
+    "slide": 1,
+    "placeholder": "Name"
+  }
+}

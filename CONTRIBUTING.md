@@ -1,179 +1,74 @@
-# Contributing to SlideGenerator
+# Contributing to SlideFiller
 
-First off, thanks for taking the time to contribute! 🎉
+By taking part you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
-The following is a set of guidelines for contributing to SlideGenerator. These are mostly guidelines, not rules. Use your best judgment, and feel free to propose changes to this document in a pull request.
+## Report a bug or suggest a change
 
-## Table of Contents
+Open an [issue](https://github.com/thnhmai06/SlideFiller/issues). For a bug, write down the steps that lead to it, what you expected and what happened instead. If you can, attach a small template and workbook that show it.
 
-- [Code of Conduct](#code-of-conduct)
-- [How Can I Contribute?](#how-can-i-contribute)
-  - [Reporting Bugs](#reporting-bugs)
-  - [Suggesting Enhancements](#suggesting-enhancements)
-  - [Pull Requests](#pull-requests)
-- [Development Guide](#development-guide)
-  - [Prerequisites](#prerequisites)
-  - [Get Source Code](#get-source-code)
-  - [Running](#running)
-  - [Building](#building)
-  - [Code Quality](#code-quality)
-- [Documentation](#documentation)
+The logs are in the `Logs` folder of SlideFiller's data folder: `%LOCALAPPDATA%\SlideFiller` on Windows, `~/.local/share/SlideFiller` on Linux and `~/Library/Application Support/SlideFiller` on macOS. The log of a run contains file paths, worksheet names and picture links. Read it before you post it.
 
-## Code of Conduct
+For a larger change, open an issue before you write code, so we can agree on the approach.
 
-This project and everyone participating in it is governed by the [SlideGenerator Code of Conduct](CODE_OF_CONDUCT.md). By participating, you are expected to uphold this code. Please report unacceptable behavior to the project maintainers.
+## Set up
 
-## How Can I Contribute?
-
-### Reporting Bugs
-
-This section guides you through submitting a bug report for SlideGenerator. Following these guidelines helps maintainers and the community understand your report, reproduce the behavior, and find related reports.
-
-- **Use a clear and descriptive title** for the issue to identify the problem.
-- **Describe the exact steps to reproduce the problem** in as much detail as possible.
-- **Include screenshots or GIFs** which show you following the reproduction steps.
-- **Explain which behavior you expected to see instead and why.**
-
-### Suggesting Enhancements
-
-This section guides you through submitting an enhancement suggestion for SlideGenerator, including completely new features and minor improvements to existing functionality.
-
-- **Use a clear and descriptive title** for the issue to identify the suggestion.
-- **Provide a step-by-step description of the suggested enhancement** in as much detail as possible.
-- **Explain why this enhancement would be useful** to most SlideGenerator users.
-
-### Pull Requests
-
-The process is straightforward:
-
-1.  **Fork** the repo on GitHub.
-2.  **Clone** the project to your own machine.
-3.  **Create a branch** for your feature or fix: `git checkout -b feature/amazing-feature`.
-4.  **Commit** your changes to your own branch.
-    *   Make sure to follow the [Code Quality](#code-quality) guidelines.
-    *   Write clear, descriptive commit messages.
-5.  **Push** your work back up to your fork.
-6.  **Submit a Pull Request** so that we can review your changes.
-
-## Development Guide
-
-### Prerequisites
-
-Ensure you have the following installed:
-
-- **.NET 10.0 SDK** or later ([Download](https://dotnet.microsoft.com/download))
-- **Node.js** (LTS version recommended) ([Download](https://nodejs.org/en/download))
-
-We recommend using **Visual Studio** (for Backend) or **Visual Studio Code** (Full Stack) for the best development experience.
-
-### Get Source Code
-
-Clone the repository with submodules:
+Everything needs the [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0). The desktop app also needs [Bun](https://bun.sh) and the [prerequisites of Tauri](https://v2.tauri.app/start/prerequisites/).
 
 ```bash
-git clone https://github.com/thnhmai06/SlideGenerator --recurse-submodules
-cd SlideGenerator
+git clone https://github.com/thnhmai06/SlideFiller.git
+cd SlideFiller
 ```
 
-To update an existing clone:
+### GitHub Packages
+
+The OpenCV packages come from GitHub Packages, which asks for a login even for public packages. Create a [personal access token (classic)](https://github.com/settings/tokens) with only the `read:packages` scope and set two environment variables before you restore:
+
+| Variable | Value |
+|---|---|
+| `GITHUB_USERNAME` | your GitHub user name |
+| `GITHUB_TOKEN` | the token |
+
+`dotnet` reads them from the environment and not from `.env`.
+
+### Syncfusion (optional)
+
+Copy `.env.example` to `.env` and fill in the keys you have:
+
+| Variable | Value |
+|---|---|
+| `SYNCFUSION_LICENSE_KEY` | your Syncfusion license key, for the slide previews |
+| `SYNCFUSION_API_KEY` | your API key for the Syncfusion MCP server in `.mcp.json` |
+
+Only the slide previews use the license. Without it they carry a trial watermark and everything else works, including the tests. The build reads it from `.env` first, then from the environment. The API key is only for AI agents that use the MCP server. Never commit `.env`.
+
+## Build and test
+
+Run the .NET commands from `daemon/`:
 
 ```bash
-git fetch
-git pull
+dotnet build SlideFiller.slnx
+dotnet test SlideFiller.slnx
+dotnet run --project src/SlideFiller/SlideFiller.csproj -- serve
 ```
 
-### Running
+To run the tests of one project, pass its `.csproj` file to `dotnet test`. Some image tests download sample photos and are skipped when you are offline.
 
-#### Backend
+To try the daemon without touching your own runs and settings, set `SLIDEFILLER_USER_PATH` to an empty folder and add `--pipe my_test` to the command.
 
-1. **Via Visual Studio:**
-   - Open `SlideGenerator.sln`.
-   - Set `SlideGenerator.Presentation` as the startup project.
-   - Start Debugging (F5).
-
-2. **Via VS Code:**
-   - Open the "Run and Debug" tab.
-   - Select `[Backend]` configuration and Start Debugging (F5).
-
-3. **Via CLI:**
-   ```bash
-   cd backend
-   dotnet run --project src/SlideGenerator.Presentation
-   ```
-
-#### Frontend
-
-First, install dependencies:
-```bash
-cd frontend
-npm install
-```
-
-1. **Via VS Code:**
-   - Select `[Frontend]` configuration and Start Debugging (F5).
-
-2. **Via CLI:**
-   ```bash
-   npm run dev
-   ```
-
-### Building
-
-We use [Task](https://taskfile.dev/) (also known as `go-task`) as our build runner. It provides a consistent interface across platforms.
-
-**Prerequisites:**
-- Install Task: [Installation Guide](https://taskfile.dev/installation/)
-
-**VS Code Integration:**
-The project includes a `.vscode/tasks.json` that maps VS Code tasks to Taskfile commands. You can run them via the **Terminal -> Run Task** menu or by pressing `Ctrl+Shift+B` for a full build.
-
-**Build Commands:**
-
-Build everything (Backend + Frontend):
-```bash
-task build
-```
-
-Build components individually:
-```bash
-task build:backend
-task build:frontend
-```
-
-Run tests:
-```bash
-task test
-```
-
-Specify target runtime (defaults to `win-x64`):
-```bash
-task build RUNTIME=linux-x64
-```
-
-**Supported Runtimes:** `win-x64`, `linux-x64`, `linux-arm`, `linux-arm64`.
-
-### Code Quality
-
-Before committing, please run the formatters using Task:
+Run the commands of the desktop app from `clients/desktop/`:
 
 ```bash
-task format
+bun install
+bun run tauri dev
+bun run typecheck
+bun run lint
 ```
 
-This will run `dotnet format` for the backend and `npm run format` for the frontend.
+## Before you open a pull request
 
-## Documentation
-
-**Backend:**
-- [Overview](backend/README.md)
-- [Architecture](backend/docs/en/architecture.md)
-- [Job System](backend/docs/en/job-system.md)
-- [SignalR API](backend/docs/en/signalr.md)
-- [Configuration](backend/docs/en/configuration.md)
-- [Usage](backend/docs/en/usage.md)
-
-**Frontend:**
-- [Overview](frontend/docs/en/overview.md)
-- [Usage](frontend/docs/en/usage.md)
-- [Development](frontend/docs/en/development.md)
-- [Build & Packaging](frontend/docs/en/build-and-packaging.md)
+- Branch from `develop` and open the pull request against `develop`.
+- Read [AGENTS.md](AGENTS.md). It is written for coding agents, but it is also the description of the architecture, the coding style and the rules that must stay true.
+- Add a test that fails without your change.
+- If you change a message, a field or an error that clients see, update [PROTOCOL.md](daemon/PROTOCOL.md) in the same commit.
+- If users will notice the change, add a line under `[Unreleased]` in [CHANGELOG.md](CHANGELOG.md).
+- Run all tests. CI tests a branch on Windows, Linux and macOS, each on x64 and ARM64.

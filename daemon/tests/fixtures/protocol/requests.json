@@ -1,0 +1,260 @@
+{
+  "run.list": {},
+  "run.pause": {
+    "runs": [
+      "Điểm HK2",
+      "Đợt 2"
+    ]
+  },
+  "run.resume": {
+    "runs": [
+      "Điểm HK2"
+    ]
+  },
+  "run.stop": {
+    "runs": [
+      "Điểm HK2"
+    ]
+  },
+  "run.delete": {
+    "runs": []
+  },
+  "run.reorder": {
+    "runs": [
+      "w3",
+      "w4"
+    ],
+    "before": "Điểm HK2"
+  },
+  "run.reorder (to the end)": {
+    "runs": [
+      "w3"
+    ],
+    "before": null
+  },
+  "run.worksheet.pause": {
+    "worksheets": [
+      {
+        "run": "Điểm HK2",
+        "workbook": "DiemHK2",
+        "worksheet": "Lop10C"
+      }
+    ]
+  },
+  "run.worksheet.resume": {
+    "worksheets": [
+      {
+        "run": "Điểm HK2",
+        "workbook": "DiemHK2",
+        "worksheet": "Lop10C"
+      }
+    ]
+  },
+  "run.worksheet.stop": {
+    "worksheets": [
+      {
+        "run": "Điểm HK2",
+        "workbook": "DiemHK2",
+        "worksheet": "Lop10C"
+      }
+    ]
+  },
+  "run.worksheet.delete": {
+    "worksheets": []
+  },
+  "run.worksheet.reorder": {
+    "run": "Điểm HK2",
+    "worksheets": [
+      {
+        "workbook": "DiemHK2",
+        "worksheet": "Lop11A"
+      }
+    ],
+    "before": {
+      "workbook": "DiemHK2",
+      "worksheet": "Lop10C"
+    }
+  },
+  "run.worksheet.reorder (to the end)": {
+    "run": "Điểm HK2",
+    "worksheets": [
+      {
+        "workbook": "DiemHK2",
+        "worksheet": "Lop11A"
+      }
+    ],
+    "before": null
+  },
+  "generation.compile": {
+    "name": "Điểm HK2",
+    "saveFolder": "/out",
+    "presentationType": "Pptx",
+    "allowLocalPaths": true,
+    "recipe": {
+      "mappings": [
+        {
+          "sources": [
+            {
+              "workbook": {
+                "path": "/in/DiemHK2.xlsx",
+                "password": "s3cret",
+                "separator": ";"
+              },
+              "worksheet": "Lop10C",
+              "usedColumns": [
+                "Name",
+                "Photo"
+              ],
+              "rowFilter": {
+                "mode": "All"
+              }
+            }
+          ],
+          "template": {
+            "path": "/in/Template.pptx",
+            "slide": 1
+          },
+          "texts": [
+            {
+              "placeholders": [
+                "Name"
+              ],
+              "columns": [
+                "Name"
+              ]
+            }
+          ],
+          "images": [
+            {
+              "shapes": [
+                "Picture 1"
+              ],
+              "columns": [
+                "Photo"
+              ],
+              "crops": [
+                {
+                  "type": "Interest",
+                  "interestType": "Attention"
+                }
+              ],
+              "fallbackImagePath": "/in/none.png"
+            }
+          ],
+          "fillNotes": false
+        }
+      ]
+    }
+  },
+  "generation.compile (nothing optional)": {
+    "name": "n",
+    "saveFolder": "/out",
+    "presentationType": "Ppsx",
+    "allowLocalPaths": false,
+    "recipe": {
+      "mappings": [
+        {
+          "sources": [
+            {
+              "workbook": {
+                "path": "/in/a.csv"
+              },
+              "worksheet": "a"
+            }
+          ],
+          "template": {
+            "path": "/in/Template.potx",
+            "slide": 2
+          },
+          "texts": [],
+          "images": [
+            {
+              "shapes": [],
+              "columns": [],
+              "crops": []
+            }
+          ],
+          "fillNotes": true
+        }
+      ]
+    }
+  },
+  "generation.run": {
+    "name": "n",
+    "saveFolder": "/out",
+    "presentationType": "Pptx",
+    "allowLocalPaths": false,
+    "recipe": {
+      "mappings": []
+    }
+  },
+  "document.workbook.summarize": {
+    "path": "/in/DiemHK2.xlsx",
+    "password": "s3cret",
+    "separator": "\t"
+  },
+  "document.workbook.summarize (path only)": {
+    "path": "/in/DiemHK2.xlsx"
+  },
+  "document.workbook.previewRows": {
+    "workbook": {
+      "path": "/in/a.csv"
+    },
+    "worksheet": "a",
+    "rowFilter": {
+      "mode": "IndexRange",
+      "start": 1,
+      "end": 5
+    }
+  },
+  "document.template.summarize": {
+    "path": "/in/Template.pptx"
+  },
+  "document.template.previewSlides": {
+    "path": "/in/Template.pptx",
+    "slides": [
+      1,
+      3
+    ]
+  },
+  "settings.get": {},
+  "settings.getDefaults": {},
+  "settings.update": {
+    "network": {
+      "proxy": {
+        "useProxy": true,
+        "proxyAddress": "http://proxy:8080",
+        "domain": "d",
+        "username": "u",
+        "password": "p"
+      },
+      "retry": {
+        "maxRetries": 0,
+        "timeout": 30,
+        "maxRetryDelay": 16
+      },
+      "maxDownloadBytes": 52428800,
+      "maxBytesPerSecond": 0
+    },
+    "performance": {
+      "maxConcurrentWorksheets": 3
+    },
+    "preview": {
+      "fallbackFont": "Arial"
+    },
+    "update": {
+      "autoUpdate": false
+    }
+  },
+  "settings.update (one field)": {
+    "performance": {
+      "maxConcurrentWorksheets": 3
+    }
+  },
+  "settings.update (nothing)": {},
+  "update.get": {},
+  "update.check": {},
+  "update.download": {},
+  "daemon.getInfo": {},
+  "daemon.shutdown": {}
+}

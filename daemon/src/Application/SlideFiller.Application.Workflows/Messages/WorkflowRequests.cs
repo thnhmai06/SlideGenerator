@@ -1,0 +1,50 @@
+/*
+ * Copyright (C) 2027 Mai Thành (thnhmai06)
+ *
+ * Solution: SlideFiller
+ * Project: SlideFiller.Application.Workflows
+ * File: WorkflowRequests.cs
+ *
+ * This file is part of this solution.
+ * You can find the full source code here: https://github.com/thnhmai06/SlideFiller.
+ *
+ * Licensed under the Apache License 2.0.
+ * See the LICENSE file in the project root for full license information.
+ */
+
+using Mediator;
+using SlideFiller.Domain.Workflows.Control;
+using SlideFiller.Domain.Workflows.Jobs;
+using SlideFiller.Domain.Workflows.Workflows;
+
+namespace SlideFiller.Application.Workflows.Messages;
+
+/// <summary>Pauses runs; answers in request order.</summary>
+public sealed record PauseWorkflows(IReadOnlyList<string> Names) : IRequest<IReadOnlyList<Outcome>>;
+
+/// <summary>Resumes runs; answers in request order.</summary>
+public sealed record ResumeWorkflows(IReadOnlyList<string> Names) : IRequest<IReadOnlyList<Outcome>>;
+
+/// <summary>Stops runs; answers in request order.</summary>
+public sealed record StopWorkflows(IReadOnlyList<string> Names) : IRequest<IReadOnlyList<Outcome>>;
+
+/// <summary>Deletes runs; answers in request order.</summary>
+public sealed record DeleteWorkflows(IReadOnlyList<string> Names) : IRequest<IReadOnlyList<Outcome>>;
+
+/// <summary>Moves runs to just before another one; <see langword="null" /> for the end.</summary>
+public sealed record ReorderWorkflows(IReadOnlyList<string> Names, string? Before) : IRequest<Outcome>;
+
+/// <summary>Pauses jobs; answers in request order.</summary>
+public sealed record PauseJobs(IReadOnlyList<JobRef> Jobs) : IRequest<IReadOnlyList<Outcome>>;
+
+/// <summary>Resumes jobs; answers in request order.</summary>
+public sealed record ResumeJobs(IReadOnlyList<JobRef> Jobs) : IRequest<IReadOnlyList<Outcome>>;
+
+/// <summary>Stops jobs; answers in request order.</summary>
+public sealed record StopJobs(IReadOnlyList<JobRef> Jobs) : IRequest<IReadOnlyList<Outcome>>;
+
+/// <summary>Deletes jobs; answers in request order.</summary>
+public sealed record DeleteJobs(IReadOnlyList<JobRef> Jobs) : IRequest<IReadOnlyList<Outcome>>;
+
+/// <summary>Moves jobs of a run to just before another one; <see langword="null" /> for the end.</summary>
+public sealed record ReorderJobs(string Workflow, IReadOnlyList<string> Names, string? Before) : IRequest<Outcome>;

@@ -1,8 +1,0 @@
-node_modules
-dist
-dist-electron
-release
-backend
-coverage
-*.local
-package-lock.json

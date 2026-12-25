@@ -1,0 +1,84 @@
+/*
+ * Copyright (C) 2027 Mai Thành (thnhmai06)
+ *
+ * Solution: SlideFiller
+ * Project: SlideFiller.Domain.Images
+ * File: Image.cs
+ *
+ * This file is part of this solution.
+ * You can find the full source code here: https://github.com/thnhmai06/SlideFiller.
+ *
+ * Licensed under the Apache License 2.0.
+ * See the LICENSE file in the project root for full license information.
+ */
+
+using System.Drawing;
+using System.Runtime.InteropServices;
+
+namespace SlideFiller.Domain.Images;
+
+/// <summary>
+///     Represents metadata of an image, including its dimensions.
+/// </summary>
+/// <param name="Size">The size of the image.</param>
+/// <param name="Bands">The number of bands (channels) per pixel.</param>
+public readonly record struct ImageMetadata(Size Size, int Bands);
+
+/// <summary>
+///     Uncompressed 8-bit pixels of an image, row by row and interleaved per pixel (R, G, B and optionally A for
+///     <see cref="ImageMetadata.Bands" /> of 3 or 4; one grey band for 1).
+/// </summary>
+public readonly record struct ImagePixels(ReadOnlyMemory<byte> Data, ImageMetadata Metadata)
+{
+	/// <summary>
+	///     Gets the pixels as an array for native callers that accept nothing else: the backing array itself when
+	///     <see cref="Data" /> covers all of it, otherwise a copy.
+	/// </summary>
+	public byte[] ToArray()
+	{
+		return MemoryMarshal.TryGetArray(Data, out var segment)
+		       && segment.Offset == 0 && segment.Count == segment.Array!.Length
+			? segment.Array
+			: Data.ToArray();
+	}
+}
+
+/// <summary>
+///     Represents an abstract image that can be manipulated and queried.
+/// </summary>
+/// <remarks>
+///     This interface decouples the core logic from specific image processing libraries like Magick.NET.
+/// </remarks>
+public abstract class Image : IDisposable, ICloneable
+{
+	public abstract ImageMetadata Metadata { get; }
+
+	public abstract object Clone();
+
+	public abstract void Dispose();
+
+	/// <summary>
+	///     Returns a new image cropped to the specified region. The original image is not modified.
+	/// </summary>
+	/// <param name="region">The rectangle defining the region to keep.</param>
+	/// <returns>A new <see cref="Image" /> containing the cropped result.</returns>
+	public abstract Image Crop(Rectangle region);
+
+	/// <summary>
+	///     Reads the pixels as 8-bit interleaved bytes, without compressing them.
+	/// </summary>
+	/// <returns>The pixel data together with the image size and band count.</returns>
+	public abstract ImagePixels ToPixels();
+
+	/// <summary>
+	///     Writes the image in PNG format to a file.
+	/// </summary>
+	/// <param name="path">The target file path.</param>
+	public abstract void ToPng(string path);
+
+	/// <summary>
+	///     Writes the image as a PNG in 8-bit sRGB or grey, without metadata.
+	/// </summary>
+	/// <param name="destination">The stream that receives the file.</param>
+	public abstract void Encode(Stream destination);
+}

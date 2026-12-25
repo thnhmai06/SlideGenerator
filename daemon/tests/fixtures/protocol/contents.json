@@ -1,0 +1,156 @@
+{
+  "Run.Started": {
+    "type": "Run.Started",
+    "worksheets": 2
+  },
+  "Run.Paused": {
+    "type": "Run.Paused"
+  },
+  "Run.Resumed": {
+    "type": "Run.Resumed"
+  },
+  "Run.Stopped": {
+    "type": "Run.Stopped"
+  },
+  "Run.Finished": {
+    "type": "Run.Finished",
+    "worksheets": 2,
+    "warnings": 1,
+    "failed": 0
+  },
+  "Run.NetworkLost": {
+    "type": "Run.NetworkLost"
+  },
+  "Run.NetworkBack": {
+    "type": "Run.NetworkBack"
+  },
+  "Workbook.Opened": {
+    "type": "Workbook.Opened"
+  },
+  "Worksheet.Waiting": {
+    "type": "Worksheet.Waiting"
+  },
+  "Worksheet.Started": {
+    "type": "Worksheet.Started"
+  },
+  "Worksheet.Resumed": {
+    "type": "Worksheet.Resumed"
+  },
+  "Worksheet.Paused": {
+    "type": "Worksheet.Paused"
+  },
+  "Worksheet.Stopped": {
+    "type": "Worksheet.Stopped"
+  },
+  "Worksheet.Read": {
+    "type": "Worksheet.Read",
+    "rows": 32
+  },
+  "Worksheet.RowsChanged": {
+    "type": "Worksheet.RowsChanged",
+    "before": 32,
+    "after": 30
+  },
+  "Worksheet.StartedOver": {
+    "type": "Worksheet.StartedOver"
+  },
+  "Worksheet.SlideLinksRemoved": {
+    "type": "Worksheet.SlideLinksRemoved"
+  },
+  "Worksheet.Saved": {
+    "type": "Worksheet.Saved",
+    "path": "/out/a.pptx"
+  },
+  "Worksheet.NothingToCreate": {
+    "type": "Worksheet.NothingToCreate"
+  },
+  "Row.TextsFilled": {
+    "type": "Row.TextsFilled",
+    "texts": [
+      {
+        "placeholder": "Name",
+        "column": "Old name",
+        "skipped": [
+          {
+            "column": "Name",
+            "error": null
+          }
+        ]
+      }
+    ]
+  },
+  "Row.TextsMissing": {
+    "type": "Row.TextsMissing",
+    "texts": [
+      {
+        "placeholder": "Score",
+        "skipped": [
+          {
+            "column": "Score",
+            "error": "#N/A"
+          }
+        ]
+      }
+    ]
+  },
+  "Picture.Placed": {
+    "type": "Picture.Placed",
+    "shape": "Picture 1",
+    "column": "Photo",
+    "crop": {
+      "type": "Anchor",
+      "anchorRatio": {
+        "x": 0.5,
+        "y": 0.25
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "anchorType": "Face"
+    },
+    "skipped": [
+      {
+        "type": "Anchor",
+        "anchorRatio": {
+          "x": 0.5,
+          "y": 0.25
+        },
+        "pivot": {
+          "x": 0.5,
+          "y": 0.5
+        },
+        "anchorType": "Eyes"
+      }
+    ]
+  },
+  "Picture.Recovered": {
+    "type": "Picture.Recovered",
+    "shape": "Picture 1",
+    "causes": [
+      {
+        "type": "Picture.ProcessingFailed",
+        "message": "m",
+        "column": "Photo",
+        "source": "a.png"
+      }
+    ]
+  },
+  "Picture.Missing": {
+    "type": "Picture.Missing",
+    "shape": "Picture 1",
+    "usedFallback": true,
+    "causes": [
+      {
+        "type": "Picture.NotAPicture",
+        "message": "m",
+        "column": "Photo",
+        "source": "a.png"
+      }
+    ]
+  },
+  "Row.Done": {
+    "type": "Row.Done",
+    "slide": 6
+  }
+}

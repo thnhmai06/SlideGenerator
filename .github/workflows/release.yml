@@ -1,68 +1,78 @@
-name: Build Release
+name: "Release"
 
+# By hand: packages the branch and puts the packages in a draft, which a person publishes.
+# On a release published without packages: makes them and adds them.
 on:
-  push:
-    tags:
-      - "v*"
+  workflow_dispatch:
   release:
-    types: [published]
+    types: [ published ]
 
 permissions:
-  contents: write
-  packages: write
+  contents: read
+  packages: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
-  build:
-    name: Build (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-
-    strategy:
-      fail-fast: false
-      matrix:
-        os:
-          - windows-latest
-          - ubuntu-latest
-
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      needed: ${{ steps.check.outputs.needed }}
+      tag: ${{ steps.check.outputs.tag }}
+      date: ${{ steps.check.outputs.date }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: "10.0.x"
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: "20.x"
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-
-      - name: Publish backend
-        shell: bash
-        run: |
-          if [[ "$RUNNER_OS" == "Windows" ]]; then
-            RID=win-x64
-          elif [[ "$RUNNER_OS" == "macOS" ]]; then
-            RID=osx-x64
-          else
-            RID=linux-x64
-          fi
-
-          dotnet publish backend/src/SlideGenerator.Presentation/SlideGenerator.Presentation.csproj \
-            -c Release \
-            -r $RID \
-            --self-contained false \
-            -o frontend/backend
-
-      - name: Install frontend deps
-        working-directory: frontend
-        run: npm ci
-
-      - name: Build & Publish Electron
-        working-directory: frontend
+      - uses: actions/checkout@v7
+      - id: check
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: npm run build
+          GH_TOKEN: ${{ github.token }}
+          PUBLISHED: ${{ github.event.release.tag_name }}
+        run: |
+          tag="v$(jq -r .version clients/desktop/src-tauri/tauri.conf.json)"
+          needed=true
+          if [ -n "$PUBLISHED" ]; then
+            if gh release view "$PUBLISHED" --json assets -q '.assets[].name' | grep -q '^releases\..*\.json$'; then
+              needed=false
+            elif [ "$PUBLISHED" != "$tag" ]; then
+              echo "::error::The release is $PUBLISHED, but the app at that commit is $tag."
+              exit 1
+            fi
+          elif gh release view "$tag" >/dev/null 2>&1; then
+            echo "::error::There is already a release $tag. Raise the version, or delete the draft."
+            exit 1
+          fi
+          {
+            echo "needed=$needed"
+            echo "tag=$tag"
+            echo "date=$(date -u +%F)"
+          } >> "$GITHUB_OUTPUT"
+
+  package:
+    needs: check
+    if: needs.check.outputs.needed == 'true'
+    uses: ./.github/workflows/package.yml
+    with:
+      date: ${{ needs.check.outputs.date }}
+    secrets: inherit
+
+  upload:
+    needs: [ check, package ]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: package-*
+          path: packages
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.check.outputs.tag }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "SlideFiller ${TAG#v}" --notes-file packages/notes.md
+          fi
+          gh release upload "$TAG" packages/SlideFiller-* packages/releases.*.json

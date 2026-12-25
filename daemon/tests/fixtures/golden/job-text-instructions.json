@@ -1,0 +1,12 @@
+[
+	{
+		"placeholders": [
+			"{{Name}}"
+		],
+		"columns": [
+			{
+				"name": "Name"
+			}
+		]
+	}
+]
