@@ -1,6 +1,6 @@
 [package]
 name = "slidefiller-desktop"
-version = "2.0.0"
+version = "2.0.0-beta.1"
 description = "Desktop app of SlideFiller: fills PowerPoint templates with the rows of Excel workbooks"
 authors = ["Mai Thành"]
 edition = "2024"

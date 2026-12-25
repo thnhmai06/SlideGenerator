@@ -2,7 +2,7 @@
 
 What users notice in each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [2.0.0]
+## [2.0.0-beta.1]
 
 ### Added
 
