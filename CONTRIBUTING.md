@@ -4,7 +4,7 @@ By taking part you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Report a bug or suggest a change
 
-Open an [issue](https://github.com/thnhmai06/SlideGenerator/issues). For a bug, write down the steps that lead to it, what you expected and what happened instead. If you can, attach a small template and workbook that show it.
+Open an [issue](https://github.com/thnhmai06/SlideFiller/issues). For a bug, write down the steps that lead to it, what you expected and what happened instead. If you can, attach a small template and workbook that show it.
 
 The logs are in the `Logs` folder of SlideFiller's data folder: `%LOCALAPPDATA%\SlideFiller` on Windows, `~/.local/share/SlideFiller` on Linux and `~/Library/Application Support/SlideFiller` on macOS. The log of a run contains file paths, worksheet names and picture links. Read it before you post it.
 
@@ -15,8 +15,8 @@ For a larger change, open an issue before you write code, so we can agree on the
 Everything needs the [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0). The desktop app also needs [Bun](https://bun.sh) and the [prerequisites of Tauri](https://v2.tauri.app/start/prerequisites/).
 
 ```bash
-git clone https://github.com/thnhmai06/SlideGenerator.git
-cd SlideGenerator
+git clone https://github.com/thnhmai06/SlideFiller.git
+cd SlideFiller
 ```
 
 ### GitHub Packages
@@ -64,4 +64,4 @@ bun run lint
 - Add a test that fails without your change.
 - If you change a message, a field or an error that clients see, update [PROTOCOL.md](daemon/PROTOCOL.md) in the same commit.
 - If users will notice the change, add a line under `[Unreleased]` in [CHANGELOG.md](CHANGELOG.md).
-- Run all tests. CI tests a branch on Windows and Linux x64, and on macOS and ARM64 as well once it is merged.
+- Run all tests. CI tests a branch on Windows, Linux and macOS, each on x64 and ARM64.

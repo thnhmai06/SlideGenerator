@@ -10,7 +10,7 @@ import { useMirror, useServices, useWords } from "@/services/services";
 import { UpdateCard } from "./update-card";
 
 const NAME = "SlideFiller";
-const REPOSITORY = "https://github.com/thnhmai06/SlideGenerator";
+const REPOSITORY = "https://github.com/thnhmai06/SlideFiller";
 const SPONSOR = "https://github.com/sponsors/thnhmai06";
 const AUTHOR = { name: "Mai Thành", login: "thnhmai06" };
 const CREDITS = [

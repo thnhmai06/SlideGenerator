@@ -57,7 +57,7 @@ export const NotPackaged: Story = {
     const canvas = within(canvasElement);
     await waitFor(() => expect(canvas.getByText("Updates not checked")).toBeVisible(), { timeout: 3000 });
     await userEvent.click(canvas.getByRole("link", { name: "Source code" }));
-    await expect(openPage).toHaveBeenCalledWith("https://github.com/thnhmai06/SlideGenerator");
+    await expect(openPage).toHaveBeenCalledWith("https://github.com/thnhmai06/SlideFiller");
   },
 };
 

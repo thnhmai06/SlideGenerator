@@ -17,37 +17,37 @@
     or ('$(RuntimeIdentifier)' == ''
         and $([MSBuild]::IsOSPlatform('Windows'))
         and '$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'X64')">
-		<PackageReference Include="SlideGenerator.OpenCvSharp4.runtime.win-x64" Version="4.14.0.20261127"/>
+		<PackageReference Include="SlideFiller.OpenCvSharp4.runtime.win-x64" Version="4.14.0.20261127"/>
 	</ItemGroup>
 	<ItemGroup Condition="'$(RuntimeIdentifier)' == 'win-arm64'
     or ('$(RuntimeIdentifier)' == ''
         and $([MSBuild]::IsOSPlatform('Windows'))
         and '$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'Arm64')">
-		<PackageReference Include="SlideGenerator.OpenCvSharp4.runtime.win-arm64" Version="4.14.0.20261127"/>
+		<PackageReference Include="SlideFiller.OpenCvSharp4.runtime.win-arm64" Version="4.14.0.20261127"/>
 	</ItemGroup>
 	<ItemGroup Condition="'$(RuntimeIdentifier)' == 'linux-x64'
     or ('$(RuntimeIdentifier)' == ''
         and $([MSBuild]::IsOSPlatform('Linux'))
         and '$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'X64')">
-		<PackageReference Include="SlideGenerator.OpenCvSharp4.runtime.linux-x64" Version="4.14.0.20261127"/>
+		<PackageReference Include="SlideFiller.OpenCvSharp4.runtime.linux-x64" Version="4.14.0.20261127"/>
 	</ItemGroup>
 	<ItemGroup Condition="'$(RuntimeIdentifier)' == 'linux-arm64'
     or ('$(RuntimeIdentifier)' == ''
         and $([MSBuild]::IsOSPlatform('Linux'))
         and '$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'Arm64')">
-		<PackageReference Include="SlideGenerator.OpenCvSharp4.runtime.linux-arm64" Version="4.14.0.20261127"/>
+		<PackageReference Include="SlideFiller.OpenCvSharp4.runtime.linux-arm64" Version="4.14.0.20261127"/>
 	</ItemGroup>
 	<ItemGroup Condition="'$(RuntimeIdentifier)' == 'osx-x64'
     or ('$(RuntimeIdentifier)' == ''
         and $([MSBuild]::IsOSPlatform('OSX'))
         and '$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'X64')">
-		<PackageReference Include="SlideGenerator.OpenCvSharp4.runtime.osx-x64" Version="4.14.0.20261127"/>
+		<PackageReference Include="SlideFiller.OpenCvSharp4.runtime.osx-x64" Version="4.14.0.20261127"/>
 	</ItemGroup>
 	<ItemGroup Condition="'$(RuntimeIdentifier)' == 'osx-arm64'
     or ('$(RuntimeIdentifier)' == ''
         and $([MSBuild]::IsOSPlatform('OSX'))
         and '$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'Arm64')">
-		<PackageReference Include="SlideGenerator.OpenCvSharp4.runtime.osx-arm64" Version="4.14.0.20261127"/>
+		<PackageReference Include="SlideFiller.OpenCvSharp4.runtime.osx-arm64" Version="4.14.0.20261127"/>
 	</ItemGroup>
 
 	<!-- NetVips platform natives -->
