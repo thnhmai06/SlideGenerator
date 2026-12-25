@@ -103,7 +103,7 @@ The packages are not signed, so your system asks before it opens one:
 
 - 🪟 **Windows** says "Windows protected your PC". Choose *More info*, then *Run anyway*.
 - 🍎 **macOS** says the app is damaged or cannot be checked. Move it to *Applications* and run `xattr -dr com.apple.quarantine /Applications/SlideFiller.app` in the Terminal once.
-- 🐧 **Linux**: allow the AppImage to run with `chmod +x SlideFiller-*.AppImage`. It needs WebKitGTK 4.1, which most desktops have. On Debian and Ubuntu the package is `libwebkit2gtk-4.1-0`.
+- 🐧 **Linux**: allow the AppImage to run with `chmod +x SlideFiller-*.AppImage`.
 
 ### 🛠️ Build it from source
 
@@ -118,7 +118,7 @@ bun run pack
 
 The package is then in `clients/desktop/release`.
 
-The app is a client of a program without a window, the daemon, which makes the presentations. You can write your own client: they talk over a named pipe that only your user account can open. [PROTOCOL.md](daemon/PROTOCOL.md) describes every message and ends with a complete example in Python.
+The app is a client of a headless daemon, and you can write your own: [PROTOCOL.md](daemon/PROTOCOL.md) has every message and a Python example.
 
 ## 💙 Support
 
