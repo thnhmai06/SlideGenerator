@@ -17,9 +17,6 @@
 [![Stars](https://img.shields.io/github/stars/thnhmai06/SlideFiller?style=flat&labelColor=111B61&color=1E90FF)](https://github.com/thnhmai06/SlideFiller/stargazers)
 [![License](https://img.shields.io/github/license/thnhmai06/SlideFiller?style=flat&labelColor=111B61&color=1E90FF)](LICENSE)
 
-[![Sponsor on GitHub](https://img.shields.io/badge/Sponsor-GitHub-EA4AAA?style=flat&labelColor=111B61&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/thnhmai06)
-[![Support on Ko-fi](https://img.shields.io/badge/Support-Ko--fi-FF5E5B?style=flat&labelColor=111B61&logo=kofi&logoColor=white)](https://ko-fi.com/thnhmai06)
-
 </div>
 
 **SlideFiller** reads your workbook, copies your template slide for every row, fills in the text and places the pictures. You get one presentation for each worksheet, with one slide for each row of data.
@@ -136,7 +133,7 @@ The app is a client of a program without a window, the daemon, which makes the p
       <p>If <b>SlideFiller</b> helps you, your support keeps the project going: development, bug fixes and new features.</p>
       <p>Every contribution, big or small, is appreciated. Thank you for being with <b>SlideFiller</b>! 💙</p>
       <p align="right"><i>- Mai Thành, author of <b>SlideFiller</b> -</i></p>
-      <p>Click the blue heart to support on 💖 <a href="https://github.com/sponsors/thnhmai06">GitHub Sponsors</a>, or use ☕ <a href="https://ko-fi.com/thnhmai06">Ko-fi</a>.</p>
+      <p><a href="https://github.com/sponsors/thnhmai06"><img src="https://img.shields.io/badge/Sponsor-GitHub-EA4AAA?style=for-the-badge&labelColor=111B61&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub"></a> <a href="https://ko-fi.com/thnhmai06"><img src="https://img.shields.io/badge/Support-Ko--fi-FF5E5B?style=for-the-badge&labelColor=111B61&logo=kofi&logoColor=white" alt="Support on Ko-fi"></a></p>
     </td>
     <td width="180" align="center">
       <a href="https://github.com/sponsors/thnhmai06"><img src="assets/readme/heart.svg" width="130" alt="Support SlideFiller"></a>
