@@ -109,7 +109,7 @@ named `SlideFiller.{Layer}.{Module}`.
 ```
 ├── daemon/                             — the whole .NET solution; every path below is relative to it
 │   ├── PROTOCOL.md                 — the wire contract, for client authors
-│   ├── SlideFiller.slnx, Directory.Build.props, global.json, nuget.config, Taskfile.yml, .editorconfig, qodana.yaml
+│   ├── SlideFiller.slnx, Directory.Build.props, global.json, nuget.config, Taskfile.yml, .editorconfig
 │   ├── src/
 │   │   ├── SlideFiller/                — the exe (composition root): Program, Daemon, Composition, AppRelease, SingleInstanceLock, SystemLogs, appsettings.json
 │   │   │   └── Server/                 — the only code in the daemon that knows the wire: pipe, sessions, Router and Routes/, RunBoard, EventRelay, WireModels
@@ -141,7 +141,7 @@ named `SlideFiller.{Layer}.{Module}`.
 ├── assets/                             — logos and other artwork; the app and the daemon only hold links to them (`logo/icons` is made by `bunx tauri icon` from `logo/ico/app-icon.svg`). Git on Windows needs the Developer Mode and `core.symlinks` for the links
 ├── clients/desktop/                    — Tauri 2 + Vite + React + TypeScript (Bun) UI; a client of the daemon, outside `daemon/`
 │   └── src/                            — feature-based: `app/` (bootstrap, router), `features/<name>/` (components, store, hooks; features never import each other), `components/ui/` (shared primitives), `daemon/` (client of the daemon), `lib/` (pure helpers)
-└── .github/                            — workflows (daemon, desktop, integration, package, release, codeql, qodana), codeql config, CODEOWNERS
+└── .github/                            — workflows (daemon, desktop, integration, package, release, codeql), codeql config, CODEOWNERS
 ```
 
 There are no `Utilities` files: a helper is named for what it does and lives in its module, or in `SlideFiller.Shared` when
