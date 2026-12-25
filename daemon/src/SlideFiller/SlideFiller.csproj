@@ -23,7 +23,18 @@
 		<TrimMode>partial</TrimMode>
 		<JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
 		<NoWarn>$(NoWarn);IL2026</NoWarn>
+		<PublishReadyToRun>true</PublishReadyToRun>
 	</PropertyGroup>
+
+	<!-- Cutting .NET also loses its machine code, and the daemon would start slower than uncut. So it is compiled again, without
+	     the large libraries that the start does not need. -->
+	<ItemGroup>
+		<PublishReadyToRunExclude Include="DocumentFormat.OpenXml.dll;DocumentFormat.OpenXml.Framework.dll;OpenCvSharp.dll"/>
+		<PublishReadyToRunExclude Include="Syncfusion.Compression.NET.dll;Syncfusion.Licensing.dll;Syncfusion.Markdown.dll"/>
+		<PublishReadyToRunExclude Include="Syncfusion.MetafileRenderer.NET.dll;Syncfusion.OfficeChart.NET.dll;Syncfusion.Telemetry.dll"/>
+		<PublishReadyToRunExclude Include="Syncfusion.Pdf.Imaging.NET.dll;Syncfusion.Pdf.NET.dll;Syncfusion.SkiaSharpHelper.NET.dll"/>
+		<PublishReadyToRunExclude Include="Syncfusion.Presentation.NET.dll;Syncfusion.PresentationRenderer.NET.dll"/>
+	</ItemGroup>
 
 
 	<ItemGroup Condition="'$(RELEASE_DATE)' != ''">
