@@ -370,3 +370,42 @@ async fn a_released_pipe_keeps_its_connection_and_starts_no_daemon_after_it() {
     assert_eq!(timeout(PATIENCE, events.recv()).await.unwrap(), None);
     assert_eq!(launches.load(Ordering::Relaxed), 0);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn stop_daemon_tells_it_and_waits_until_it_ends_the_connection() {
+    let fixture = fixture();
+    let mut server = Server::bind(&fixture.address);
+    let pipe = Arc::new(Pipe::new(fixture.address.clone(), || {}));
+    let mut events = open(&pipe).await;
+    let mut connection = accept(&mut server).await;
+    assert_eq!(next(&mut events).await, PipeMessage::Opened);
+
+    let stopping = pipe.clone();
+    let stopped = tokio::task::spawn_blocking(move || stopping.stop_daemon(PATIENCE));
+    assert!(
+        read_frame(&mut connection)
+            .await
+            .contains(r#""daemon.shutdown""#)
+    );
+    assert!(!stopped.is_finished());
+    drop(connection);
+
+    timeout(PATIENCE / 2, stopped).await.unwrap().unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn stop_daemon_after_the_page_released_the_pipe_does_nothing() {
+    let fixture = fixture();
+    let mut server = Server::bind(&fixture.address);
+    let pipe = Pipe::new(fixture.address.clone(), || {});
+    let mut events = open(&pipe).await;
+    let mut connection = accept(&mut server).await;
+    assert_eq!(next(&mut events).await, PipeMessage::Opened);
+
+    pipe.release();
+    // Would wait for ever: the connection stays open.
+    pipe.stop_daemon(Duration::MAX);
+    pipe.write("next".into());
+
+    assert_eq!(read_frame(&mut connection).await, "next");
+}

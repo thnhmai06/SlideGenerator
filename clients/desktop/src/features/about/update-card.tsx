@@ -51,7 +51,7 @@ export function UpdateCard() {
     checkFailed: [text.retry, check, "tertiary"],
     downloadFailed: [text.retry, download, "tertiary"],
     available: [text.update, download, "primary"],
-    restart: [text.restartButton, () => leaving.ask(true), "primary"],
+    restart: [text.restartButton, () => void leaving.leave(true), "primary"],
   };
   const button = action[view];
   const release = view === "available" || view === "downloading" ? update.release : null;

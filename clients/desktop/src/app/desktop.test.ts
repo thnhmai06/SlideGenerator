@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { Run, Status, UpdateState, Worksheet } from "@/daemon/contract";
 import { fakePlatform } from "@/platform/fake-platform";
-import type { Notice, ShellListener, Tray } from "@/platform/platform";
+import type { Machine, Notice, ShellListener, Tray } from "@/platform/platform";
 import { createServices } from "@/services/services";
 import { connectDesktop } from "./desktop";
 
@@ -32,12 +32,12 @@ const run = (name: string, status: Status, worksheets: Worksheet[], over: Partia
   ...over,
 });
 
-async function setUp({ tray = true, closeToTray = true, runs = [] as Run[] } = {}) {
+async function setUp({ os = "linux" as Machine["os"], tray = true, closeToTray = true, runs = [] as Run[] } = {}) {
   const seen = { titles: [] as string[], progress: [] as unknown[], trays: [] as Tray[], notices: [] as Notice[] };
   const calls: string[] = [];
   let user = {} as ShellListener;
   const platform = fakePlatform({
-    machine: { tray },
+    machine: { os, tray },
     preferences: { load: async () => ({ closeToTray }) },
     shell: {
       listen: (listener) => {
@@ -118,10 +118,18 @@ describe("closing", () => {
   test.each([
     { tray: false, closeToTray: true },
     { tray: true, closeToTray: false },
-  ])("asks to quit when it cannot or may not hide: %o", async (setup) => {
-    const { user, services } = await setUp({ ...setup, runs: [run("A", "Running", [sheet("1", "Running")])] });
+  ])("quits when it cannot or may not hide, also with runs at work: %o", async (setup) => {
+    const { user, calls } = await setUp({ ...setup, runs: [run("A", "Running", [sheet("1", "Running")])] });
     user.closing();
-    expect(services.leaving.store.getState()).toEqual({ restart: false, runs: 1, going: false });
+    await vi.waitFor(() => expect(calls).toEqual(["hide", "quit"]));
+  });
+
+  test("hides into the Dock of macOS, which has no tray icon", async () => {
+    const { user, calls, seen } = await setUp({ os: "macos" });
+    user.closing();
+    expect(calls).toEqual(["hide"]);
+    expect(seen.trays).toEqual([]);
+    expect(seen.notices.map(({ body }) => body)).toEqual(["Find it in the Dock. Runs go on there."]);
   });
 });
 
