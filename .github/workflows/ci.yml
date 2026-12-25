@@ -7,7 +7,6 @@ on:
     paths: &paths
       - "daemon/**"
       - "clients/desktop/**"
-      - "assets/**"
       - ".github/workflows/ci.yml"
       - ".github/workflows/daemon.yml"
       - ".github/workflows/desktop.yml"
@@ -65,9 +64,9 @@ jobs:
 
           if [ -n "$base" ]; then
             changed() { ! git diff --quiet "$base" HEAD -- "$@"; }
-            changed daemon assets/logo/icons/app-icon.ico .github/workflows/{ci,daemon}.yml || daemon=false
+            changed daemon .github/workflows/{ci,daemon}.yml || daemon=false
             # The examples of the protocol belong to the daemon, and the app is tested with them too.
-            changed clients/desktop assets daemon/tests/fixtures/protocol .github/workflows/{ci,desktop}.yml || desktop=false
+            changed clients/desktop daemon/tests/fixtures/protocol .github/workflows/{ci,desktop}.yml || desktop=false
           fi
 
           printf '%s\n' "daemon=$daemon" "desktop=$desktop" "systems=$systems" | tee -a "$GITHUB_OUTPUT"
