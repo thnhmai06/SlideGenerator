@@ -45,7 +45,8 @@ thì xóa mục đó; hết mục thì xóa tệp.
 - [ ] **Chạy `/review` đầy đủ cho PR #35 và #36.** Lúc làm, hai PR này chỉ được tự đọc lại và chạy test, không review đủ bước.
 - [ ] **CodeFactor**: các PR #35, #36, #37 còn kẹt trong hàng đợi của họ khi ghi tệp này. Lỗi đã biết sửa ở #37, nhưng chưa
   được CodeFactor xác nhận. Có thể còn hàm bị báo quá phức tạp.
-- [ ] **PR #38, cắt bớt phần .NET không dùng: đang mở, chờ chọn cách khởi động (mục dưới).** Daemon Linux x64 giảm từ 216 còn 158 MB. Lỗi của hai gói
+- [ ] **PR #38, cắt bớt phần .NET không dùng: chờ chủ dự án merge, nên sau PR #42.** Có biên dịch sẵn một phần:
+  daemon Linux x64 từ 216 còn 194 MB, khởi động từ 1,3 còn 0,8 giây. Lỗi của hai gói
   Linux là do OpenCV đòi glibc 2.38; bản OpenCV 4.14 đóng lại trên Ubuntu 22.04 đã sửa xong, và cả 6 lượt `package-*` xanh.
 - [ ] **PR #42**: chờ chủ dự án merge. Có OpenCV 4.14, tách CI, cách xử lý khi ảnh, chữ hay mạng gặp lỗi, và các quyết định ở mục dưới.
 
@@ -61,9 +62,6 @@ thì xóa mục đó; hết mục thì xóa tệp.
 
 Còn phải làm:
 
-- [ ] **PR #38: chọn cách bù thời gian khởi động.** Đo trên Linux x64: đầy đủ 1,3 giây (216 MB), đã cắt 2,1 giây (158 MB), đã cắt và biên
-  dịch sẵn trừ các thư viện nặng 0,8 giây (194 MB). Cảnh báo của trình cắt đã bật lại và xem: phần của ta vô hại, còn 14 thư viện
-  được liệt kê khi đóng gói. Bản cắt cho kết quả giống hệt bản đầy đủ.
 - [ ] **macOS: chủ dự án muốn bàn sau, đừng tự làm.** Ý đã nêu: không ẩn xuống khay, nút đóng làm như Quit và có hỏi, Quit ở Dock
   là thoát thật chứ không để daemon chạy tiếp. Tauri không trả lời câu hỏi thoát của macOS (`applicationShouldTerminate`),
   nên phải tự thêm phần đó.
