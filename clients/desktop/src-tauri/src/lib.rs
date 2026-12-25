@@ -29,6 +29,7 @@ pub fn run() {
     let command = daemon::command(&program, pipe_override.as_deref());
     let lock = daemon::lock_file(dirs::data_local_dir(), &name);
     let context = tauri::generate_context!();
+    #[cfg(not(target_os = "macos"))]
     let identifier = context.config().identifier.clone();
 
     // May end this process and start the next version. That replaces the files of the daemon too, so a waiting update
