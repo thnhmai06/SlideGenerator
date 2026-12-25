@@ -16,7 +16,7 @@
 		<PackageReference Include="Microsoft.Testing.Extensions.TrxReport" Version="2.5.3" PrivateAssets="all"/>
 		<PackageReference Include="NSubstitute" Version="6.2.0"/>
 		<PackageReference Include="FluentAssertions" Version="8.12.0" />
-		<PackageReference Include="OpenCvSharp4" Version="4.13.0.20260602"/>
+		<PackageReference Include="OpenCvSharp4" Version="4.14.0.20261127"/>
 		<PackageReference Include="NetVips" Version="3.2.0"/>
 		<PackageReference Remove="coverlet.collector"/>
 	</ItemGroup>
