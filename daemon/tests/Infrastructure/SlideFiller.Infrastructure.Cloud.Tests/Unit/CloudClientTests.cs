@@ -191,7 +191,6 @@ public sealed class CloudClientTests : IDisposable
 		await act.Should().ThrowAsync<HttpRequestException>();
 	}
 
-
 	/// <summary>Without a client from the caller, the service uses its own, and an unreachable host is reported.</summary>
 	[Fact]
 	public async Task InspectAsync_NullHttpClient_ReportsUnreachableHost()
@@ -380,7 +379,6 @@ public sealed class CloudClientTests : IDisposable
 
 		(await act.Should().ThrowAsync<HttpRequestException>()).Which.StatusCode.Should().Be(status);
 	}
-
 
 	/// <summary>
 	///     Verifies that a cancelled token is not swallowed into a <see langword="null" /> result but

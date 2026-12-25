@@ -12,7 +12,6 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-
 using SlideFiller.Application.Logging.Ports;
 using System.Drawing;
 using System.Net;

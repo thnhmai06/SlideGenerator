@@ -691,46 +691,53 @@ public sealed class Runtime(
 
 	#region Scheduling
 
-	// Gives the places to the first jobs of the queue. Called, under the lock, after every change.
+	// Called, under the lock, after every change.
 	private void Dispatch()
 	{
-		if (!_closed)
-		{
-			var limit = Math.Max(1, places());
-			var all = _runs.Values.SelectMany(run => run.Workflow.Jobs.Select(job => (Run: run, Job: job))).ToList();
-			var leaving = all
-				.Where(item => item.Run.Deleting || item.Job.Deleting ||
-				               item.Job.Execution is { Interruption: >= Interruption.Pause })
-				.Select(item => item.Job.Model)
-				.ToHashSet();
-			var placed = Queue.Placed(_runs.Values.Select(run => run.Workflow.Model), limit, leaving.Contains);
-
-			foreach (var (_, job) in all)
-				if (job is { Status: Status.Running, Execution: { Interruption: Interruption.None } execution } &&
-				    !placed.Contains(job.Model))
-					execution.Interrupt(Interruption.Yield);
-
-			// Those that still unwind keep their places until they have ended.
-			var taken = all.Count(item => item.Job.Execution is { HoldsPlace: true });
-			foreach (var model in placed)
-			{
-				var (run, job) = all.First(item => item.Job.Model == model);
-				if (job is not { Status: Status.Pending, Execution: null }) continue;
-				if (taken++ >= limit) break;
-				Start(run, job);
-			}
-
-			foreach (var (run, job) in all)
-				if (job is { Status: Status.Pending, Execution: null, Waiting: false, Deleting: false } && !run.Deleting)
-				{
-					job.Waiting = true;
-					job.Log.Write(LogLevel.Information, new JobWaiting());
-				}
-		}
+		if (!_closed) GivePlaces();
 
 		foreach (var run in _runs.Values)
 			if (run.Active == 0 && run.Idle.IsCompleted)
 				run.File.Close();
+	}
+
+	// Gives the places to the first jobs of the queue.
+	private void GivePlaces()
+	{
+		var limit = Math.Max(1, places());
+		var all = _runs.Values.SelectMany(run => run.Workflow.Jobs.Select(job => (Run: run, Job: job))).ToList();
+		var leaving = all
+			.Where(item => item.Run.Deleting || item.Job.Deleting ||
+			               item.Job.Execution is { Interruption: >= Interruption.Pause })
+			.Select(item => item.Job.Model)
+			.ToHashSet();
+		var placed = Queue.Placed(_runs.Values.Select(run => run.Workflow.Model), limit, leaving.Contains);
+
+		foreach (var (_, job) in all)
+			if (job is { Status: Status.Running, Execution: { Interruption: Interruption.None } execution } &&
+			    !placed.Contains(job.Model))
+				execution.Interrupt(Interruption.Yield);
+
+		// Those that still unwind keep their places until they have ended.
+		var taken = all.Count(item => item.Job.Execution is { HoldsPlace: true });
+		foreach (var model in placed)
+		{
+			var (run, job) = all.First(item => item.Job.Model == model);
+			if (job is not { Status: Status.Pending, Execution: null }) continue;
+			if (taken++ >= limit) break;
+			Start(run, job);
+		}
+
+		foreach (var (run, job) in all)
+			if (!run.Deleting)
+				TellWaiting(job);
+	}
+
+	private static void TellWaiting(Job job)
+	{
+		if (job is not { Status: Status.Pending, Execution: null, Waiting: false, Deleting: false }) return;
+		job.Waiting = true;
+		job.Log.Write(LogLevel.Information, new JobWaiting());
 	}
 
 	private void Start(LiveRun run, Job job)
@@ -757,30 +764,7 @@ public sealed class Runtime(
 	{
 		await idle.ConfigureAwait(false);
 
-		Problem? problem = null;
-		Exception? error = null;
-		var interrupted = !execution.HoldsPlace;
-		if (execution.HoldsPlace)
-			try
-			{
-				execution.Token.ThrowIfCancellationRequested();
-				problem = await job.RunAsync(execution.Token).ConfigureAwait(false);
-			}
-			catch (OperationCanceledException) when (execution.Token.IsCancellationRequested)
-			{
-				interrupted = true;
-			}
-			catch (ProblemException ex)
-			{
-				problem = ex.Problem;
-				error = ex;
-			}
-			catch (Exception ex)
-			{
-				problem = new UnexpectedProblem(ex.Message);
-				error = ex;
-			}
-
+		var (problem, error, interrupted) = await RunJobAsync(job, execution).ConfigureAwait(false);
 		var discarded = false;
 		while (true)
 		{
@@ -790,13 +774,7 @@ public sealed class Runtime(
 				var drop = execution.Interruption >= Interruption.Stop && (interrupted || problem is not null);
 				if (discarded || !drop)
 				{
-					var complete = !interrupted && problem is null;
-					End(run, job, execution,
-						complete ? Status.Complete :
-						execution.Interruption >= Interruption.Stop ? Status.Cancelled :
-						problem is not null ? Status.Failed :
-						execution.Interruption == Interruption.Yield ? Status.Pending : Status.Paused,
-						problem, error);
+					End(run, job, execution, StatusAfter(execution, problem, interrupted), problem, error);
 					return;
 				}
 			}
@@ -811,6 +789,37 @@ public sealed class Runtime(
 				job.Log.Write(LogLevel.Warning, "The unfinished work could not be dropped.", ex);
 			}
 		}
+	}
+
+	private static async Task<(Problem? Problem, Exception? Error, bool Interrupted)> RunJobAsync(Job job,
+		Execution execution)
+	{
+		if (!execution.HoldsPlace) return (null, null, true);
+		try
+		{
+			execution.Token.ThrowIfCancellationRequested();
+			return (await job.RunAsync(execution.Token).ConfigureAwait(false), null, false);
+		}
+		catch (OperationCanceledException) when (execution.Token.IsCancellationRequested)
+		{
+			return (null, null, true);
+		}
+		catch (ProblemException ex)
+		{
+			return (ex.Problem, ex, false);
+		}
+		catch (Exception ex)
+		{
+			return (new UnexpectedProblem(ex.Message), ex, false);
+		}
+	}
+
+	private static Status StatusAfter(Execution execution, Problem? problem, bool interrupted)
+	{
+		if (!interrupted && problem is null) return Status.Complete;
+		if (execution.Interruption >= Interruption.Stop) return Status.Cancelled;
+		if (problem is not null) return Status.Failed;
+		return execution.Interruption == Interruption.Yield ? Status.Pending : Status.Paused;
 	}
 
 	// The execution, its place and the visible status go in one step; only then does anything hear of it.

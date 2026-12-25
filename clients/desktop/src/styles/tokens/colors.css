@@ -1,15 +1,13 @@
-/* Brand mark — the real hexes in assets/brand/*.png (also declared raw in the product's
-   Primitives.axaml). Reserve these for mark surfaces: favicon, splash, install art.
-   Product chrome accents use --accent. */
 :root {
+  /* Brand mark — the real hexes in assets/brand/*.png (also declared raw in the product's
+     Primitives.axaml). Reserve these for mark surfaces: favicon, splash, install art.
+     Product chrome accents use --accent. */
   --brand-navy: #111b61;
   --brand-royal: #003399;
   --brand-dodger: #1e90ff;
   --brand-steel: #005299;
-}
 
-/* Light theme (default) */
-:root {
+  /* Light theme (default) */
   --surface-background: oklch(1 0 0);
   --surface: oklch(1 0 0);
   --surface-muted: oklch(0.9702 0 0);
@@ -34,6 +32,22 @@
   --warning: oklch(0.78 0.14 78);
   --danger: oklch(0.65 0.21 25);
   --info: oklch(0.7 0.13 230);
+
+  /* Generic aliases — resolve through the semantic layer, so they follow the theme scope. */
+  --background: var(--surface-background);
+  --foreground: var(--text-primary);
+  --card: var(--surface);
+  --card-foreground: var(--text-primary);
+  --muted: var(--surface-muted);
+  --muted-foreground: var(--text-muted);
+  --primary: var(--accent);
+  --primary-foreground: var(--text-on-accent);
+  --secondary: var(--accent-muted);
+  --secondary-foreground: var(--accent-muted-foreground);
+  --destructive: var(--danger);
+  --input: var(--border);
+  --ring: var(--accent);
+  --code-block: var(--surface-muted);
 }
 
 /* Dark theme — warm-neutral charcoal, never pure black. Opt in with .dark. */
@@ -64,22 +78,4 @@
   --warning: oklch(0.82 0.13 78);
   --danger: oklch(0.7 0.19 25);
   --info: oklch(0.74 0.12 230);
-}
-
-/* Generic aliases — resolve through the semantic layer, so they follow the theme scope. */
-:root {
-  --background: var(--surface-background);
-  --foreground: var(--text-primary);
-  --card: var(--surface);
-  --card-foreground: var(--text-primary);
-  --muted: var(--surface-muted);
-  --muted-foreground: var(--text-muted);
-  --primary: var(--accent);
-  --primary-foreground: var(--text-on-accent);
-  --secondary: var(--accent-muted);
-  --secondary-foreground: var(--accent-muted-foreground);
-  --destructive: var(--danger);
-  --input: var(--border);
-  --ring: var(--accent);
-  --code-block: var(--surface-muted);
 }

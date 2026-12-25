@@ -124,7 +124,6 @@ public sealed class GeometryTests
 
 	#endregion
 
-
 	#region Point.ClampIn
 
 	/// <summary>

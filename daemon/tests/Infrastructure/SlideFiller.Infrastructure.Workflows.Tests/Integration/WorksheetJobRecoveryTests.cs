@@ -105,7 +105,7 @@ public sealed class WorksheetJobRecoveryTests : IDisposable
 		await using var __ = second;
 
 		await ShouldHaveResult(second, job,
-			[.. Names(1, 4 * save), .. Enumerable.Range(4 * save + 1, 12 - 4 * save).Select(n => $"new-{n}")]);
+			[.. Names(1, 4 * save), .. Enumerable.Range((4 * save) + 1, 12 - (4 * save)).Select(n => $"new-{n}")]);
 		second.ReadLog(id).Should().NotContain("starts over");
 	}
 

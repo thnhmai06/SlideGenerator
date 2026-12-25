@@ -5,8 +5,8 @@ import { TestFiles } from "./files";
 
 /** Opens the app in the browser with a real daemon behind it. `platform.ts` is the other half, inside the page. */
 export const test = base.extend<{ daemon: TestDaemon; files: TestFiles; app: Page }>({
-  // biome-ignore lint/correctness/noEmptyPattern: Playwright reads the needed fixtures from this pattern
-  daemon: async ({}, use) => {
+  // Playwright reads the needed fixtures from this pattern and accepts no plain parameter; the name costs nothing.
+  daemon: async ({ browserName: _ }, use) => {
     const daemon = new TestDaemon();
     daemon.start();
     await use(daemon);

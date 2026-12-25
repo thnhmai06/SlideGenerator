@@ -58,7 +58,7 @@ public sealed class WorksheetJobSaveTests : IAsyncLifetime
 		{
 			var path = Path.Combine(_files.Root, $"rec-{number}.png");
 			using var black = Image.Black(width, height);
-			using var grey = black + number * 20;
+			using var grey = black + (number * 20);
 			using var picture = grey.Cast(Enums.BandFormat.Uchar);
 			picture.WriteToFile(path);
 			_pictures.Add(path);

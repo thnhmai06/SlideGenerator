@@ -110,21 +110,19 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 
 	private async Task<Problem?> ProduceAsync(CancellationToken ct)
 	{
-		var files = _services.Files;
-
 		// Held until the worksheet stops, so a program that has it open is noticed before any work is done and none can
 		// write to it meanwhile.
 		_writing = Plan.PresentationPath;
 		await RecoverAsync().ConfigureAwait(false);
 		if (IsCutOff) return new PresentationProblem.FolderNotWritable(SaveFolder);
 		using var file = _services.Results.Open(_files.Paths);
-		if (!file.Exists && !files.CanWriteTo(SaveFolder)) return new PresentationProblem.FolderNotWritable(SaveFolder);
+		if (!file.Exists && !_services.Files.CanWriteTo(SaveFolder))
+			return new PresentationProblem.FolderNotWritable(SaveFolder);
 		_writing = _files.Folder;
 
 		if (!(await ReadRecordsAsync(ct).ConfigureAwait(false)).TryGet(out var sheet, out var problem))
 			return problem;
-		var records = sheet.Records;
-		Log.Write(LogLevel.Information, new WorksheetRead(records.Count));
+		Log.Write(LogLevel.Information, new WorksheetRead(sheet.Records.Count));
 
 		var templateId = Plan.Template.Presentation;
 		var loaded = await _services.Presentations.OpenPresentationReadOnlyAsync(templateId, ct)
@@ -135,21 +133,29 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 		using var templateHandle = template;
 		var index = Plan.Template.Slide.Index;
 		if (index > template.SlideCount) return new TemplateProblem.InvalidSlide(templateId.Path, index);
-		var source = template.Slides.ElementAt(index - 1);
+		return await GoOnAsync(file, sheet, template.Slides.ElementAt(index - 1), ct).ConfigureAwait(false);
+	}
 
+	// Makes the slides that the file does not have yet.
+	private async Task<Problem?> GoOnAsync(IPresentationFile file, SheetRows sheet, ReadOnlySlide source,
+		CancellationToken ct)
+	{
+		var files = _services.Files;
+		var template = Plan.Template;
+		var total = sheet.Records.Count;
 		Presentation? working = null;
 		try
 		{
 			var state = State;
 			// A file this worksheet did not begin is an older result, which stays until the first save.
-			if (state.HasFile && file.Exists && !file.Read().TryGet(out working, out problem)) return problem;
+			if (state.HasFile && file.Exists && !file.Read().TryGet(out working, out var problem)) return problem;
 
-			if (state.Total is { } before && before != records.Count)
-				Log.Write(LogLevel.Information, new WorksheetRowsChanged(before, records.Count));
+			if (state.Total is { } before && before != total)
+				Log.Write(LogLevel.Information, new WorksheetRowsChanged(before, total));
 
 			// The slides are counted, never compared: slide n is row n.
 			var kept = working?.SlideCount ?? 0;
-			if (kept == 0 && records.Count == 0)
+			if (kept == 0 && total == 0)
 			{
 				_files.Discard(files, Log);
 				Log.Write(LogLevel.Information, new WorksheetNothingToCreate());
@@ -157,33 +163,20 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 				return null;
 			}
 
-			var isDone = kept >= records.Count;
-			if (!isDone && working?.Accepts(source) == false) return new TemplateProblem.Changed(templateId.Path, index);
-			if (working is null && state.Saved > 0) Log.Write(LogLevel.Information, new WorksheetStartedOver());
+			if (kept < total && working?.Accepts(source) == false)
+				return new TemplateProblem.Changed(template.Presentation.Path, template.Slide.Index);
 
-			// The warnings of the slides that are made again go with them.
-			var warned = (state.Warned ?? []).Where(slide => slide <= kept).ToList();
-			if (!isDone && source.Uncopyable.Count > 0 && !warned.Contains(0))
-			{
-				Log.Write(LogLevel.Warning, new WorksheetSlideLinksRemoved());
-				warned.Add(0);
-			}
-
-			// Slides that are all there were checked when they were made.
-			var missing = isDone ? state.Missing ?? [] : TellMissing(sheet, source, state.Missing);
-			await SaveAsync(
-					new WorksheetState(kept, Math.Max(records.Count, kept), working is not null, [.. warned], missing),
-					warned.Count + missing.Length)
+			var (warned, missing) = await BeginAsync(state, sheet, source, kept, working is not null)
 				.ConfigureAwait(false);
 
 			// Pictures that waited for a save that never came belong to slides that are made again.
 			_files.Discard(files, Log);
-			if (!isDone)
+			if (kept < total)
 			{
 				files.CreateDirectory(_files.Folder);
 				if (working is null)
 				{
-					var created = await CreateWorkingAsync(templateId, ct).ConfigureAwait(false);
+					var created = await CreateWorkingAsync(template.Presentation, ct).ConfigureAwait(false);
 					if (!created.TryGet(out working, out problem)) return problem;
 				}
 
@@ -198,6 +191,30 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 		{
 			working?.Dispose();
 		}
+	}
+
+	// Tells what is known before the first new slide, and stores it with the slides that are kept.
+	private async Task<(List<int> Warned, string[] Missing)> BeginAsync(WorksheetState state, SheetRows sheet,
+		ReadOnlySlide source, int kept, bool hasFile)
+	{
+		var total = sheet.Records.Count;
+		var isDone = kept >= total;
+		if (!hasFile && state.Saved > 0) Log.Write(LogLevel.Information, new WorksheetStartedOver());
+
+		// The warnings of the slides that are made again go with them.
+		var warned = (state.Warned ?? []).Where(slide => slide <= kept).ToList();
+		if (!isDone && source.Uncopyable.Count > 0 && !warned.Contains(0))
+		{
+			Log.Write(LogLevel.Warning, new WorksheetSlideLinksRemoved());
+			warned.Add(0);
+		}
+
+		// Slides that are all there were checked when they were made.
+		var missing = isDone ? state.Missing ?? [] : TellMissing(sheet, source, state.Missing);
+		await SaveAsync(new WorksheetState(kept, Math.Max(total, kept), hasFile, [.. warned], missing),
+				warned.Count + missing.Length)
+			.ConfigureAwait(false);
+		return (warned, missing);
 	}
 
 	private bool IsHeld(string path)
@@ -310,11 +327,7 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 				PrefetchAhead(records, i, images);
 
 				var slide = working.AddSlide(source);
-
-				var values = BuildRowTextValues(records[i], Plan.TextInstructions);
-				foreach (var box in slide.TextBoxes) _services.Text.Compose(box, values);
-				if (Plan.FillNotes && slide.Notes is { } notes) _services.Text.Compose(notes, values);
-				log.Write(LogLevel.Information, new RowTextsFilled(placeholders.Count(values.ContainsKey)));
+				FillTexts(slide, records[i], placeholders, log);
 
 				var unplaced = await PlacePicturesAsync(picker, slide, records[i], row, log, ct)
 					.ConfigureAwait(false);
@@ -349,6 +362,14 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 
 			throw;
 		}
+	}
+
+	private void FillTexts(Slide slide, IReadOnlyDictionary<ColumnIdentifier, string> record, HashSet<string> placeholders, ILog log)
+	{
+		var values = BuildRowTextValues(record, Plan.TextInstructions);
+		foreach (var box in slide.TextBoxes) _services.Text.Compose(box, values);
+		if (Plan.FillNotes && slide.Notes is { } notes) _services.Text.Compose(notes, values);
+		log.Write(LogLevel.Information, new RowTextsFilled(placeholders.Count(values.ContainsKey)));
 	}
 
 	// Looks for what the recipe names in the files as they are now, and logs what the log was not told yet.

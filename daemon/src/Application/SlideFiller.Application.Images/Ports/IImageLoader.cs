@@ -28,14 +28,12 @@ public interface IImageLoader
 	/// <returns>A new <see cref="Image" /> instance.</returns>
 	Image Open(string path);
 
-
 	/// <summary>
 	///     Retrieves metadata about an image, such as its dimensions, from the specified file path.
 	/// </summary>
 	/// <param name="path">The file path to the image.</param>
 	/// <returns>An <see cref="SlideFiller.Domain.Images.ImageMetadata" /> instance containing metadata about the image.</returns>
 	ImageMetadata GetMetadata(string path);
-
 
 	/// <summary>
 	///     Attempts to retrieve metadata about an image from the specified file path.

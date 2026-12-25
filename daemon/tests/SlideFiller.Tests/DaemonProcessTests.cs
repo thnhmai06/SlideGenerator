@@ -270,7 +270,7 @@ public sealed class DaemonProcessTests : IAsyncLifetime
 		var database = InUser("Runs", "Data.db");
 		var bytes = await File.ReadAllBytesAsync(database);
 		// The last pages hold rows; the schema and the migration history are at the front.
-		bytes.AsSpan(bytes.Length - 3 * 4096).Fill(0xFF);
+		bytes.AsSpan(bytes.Length - (3 * 4096)).Fill(0xFF);
 		await File.WriteAllBytesAsync(database, bytes);
 
 		var (runs, log) = await RunOnceAsync();
