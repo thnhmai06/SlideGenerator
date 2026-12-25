@@ -19,9 +19,7 @@
 
 </div>
 
-**SlideFiller** reads your workbook, copies your template slide for every row, fills in the text and places the pictures. You get one presentation for each worksheet, with one slide for each row of data.
-
-You design one slide and write placeholders such as `{{Name}}` where the text should go. Placeholders use [Mustache](https://mustache.github.io/mustache.5.html) syntax, so design your template with that pattern.
+**SlideFiller** reads your workbook, copies your template slide for every row, fills in the text and places the pictures, all from the workbook it has just read. You get one presentation for each worksheet, with one slide for each row of data.
 
 <table>
   <tr>
@@ -35,6 +33,8 @@ You design one slide and write placeholders such as `{{Name}}` where the text sh
     <td><img src="assets/readme/result-2.png" alt="The team card filled in for Daniel Hughes"></td>
   </tr>
 </table>
+
+You design one slide and write placeholders such as `{{Name}}` where the text should go. Placeholders use [Mustache](https://mustache.github.io/mustache.5.html) syntax, so design your template with that pattern.
 
 💻 **Cross-platform:** Windows, macOS and Linux.
 
