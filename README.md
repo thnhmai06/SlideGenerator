@@ -6,11 +6,11 @@
 
 **A tool to automatically create presentations in bulk from templates.**
 
-[![CI](https://img.shields.io/github/actions/workflow/status/thnhmai06/SlideFiller/ci.yml?branch=develop&label=CI&style=flat&labelColor=111B61)](https://github.com/thnhmai06/SlideFiller/actions/workflows/ci.yml)
-[![CodeQL](https://img.shields.io/github/actions/workflow/status/thnhmai06/SlideFiller/codeql.yml?branch=develop&label=CodeQL&style=flat&labelColor=111B61)](https://github.com/thnhmai06/SlideFiller/actions/workflows/codeql.yml)
+[![CI](https://img.shields.io/github/actions/workflow/status/thnhmai06/SlideFiller/ci.yml?branch=main&label=CI&style=flat&labelColor=111B61)](https://github.com/thnhmai06/SlideFiller/actions/workflows/ci.yml)
+[![CodeQL](https://img.shields.io/github/actions/workflow/status/thnhmai06/SlideFiller/codeql.yml?branch=main&label=CodeQL&style=flat&labelColor=111B61)](https://github.com/thnhmai06/SlideFiller/actions/workflows/codeql.yml)
 [![CodeFactor](https://img.shields.io/codefactor/grade/github/thnhmai06/SlideFiller?style=flat&labelColor=111B61&color=1E90FF&label=CodeFactor)](https://www.codefactor.io/repository/github/thnhmai06/SlideFiller)
 [![Lines of code](https://img.shields.io/endpoint?url=https://ghloc.vercel.app/api/thnhmai06/SlideFiller/badge%3Ffilter=.cs$,.ts$,.tsx$,.rs$,.css$,.html$%26format=human&style=flat&labelColor=111B61&color=1E90FF)](https://ghloc.vercel.app/thnhmai06/SlideFiller)
-[![Last commit](https://img.shields.io/github/last-commit/thnhmai06/SlideFiller/develop?style=flat&labelColor=111B61&color=1E90FF)](https://github.com/thnhmai06/SlideFiller/commits/develop)
+[![Last commit](https://img.shields.io/github/last-commit/thnhmai06/SlideFiller/main?style=flat&labelColor=111B61&color=1E90FF)](https://github.com/thnhmai06/SlideFiller/commits/main)
 
 [![Latest release](https://img.shields.io/github/v/release/thnhmai06/SlideFiller?style=flat&labelColor=111B61&color=1E90FF)](https://github.com/thnhmai06/SlideFiller/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/thnhmai06/SlideFiller/total?style=flat&labelColor=111B61&color=1E90FF)](https://github.com/thnhmai06/SlideFiller/releases/latest)
@@ -19,7 +19,7 @@
 
 </div>
 
-**SlideFiller** reads your workbook, copies your template slide for every row, fills in the text and places the pictures, all from the workbook it has just read. You get one presentation for each worksheet, with one slide for each row of data.
+**SlideFiller** turns each workbook row into a slide. Design one with [Mustache](https://mustache.github.io/mustache.5.html) placeholders like `{{Name}}`; each worksheet becomes a presentation.
 
 <table>
   <tr>
@@ -34,21 +34,17 @@
   </tr>
 </table>
 
-You design one slide and write placeholders such as `{{Name}}` where the text should go. Placeholders use [Mustache](https://mustache.github.io/mustache.5.html) syntax, so design your template with that pattern.
-
 💻 **Cross-platform:** Windows, macOS and Linux.
 
-🌐 **Languages:** English, Vietnamese.
-
-It runs on **your own computer and does not need Microsoft Office**. It goes online only to download pictures that your workbook links to and to look for updates.
+Runs on **your own computer, no Microsoft Office needed**. Goes online only for linked pictures and updates.
 
 ## ✨ What it does
 
-- ✏️ **Fills text** with [Mustache](https://mustache.github.io/mustache.5.html) placeholders, in text boxes, tables, SmartArt, charts and speaker notes.
-- 🖼️ **Places pictures** from web links, Google Drive or your computer, cropped around a face or a point you choose.
-- 📦 **Handles large runs** of thousands of slides from several workbooks. You can pause or reorder them at any time.
-- 🛟 **Survives crashes.** If the app is closed suddenly, open it again and resume: the slides already saved stay, and the run goes on where it stopped.
-- ✅ **Checks first.** Before anything is made, you see what blocks the run and what looks wrong.
+- ✏️ **Fills text** in text boxes, tables, SmartArt, charts and notes, with [Mustache](https://mustache.github.io/mustache.5.html) syntax.
+- 🖼️ **Places pictures** from links, Google Drive or your computer, cropped around a face, a point or a whole region of interest.
+- 📦 **Handles large runs** of tens of thousands of slides across several workbooks. Pause or reorder any time.
+- 🛟 **Survives crashes.** Reopen the app and resume; saved slides stay.
+- ✅ **Checks first.** Files are checked again when you start, so a change made since setup that breaks the run stops it before anything is made.
 
 ### 🧩 Mustache syntax
 

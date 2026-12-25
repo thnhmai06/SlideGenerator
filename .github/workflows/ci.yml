@@ -22,9 +22,9 @@ permissions:
   actions: read
   packages: read
 
-# A push replaces the run before it, except on develop and main, where each push tests only what it changed.
+# A push replaces the run before it, except on main, where each push tests only what it changed.
 concurrency:
-  group: ci-${{ github.ref }}-${{ contains(fromJSON('["refs/heads/develop", "refs/heads/main"]'), github.ref) && github.sha || '' }}
+  group: ci-${{ github.ref }}-${{ github.ref == 'refs/heads/main' && github.sha || '' }}
   cancel-in-progress: true
 
 jobs:
@@ -51,11 +51,11 @@ jobs:
           base=
           case "$GITHUB_EVENT_NAME:$GITHUB_REF" in
             release:* | workflow_dispatch:*) ;;
-            push:refs/heads/develop | push:refs/heads/main)
+            push:refs/heads/main)
               base=$(git rev-parse --verify --quiet "$BEFORE^{commit}" || true) ;;
             *)
               # All that the branch changes, not only this push: a push cancels the run of the one before.
-              base=$(git merge-base origin/develop HEAD || true) ;;
+              base=$(git merge-base origin/main HEAD || true) ;;
           esac
 
           if [ -n "$base" ]; then

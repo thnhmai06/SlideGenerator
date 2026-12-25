@@ -66,7 +66,7 @@ bun run lint
 
 ## Before you open a pull request
 
-- Branch from `develop` and open the pull request against `develop`.
+- Branch from `main` and open the pull request against `main`.
 - Read [AGENTS.md](AGENTS.md). It is written for coding agents, but it is also the description of the architecture, the coding style and the rules that must stay true.
 - Add a test that fails without your change.
 - If you change a message, a field or an error that clients see, update [PROTOCOL.md](daemon/PROTOCOL.md) in the same commit.
