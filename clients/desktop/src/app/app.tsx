@@ -31,7 +31,8 @@ export default function App() {
   useEffect(() => {
     document.documentElement.lang = language;
   }, [language]);
-  useEffect(() => {
+  // Before the first paint: a key pressed as soon as the page shows is not lost.
+  useLayoutEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = shortcut(event);
       if (!target || leaving.store.getState()) return;
