@@ -8,8 +8,7 @@ thì xóa mục đó; hết mục thì xóa tệp.
 - Daemon (.NET, `daemon/`) và app desktop (Tauri 2 + React, `clients/desktop/`) đều đã xong, đã merge vào `develop`
   (PR #32 đến #37). **Chưa có bản phát hành nào.**
 - Làm việc trên `develop`. Nhánh mặc định `main` vẫn là mã cũ.
-- Việc dở duy nhất về mã là PR #38 (nhánh `feat/trim-daemon`), xem mục riêng ở dưới. **Bắt đầu từ đó**, nếu chủ dự án không
-  yêu cầu khác.
+- Việc dở về mã: PR #38 và nhánh `claude/charming-albattani-i8q97s`, xem mục riêng ở dưới.
 - Kiến trúc, lệnh build, test và cách phát hành: `AGENTS.md`. Hợp đồng giữa app và daemon: `daemon/PROTOCOL.md`.
 
 ## Cách làm việc chủ dự án đã yêu cầu
@@ -48,18 +47,10 @@ thì xóa mục đó; hết mục thì xóa tệp.
 - [ ] **Chạy `/review` đầy đủ cho PR #35 và #36.** Lúc làm, hai PR này chỉ được tự đọc lại và chạy test, không review đủ bước.
 - [ ] **CodeFactor**: các PR #35, #36, #37 còn kẹt trong hàng đợi của họ khi ghi tệp này. Lỗi đã biết sửa ở #37, nhưng chưa
   được CodeFactor xác nhận. Có thể còn hàm bị báo quá phức tạp.
-- [ ] **PR #38, cắt bớt phần .NET không dùng: đang để mở, chưa merge.** Daemon Linux x64 giảm từ 216 còn 158 MB.
-  - Hai gói `package-linux-*` hỏng ở bước tự kiểm (`e2e/package.spec.ts`): lượt chạy xong nhưng có 2 cảnh báo thay vì 0.
-    Windows x64, Windows arm64 và macOS arm64 qua.
-    macOS x64 chưa có kết quả khi ghi dòng này.
-  - Nghi do OpenCV chứ không do cắt bớt, **chưa kiểm chứng**: `libOpenCvSharpExtern.so` đòi glibc 2.38, mà hai gói Linux
-    đóng trên Ubuntu 22.04 (glibc 2.35). Nếu đúng thì cắt ảnh theo khuôn mặt không chạy trên mọi Linux có glibc cũ hơn
-    2.38, kể cả với daemon chưa cắt.
-  - Thử tiếp: chạy `e2e/package.spec.ts` với daemon **chưa cắt** trên Ubuntu 22.04 (biến `SLIDEFILLER_DAEMON`). Vẫn 2 cảnh
-    báo là đúng do OpenCV.
-  - Nếu đúng, chọn một: build lại OpenCV trên Ubuntu 22.04 ở repo `SlideGenerator.OpenCvSharp`
-    (`slidegenerator-runtimes.yml` đang dùng 24.04), hoặc đóng gói Linux trên 24.04 và bỏ hỗ trợ các bản Linux cũ hơn.
-  - Chỉ merge khi cả 6 lượt `package-*` xanh.
+- [ ] **PR #38, cắt bớt phần .NET không dùng: chờ chủ dự án merge.** Daemon Linux x64 giảm từ 216 còn 158 MB. Lỗi của hai gói
+  Linux là do OpenCV đòi glibc 2.38; bản OpenCV 4.14 đóng lại trên Ubuntu 22.04 đã sửa xong, và cả 6 lượt `package-*` xanh.
+- [ ] **PR của nhánh `claude/charming-albattani-i8q97s`: chưa mở**, chờ chủ dự án đồng ý cách chia. Nhánh có OpenCV 4.14, tách CI,
+  và cách xử lý khi ảnh, chữ hay mạng gặp lỗi.
 
 ## Agent trước đã tự chốt, chờ chủ dự án duyệt
 
@@ -83,7 +74,7 @@ Những điều này đã nằm trong `develop` (trừ mục ghi PR #38) nhưng 
 
 - [ ] Tiến độ và Kết quả dùng chung một phần mã, `features/runs`, thay vì hai feature riêng như kế hoạch.
 - [ ] Kéo thả thứ tự tự làm bằng pointer events, vì cửa sổ Tauri chặn kéo thả của HTML5 trên Windows.
-- [ ] Gói Linux đóng trên Ubuntu 22.04 để chạy được trên nhiều bản Linux cũ. Liên quan tới lỗi của PR #38 ở trên.
+- [ ] Gói Linux đóng trên Ubuntu 22.04 để chạy được trên nhiều bản Linux cũ.
 - [ ] Gói đóng thử trên CI chỉ giữ 7 ngày.
 - [ ] PR #37: tách 5 hàm dài của daemon và gộp 69 selector CSS trùng để hết lỗi CodeFactor.
 - [ ] PR #38: chỉ cắt .NET và thư viện có khai báo hỗ trợ, tắt cảnh báo của trình cắt, và thay bằng một test chạy daemon thật
