@@ -2,7 +2,7 @@ use slidefiller_desktop_lib::shell::{notice_text, page_address};
 
 #[test]
 fn only_https_pages_are_opened() {
-    let page = "https://github.com/thnhmai06/SlideGenerator#readme";
+    let page = "https://github.com/thnhmai06/SlideFiller#readme";
     assert_eq!(page_address(page).as_deref(), Some(page));
 
     for refused in [

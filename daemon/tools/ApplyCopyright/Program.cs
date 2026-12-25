@@ -6,7 +6,7 @@
  * File: Program.cs
  *
  * This file is part of this solution.
- * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
+ * You can find the full source code here: https://github.com/thnhmai06/SlideFiller.
  *
  * Licensed under the Apache License 2.0.
  * See the LICENSE file in the project root for full license information.
@@ -19,7 +19,7 @@ using ApplyCopyright;
 const string year = "2026";
 const string author = "Thành Mai (thnhmai06)";
 const string solutionName = "SlideFiller";
-const string repoUrl = "https://github.com/thnhmai06/SlideGenerator";
+const string repoUrl = "https://github.com/thnhmai06/SlideFiller";
 
 var options = Options.Parse(args);
 var root = Path.GetFullPath(options.Root);

@@ -87,4 +87,4 @@ What users notice in each version. The format follows [Keep a Changelog](https:/
 
 ## Older versions
 
-The notes of SlideGenerator 1.1.0 and earlier are on [GitHub Releases](https://github.com/thnhmai06/SlideGenerator/releases).
+The notes of SlideGenerator 1.1.0 and earlier are on [GitHub Releases](https://github.com/thnhmai06/SlideFiller/releases).

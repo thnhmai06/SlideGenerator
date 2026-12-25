@@ -6,7 +6,7 @@
  * File: VelopackSource.cs
  *
  * This file is part of this solution.
- * You can find the full source code here: https://github.com/thnhmai06/SlideGenerator.
+ * You can find the full source code here: https://github.com/thnhmai06/SlideFiller.
  *
  * Licensed under the Apache License 2.0.
  * See the LICENSE file in the project root for full license information.
@@ -25,7 +25,7 @@ namespace SlideFiller.Infrastructure.Updates.Services;
 /// <summary>Reads the releases from GitHub with Velopack.</summary>
 internal sealed class VelopackSource(ISettingProvider settings) : IUpdateSource
 {
-	private const string Repository = "https://github.com/thnhmai06/SlideGenerator";
+	private const string Repository = "https://github.com/thnhmai06/SlideFiller";
 
 	// There is no locator, and no manager, in a process that did not start Velopack.
 	private readonly Lazy<UpdateManager?> _manager = new(() => VelopackLocator.IsCurrentSet

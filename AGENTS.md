@@ -99,7 +99,7 @@ dotnet test tests/Application/SlideFiller.Application.Generation.Tests/SlideFill
   `SyncfusionLicense` class that `AddDocumentServices()` registers. A missing key becomes `empty`: previews then carry
   a trial watermark, and everything else, tests included, works without it.
 - **GitHub Packages**: `SlideFiller.Infrastructure.Images` depends on per-platform
-  `SlideGenerator.OpenCvSharp4.runtime.*`
+  `SlideFiller.OpenCvSharp4.runtime.*`
   packages hosted at `nuget.pkg.github.com/thnhmai06`. `nuget.config` reads credentials from `%GITHUB_USERNAME%` and
   `%GITHUB_TOKEN%` — set both before restoring.
 

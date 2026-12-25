@@ -11,7 +11,7 @@ You design one slide and write placeholders such as `{{Name}}` where the text sh
 It runs on your own computer and does not need Microsoft Office. It goes online only to download pictures that your workbook links to and to look for updates.
 
 > [!IMPORTANT]
-> SlideFiller is the rewrite of Slide Generator and has no release yet, so for now you need to build it from source. The last release of the old app is on the [Releases page](https://github.com/thnhmai06/SlideGenerator/releases).
+> SlideFiller is the rewrite of Slide Generator and has no release yet, so for now you need to build it from source. The last release of the old app is on the [Releases page](https://github.com/thnhmai06/SlideFiller/releases).
 
 ## What it does
 
