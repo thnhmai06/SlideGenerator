@@ -26,7 +26,7 @@ export async function createServices(platform: Platform): Promise<Services> {
   const mirror = createMirror(client);
   const [preferences, machine] = await Promise.all([createPreferences(platform.preferences), platform.machine()]);
   const { files, shell } = platform;
-  const leaving = createLeaving(client, mirror, platform);
+  const leaving = createLeaving(client, platform);
   return { client, mirror, preferences, navigation: createNavigation(), files, shell, leaving, machine };
 }
 

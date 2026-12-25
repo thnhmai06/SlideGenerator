@@ -83,7 +83,7 @@ async fn call(
     }
 }
 
-#[tokio::test]
+#[tokio::test(flavor = "multi_thread")]
 async fn daemon_is_started_answers_and_is_started_again_after_it_dies() {
     let Some(program) = env::var_os("SLIDEFILLER_DAEMON") else {
         eprintln!("skipped: SLIDEFILLER_DAEMON is not set");
@@ -126,10 +126,9 @@ async fn daemon_is_started_answers_and_is_started_again_after_it_dies() {
     assert_eq!(listed["result"]["runs"], json!([]));
 
     started.stopping.store(true, Ordering::SeqCst);
-    pipe.write(
-        json!({ "jsonrpc": "2.0", "id": 3, "method": "send", "params": ["daemon.shutdown", {}] })
-            .to_string(),
-    );
+    // As at the end of the app, which is gone right after it.
+    tokio::task::block_in_place(|| pipe.stop_daemon(PATIENCE));
+    drop(pipe);
     timeout(PATIENCE, async {
         while started.running().is_some() {
             sleep(Duration::from_millis(50)).await;

@@ -27,43 +27,33 @@ async function setUp(...runs: Run[]) {
   return { leaving: services.leaving, platform, done };
 }
 
-test("ask_nothingAtWork_stopsTheDaemonAndQuits", async () => {
-  const { leaving, done } = await setUp(run("A", "Paused"), run("B", "Failed"));
-  leaving.ask();
-  await vi.waitFor(() => expect(done).toEqual(["hide", "release", "daemon.shutdown", "quit"]));
+test("leave_runsAtWork_stopsTheDaemonAndQuitsWithoutAsking", async () => {
+  const { leaving, done } = await setUp(run("A", "Running"), run("B", "Pending"));
+  await leaving.leave();
+  expect(done).toEqual(["hide", "release", "daemon.shutdown", "quit"]);
 });
 
-test("ask_runsAtWork_asksFirst_andStaysWhenRefused", async () => {
-  const { leaving, done } = await setUp(run("A", "Running"), run("B", "Pending"), run("C", "Complete"));
-  leaving.ask();
-  expect(leaving.store.getState()).toEqual({ restart: false, runs: 2, going: false });
-  leaving.cancel();
-  expect(leaving.store.getState()).toBeNull();
-  expect(done).toEqual(["show"]);
-});
-
-test("confirm_twice_leavesOnce_andKeepsTheWindowForARestart", async () => {
+test("leave_twice_leavesOnce_andKeepsTheWindowForARestart", async () => {
   const { leaving, done } = await setUp(run("A", "Running"));
-  leaving.ask(true);
-  leaving.confirm();
-  leaving.confirm();
-  leaving.cancel();
-  leaving.ask();
-  await vi.waitFor(() => expect(done).toEqual(["show", "release", "daemon.shutdown", "restart"]));
+  const left = leaving.leave(true);
+  expect(leaving.store.getState()).toEqual({ restart: true });
+  await leaving.leave();
+  await left;
+  expect(done).toEqual(["release", "daemon.shutdown", "restart"]);
 });
 
-test("ask_withoutAConnection_quits", async () => {
+test("leave_withoutAConnection_quits", async () => {
   const { leaving, platform, done } = await setUp();
   platform.pipe.disconnect();
-  leaving.ask();
+  void leaving.leave();
   await vi.waitFor(() => expect(done).toEqual(["hide", "release", "quit"]));
 });
 
-test("ask_aDaemonThatDoesNotAnswer_isNotWaitedForLong", async () => {
+test("leave_aDaemonThatDoesNotAnswer_isNotWaitedForLong", async () => {
   const { leaving, platform, done } = await setUp();
   platform.pipe.reply = () => undefined;
   vi.useFakeTimers();
-  leaving.ask();
+  void leaving.leave();
   await vi.advanceTimersByTimeAsync(4000);
   expect(done).toEqual(["hide", "release"]);
   await vi.advanceTimersByTimeAsync(1000);

@@ -43,8 +43,10 @@ export function connectDesktop({ mirror, preferences, navigation, shell, leaving
 
   let visible = true;
   let hinted = false;
+  const isMac = machine.os === "macos";
   const showTray = () => {
-    if (!machine.tray) return;
+    // On macOS the Dock takes its place.
+    if (!machine.tray || isMac) return;
     const { shell: tabs, desktop } = words();
     const item = (id: "create" | "progress" | "results" | "settings" | "about") => ({ id, label: tabs[id] });
     const toggle = visible ? "hide" : "show";
@@ -75,22 +77,19 @@ export function connectDesktop({ mirror, preferences, navigation, shell, leaving
     show();
     navigation.setState(to);
   };
-  // The question before leaving brings the window up by itself.
-  leaving.store.subscribe((leave) => {
-    if (leave && !leave.going) setVisible(true);
-  });
 
   shell.listen({
     closing() {
-      if (!machine.tray || !preferences.getState().closeToTray) return leaving.ask();
+      if (!machine.tray || !preferences.getState().closeToTray) return void leaving.leave();
       hide();
       if (hinted) return;
       hinted = true;
-      shell.notify({ id: "tray", ...words().desktop.hint });
+      const { title, body, dock } = words().desktop.hint;
+      shell.notify({ id: "tray", title, body: isMac ? dock : body });
     },
     chosen(item) {
       if (item === "hide") hide();
-      else if (item === "quit") leaving.ask();
+      else if (item === "quit") void leaving.leave();
       else if (item === "create" || item === "progress" || item === "results") open({ tab: item, dialog: null });
       else if (item === "settings" || item === "about") open({ dialog: item });
       else show();

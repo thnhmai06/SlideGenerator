@@ -100,7 +100,7 @@ pub fn on_menu_event(app: &AppHandle, event: MenuEvent) {
     }
 }
 
-/// The menu bar of macOS, where quitting asks as it does in the tray: the usual item ends the app at once.
+/// The menu bar of macOS, where quitting is left to the page as in the tray: the usual item ends the app at once.
 #[cfg(target_os = "macos")]
 pub fn menu_bar(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let menu = Menu::default(app)?;
@@ -153,7 +153,7 @@ fn show(window: &WebviewWindow) {
     let _ = window.set_focus();
 }
 
-/// Whether the system shows a tray.
+/// Whether a hidden window can be opened again: from a tray, or from the Dock of macOS.
 pub fn has_tray() -> bool {
     #[cfg(target_os = "linux")]
     return linux::has_tray();

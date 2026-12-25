@@ -16,13 +16,6 @@ test("the window hides, says so once, and leaving pauses the runs and ends the d
   expect(await calls(app, "hide")).toHaveLength(1);
 
   await app.evaluate(() => window.shellListener?.chosen("quit"));
-  const question = app.getByRole("dialog", { name: "Pause 1 run and quit?" });
-  await expect(question).toBeVisible();
-  await question.getByRole("button", { name: "Cancel" }).click();
-  await expect(question).toHaveCount(0);
-
-  await app.evaluate(() => window.shellListener?.chosen("quit"));
-  await question.getByRole("button", { name: "Pause and quit" }).click();
   expect(await daemon.exited()).toBe(0);
   await expect.poll(() => calls(app, "quit")).toEqual([false]);
   picture.close();

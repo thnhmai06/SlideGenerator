@@ -10,7 +10,7 @@ export interface Platform {
 
 export type Machine = {
   os: "windows" | "macos" | "linux";
-  /** Whether the system shows a tray. Without one a hidden window could not be opened again. */
+  /** Whether a hidden window can be opened again: from a tray, or from the Dock of macOS. */
   tray: boolean;
 };
 

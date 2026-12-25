@@ -53,6 +53,13 @@ export const WithoutTray: Story = {
   },
 };
 
+export const OnMacOS: Story = {
+  decorators: [withServices({ replies, machine: { os: "macos" } })],
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByRole("switch", { name: "Close to Dock" })).toBeEnabled();
+  },
+};
+
 export const Network: Story = {
   decorators: [withServices({ replies, prepare: keep })],
   play: async ({ canvasElement, args }) => {

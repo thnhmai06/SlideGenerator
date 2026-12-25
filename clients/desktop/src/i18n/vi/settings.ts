@@ -21,6 +21,8 @@ export const settings: typeof en = {
   theme: "Màu giao diện",
   closeToTray: "Đóng xuống khay",
   closeToTrayNote: "Nút Đóng sẽ thu nhỏ cửa sổ xuống khay hệ thống.",
+  closeToDock: "Đóng xuống Dock",
+  closeToDockNote: "Nút Đóng sẽ thu nhỏ cửa sổ xuống Dock.",
   noTray: "Hệ thống này không có khay, nên đóng cửa sổ là thoát ứng dụng.",
 
   retries: "Số lần thử lại",
