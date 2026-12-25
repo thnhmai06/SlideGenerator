@@ -50,8 +50,7 @@ jobs:
 
           base=
           case "$GITHUB_EVENT_NAME:$GITHUB_REF" in
-            release:*) desktop=false ;;
-            workflow_dispatch:*) ;;
+            release:* | workflow_dispatch:*) ;;
             push:refs/heads/develop | push:refs/heads/main)
               base=$(git rev-parse --verify --quiet "$BEFORE^{commit}" || true) ;;
             *)
@@ -89,7 +88,7 @@ jobs:
     name: Integration
     needs: [ changes, daemon, desktop ]
     # Also when one side did not change and was skipped, but not when one failed.
-    if: ${{ !cancelled() && !failure() && github.event_name != 'release' }}
+    if: ${{ !cancelled() && !failure() }}
     uses: ./.github/workflows/integration.yml
     with:
       systems: ${{ needs.changes.outputs.systems }}
