@@ -1,0 +1,40 @@
+# Việc còn chờ quyết định và xem lại
+
+Ghi ngày 25/12/2026, sau khi giao diện desktop xong và nằm trong `develop` (PR #32 đến #37). Chưa có bản phát hành nào.
+Xong mục nào thì xóa mục đó; hết mục thì xóa tệp này.
+
+Với agent: đọc `AGENTS.md` trước. Các mục "Quyết định" cần chủ dự án trả lời, đừng tự chọn. Không tạo release, bản nháp hay
+tag khi chưa được yêu cầu.
+
+## Quyết định
+
+- [ ] **Có phát hành 2.0.0 không, và khi nào?** Các bước ở mục *Releases* trong `AGENTS.md`. Nút chạy `release.yml` chỉ
+  hiện khi tệp đã có trên `main`, nên phải merge PR #13 (`develop` → `main`) trước. Workflow này chưa chạy lần nào.
+- [ ] **Có merge PR #13 sớm không?** Mọi cảnh báo bảo mật Dependabot và các PR #19, #20, #21 đều là của mã cũ trên `main`
+  (`frontend/`, `backend/`). `develop` không còn hai thư mục đó, nên merge #13 xong thì đóng được các PR này.
+- [ ] **Có ký gói không?** Hiện chưa ký, nên Windows và macOS sẽ cảnh báo khi mở lần đầu. Ký cần mua chứng chỉ.
+- [ ] **macOS: thoát từ menu của Dock không hỏi gì**, và daemon chạy tiếp tới khi xong lượt. Chấp nhận hay sửa?
+- [ ] **Linux: app mở trước khi khay của desktop sẵn sàng thì không có khay** cho tới lần mở sau. Chấp nhận hay sửa?
+
+## Xem lại, làm được trên cloud session
+
+- [ ] **Chữ tiếng Anh** trong `clients/desktop/src/i18n/en/` (8 tệp). Bản tiếng Việt cùng tên ở `src/i18n/vi/`.
+- [ ] **Tên người trong About**: `clients/desktop/src/features/about/`.
+- [ ] **Chạy `/review` đầy đủ cho PR #35 và #36.** Lúc làm, hai PR này chỉ được tự đọc lại và chạy test, không review đủ bước.
+- [ ] **CodeFactor**: các PR #35, #36, #37 còn kẹt trong hàng đợi của họ khi ghi tệp này. Lỗi đã biết sửa ở #37, nhưng chưa
+  được CodeFactor xác nhận. Có thể còn hàm bị báo quá phức tạp.
+- [ ] **PR #38, cắt bớt phần .NET không dùng**: xem đã merge chưa. Chỉ merge khi cả 6 lượt `package-*` xanh.
+
+## Phải thử trên máy thật
+
+Gói nằm trong mục *Artifacts* của lượt chạy `Package` mới nhất trên GitHub Actions, giữ 7 ngày.
+
+- [ ] **Windows**, chưa ai mở thử: giải nén `SlideFiller-win-x64-Portable.zip`, mở `SlideFiller.exe` ở thư mục ngoài cùng.
+  Xem khay, tiến độ trên taskbar, bấm vào thông báo, thoát khi đang chạy.
+- [ ] **macOS**, chưa ai mở thử: như trên, thêm Cmd+Q khi đang chạy.
+- [ ] **Linux**: cửa sổ có bị trắng không? Phiên KDE ảo bị trắng nếu không đặt `WEBKIT_DISABLE_DMABUF_RENDERER=1`; máy thật
+  thì chưa biết.
+- [ ] **PowerPoint**: mở một kết quả có bảng, biểu đồ và SmartArt, xem có bị đòi sửa tệp không. Bộ mẫu thứ hai này chưa được mở.
+- [ ] **Cập nhật từ GitHub**: mới thử bước cài trên Linux với gói đặt sẵn bằng tay. Bước tải về, và cài với daemon đã cắt
+  bớt, chỉ thử được khi có hai bản phát hành.
+- [ ] **Cắt theo khuôn mặt với daemon đã cắt bớt** (PR #38), dùng ảnh có khuôn mặt thật. Test tự động chỉ dùng ảnh không có mặt.
