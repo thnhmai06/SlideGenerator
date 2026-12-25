@@ -28,3 +28,6 @@ playwright-report
 test-results
 storybook-static
 *.tsbuildinfo
+
+# Packages
+release

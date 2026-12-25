@@ -3,6 +3,7 @@
 use std::{env, sync::Mutex};
 
 use tauri::{Manager, webview::PageLoadEvent};
+use velopack::VelopackApp;
 
 pub mod daemon;
 pub mod files;
@@ -26,7 +27,17 @@ pub fn run() {
     let app = env::current_exe().expect("the app has no path");
     let program = daemon::program(env::var_os("SLIDEFILLER_DAEMON"), &app);
     let command = daemon::command(&program, pipe_override.as_deref());
-    let lock = daemon::Lock(daemon::lock_file(dirs::data_local_dir(), &name));
+    let lock = daemon::lock_file(dirs::data_local_dir(), &name);
+    let context = tauri::generate_context!();
+    #[cfg(not(target_os = "macos"))]
+    let identifier = context.config().identifier.clone();
+
+    // May end this process and start the next version. That replaces the files of the daemon too, so a waiting update
+    // stays where it is while one runs, for example when the app is opened again from the menu.
+    let updates = VelopackApp::build().set_auto_apply_on_startup(!daemon::is_held(&lock));
+    #[cfg(windows)]
+    let updates = updates.set_app_user_model_id(&identifier);
+    { updates }.run();
     let launcher = Mutex::new(daemon::Launcher::new(command));
     let pipe = pipe::Pipe::new(pipe::address(&name, env::var_os("TMPDIR")), move || {
         if let Ok(mut launcher) = launcher.lock() {
@@ -34,10 +45,9 @@ pub fn run() {
         }
     });
 
-    let context = tauri::generate_context!();
     // The desktop finds the entry of a window, with its icon, by this name.
     #[cfg(target_os = "linux")]
-    glib::set_prgname(Some(context.config().identifier.as_str()));
+    glib::set_prgname(Some(identifier.as_str()));
 
     let builder = tauri::Builder::default();
     #[cfg(target_os = "macos")]
@@ -76,7 +86,7 @@ pub fn run() {
         .on_menu_event(shell::on_menu_event)
         .on_window_event(shell::on_window_event)
         .manage(pipe)
-        .manage(lock)
+        .manage(daemon::Lock(lock))
         .manage(shell::Shell::default())
         .invoke_handler(tauri::generate_handler![
             pipe::pipe_open,

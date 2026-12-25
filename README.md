@@ -11,7 +11,7 @@ You design one slide and write placeholders such as `{{Name}}` where the text sh
 It runs on your own computer and does not need Microsoft Office. It goes online only to download pictures that your workbook links to and to look for updates.
 
 > [!IMPORTANT]
-> SlideFiller is the rewrite of Slide Generator and has no release yet. The part that makes the presentations (the daemon) works. The desktop app is only a scaffold, so for now you need to build from source and talk to the daemon with your own client. The last release of the old app is on the [Releases page](https://github.com/thnhmai06/SlideGenerator/releases).
+> SlideFiller is the rewrite of Slide Generator and has no release yet, so for now you need to build it from source. The last release of the old app is on the [Releases page](https://github.com/thnhmai06/SlideGenerator/releases).
 
 ## What it does
 
@@ -31,16 +31,28 @@ It runs on your own computer and does not need Microsoft Office. It goes online 
 
 Files with macros are not accepted.
 
-## Run the daemon
+## Open it for the first time
 
-You need the .NET 11 SDK and a GitHub token for one package feed. [CONTRIBUTING.md](CONTRIBUTING.md#set-up) explains both.
+There is no installer. Unpack the package where you want to keep it and open SlideFiller. It updates itself. The packages are not signed, so your system asks before it opens one:
+
+- **Windows** says "Windows protected your PC". Choose *More info*, then *Run anyway*.
+- **macOS** says the app is damaged or cannot be checked. Move it to *Applications* and run `xattr -dr com.apple.quarantine /Applications/SlideFiller.app` in the Terminal once.
+- **Linux**: allow the AppImage to run with `chmod +x SlideFiller-*.AppImage`. It needs WebKitGTK 4.1, which most desktops have. On Debian and Ubuntu the package is `libwebkit2gtk-4.1-0`.
+
+## Build it
+
+You need the .NET 11 SDK, a GitHub token for one package feed, Bun and Rust. [CONTRIBUTING.md](CONTRIBUTING.md#set-up) explains them.
 
 ```bash
-cd daemon
-dotnet run --project src/SlideFiller/SlideFiller.csproj -- serve
+dotnet build daemon/src/SlideFiller/SlideFiller.csproj
+cd clients/desktop
+bun install
+bun run pack
 ```
 
-Clients talk to it over a named pipe that only your user account can open. [PROTOCOL.md](daemon/PROTOCOL.md) describes every message and ends with a complete example in Python.
+The package is then in `clients/desktop/release`.
+
+The app is a client of a program without a window, the daemon, which makes the presentations. You can write your own client: they talk over a named pipe that only your user account can open. [PROTOCOL.md](daemon/PROTOCOL.md) describes every message and ends with a complete example in Python.
 
 ## Contributing
 

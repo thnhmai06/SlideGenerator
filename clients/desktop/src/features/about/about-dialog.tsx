@@ -5,7 +5,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Icon } from "@/components/ui/icon";
 import { LogoAnimation } from "@/components/ui/logo-animation";
 import { PathRow } from "@/components/ui/path-row";
-import { formatDate } from "@/lib/format";
+import { formatDayOfRelease } from "@/lib/format";
 import { useMirror, useServices, useWords } from "@/services/services";
 import { UpdateCard } from "./update-card";
 
@@ -81,7 +81,7 @@ export function AboutDialog({ onDismiss }: { onDismiss: () => void }) {
           <span className="kit-about__lbl">{text.version}</span>
           {info ? (
             <span className="kit-verline">
-              <b>{text.current}:</b> {info.version} · {formatDate(info.releasedAt)}
+              <b>{text.current}:</b> {info.version} · {formatDayOfRelease(info.releasedAt)}
             </span>
           ) : null}
           <UpdateCard />

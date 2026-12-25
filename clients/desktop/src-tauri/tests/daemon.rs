@@ -58,6 +58,7 @@ fn the_lock_is_waited_for_until_the_daemon_lets_it_go() {
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
 
     // No daemon ever ran.
+    assert!(!daemon::is_held(&path));
     let start = Instant::now();
     daemon::wait_for_exit(&path, Duration::from_secs(20));
     assert!(start.elapsed() < Duration::from_secs(5));
@@ -69,6 +70,7 @@ fn the_lock_is_waited_for_until_the_daemon_lets_it_go() {
     let held = options.open(&path).unwrap();
     #[cfg(unix)]
     held.lock().unwrap();
+    assert!(daemon::is_held(&path));
 
     let short = Duration::from_millis(300);
     let start = Instant::now();

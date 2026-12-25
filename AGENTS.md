@@ -146,8 +146,8 @@ named `SlideFiller.{Layer}.{Module}`.
 There are no `Utilities` files: a helper is named for what it does and lives in its module, or in `SlideFiller.Shared` when
 it is general.
 
-The UI is a separate client of the daemon: `clients/desktop`, a scaffold for now. Nothing in `daemon/` may depend on it.
-A change to a message, a field, a problem or the pipe updates `daemon/PROTOCOL.md` in the same commit.
+The UI is a separate client of the daemon: `clients/desktop`, described in *The desktop app*. Nothing in `daemon/` may
+depend on it. A change to a message, a field, a problem or the pipe updates `daemon/PROTOCOL.md` in the same commit.
 
 Removed in the past and not to be reintroduced by accident: WorkflowCore (and Elsa), `Cryptography`, `Coordinator`,
 `Acquisition`, `Collector`, the Recipe `Node`/`Edge` graph model, DbUp and Dapper (EF Core replaced them), the generic
@@ -298,17 +298,65 @@ connection is closed under it. On Unix the last open pipe instance takes the cli
 After a shutdown request the old process may still hold the lock while it flushes, and a daemon started meanwhile exits 0.
 A client that restarts the daemon waits for the old process to exit, or starts it again while it retries.
 
+## The desktop app
+
+`clients/desktop` is a Tauri 2 app. Its Rust side only does what a web page cannot: it carries the messages of the pipe as
+opaque text, starts the daemon, opens files and dialogs, and draws the tray, the taskbar and the notifications. Everything
+that has a meaning is TypeScript: the contract, the state, the texts and what a notification says. So it can be tested
+without a window.
+
+```
+src/app/         start, top bar, tabs, `desktop.ts` (what the title, tray, taskbar and notifications say)
+src/features/    create, runs (Progress and Results), settings, about; a feature never imports another
+src/components/ui/  shared components, each with its stories
+src/daemon/      the contract, the client, the mirror of the daemon's state
+src/platform/    what is behind the page: `tauri.ts`, or a fake for stories
+src/services/    what the features share: navigation, preferences, leaving
+src/i18n/        en and vi, one file for each feature
+```
+
+- **The mirror** (`daemon/mirror.ts`) holds the runs, the settings and the update as the daemon tells them. It reads
+  everything again after a lost connection and applies an event only when its revision is newer. Nothing guesses what the
+  daemon will do.
+- **No text in the code.** Every text shown is in `src/i18n`. English is the default and the source of the types, so a
+  text missing in Vietnamese does not compile. A `Problem` gets its text from its name, never from `message`.
+- **Large runs.** Events come in batches, components subscribe to the least they need, rows are memoised and long lists
+  draw only what is visible. A run of 20,000 worksheets has to stay smooth.
+- **Quitting goes through `services/leaving.ts`**, from the tray, the window and an update: it asks when runs are at work,
+  then stops the daemon, which pauses them.
+- The preferences of the app are in `Settings/DesktopSettings.json` beside those of the daemon. The draft of New is in the
+  storage of the web view, without passwords.
+- `SLIDEFILLER_PIPE`, `SLIDEFILLER_DAEMON` and `SLIDEFILLER_USER_PATH` run the app beside the installed one.
+- The content security policy is in `tauri.conf.json`. Another address the page loads from has to be added there; links
+  open in the browser through `shell_open_page`, `https` only.
+
+Tests: logic with Vitest, components as Storybook stories (which also check accessibility), and the app against a real
+daemon with Playwright. In the last, `e2e/platform.ts` takes the place of Tauri in a browser. `cargo test` covers the Rust
+side. The tray, the taskbar and the notifications are tried by hand.
+
 ## Releases
 
-Nothing of this version is released yet. Releases will be published through GitHub Releases from CI, and Velopack will
-package the Tauri client together with the daemon. There is no installer: the app is one portable package, and the data is
-never stored beside the program, because an update replaces that folder.
+Nothing of this version is released yet. There is no installer: the app is one portable package with the daemon in the
+folder `daemon/`, because both programs are called `SlideFiller`. The data is never stored beside the program, because an
+update replaces that folder. The packages are not signed.
+
+`bun run pack` in `clients/desktop` makes the package of the system it runs on, with Velopack. The channel of the updates
+is the name of the system, such as `linux-x64`. `package.yml` runs it for all six systems. `release.yml` puts the
+packages in a draft release when it is started by hand, and adds them to a release that is published without. GitHub shows
+the button for it only once the file is on the default branch.
+
+To release a version: raise it in `tauri.conf.json`, `Cargo.toml`, `package.json` and `SlideFiller.csproj` (`pack.ts`
+refuses when the first and the last differ), give its section in `CHANGELOG.md` its number, start `release.yml`, and publish
+the draft.
 
 `CHANGELOG.md` follows Keep a Changelog and is the source of the release notes. Changes a user notices go under
-`[Unreleased]` in the same pull request. The release workflow, which does not exist yet, will cut out the section of the
-version, put a line `Date: yyyy-MM-dd` before it and hand it to `vpk pack --releaseNotes`; `ReleaseNotes` in
-`Domain.Updates` reads that form. It will pass the same date to the build as `RELEASE_DATE`, which `AppRelease` reads. A
-build that is not installed by Velopack has no updates: `update.*` always says `Idle`.
+`[Unreleased]` in the same pull request. `scripts/notes.ts` cuts out the section of the version, or `[Unreleased]` when it
+has none, and puts a line `Date: yyyy-MM-dd` before it, which `ReleaseNotes` in `Domain.Updates` reads. The build gets the
+same date as `RELEASE_DATE`, which `AppRelease` reads. A build that Velopack did not package has no updates: `update.*`
+always says `Idle`.
+
+The daemon downloads an update and the app installs it, when it starts and no daemon runs: installing replaces the files
+of the daemon too. The restart in About therefore waits for the lock of the daemon.
 
 ## Workflows: a queue of independent jobs
 
@@ -823,7 +871,10 @@ for this; replicate the pattern in any new service that logs file paths from ext
 - A full disk is told as `Daemon.DiskFull` only where the daemon writes files of a run; the database and the settings
   still give `Daemon.Failed`.
 - StreamJsonRpc sets no message-size limit; the pipe is protected only by `CurrentUserOnly`.
-- Installing an update has not been tried with the Tauri client and the daemon in one package.
+- Installing an update was tried on Linux only, with a package put where the daemon downloads it to.
+- On macOS, quitting from the menu of the dock does not ask, and the daemon goes on until its runs are done.
+- Linux has no taskbar progress without an end, and Windows reports a click on a notification only while it is on the screen.
+- An app that starts before the tray of the desktop does (a restored session) has no tray until it is started again.
 
 ## Invariants Checklist
 

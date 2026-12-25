@@ -1,0 +1,65 @@
+name: "Package"
+
+# Makes the package of every system. Nothing is released here: the packages are artifacts of the run.
+on:
+  workflow_call:
+    inputs:
+      date:
+        description: "The day of the release, yyyy-MM-dd"
+        type: string
+        required: true
+  push:
+    paths:
+      - "clients/desktop/scripts/**"
+      - "clients/desktop/.config/**"
+      - ".github/workflows/package.yml"
+
+permissions:
+  contents: read
+  packages: read
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+
+jobs:
+  package:
+    name: package-${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: windows-x64, runner: windows-latest }
+          - { name: windows-arm64, runner: windows-11-arm }
+          - { name: linux-x64, runner: ubuntu-22.04 } # the oldest one: an AppImage needs the glibc it was built with
+          - { name: linux-arm64, runner: ubuntu-22.04-arm }
+          - { name: macos-x64, runner: macos-26-intel }
+          - { name: macos-arm64, runner: macos-latest }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: daemon/global.json
+      - name: Install the libraries of the web view and of the package
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev squashfs-tools
+      - run: bun install --frozen-lockfile
+        working-directory: clients/desktop
+      - run: bun run pack
+        working-directory: clients/desktop
+        env:
+          RELEASE_DATE: ${{ inputs.date }}
+          SYNCFUSION_LICENSE_KEY: ${{ secrets.SYNCFUSION_LICENSE_KEY || 'empty' }}
+          GITHUB_USERNAME: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package-${{ matrix.name }}
+          path: clients/desktop/release
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
