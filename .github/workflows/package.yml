@@ -8,14 +8,7 @@ on:
         description: "The day of the release, yyyy-MM-dd"
         type: string
         required: true
-  push:
-    paths:
-      - "assets/logo/icons/**"
-      - "clients/desktop/scripts/**"
-      - "clients/desktop/.config/**"
-      - "clients/desktop/e2e/package.spec.ts"
-      - "daemon/src/**/*.csproj"
-      - ".github/workflows/package.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read

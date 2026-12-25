@@ -345,9 +345,10 @@ folder `daemon/`, because both programs are called `SlideFiller`. The data is ne
 update replaces that folder. The packages are not signed.
 
 `bun run pack` in `clients/desktop` makes the package of the system it runs on, with Velopack. The channel of the updates
-is the name of the system, such as `linux-x64`. `package.yml` runs it for all six systems. `release.yml` puts the
-packages in a draft release when it is started by hand, and adds them to a release that is published without. GitHub shows
-the button for it only once the file is on the default branch.
+is the name of the system, such as `linux-x64`. `package.yml` runs it for all six systems, for a release or when it
+is started by hand, never on a push. Start it after a change of a library, of the build of the daemon or of the packaging.
+`release.yml` puts the packages in a draft release when it is started by hand, and adds them to a release that is published
+without. GitHub shows the buttons for both only once the files are on the default branch.
 
 The daemon is published trimmed (`SlideFiller.csproj`): the package is about a tenth smaller. Trimming loses the machine code of
 .NET, so all but the large libraries is compiled again (`PublishReadyToRun`), which makes the start faster than uncut. Only .NET and the libraries
