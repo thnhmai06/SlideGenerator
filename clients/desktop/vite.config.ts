@@ -23,5 +23,7 @@ export default defineConfig(({ mode }) => ({
     host: host || false,
     hmr: host ? { protocol: "ws", host, port: 1421 } : undefined,
     watch: { ignored: ["**/src-tauri/**"] },
+    // The logos are links into the assets that the whole project shares.
+    fs: { allow: [".", "../../assets"] },
   },
 }));

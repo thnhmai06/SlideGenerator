@@ -5,6 +5,7 @@ on:
   push:
     paths: &paths
       - "clients/desktop/**"
+      - "assets/**"
       - "daemon/src/**"
       - "daemon/tests/fixtures/protocol/**"
       - ".github/workflows/desktop.yml"

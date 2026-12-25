@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - "daemon/src/**"
+      - "assets/logo/ico/**"
       - "daemon/tests/**"
       - "daemon/Directory.Build.props"
       - "daemon/Directory.Packages.props"
@@ -17,6 +18,7 @@ on:
     types: [ ready_for_review ]
     paths:
       - "daemon/src/**"
+      - "assets/logo/ico/**"
       - "daemon/tests/**"
       - "daemon/Directory.Build.props"
       - "daemon/Directory.Packages.props"
