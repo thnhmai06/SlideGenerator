@@ -13,7 +13,12 @@ export function logText(words: Words, line: Line, workbook = ""): string {
     | undefined;
   if (text) {
     const causes = "causes" in content ? content.causes.map((c) => problemText(words, c)).join("; ") : "";
-    return text(content as Content, { workbook, causes });
+    try {
+      return text(content as Content, { workbook, causes });
+    } catch {
+      // The log of an older version holds other data under the same type.
+      return line.message ?? content.type;
+    }
   }
   // A type of a newer daemon has only its English sentence: a problem carries it, any other content leaves it on the line.
   const problem = problemText(words, content as Problem) as string | undefined;

@@ -69,6 +69,9 @@ What users notice in each version. The format follows [Keep a Changelog](https:/
 - A file that is not a picture and a picture that cannot be cropped are told apart, and the log of the run says why.
 - When one way to cut a picture fails, the next one you chose is used. An error of the app is told as that, not as a picture
   that is wrong.
+- A cell with an Excel error such as `#N/A` counts as blank: the next column you chose is used, and the error is never
+  written on a slide.
+- The log says which column each text came from. A text that no column gives stays empty and is counted as a warning.
 - A row whose picture columns are all blank is told in the log and counted as a warning.
 - When the app cannot write to its own folder the file stops and says so. Allow it and resume.
 - A cell that looks like an internal tag, such as `<pb_99999999999/>`, no longer stops the worksheet.

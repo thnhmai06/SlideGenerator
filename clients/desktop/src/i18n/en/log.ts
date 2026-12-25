@@ -1,9 +1,14 @@
-import type { Contents } from "@/daemon/contract";
+import type { Contents, SkippedColumn } from "@/daemon/contract";
 import { formatCount, formatNumber } from "@/lib/format";
 import { fileName } from "@/lib/paths";
 
 /** A count in a sentence, with its word in the right number. */
 const many = (count: number, one: string, more = `${one}s`) => `${formatNumber(count)} ${count === 1 ? one : more}`;
+
+const skipped = (columns: SkippedColumn[]) =>
+  columns.length
+    ? ` (${columns.map((c) => `${c.column} ${c.error ? `has the error ${c.error}` : "is blank"}`).join(", ")})`
+    : "";
 
 type Texts = { [T in keyof Contents]: (content: Contents[T], at: { workbook: string; causes: string }) => string };
 
@@ -34,9 +39,12 @@ const lines: Texts = {
   "Worksheet.SlideLinksRemoved": () => "Removed the links to other slides in the template",
   "Worksheet.Saved": (c) => `Saved ${fileName(c.path)}`,
   "Worksheet.NothingToCreate": () => "No rows, so no file was made",
-  "Row.TextsFilled": (c) => `Filled ${many(c.count, "placeholder")}`,
+  "Row.TextsFilled": (c) =>
+    `Filled ${many(c.texts.length, "placeholder")}: ${c.texts.map((t) => `${t.placeholder} ← ${t.column}${skipped(t.skipped)}`).join(", ")}`,
+  "Row.TextsMissing": (c) =>
+    `No text for ${many(c.texts.length, "placeholder")}, left empty: ${c.texts.map((t) => `${t.placeholder}${skipped(t.skipped)}`).join(", ")}`,
   "Picture.Placed": (c) =>
-    `Placed a picture in “${c.shape}” from column “${c.column}”${c.skipped?.length ? ", found no face and used the next crop" : ""}`,
+    `Placed a picture in “${c.shape}” from column “${c.column}”${c.skipped.length ? ", found no face and used the next crop" : ""}`,
   "Picture.Recovered": (c, { causes }) => `Had to use another way to get a picture for “${c.shape}”: ${causes}`,
   "Picture.Missing": (c, { causes }) =>
     `No picture for “${c.shape}”, ${c.usedFallback ? "used the replacement picture" : "kept the one of the template"}: ${causes || "the columns are blank"}`,

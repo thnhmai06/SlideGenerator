@@ -1,6 +1,10 @@
+import type { SkippedColumn } from "@/daemon/contract";
 import { formatCount, formatNumber } from "@/lib/format";
 import { fileName } from "@/lib/paths";
 import type { log as en } from "../en/log";
+
+const skipped = (columns: SkippedColumn[]) =>
+  columns.length ? ` (${columns.map((c) => `${c.column} ${c.error ? `bị lỗi ${c.error}` : "trống"}`).join(", ")})` : "";
 
 const lines: typeof en.lines = {
   "Run.Started": (c) => `Bắt đầu lượt chạy: ${formatCount(c.worksheets)} worksheet`,
@@ -27,9 +31,12 @@ const lines: typeof en.lines = {
   "Worksheet.SlideLinksRemoved": () => "Đã bỏ liên kết tới slide khác trong file mẫu",
   "Worksheet.Saved": (c) => `Đã lưu ${fileName(c.path)}`,
   "Worksheet.NothingToCreate": () => "Không có hàng nào, không tạo file",
-  "Row.TextsFilled": (c) => `Đã điền ${formatNumber(c.count)} placeholder`,
+  "Row.TextsFilled": (c) =>
+    `Đã điền ${formatNumber(c.texts.length)} placeholder: ${c.texts.map((t) => `${t.placeholder} ← ${t.column}${skipped(t.skipped)}`).join(", ")}`,
+  "Row.TextsMissing": (c) =>
+    `Không có chữ cho ${formatNumber(c.texts.length)} placeholder, để trống: ${c.texts.map((t) => `${t.placeholder}${skipped(t.skipped)}`).join(", ")}`,
   "Picture.Placed": (c) =>
-    `Đã đặt ảnh vào “${c.shape}”, lấy từ cột “${c.column}”${c.skipped?.length ? ", không thấy khuôn mặt nên dùng cách cắt tiếp theo" : ""}`,
+    `Đã đặt ảnh vào “${c.shape}”, lấy từ cột “${c.column}”${c.skipped.length ? ", không thấy khuôn mặt nên dùng cách cắt tiếp theo" : ""}`,
   "Picture.Recovered": (c, { causes }) => `Phải dùng cách khác để có ảnh cho “${c.shape}”: ${causes}`,
   "Picture.Missing": (c, { causes }) =>
     `Không có ảnh cho “${c.shape}”, ${c.usedFallback ? "dùng ảnh thay thế" : "giữ ảnh của file mẫu"}: ${causes || "các cột đều trống"}`,

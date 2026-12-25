@@ -87,6 +87,11 @@ public sealed class SummarizeTests
 			RowsRead.Add(rowIndex);
 			return [$"r{rowIndex}"];
 		}
+
+		public override IReadOnlySet<int> GetRowErrors(int rowIndex)
+		{
+			return new HashSet<int>();
+		}
 	}
 
 	private sealed class FakeShape(bool hasImage) : Shape

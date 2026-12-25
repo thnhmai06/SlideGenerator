@@ -71,12 +71,37 @@ public sealed record WorksheetNothingToCreate : LogContent
 	public override string Message => "There is no row, so there is nothing to make.";
 }
 
+/// <summary>A column that gave no text for a row.</summary>
+/// <param name="Column">The name of the column.</param>
+/// <param name="Error">The error of the spreadsheet in its cell, such as <c>#N/A</c>, or <see langword="null" /> when it is blank.</param>
+public sealed record SkippedColumn(string Column, string? Error);
+
+/// <summary>Where the text of a placeholder came from.</summary>
+/// <param name="Placeholder">The name of the placeholder.</param>
+/// <param name="Column">The column that gave the text.</param>
+/// <param name="Skipped">The columns before it that gave none.</param>
+public sealed record FilledText(string Placeholder, string Column, IReadOnlyList<SkippedColumn> Skipped);
+
+/// <summary>A placeholder that stays empty.</summary>
+/// <param name="Placeholder">The name of the placeholder.</param>
+/// <param name="Skipped">Its columns, none of which gave a text.</param>
+public sealed record MissingText(string Placeholder, IReadOnlyList<SkippedColumn> Skipped);
+
 /// <summary>The texts of a slide were filled.</summary>
-/// <param name="Count">How many placeholders were filled.</param>
-public sealed record RowTextsFilled(int Count) : LogContent
+/// <param name="Texts">Each placeholder that has a text now.</param>
+public sealed record RowTextsFilled(IReadOnlyList<FilledText> Texts) : LogContent
 {
 	/// <inheritdoc />
-	public override string Message => $"Filled {Count} placeholders.";
+	public override string Message => $"Filled {Texts.Count} placeholders.";
+}
+
+/// <summary>No column gave a text for some placeholders of a row, so they stay empty.</summary>
+/// <param name="Texts">Each placeholder without a text.</param>
+public sealed record RowTextsMissing(IReadOnlyList<MissingText> Texts) : LogContent
+{
+	/// <inheritdoc />
+	public override string Message =>
+		$"No text for {string.Join(", ", Texts.Select(text => $"'{text.Placeholder}'"))}.";
 }
 
 /// <summary>A picture of the source was put into a shape.</summary>

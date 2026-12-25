@@ -245,6 +245,7 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 	private sealed record SheetRows(
 		IReadOnlyList<int> Numbers,
 		Records Records,
+		IReadOnlyList<IReadOnlySet<ColumnIdentifier>> Errors,
 		IReadOnlyDictionary<ColumnIdentifier, int> Headers,
 		IReadOnlySet<ColumnIdentifier> Duplicates);
 
@@ -268,7 +269,8 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 			var duplicates = WorksheetRows.Duplicates(worksheet);
 			var count = Math.Max(0, worksheet.RowCount - 1);
 			var rows = (filter?.GetIndices(count) ?? Enumerable.Range(1, count)).ToList();
-			return new SheetRows(rows, WorksheetRows.ReadRows(worksheet, headers, rows), headers, duplicates);
+			return new SheetRows(rows, WorksheetRows.ReadRows(worksheet, headers, rows),
+				WorksheetRows.ReadErrors(worksheet, headers, rows), headers, duplicates);
 		}
 	}
 
@@ -331,7 +333,7 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 				PrefetchAhead(records, i, images);
 
 				var slide = working.AddSlide(source);
-				FillTexts(slide, records[i], placeholders, log);
+				if (!FillTexts(slide, records[i], sheet.Errors[i], placeholders, log)) warned.Add(number);
 
 				var unplaced = await PlacePicturesAsync(picker, slide, records[i], row, log, ct)
 					.ConfigureAwait(false);
@@ -368,12 +370,25 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 		}
 	}
 
-	private void FillTexts(Slide slide, IReadOnlyDictionary<ColumnIdentifier, string> record, HashSet<string> placeholders, ILog log)
+	// Whether every placeholder has a text.
+	private bool FillTexts(Slide slide, IReadOnlyDictionary<ColumnIdentifier, string> record,
+		IReadOnlySet<ColumnIdentifier> errors, HashSet<string> placeholders, ILog log)
 	{
-		var values = BuildRowTextValues(record, Plan.TextInstructions);
+		var texts = BuildRowTexts(record, errors, Plan.TextInstructions);
+		var values = texts.ToDictionary(text => text.Key, text => text.Value.Value);
 		foreach (var box in slide.TextBoxes) _services.Text.Compose(box, values);
 		if (Plan.FillNotes && slide.Notes is { } notes) _services.Text.Compose(notes, values);
-		log.Write(LogLevel.Information, new RowTextsFilled(placeholders.Count(values.ContainsKey)));
+
+		var named = placeholders.Where(texts.ContainsKey).Select(name => (Name: name, Text: texts[name])).ToList();
+		var filled = named.Where(item => item.Text.Column is not null)
+			.Select(item => new FilledText(item.Name, item.Text.Column!, item.Text.Skipped)).ToList();
+		if (filled.Count > 0) log.Write(LogLevel.Information, new RowTextsFilled(filled));
+
+		// Columns the worksheet does not have were told once for the whole worksheet.
+		var missing = named.Where(item => item.Text is { Column: null, Skipped.Count: > 0 })
+			.Select(item => new MissingText(item.Name, item.Text.Skipped)).ToList();
+		if (missing.Count > 0) log.Write(LogLevel.Warning, new RowTextsMissing(missing));
+		return missing.Count == 0;
 	}
 
 	// Looks for what the recipe names in the files as they are now, and logs what the log was not told yet.
@@ -442,14 +457,15 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 		Announce(new RowProgressed(Workflow.Name, Plan.WorkbookName, Plan.Name, row, slide, status, stage));
 	}
 
-	internal static IReadOnlyDictionary<string, string> BuildRowTextValues(
-		IReadOnlyDictionary<ColumnIdentifier, string> rowValues, IReadOnlyList<TextInstruction> instructions)
+	internal static IReadOnlyDictionary<string, RowText> BuildRowTexts(
+		IReadOnlyDictionary<ColumnIdentifier, string> rowValues, IReadOnlySet<ColumnIdentifier> errors,
+		IReadOnlyList<TextInstruction> instructions)
 	{
-		var result = new Dictionary<string, string>();
+		var result = new Dictionary<string, RowText>();
 		foreach (var instruction in instructions)
 		{
-			var value = RowValues.GetSource(rowValues, instruction.Columns);
-			foreach (var placeholder in instruction.Placeholders) result[placeholder] = value;
+			var text = RowValues.GetText(rowValues, errors, instruction.Columns);
+			foreach (var placeholder in instruction.Placeholders) result[placeholder] = text;
 		}
 
 		return result;

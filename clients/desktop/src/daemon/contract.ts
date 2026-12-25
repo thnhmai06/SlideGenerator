@@ -208,6 +208,9 @@ export type Problem = Problems[keyof Problems];
 
 export type Level = "Trace" | "Debug" | "Information" | "Warning" | "Error" | "Critical";
 
+/** A column that gave no text: blank, or with an error of Excel such as `#N/A`. */
+export type SkippedColumn = { column: string; error: string | null };
+
 type ContentData = {
   "Run.Started": { worksheets: number };
   "Run.Paused": object;
@@ -226,7 +229,8 @@ type ContentData = {
   "Worksheet.SlideLinksRemoved": object;
   "Worksheet.Saved": { path: string };
   "Worksheet.NothingToCreate": object;
-  "Row.TextsFilled": { count: number };
+  "Row.TextsFilled": { texts: { placeholder: string; column: string; skipped: SkippedColumn[] }[] };
+  "Row.TextsMissing": { texts: { placeholder: string; skipped: SkippedColumn[] }[] };
   "Picture.Placed": { shape: string; column: string; crop: Crop | null; skipped: Crop[] };
   "Picture.Recovered": { shape: string; causes: Problem[] };
   "Picture.Missing": { shape: string; usedFallback: boolean; causes: Problem[] };

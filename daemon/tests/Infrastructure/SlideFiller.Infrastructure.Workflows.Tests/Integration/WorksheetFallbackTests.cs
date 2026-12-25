@@ -22,6 +22,7 @@ using SlideFiller.Application.Generation.Services;
 using SlideFiller.Application.Images.Ports;
 using SlideFiller.Domain.Documents.Presentations;
 using SlideFiller.Domain.Documents.Workbooks;
+using SlideFiller.Domain.Generation.Jobs;
 using SlideFiller.Domain.Generation.Pictures;
 using SlideFiller.Domain.Generation.Recipes;
 using SlideFiller.Domain.Images.Cropping;
@@ -43,6 +44,70 @@ public sealed class WorksheetFallbackTests : IDisposable
 	{
 		_files.Dispose();
 	}
+
+	#region Texts
+
+	/// <summary>A blank or broken first column gives way to the next, which is told without a warning.</summary>
+	[Fact]
+	public async Task Run_LaterColumnGivesTheText_IsToldWithoutAWarning()
+	{
+		_files.Cells(["First", "Second", "Third"], ["", "!#N/A", "rec-1"]);
+		await using var harness = new WorkflowTestHarness();
+
+		var job = await RunTextAsync(harness, "First", "Second", "Third");
+
+		job.Warnings.Should().Be(0);
+		Contents(harness, LogLevel.Information).OfType<RowTextsFilled>().Should().ContainSingle()
+			.Which.Texts.Should().BeEquivalentTo([
+				new FilledText("Provider", "Third", [new SkippedColumn("First", null), new SkippedColumn("Second", "#N/A")])
+			]);
+		(await JobFiles.RecordsOn(harness, _files.Output)).Should().Equal("rec-1");
+	}
+
+	/// <summary>A place that no column fills stays empty with one warning a row, and never shows the error.</summary>
+	[Fact]
+	public async Task Run_NoColumnGivesAText_LeavesItEmptyAndWarnsOncePerRow()
+	{
+		_files.Cells(["First", "Second"], ["!#REF!", ""], ["rec-2", ""]);
+		await using var harness = new WorkflowTestHarness();
+
+		var job = await RunTextAsync(harness, "First", "Second");
+
+		job.Warnings.Should().Be(1);
+		Contents(harness, LogLevel.Warning).Should().ContainSingle().Which.Should().BeOfType<RowTextsMissing>()
+			.Which.Texts.Should().BeEquivalentTo([
+				new MissingText("Provider", [new SkippedColumn("First", "#REF!"), new SkippedColumn("Second", null)])
+			]);
+		(await harness.TextsOfAsync(_files.Output, TestContext.Current.CancellationToken)).Should()
+			.NotContain(text => text.Contains("#REF!"));
+	}
+
+	/// <summary>What someone typed is a text, whatever it looks like.</summary>
+	[Fact]
+	public async Task Run_TypedTextLooksLikeAnError_IsWritten()
+	{
+		_files.Cells(["First", "Second"], ["#N/A", "rec-1"]);
+		await using var harness = new WorkflowTestHarness();
+
+		var job = await RunTextAsync(harness, "First", "Second");
+
+		job.Warnings.Should().Be(0);
+		(await harness.TextsOfAsync(_files.Output, TestContext.Current.CancellationToken)).Should()
+			.ContainSingle().Which.Should().Contain("#N/A");
+	}
+
+	private Task<WorksheetJob> RunTextAsync(WorkflowTestHarness harness, params string[] columns)
+	{
+		return RunAsync(harness, _files.Plan() with
+		{
+			TextInstructions =
+			[
+				new TextInstruction(new HashSet<string> { "Provider" }, [.. columns.Select(name => new ColumnIdentifier(name))])
+			]
+		});
+	}
+
+	#endregion
 
 	#region Pictures
 
@@ -140,15 +205,17 @@ public sealed class WorksheetFallbackTests : IDisposable
 		return path;
 	}
 
-	private async Task<WorksheetJob> RunAsync(WorkflowTestHarness harness, params string[] pictures)
+	private Task<WorksheetJob> RunAsync(WorkflowTestHarness harness, params string[] pictures)
 	{
-		var plan = _files.Plan(images: pictures.Length == 0
-			? []
-			:
-			[
-				new ImageInstruction(new HashSet<ShapeIdentifier> { new("Picture 7") },
-					[.. pictures.Select(name => new ColumnIdentifier(name))], new ImageEditInstruction([Face, Middle]))
-			]);
+		return RunAsync(harness, _files.Plan(images:
+		[
+			new ImageInstruction(new HashSet<ShapeIdentifier> { new("Picture 7") },
+				[.. pictures.Select(name => new ColumnIdentifier(name))], new ImageEditInstruction([Face, Middle]))
+		]));
+	}
+
+	private static async Task<WorksheetJob> RunAsync(WorkflowTestHarness harness, PresentationPlan plan)
+	{
 		var workflow = await harness.StartAsync([plan with { AllowLocalPaths = true }], "fallback");
 		await harness.IdleAsync();
 		workflow.Status.Should().Be(Status.Complete, harness.ReadLog(workflow.Name));

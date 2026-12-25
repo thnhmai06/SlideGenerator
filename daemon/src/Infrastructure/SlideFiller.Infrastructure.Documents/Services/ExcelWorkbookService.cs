@@ -139,6 +139,7 @@ internal sealed class ExcelWorkbookService : IWorkbookService
 	private static ExcelWorksheet ReadSheet(IExcelDataReader reader, string name)
 	{
 		var cells = new List<string[]>();
+		var failed = new List<(int Row, int Column)>();
 		int minRow = int.MaxValue, maxRow = -1, minColumn = int.MaxValue, maxColumn = -1;
 		for (var row = 0; reader.Read(); row++)
 		{
@@ -147,6 +148,7 @@ internal sealed class ExcelWorkbookService : IWorkbookService
 			{
 				values[column] = CellText.Read(reader, column);
 				if (values[column].Length == 0) continue;
+				if (reader.GetCellError(column) is not null) failed.Add((row, column));
 				minRow = Math.Min(minRow, row);
 				maxRow = row;
 				minColumn = Math.Min(minColumn, column);
@@ -156,7 +158,7 @@ internal sealed class ExcelWorkbookService : IWorkbookService
 			cells.Add(values);
 		}
 
-		if (maxRow < 0) return new ExcelWorksheet(name, 1, 1, []);
+		if (maxRow < 0) return new ExcelWorksheet(name, 1, 1, [], new Dictionary<int, IReadOnlySet<int>>());
 
 		var rows = new List<IReadOnlyList<string>>();
 		for (var row = minRow; row <= maxRow; row++)
@@ -167,6 +169,8 @@ internal sealed class ExcelWorkbookService : IWorkbookService
 			rows.Add(line);
 		}
 
-		return new ExcelWorksheet(name, minRow + 1, minColumn + 1, rows);
+		var errors = failed.GroupBy(cell => cell.Row - minRow).ToDictionary(group => group.Key,
+			IReadOnlySet<int> (group) => group.Select(cell => cell.Column - minColumn).ToHashSet());
+		return new ExcelWorksheet(name, minRow + 1, minColumn + 1, rows, errors);
 	}
 }

@@ -129,7 +129,8 @@ public static class ProblemNames
 		["Worksheet.Read"] = typeof(RowsContent),
 		["Worksheet.RowsChanged"] = typeof(ChangeContent),
 		["Worksheet.Saved"] = typeof(SavedContent),
-		["Row.TextsFilled"] = typeof(CountContent),
+		["Row.TextsFilled"] = typeof(FilledContent),
+		["Row.TextsMissing"] = typeof(EmptyContent),
 		["Picture.Placed"] = typeof(PlacedContent),
 		["Picture.Recovered"] = typeof(RecoveredContent),
 		["Picture.Missing"] = typeof(MissingContent)

@@ -575,12 +575,17 @@ Content of the log of a run (▲: counted as a warning):
 | worksheet | `Worksheet.SlideLinksRemoved` ▲ | | the template links to other slides; once per worksheet |
 | worksheet | `Worksheet.Saved` | `path` | the result is in place |
 | worksheet | `Worksheet.NothingToCreate` | | no row was left and no slide was made |
-| row | `Row.TextsFilled` | `count` | |
+| row | `Row.TextsFilled` | `texts: { placeholder, column, skipped }[]` | the placeholders that have a text and the column it came from |
+| row | `Row.TextsMissing` ▲ | `texts: { placeholder, skipped }[]` | the placeholders that stay empty, because no column has a text; once per row |
 | row | `Picture.Placed` | `shape`, `column`, `crop`, `skipped: Crop[]` | `skipped`: the crops before it that found nothing to go by, such as a face |
 | row | `Picture.Recovered` ▲ | `shape`, `causes: Problem[]` | the picture was placed, but the app failed on the way (`Picture.ProcessingFailed`) and another crop or column was used; once per picture |
 | row | `Picture.Missing` ▲ | `shape`, `usedFallback`, `causes: Problem[]` | once per picture, whatever was tried; no `causes`: all columns are blank |
 | row | a `Picture.*` problem | | what was wrong with a column before the one that gave the picture |
 | row | `Row.Done` | `slide` | |
+
+`skipped` lists the columns that were tried before and gave no text, `{ column: string, error: string | null }[]`: `error` is
+the error of Excel in the cell, such as `#N/A`, and `null` when the cell is blank. An error counts as blank. The same text
+typed by someone, or in a `.csv` or `.tsv` file, is a text like any other.
 
 An error is written once, on its own level, as a line whose content is the `Problem`. The end of the run only summarizes
 it. To build the list of rows of a worksheet, read this log: for a row that appears more than once the last `Row.Done`

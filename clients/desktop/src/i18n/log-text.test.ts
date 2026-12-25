@@ -24,6 +24,27 @@ test("logText_noCause_saysTheColumnsAreBlank", () => {
   expect(logText(vi, missing)).toContain("các cột đều trống");
 });
 
+test("logText_texts_nameEachColumnAndWhatWasSkipped", () => {
+  const skipped = [
+    { column: "Name", error: null },
+    { column: "Alias", error: "#N/A" },
+  ];
+  const texts = [
+    { placeholder: "Who", column: "Old name", skipped },
+    { placeholder: "Class", column: "Class", skipped: [] },
+  ];
+  expect(logText(vi, line({ type: "Row.TextsFilled", texts }))).toBe(
+    "Đã điền 2 placeholder: Who ← Old name (Name trống, Alias bị lỗi #N/A), Class ← Class",
+  );
+  expect(logText(en, line({ type: "Row.TextsMissing", texts: [{ placeholder: "Who", skipped }] }, "Warning"))).toBe(
+    "No text for 1 placeholder, left empty: Who (Name is blank, Alias has the error #N/A)",
+  );
+});
+
+test("logText_ofAnOlderVersion_keepsItsSentence", () => {
+  expect(logText(en, line({ type: "Row.TextsFilled", count: 4 }))).toBe("raw");
+});
+
 test("logText_aSkippedCrop_isToldWithThePicture", () => {
   const placed = { type: "Picture.Placed", shape: "Portrait", column: "Photo", crop: null };
   expect(logText(en, line({ ...placed, skipped: [] }))).toBe("Placed a picture in “Portrait” from column “Photo”");

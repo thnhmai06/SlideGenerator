@@ -67,7 +67,14 @@ function makeLog(): string {
     line(null, "Warning", { type: "Worksheet.SlideLinksRemoved" }, 2),
   ];
   for (let row = 1; row <= ROWS; row++) {
-    lines.push(line(row, "Information", { type: "Row.TextsFilled", count: 5 }, 2));
+    lines.push(
+      line(
+        row,
+        "Information",
+        { type: "Row.TextsFilled", texts: [{ placeholder: "Name", column: "Name", skipped: [] }] },
+        2,
+      ),
+    );
     lines.push(line(row, "Information", { type: "Row.Done", slide: row }, 2));
   }
   return `${lines.join("\n")}\n`;

@@ -559,7 +559,9 @@ than a rule that fits in one sentence.
 - **One slide at a time**: copy the template slide, fill the text (`TextComposer`, on every `TextBox` of the slide, and on
   the speaker notes when `fillNotes` is on), then place the pictures. `ct.ThrowIfCancellationRequested()` is called before each slide.
   A slide interrupted in the middle is dropped.
-- **Text.** For each `TextInstruction` the first column with a non-blank cell wins. All blank gives empty text. A
+- **Text.** For each `TextInstruction` the first column with a non-blank cell wins. A cell with an error of Excel counts as
+  blank (`Worksheet.GetRowErrors`, by the type of the cell, so a typed `#N/A` is a text). All blank gives empty text and
+  one warning a row, `Row.TextsMissing`. The log names columns and error codes, never what a cell holds. A
   placeholder no column is bound to stays as it is written, so a forgotten one is visible.
 - **Pictures** (`PicturePicker`). The columns are tried in turn and the first that gives a *usable* picture wins, then the
   fallback, then the template keeps its own. Example: column "Ảnh" has a dead link and "Ảnh cũ" a good one, so the slide
@@ -572,7 +574,7 @@ than a rule that fits in one sentence.
 - **What a cell may mean** is decided by `ImageSourcePolicy` alone: a full local path (only with `allowLocalPaths`), an
   `http`/`https` URL with a dotted DNS or IP host (a value without `://` gets `https://` first), or nothing usable. The
   fallback picture belongs to the author of the request and is exempt.
-- **Warnings** are missing pictures, pictures the app failed on, removed links to other slides, and the names the recipe uses that the files do not
+- **Warnings** are missing texts, missing pictures, pictures the app failed on, removed links to other slides, and the names the recipe uses that the files do not
   have (`MissingNames`: column, duplicate column, picture shape, placeholder), and nothing else. A missing column counts
   only when the worksheet has none of the columns of its instruction. The compiler and the job share that rule. They
   describe the file as it is: a slide made again is not counted twice, and `WorksheetState.Missing` keeps a name from

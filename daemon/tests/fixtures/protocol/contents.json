@@ -60,7 +60,32 @@
   },
   "Row.TextsFilled": {
     "type": "Row.TextsFilled",
-    "count": 4
+    "texts": [
+      {
+        "placeholder": "Name",
+        "column": "Old name",
+        "skipped": [
+          {
+            "column": "Name",
+            "error": null
+          }
+        ]
+      }
+    ]
+  },
+  "Row.TextsMissing": {
+    "type": "Row.TextsMissing",
+    "texts": [
+      {
+        "placeholder": "Score",
+        "skipped": [
+          {
+            "column": "Score",
+            "error": "#N/A"
+          }
+        ]
+      }
+    ]
   },
   "Picture.Placed": {
     "type": "Picture.Placed",
