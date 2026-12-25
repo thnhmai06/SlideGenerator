@@ -138,7 +138,7 @@ named `SlideFiller.{Layer}.{Module}`.
 │   └── tools/ApplyCopyright/           — build-time tool (in the slnx, not a module)
 ├── .env(.example)                      — Syncfusion license and MCP key, GitHub Packages credentials (`.env` is git-ignored)
 ├── CHANGELOG.md                        — what users notice, per version; the source of the release notes
-├── assets/                             — logos and other artwork; the app and the daemon only hold links to them (`logo/icons` is made by `bunx tauri icon` from `logo/ico/app-icon.svg`). Git on Windows needs the Developer Mode and `core.symlinks` for the links
+├── assets/                             — logos and other artwork; the app and the daemon only hold links to them (`logo/icons` holds `app-icon.*` and what `bunx tauri icon` makes from `app-icon.svg`). Git on Windows needs the Developer Mode and `core.symlinks` for the links
 ├── clients/desktop/                    — Tauri 2 + Vite + React + TypeScript (Bun) UI; a client of the daemon, outside `daemon/`
 │   └── src/                            — feature-based: `app/` (bootstrap, router), `features/<name>/` (components, store, hooks; features never import each other), `components/ui/` (shared primitives), `daemon/` (client of the daemon), `lib/` (pure helpers)
 └── .github/                            — workflows (daemon, desktop, integration, package, release, codeql), codeql config, CODEOWNERS
