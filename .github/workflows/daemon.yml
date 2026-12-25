@@ -1,47 +1,23 @@
 name: "Daemon"
 
+# The daemon on its own. `ci.yml` decides when and on which systems.
 on:
-  workflow_dispatch:
-  push:
-    paths:
-      - "daemon/src/**"
-      - "assets/logo/ico/**"
-      - "daemon/tests/**"
-      - "daemon/Directory.Build.props"
-      - "daemon/Directory.Packages.props"
-      - "daemon/global.json"
-      - "daemon/nuget.config"
-      - "daemon/*.slnx"
-      - "daemon/Taskfile.yml"
-      - ".github/workflows/daemon.yml"
-  pull_request:
-    types: [ ready_for_review ]
-    paths:
-      - "daemon/src/**"
-      - "assets/logo/ico/**"
-      - "daemon/tests/**"
-      - "daemon/Directory.Build.props"
-      - "daemon/Directory.Packages.props"
-      - "daemon/global.json"
-      - "daemon/nuget.config"
-      - "daemon/*.slnx"
-      - "daemon/Taskfile.yml"
-      - ".github/workflows/daemon.yml"
-  release:
-    types: [ published ]
+  workflow_call:
+    inputs:
+      systems:
+        description: "The systems to run on, a JSON list of name and runner"
+        type: string
+        required: true
 
 permissions:
   contents: read
   actions: read
   packages: read
 
-concurrency:
-  group: daemon-${{ github.ref }}
-  cancel-in-progress: true
-
 env:
   DOTNET_NOLOGO: "true"
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  FluentAssertionsSkill: "false" # its projects build at the same time and lock the same file on Windows
   SYNCFUSION_LICENSE_KEY: ${{ secrets.SYNCFUSION_LICENSE_KEY || 'empty' }}
   GITHUB_USERNAME: ${{ github.actor }}
   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -54,13 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { name: windows-x64, runner: windows-latest }
-          - { name: windows-arm64, runner: windows-11-arm }
-          - { name: linux-x64, runner: ubuntu-latest }
-          - { name: linux-arm64, runner: ubuntu-26.04-arm }
-          - { name: macos-x64, runner: macos-26-intel }
-          - { name: macos-arm64, runner: macos-latest }
+        include: ${{ fromJSON(inputs.systems) }}
 
     defaults:
       run:

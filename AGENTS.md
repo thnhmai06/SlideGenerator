@@ -88,9 +88,11 @@ dotnet test tests/Application/SlideFiller.Application.Generation.Tests/SlideFill
 
 - SDK: .NET 11.0 (`daemon/global.json` pins `11.0.100`, `rollForward: latestMajor`, prerelease allowed) and the
   `Microsoft.Testing.Platform` test runner. The solution uses the XML-based `SlideFiller.slnx` (no `.sln`).
-- `.github/workflows/daemon.yml` restores and builds the solution in Release, then runs `dotnet test`
-  **per test project** (`--report-trx`) on 6 OS/arch runners.
-  `desktop.yml` checks the app, and `integration.yml` runs the app against a real daemon.
+- `.github/workflows/ci.yml` orders the tests: `daemon.yml` (C# only) and `desktop.yml` (Rust and TypeScript only) run at
+  the same time, each when its code changed, and `integration.yml` runs both together once neither failed. A change of
+  `assets/` starts nothing. A branch is tested on Windows and Linux x64, `develop` and `main` on all 6 systems, so an error
+  of macOS or arm64 shows after the merge. `daemon.yml` builds the solution in Release and runs `dotnet test` **per test
+  project** (`--report-trx`).
 - **Syncfusion license**: only the slide previews use Syncfusion. The `GenerateLicenseKey` target in
   `SlideFiller.Infrastructure.Documents.csproj` reads `SYNCFUSION_LICENSE_KEY` from `.env` at the repository root (copy
   `.env.example`; takes precedence) or from the environment and bakes it (XOR-obfuscated) into a generated
@@ -109,7 +111,7 @@ named `SlideFiller.{Layer}.{Module}`.
 ```
 ├── daemon/                             — the whole .NET solution; every path below is relative to it
 │   ├── PROTOCOL.md                 — the wire contract, for client authors
-│   ├── SlideFiller.slnx, Directory.Build.props, global.json, nuget.config, Taskfile.yml, .editorconfig, qodana.yaml
+│   ├── SlideFiller.slnx, Directory.Build.props, global.json, nuget.config, Taskfile.yml, .editorconfig
 │   ├── src/
 │   │   ├── SlideFiller/                — the exe (composition root): Program, Daemon, Composition, AppRelease, SingleInstanceLock, SystemLogs, appsettings.json
 │   │   │   └── Server/                 — the only code in the daemon that knows the wire: pipe, sessions, Router and Routes/, RunBoard, EventRelay, WireModels
@@ -138,10 +140,10 @@ named `SlideFiller.{Layer}.{Module}`.
 │   └── tools/ApplyCopyright/           — build-time tool (in the slnx, not a module)
 ├── .env(.example)                      — Syncfusion license and MCP key, GitHub Packages credentials (`.env` is git-ignored)
 ├── CHANGELOG.md                        — what users notice, per version; the source of the release notes
-├── assets/                             — logos and other artwork; the app and the daemon only hold links to them (`logo/icons` is made by `bunx tauri icon` from `logo/ico/app-icon.svg`). Git on Windows needs the Developer Mode and `core.symlinks` for the links
+├── assets/                             — logos and other artwork; the app and the daemon only hold links to them (`logo/icons` holds `app-icon.*` and what `bunx tauri icon` makes from `app-icon.svg`). Git on Windows needs the Developer Mode and `core.symlinks` for the links
 ├── clients/desktop/                    — Tauri 2 + Vite + React + TypeScript (Bun) UI; a client of the daemon, outside `daemon/`
 │   └── src/                            — feature-based: `app/` (bootstrap, router), `features/<name>/` (components, store, hooks; features never import each other), `components/ui/` (shared primitives), `daemon/` (client of the daemon), `lib/` (pure helpers)
-└── .github/                            — workflows (daemon, desktop, integration, package, release, codeql, qodana, sponsors), codeql config, CODEOWNERS
+└── .github/                            — workflows (ci with daemon, desktop, integration; package, release, codeql), codeql config, CODEOWNERS
 ```
 
 There are no `Utilities` files: a helper is named for what it does and lives in its module, or in `SlideFiller.Shared` when
@@ -348,9 +350,10 @@ folder `daemon/`, because both programs are called `SlideFiller`. The data is ne
 update replaces that folder. The packages are not signed.
 
 `bun run pack` in `clients/desktop` makes the package of the system it runs on, with Velopack. The channel of the updates
-is the name of the system, such as `linux-x64`. `package.yml` runs it for all six systems. `release.yml` puts the
-packages in a draft release when it is started by hand, and adds them to a release that is published without. GitHub shows
-the button for it only once the file is on the default branch.
+is the name of the system, such as `linux-x64`. `package.yml` runs it for all six systems, for a release or when it
+is started by hand, never on a push. Start it after a change of a library, of the build of the daemon or of the packaging.
+`release.yml` puts the packages in a draft release when it is started by hand, and adds them to a release that is published
+without. GitHub shows the buttons for both only once the files are on the default branch.
 
 The daemon is published trimmed (`SlideFiller.csproj`): the package is about a tenth smaller. Trimming loses the machine code of
 .NET, so all but the large libraries is compiled again (`PublishReadyToRun`), which makes the start faster than uncut. Only .NET and the libraries
@@ -822,7 +825,8 @@ needs.
 
 ## Security Patterns (CodeQL)
 
-CodeQL config lives at `.github/codeql/codeql-config.yml` and excludes `tests/**`.
+CodeQL config lives at `.github/codeql/codeql-config.yml` and excludes `tests/**`. A pull request is scanned for C# and
+the workflows, `develop` also for TypeScript and Rust.
 
 ### Path injection (`cs/path-injection`)
 

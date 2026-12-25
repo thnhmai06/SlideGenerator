@@ -1,0 +1,99 @@
+name: "CI"
+
+# The order of the tests: the daemon and the app each on their own and at the same time, then both together.
+on:
+  workflow_dispatch:
+  push:
+    paths: &paths
+      - "daemon/**"
+      - "clients/desktop/**"
+      - ".github/workflows/ci.yml"
+      - ".github/workflows/daemon.yml"
+      - ".github/workflows/desktop.yml"
+      - ".github/workflows/integration.yml"
+  pull_request:
+    types: [ ready_for_review ]
+    paths: *paths
+  release:
+    types: [ published ]
+
+permissions:
+  contents: read
+  actions: read
+  packages: read
+
+# A push replaces the run before it, except on develop and main, where each push tests only what it changed.
+concurrency:
+  group: ci-${{ github.ref }}-${{ contains(fromJSON('["refs/heads/develop", "refs/heads/main"]'), github.ref) && github.sha || '' }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: changes
+    runs-on: ubuntu-latest
+    outputs:
+      daemon: ${{ steps.compare.outputs.daemon }}
+      desktop: ${{ steps.compare.outputs.desktop }}
+      systems: ${{ steps.compare.outputs.systems }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - id: compare
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          two='{"name":"windows-x64","runner":"windows-latest"},{"name":"linux-x64","runner":"ubuntu-latest"}'
+          rest='{"name":"windows-arm64","runner":"windows-11-arm"},{"name":"linux-arm64","runner":"ubuntu-26.04-arm"},{"name":"macos-x64","runner":"macos-26-intel"},{"name":"macos-arm64","runner":"macos-latest"}'
+          systems="[$two,$rest]"
+          daemon=true
+          desktop=true
+
+          base=
+          case "$GITHUB_EVENT_NAME:$GITHUB_REF" in
+            release:*) desktop=false ;;
+            workflow_dispatch:*) ;;
+            push:refs/heads/develop | push:refs/heads/main)
+              base=$(git rev-parse --verify --quiet "$BEFORE^{commit}" || true) ;;
+            *)
+              # All that the branch changes, not only this push: a push cancels the run of the one before.
+              systems="[$two]"
+              base=$(git merge-base origin/develop HEAD || true) ;;
+          esac
+
+          if [ -n "$base" ]; then
+            changed() { ! git diff --quiet "$base" HEAD -- "$@"; }
+            changed daemon .github/workflows/{ci,daemon}.yml || daemon=false
+            # The examples of the protocol belong to the daemon, and the app is tested with them too.
+            changed clients/desktop daemon/tests/fixtures/protocol .github/workflows/{ci,desktop}.yml || desktop=false
+          fi
+
+          printf '%s\n' "daemon=$daemon" "desktop=$desktop" "systems=$systems" | tee -a "$GITHUB_OUTPUT"
+
+  daemon:
+    name: Daemon
+    needs: changes
+    if: needs.changes.outputs.daemon == 'true'
+    uses: ./.github/workflows/daemon.yml
+    with:
+      systems: ${{ needs.changes.outputs.systems }}
+    secrets: inherit
+
+  desktop:
+    name: Desktop
+    needs: changes
+    if: needs.changes.outputs.desktop == 'true'
+    uses: ./.github/workflows/desktop.yml
+    with:
+      systems: ${{ needs.changes.outputs.systems }}
+
+  integration:
+    name: Integration
+    needs: [ changes, daemon, desktop ]
+    # Also when one side did not change and was skipped, but not when one failed.
+    if: ${{ !cancelled() && !failure() && github.event_name != 'release' }}
+    uses: ./.github/workflows/integration.yml
+    with:
+      systems: ${{ needs.changes.outputs.systems }}
+    secrets: inherit
