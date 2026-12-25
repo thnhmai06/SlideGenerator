@@ -326,8 +326,11 @@ src/i18n/        en and vi, one file for each feature
 - **The theme** spreads from the button with a view transition on Windows and macOS. On Linux the colours fade
   (`app/theme.ts`): a view transition can end the process of WebKitGTK, and nothing tells beforehand on which machine.
 - **The save folder of a run starts empty**, and is empty again after each run. Without one nothing is compiled.
-- **Quitting goes through `services/leaving.ts`**, from the tray, the window and an update: it asks when runs are at work,
-  then stops the daemon, which pauses them.
+- **Quitting goes through `services/leaving.ts`**, from the tray, the window and an update. It asks nothing: it stops
+  the daemon, which pauses the runs, and they can go on the next time. Quit in the Dock of macOS ends the app without the
+  page, so there the Rust side tells the daemon (`Pipe::stop_daemon`).
+- **A closed window hides** in the tray, and on macOS in the Dock, where the app has no tray icon. Without a tray, or with
+  the setting off, closing is quitting.
 - The preferences of the app are in `Settings/DesktopSettings.json` beside those of the daemon. The draft of New is in the
   storage of the web view, without passwords.
 - `SLIDEFILLER_PIPE`, `SLIDEFILLER_DAEMON` and `SLIDEFILLER_USER_PATH` run the app beside the installed one.
@@ -896,7 +899,6 @@ for this; replicate the pattern in any new service that logs file paths from ext
   still give `Daemon.Failed`.
 - StreamJsonRpc sets no message-size limit; the pipe is protected only by `CurrentUserOnly`.
 - Installing an update was tried on Linux only, with a package put where the daemon downloads it to.
-- On macOS, quitting from the menu of the dock does not ask, and the daemon goes on until its runs are done.
 - Linux has no taskbar progress without an end, and Windows reports a click on a notification only while it is on the screen.
 
 ## Invariants Checklist

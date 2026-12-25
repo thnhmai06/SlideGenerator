@@ -21,6 +21,8 @@ export const settings = {
   theme: "Theme colors",
   closeToTray: "Close to tray",
   closeToTrayNote: "The Close button keeps the app running in the system tray.",
+  closeToDock: "Close to Dock",
+  closeToDockNote: "The Close button keeps the app running in the Dock.",
   noTray: "This system shows no tray, so closing the window quits the app.",
 
   retries: "Number of retries",

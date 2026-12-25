@@ -6,17 +6,15 @@ thì xóa mục đó; hết mục thì xóa tệp.
 ## Tình hình
 
 - Daemon (.NET, `daemon/`) và app desktop (Tauri 2 + React, `clients/desktop/`) đều đã xong, đã merge vào `develop`
-  (PR #32 đến #37). **Chưa có bản phát hành nào.**
+  (PR #32 đến #42). **Chưa có bản phát hành nào.**
 - Làm việc trên `develop`. Nhánh mặc định `main` vẫn là mã cũ.
-- Việc dở về mã: PR #38 và PR #42, xem mục riêng ở dưới.
 - Kiến trúc, lệnh build, test và cách phát hành: `AGENTS.md`. Hợp đồng giữa app và daemon: `daemon/PROTOCOL.md`.
 
 ## Cách làm việc chủ dự án đã yêu cầu
 
 - Trả lời bằng tiếng Việt có dấu, ngắn gọn. Chủ dự án không rành frontend, nên nói theo điều người dùng thấy.
 - **Không tạo release, bản nháp hay tag** khi chưa được yêu cầu.
-- Chủ dự án tự merge, trừ khi giao việc đó. Quyền tự merge trước đây chỉ dành cho 5 giai đoạn của app; hãy hỏi trước khi
-  merge #38.
+- Chủ dự án tự merge, trừ khi giao việc đó. Quyền tự merge trước đây chỉ dành cho 5 giai đoạn của app.
 - Review diff trước mỗi commit (skill `/review` của gstack nếu có). Phần nào xong thì commit và push nhánh ngay. Tiêu đề PR là một câu
   bình thường, không có `feat:` hay `fix:`.
 - Mọi chữ hiển thị nằm trong `clients/desktop/src/i18n`, tiếng Anh là mặc định, không viết trong component.
@@ -45,10 +43,6 @@ thì xóa mục đó; hết mục thì xóa tệp.
 - [ ] **Chạy `/review` đầy đủ cho PR #35 và #36.** Lúc làm, hai PR này chỉ được tự đọc lại và chạy test, không review đủ bước.
 - [ ] **CodeFactor**: các PR #35, #36, #37 còn kẹt trong hàng đợi của họ khi ghi tệp này. Lỗi đã biết sửa ở #37, nhưng chưa
   được CodeFactor xác nhận. Có thể còn hàm bị báo quá phức tạp.
-- [ ] **PR #38, cắt bớt phần .NET không dùng: chờ chủ dự án merge, nên sau PR #42.** Có biên dịch sẵn một phần:
-  daemon Linux x64 từ 216 còn 194 MB, khởi động từ 1,3 còn 0,8 giây. Lỗi của hai gói
-  Linux là do OpenCV đòi glibc 2.38; bản OpenCV 4.14 đóng lại trên Ubuntu 22.04 đã sửa xong, và cả 6 lượt `package-*` xanh.
-- [ ] **PR #42**: chờ chủ dự án merge. Có OpenCV 4.14, tách CI, cách xử lý khi ảnh, chữ hay mạng gặp lỗi, và các quyết định ở mục dưới.
 
 ## Chủ dự án đã quyết ngày 25/12/2026
 
@@ -59,12 +53,9 @@ thì xóa mục đó; hết mục thì xóa tệp.
 - Linux đổi sáng/tối bằng cách mờ dần. Windows và macOS giữ vòng loang.
 - Linux: khay xuất hiện sau khi app mở thì app vẫn dùng khay đó.
 - PR chỉ sửa ghi chú cũng do chủ dự án merge. Agent không tự merge.
-
-Còn phải làm:
-
-- [ ] **macOS: chủ dự án muốn bàn sau, đừng tự làm.** Ý đã nêu: không ẩn xuống khay, nút đóng làm như Quit và có hỏi, Quit ở Dock
-  là thoát thật chứ không để daemon chạy tiếp. Tauri không trả lời câu hỏi thoát của macOS (`applicationShouldTerminate`),
-  nên phải tự thêm phần đó.
+- Thoát app trên cả ba hệ: tạm dừng, lưu rồi thoát, không hỏi. Khởi động lại để cập nhật cũng vậy.
+- Nút X ẩn cửa sổ: Windows và Linux xuống khay, macOS xuống Dock (không có icon trên thanh menu). Không ẩn được, hoặc đã tắt
+  tùy chọn đó, thì X là thoát.
 
 ## Phải thử trên máy thật
 
@@ -73,7 +64,8 @@ Gói nằm trong mục *Artifacts* của lượt chạy `Package` mới nhất t
 - [ ] **Linux có card đồ họa**: đổi sáng/tối vài lần. Đã thử với WebKitGTK 2.52.6 trên máy ảo không có đồ họa.
 - [ ] **Windows**, chưa ai mở thử: giải nén `SlideFiller-win-x64-Portable.zip`, mở `SlideFiller.exe` ở thư mục ngoài cùng.
   Xem khay, tiến độ trên taskbar, bấm vào thông báo, thoát khi đang chạy.
-- [ ] **macOS**, chưa ai mở thử: như trên, thêm Cmd+Q khi đang chạy.
+- [ ] **macOS**, chưa ai mở thử: như trên, trừ khay. Khi đang có lượt chạy, thử nút đỏ rồi bấm icon ở Dock để mở lại;
+  thoát bằng Cmd+Q và bằng Quit ở Dock, mở lại thì lượt phải là "Tạm dừng".
 - [ ] **Linux**: cửa sổ có bị trắng không? Phiên KDE ảo bị trắng nếu không đặt `WEBKIT_DISABLE_DMABUF_RENDERER=1`; máy thật
   thì chưa biết.
 - [ ] **PowerPoint**: mở một kết quả có bảng, biểu đồ và SmartArt, xem có bị đòi sửa tệp không. Bộ mẫu thứ hai này chưa được mở.

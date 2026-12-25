@@ -8,7 +8,8 @@ use std::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
     },
-    time::Duration,
+    thread,
+    time::{Duration, Instant},
 };
 
 use serde::Serialize;
@@ -23,6 +24,9 @@ use tokio::{
 
 use crate::peer;
 
+/// What the page sends to end the daemon, for when the app ends without the page.
+const SHUTDOWN: &str =
+    r#"{"jsonrpc":"2.0","id":"exit","method":"send","params":["daemon.shutdown",{}]}"#;
 const RETRY_DELAY: Duration = Duration::from_millis(300);
 
 /// What the page hears of the connection.
@@ -113,6 +117,19 @@ impl Pipe {
     /// stays stopped.
     pub fn release(&self) {
         self.released.store(true, Ordering::Relaxed);
+    }
+
+    /// Tells the daemon to stop, unless the page did when it released the pipe, and waits for at most `patience` until it
+    /// has heard: it ends the connection then.
+    pub fn stop_daemon(&self, patience: Duration) {
+        if self.released.swap(true, Ordering::Relaxed) {
+            return;
+        }
+        self.write(SHUTDOWN.into());
+        let start = Instant::now();
+        while start.elapsed() < patience && self.queue.lock().is_ok_and(|queue| queue.is_some()) {
+            thread::sleep(Duration::from_millis(20));
+        }
     }
 }
 

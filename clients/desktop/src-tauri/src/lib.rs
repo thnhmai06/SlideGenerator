@@ -1,8 +1,8 @@
 //! The native side of the SlideFiller desktop app.
 
-use std::{env, sync::Mutex};
+use std::{env, sync::Mutex, time::Duration};
 
-use tauri::{Manager, webview::PageLoadEvent};
+use tauri::{Manager, RunEvent, webview::PageLoadEvent};
 use velopack::VelopackApp;
 
 pub mod daemon;
@@ -16,6 +16,9 @@ pub mod preferences;
 pub mod shell;
 #[cfg(windows)]
 pub mod windows;
+
+/// How long the end of the app waits until the daemon has heard of it.
+const LAST_PATIENCE: Duration = Duration::from_secs(2);
 
 /// Builds the app and runs it until it is closed.
 pub fn run() {
@@ -114,11 +117,12 @@ pub fn run() {
         ])
         .build(context)
         .expect("error while building tauri application")
-        .run(|_app, _event| {
-            // A press on the icon in the dock.
+        .run(|app, event| match event {
+            // The page has stopped the daemon before, except when the app ends without it: Quit in the Dock of macOS.
+            RunEvent::Exit => app.state::<pipe::Pipe>().stop_daemon(LAST_PATIENCE),
+            // A press on the icon in the Dock.
             #[cfg(target_os = "macos")]
-            if let tauri::RunEvent::Reopen { .. } = _event {
-                shell::bring_up(_app);
-            }
+            RunEvent::Reopen { .. } => shell::bring_up(app),
+            _ => {}
         });
 }

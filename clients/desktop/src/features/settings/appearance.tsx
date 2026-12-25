@@ -23,6 +23,9 @@ export function Appearance({ theme }: { theme: ThemeChoice }) {
   const { preferences, machine } = useServices();
   const language = usePreferences((now) => now.language);
   const closeToTray = usePreferences((now) => now.closeToTray);
+  const isMac = machine.os === "macos";
+  const closing = isMac ? text.closeToDock : text.closeToTray;
+  const note = isMac ? text.closeToDockNote : text.closeToTrayNote;
   const tray = (on: boolean) => preferences.setState({ closeToTray: on });
   return (
     <div className="kit-set__grid">
@@ -53,12 +56,12 @@ export function Appearance({ theme }: { theme: ThemeChoice }) {
       <div className="kit-set__rule" />
       <div className="kit-span2">
         <SettingRow
-          title={text.closeToTray}
-          description={machine.tray ? text.closeToTrayNote : text.noTray}
+          title={closing}
+          description={machine.tray ? note : text.noTray}
           onToggle={machine.tray ? () => tray(!closeToTray) : undefined}
           control={
             <Switch
-              aria-label={text.closeToTray}
+              aria-label={closing}
               checked={machine.tray && closeToTray}
               disabled={!machine.tray}
               onChange={tray}
