@@ -88,8 +88,8 @@ internal sealed class AnchorCropper(IFaceDetector faceDetector) : IAnchorCropper
 	{
 		var c = sourceSize.CenterPoint();
 		return new Point(
-			(int)MathF.Round(c.X + ratio.X * sourceSize.Width),
-			(int)MathF.Round(c.Y + ratio.Y * sourceSize.Height));
+			(int)MathF.Round(c.X + (ratio.X * sourceSize.Width)),
+			(int)MathF.Round(c.Y + (ratio.Y * sourceSize.Height)));
 	}
 
 	/// <summary>
@@ -121,8 +121,8 @@ internal sealed class AnchorCropper(IFaceDetector faceDetector) : IAnchorCropper
 		var avgW = faces.Average(f => f.Rect.Width);
 		var avgH = faces.Average(f => f.Rect.Height);
 		return new Point(
-			(int)MathF.Round(origin.Value.X + ratio.X * (float)avgW),
-			(int)MathF.Round(origin.Value.Y + ratio.Y * (float)avgH));
+			(int)MathF.Round(origin.Value.X + (ratio.X * (float)avgW)),
+			(int)MathF.Round(origin.Value.Y + (ratio.Y * (float)avgH)));
 	}
 
 	/// <summary>
@@ -137,8 +137,8 @@ internal sealed class AnchorCropper(IFaceDetector faceDetector) : IAnchorCropper
 			.Select(f => f.RightEye!.Value.Distance(f.LeftEye!.Value))
 			.DefaultIfEmpty(0f).Average();
 		return new Point(
-			(int)MathF.Round(origin.Value.X + ratio.X * dist),
-			(int)MathF.Round(origin.Value.Y + ratio.Y * dist));
+			(int)MathF.Round(origin.Value.X + (ratio.X * dist)),
+			(int)MathF.Round(origin.Value.Y + (ratio.Y * dist)));
 	}
 
 	/// <summary>
@@ -151,8 +151,8 @@ internal sealed class AnchorCropper(IFaceDetector faceDetector) : IAnchorCropper
 		var avgW = faces.Average(f => f.Rect.Width);
 		var avgH = faces.Average(f => f.Rect.Height);
 		return new Point(
-			(int)MathF.Round(origin.Value.X + ratio.X * (float)avgW),
-			(int)MathF.Round(origin.Value.Y + ratio.Y * (float)avgH));
+			(int)MathF.Round(origin.Value.X + (ratio.X * (float)avgW)),
+			(int)MathF.Round(origin.Value.Y + (ratio.Y * (float)avgH)));
 	}
 
 	/// <summary>
@@ -167,8 +167,8 @@ internal sealed class AnchorCropper(IFaceDetector faceDetector) : IAnchorCropper
 			.Select(f => f.RightMouth!.Value.Distance(f.LeftMouth!.Value))
 			.DefaultIfEmpty(0f).Average();
 		return new Point(
-			(int)MathF.Round(origin.Value.X + ratio.X * dist),
-			(int)MathF.Round(origin.Value.Y + ratio.Y * dist));
+			(int)MathF.Round(origin.Value.X + (ratio.X * dist)),
+			(int)MathF.Round(origin.Value.Y + (ratio.Y * dist)));
 	}
 
 	#endregion

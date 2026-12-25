@@ -182,7 +182,7 @@ public sealed class LayerRuleTests
 	private static string SolutionRoot()
 	{
 		var dir = new DirectoryInfo(AppContext.BaseDirectory);
-		while (dir is not null && !dir.GetFiles("SlideFiller.slnx").Any())
+		while (dir is not null && dir.GetFiles("SlideFiller.slnx").Length == 0)
 			dir = dir.Parent;
 		return dir?.FullName ?? throw new InvalidOperationException("SlideFiller.slnx not found");
 	}

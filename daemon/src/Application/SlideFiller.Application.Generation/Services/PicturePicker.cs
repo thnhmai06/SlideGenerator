@@ -174,8 +174,8 @@ internal sealed class PicturePicker(
 	private static bool Fits(Size picture, Size frame)
 	{
 		return Math.Max(
-			picture.Width - picture.Height * (double)frame.Width / frame.Height,
-			picture.Height - picture.Width * (double)frame.Height / frame.Width) < 1;
+			picture.Width - (picture.Height * (double)frame.Width / frame.Height),
+			picture.Height - (picture.Width * (double)frame.Height / frame.Width)) < 1;
 	}
 
 	// The path of a local file is the text of a cell, and the library puts it in its messages.

@@ -12,7 +12,6 @@
  * See the LICENSE file in the project root for full license information.
  */
 
-
 namespace SlideFiller.Protocol.Contract;
 
 /// <summary>A body without fields: <c>{}</c>.</summary>

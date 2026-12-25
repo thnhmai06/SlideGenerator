@@ -65,8 +65,8 @@ public sealed class SlideIntegrationTests
 		var drawn = file.PresentationPart!.Presentation!.SlideIdList!.Elements<P.SlideId>().Select(id =>
 			((SlidePart)file.PresentationPart.GetPartById(id.RelationshipId!)).Slide!.CommonSlideData!.ShapeTree!
 			.Descendants()
-			.Where(element => element is P.Picture || element is P.Shape shape &&
-				shape.ShapeProperties?.GetFirstChild<A.BlipFill>() is not null)
+			.Where(element => element is P.Picture || (element is P.Shape shape &&
+				shape.ShapeProperties?.GetFirstChild<A.BlipFill>() is not null))
 			.Select(element => element.FirstChild!.GetFirstChild<P.NonVisualDrawingProperties>()!.Name!.Value));
 		summary.Slides.Select(slide => slide.Shapes.Select(shape => shape.Name))
 			.Should().BeEquivalentTo(drawn, options => options.WithStrictOrdering());

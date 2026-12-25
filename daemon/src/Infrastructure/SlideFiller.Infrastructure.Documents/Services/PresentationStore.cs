@@ -125,30 +125,7 @@ internal sealed class PresentationStore(ITemplateEngine templateEngine) : IPrese
 				throw new IOException($"'{_paths.Presentation}' was replaced while it was being made.");
 
 			using var light = ((OpenXmlPresentation)presentation).Store(_paths.Presentation);
-			var before = new Dictionary<string, ZipItem>(StringComparer.Ordinal);
-			foreach (var item in _items) before[item.Name] = item;
-
-			var kept = new List<ZipItem>();
-			var fresh = new List<(ZipItem Item, string? Picture)>();
-			var pictures = new Dictionary<string, string>(StringComparer.Ordinal);
-			foreach (var item in ZipDirectory.Read(light).Items)
-			{
-				var picture = item.Length > LinkedPictures.Longest ? null : ReadMarker(light, item);
-				var old = IsAlwaysNew(item.Name) ? null : before.GetValueOrDefault(item.Name);
-				var isSame = old is not null && picture switch
-				{
-					null => old.Crc == item.Crc && old.Length == item.Length,
-					LinkedPictures.Saved => true,
-					// A name is used again once its part is gone, so the name alone says nothing.
-					_ => _pictures.GetValueOrDefault(item.Name) == picture
-				};
-				if (picture == LinkedPictures.Saved && !isSame)
-					throw new InvalidDataException($"The saved picture '{item.Name}' is not in the file.");
-
-				if (isSame) kept.Add(old!);
-				else fresh.Add((item, picture));
-				if (picture is not null and not LinkedPictures.Saved) pictures[item.Name] = picture;
-			}
+			var (kept, fresh, pictures) = Compare(light);
 
 			var end = FindEnd(kept);
 			// Until a first save is done, undoing it means that there is no file.
@@ -171,6 +148,41 @@ internal sealed class PresentationStore(ITemplateEngine templateEngine) : IPrese
 			_pictures = pictures;
 			foreach (var picture in fresh.Select(entry => entry.Picture).OfType<string>().Distinct())
 				File.Delete(Path.Combine(_paths.Folder, picture));
+		}
+
+		// Tells the entries that stay where they are from those that have to be written.
+		private (List<ZipItem> Kept, List<(ZipItem Item, string? Picture)> Fresh, Dictionary<string, string> Pictures)
+			Compare(Stream light)
+		{
+			var before = new Dictionary<string, ZipItem>(StringComparer.Ordinal);
+			foreach (var item in _items) before[item.Name] = item;
+
+			var kept = new List<ZipItem>();
+			var fresh = new List<(ZipItem Item, string? Picture)>();
+			var pictures = new Dictionary<string, string>(StringComparer.Ordinal);
+			foreach (var item in ZipDirectory.Read(light).Items)
+			{
+				var picture = item.Length > LinkedPictures.Longest ? null : ReadMarker(light, item);
+				var old = IsAlwaysNew(item.Name) ? null : before.GetValueOrDefault(item.Name);
+				if (old is not null && IsSame(old, item, picture)) kept.Add(old);
+				else if (picture == LinkedPictures.Saved)
+					throw new InvalidDataException($"The saved picture '{item.Name}' is not in the file.");
+				else fresh.Add((item, picture));
+				if (picture is not null and not LinkedPictures.Saved) pictures[item.Name] = picture;
+			}
+
+			return (kept, fresh, pictures);
+		}
+
+		private bool IsSame(ZipItem old, ZipItem item, string? picture)
+		{
+			return picture switch
+			{
+				null => old.Crc == item.Crc && old.Length == item.Length,
+				LinkedPictures.Saved => true,
+				// A name is used again once its part is gone, so the name alone says nothing.
+				_ => _pictures.GetValueOrDefault(item.Name) == picture
+			};
 		}
 
 		public void Dispose()

@@ -45,8 +45,8 @@ internal static class ShapeFrame
 
 			var scaleX = Scale(extents.Cx, childExtents.Cx);
 			var scaleY = Scale(extents.Cy, childExtents.Cy);
-			x = (offset.X ?? 0) + (x - (childOffset.X ?? 0)) * scaleX;
-			y = (offset.Y ?? 0) + (y - (childOffset.Y ?? 0)) * scaleY;
+			x = (offset.X ?? 0) + ((x - (childOffset.X ?? 0)) * scaleX);
+			y = (offset.Y ?? 0) + ((y - (childOffset.Y ?? 0)) * scaleY);
 			width *= scaleX;
 			height *= scaleY;
 		}

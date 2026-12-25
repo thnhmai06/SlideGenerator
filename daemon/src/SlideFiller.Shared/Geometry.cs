@@ -83,7 +83,7 @@ public static class Geometry
 		{
 			var dx = point.X - other.X;
 			var dy = point.Y - other.Y;
-			return MathF.Sqrt(dx * dx + dy * dy);
+			return MathF.Sqrt((dx * dx) + (dy * dy));
 		}
 	}
 

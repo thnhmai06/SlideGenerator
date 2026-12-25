@@ -129,8 +129,8 @@ public sealed class VipsImageLoaderTests : IDisposable
 		image.Metadata.Size.Should().Be(new Size(20, 40));
 		var pixels = image.ToPixels();
 		var data = pixels.Data.Span;
-		var top = (5 * 20 + 10) * 3;
-		var bottom = (35 * 20 + 10) * 3;
+		var top = ((5 * 20) + 10) * 3;
+		var bottom = ((35 * 20) + 10) * 3;
 		data[top].Should().BeGreaterThan(200);
 		data[top + 2].Should().BeLessThan(50);
 		data[bottom].Should().BeLessThan(50);

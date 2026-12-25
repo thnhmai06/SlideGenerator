@@ -59,7 +59,6 @@ internal sealed class YuNet : IFaceDetector
 		_core = FaceDetectorYN.Create(ModelPath, string.Empty, _inputSize, Rules.FaceConfidence);
 	}
 
-
 	public Task<IReadOnlyList<DetectedFace>> DetectAsync(Image image)
 	{
 		var faces = new List<DetectedFace>();
