@@ -18,17 +18,6 @@ fn read(folder: &tempfile::TempDir, path: &Path, from: u64) -> (String, u64) {
 }
 
 #[test]
-fn documents_falls_back_to_home() {
-    let home = Some(PathBuf::from("/home/u"));
-
-    assert_eq!(
-        files::documents(Some("/docs".into()), home.clone()),
-        Path::new("/docs")
-    );
-    assert_eq!(files::documents(None, home), Path::new("/home/u"));
-}
-
-#[test]
 fn modified_is_null_for_what_cannot_be_reached() {
     let (_folder, path) = log(b"");
     let missing = path.with_file_name("none");

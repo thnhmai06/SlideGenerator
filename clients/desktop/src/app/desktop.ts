@@ -95,6 +95,10 @@ export function connectDesktop({ mirror, preferences, navigation, shell, leaving
       else if (item === "settings" || item === "about") open({ dialog: item });
       else show();
     },
+    trayCame() {
+      machine.tray = true;
+      showTray();
+    },
     opened(notice) {
       if (notice === "tray") show();
       else if (notice === "update") open({ dialog: "about" });

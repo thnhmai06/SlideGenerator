@@ -15,7 +15,6 @@ export const fileName = (path: string) => path.slice(lastSeparator(path) + 1);
 export const folderOf = (path: string) => path.slice(0, lastSeparator(path));
 /** The name of a file without its extension. */
 export const stem = (path: string) => fileName(path).replace(/\.[^.]+$/, "");
-export const joinPath = (os: Os, folder: string, name: string) => folder + (os === "windows" ? "\\" : "/") + name;
 
 /** What two paths of one file have in common. Only Linux tells files apart by the case of their letters. */
 export const pathKey = (os: Os, path: string) => (os === "linux" ? path : path.toLowerCase());

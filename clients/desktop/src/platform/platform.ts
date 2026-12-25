@@ -10,8 +10,6 @@ export interface Platform {
 
 export type Machine = {
   os: "windows" | "macos" | "linux";
-  /** The full path of the documents folder of the user. */
-  documents: string;
   /** Whether the system shows a tray. Without one a hidden window could not be opened again. */
   tray: boolean;
 };
@@ -92,6 +90,8 @@ export interface ShellListener {
   chosen(item: string): void;
   /** A notification was pressed. */
   opened(notice: string): void;
+  /** The desktop shows a tray only now, after the app was started without one. */
+  trayCame(): void;
 }
 
 /** `part` lies between 0 and 1. `null`: how much there is to do is unknown. */

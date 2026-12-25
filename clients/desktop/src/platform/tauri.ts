@@ -53,7 +53,7 @@ export const tauriPlatform: Platform = {
     listen(listener) {
       const channel = new Channel<ShellMessage>();
       channel.onmessage = ({ type, id }) => {
-        if (type === "closing") listener.closing();
+        if (type === "closing" || type === "trayCame") listener[type]();
         else listener[type](id);
       };
       void invoke("shell_listen", { channel });

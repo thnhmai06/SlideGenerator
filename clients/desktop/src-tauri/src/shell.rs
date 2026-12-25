@@ -31,8 +31,15 @@ const NOTICE: &str = "notice";
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum ShellMessage {
     Closing,
-    Chosen { id: String },
-    Opened { id: String },
+    Chosen {
+        id: String,
+    },
+    Opened {
+        id: String,
+    },
+    /// The desktop of Linux shows a tray only now: an app that starts with the session can be there first.
+    #[cfg(target_os = "linux")]
+    TrayCame,
 }
 
 #[derive(Deserialize)]
@@ -174,10 +181,16 @@ pub fn notice_text(text: &str) -> String {
 // #region Commands of the page
 
 #[tauri::command]
-pub fn shell_listen(shell: State<'_, Shell>, channel: Channel<ShellMessage>) {
+pub fn shell_listen(app: AppHandle, shell: State<'_, Shell>, channel: Channel<ShellMessage>) {
     if let Ok(mut listener) = shell.listener.lock() {
         *listener = Some(channel);
     }
+    #[cfg(target_os = "linux")]
+    linux::when_tray_comes(move || {
+        app.state::<Shell>().tell(ShellMessage::TrayCame);
+    });
+    #[cfg(not(target_os = "linux"))]
+    let _ = app;
 }
 
 #[tauri::command]

@@ -3,7 +3,7 @@ import { ConnectionLost, type DaemonClient, ProblemError } from "@/daemon/client
 import type { Name, Problem } from "@/daemon/contract";
 import type { Mirror } from "@/daemon/mirror";
 import { nameKey } from "@/lib/names";
-import { isKind, joinPath, pathKey, pathProblem } from "@/lib/paths";
+import { isKind, pathKey, pathProblem } from "@/lib/paths";
 import type { Files, Machine } from "@/platform/platform";
 import { countBook, type Entry, NO_ENTRIES } from "./checks";
 import {
@@ -42,7 +42,7 @@ export type DraftStore = ReturnType<typeof createDraftStore>;
 /** The draft of New: reads its files through the daemon, asks what a run would do, and keeps it between two starts. */
 export function createDraftStore({ client, mirror, files, machine, storage }: Needs) {
   const { os } = machine;
-  const blank = emptyDraft(joinPath(os, machine.documents, "SlideFiller"));
+  const blank = emptyDraft();
   const store = createStore<DraftState>(() => ({ draft: restore(storage, blank), preflight: NO_PREFLIGHT }));
   const inTurn = limit(READS_AT_ONCE);
   const same = (a: string, b: string) => pathKey(os, a) === pathKey(os, b);
@@ -177,7 +177,9 @@ export function createDraftStore({ client, mirror, files, machine, storage }: Ne
       do {
         again = false;
         const { request, places } = requestNow();
-        if (request.recipe.mappings.length) accept(await client.send("generation.compile", request), places);
+        // Without a folder there are no presentations to tell of, and the daemon refuses the question.
+        if (request.saveFolder && request.recipe.mappings.length)
+          accept(await client.send("generation.compile", request), places);
         else store.setState({ preflight: NO_PREFLIGHT });
       } while (again);
     } catch (error) {

@@ -31,12 +31,17 @@ export function useTheme() {
   return { theme, dark: isDark(theme), choose };
 }
 
-/** The web view of Linux. A view transition ends its process (seen with WebKitGTK 2.54.5) and leaves the window blank. */
+/** The web view of Linux. A view transition can end its process, and on some systems the app (WebKit bug 321683). */
 const isWebKitGtk = /Linux/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent);
 
 /** Spreads the new colours like a drop of water. A key press has no pointer: the drop falls on the control itself. */
 function reveal(from: Element | null, pointer: MouseEvent | null, apply: () => void): void {
-  const still = isWebKitGtk || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const root = document.querySelector<HTMLElement>(".kit-root");
+  if (isWebKitGtk && root && !still) {
+    fade(root, apply);
+    return;
+  }
   if (!from || !document.startViewTransition || still) {
     apply();
     return;
@@ -57,4 +62,34 @@ function reveal(from: Element | null, pointer: MouseEvent | null, apply: () => v
         ),
       () => {}, // another change came first
     );
+}
+
+const FADE = 300;
+let faded: string[] | null = null;
+let fadeEnd = 0;
+
+/** Turns the colours of the theme gradually. They are variables, so all that is drawn with them follows as one. */
+function fade(root: HTMLElement, apply: () => void): void {
+  faded ??= registerColours();
+  clearTimeout(fadeEnd);
+  root.style.transition = faded.map((name) => `${name} ${FADE}ms`).join();
+  root.dataset.fading = "";
+  root.getBoundingClientRect(); // the transition starts from what is drawn now
+  flushSync(apply);
+  fadeEnd = window.setTimeout(() => {
+    root.style.transition = "";
+    delete root.dataset.fading;
+  }, FADE);
+}
+
+/** Only a variable that is known to be a colour can change gradually. Returns those that the dark theme sets. */
+function registerColours(): string[] {
+  const rules = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]);
+  const names = rules.flatMap((rule) => {
+    if (!(rule instanceof CSSStyleRule) || !rule.selectorText.split(",").includes(".dark")) return [];
+    const { style } = rule;
+    return [...style].filter((name) => name.startsWith("--") && CSS.supports("color", style.getPropertyValue(name)));
+  });
+  for (const name of names) CSS.registerProperty({ name, syntax: "<color>", inherits: true, initialValue: "black" });
+  return names;
 }
