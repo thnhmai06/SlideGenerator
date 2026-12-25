@@ -6,8 +6,7 @@
 
 **A tool to automatically create presentations in bulk from templates.**
 
-[![CI](https://img.shields.io/github/actions/workflow/status/thnhmai06/SlideFiller/ci.yml?branch=main&label=CI&style=flat&labelColor=111B61)](https://github.com/thnhmai06/SlideFiller/actions/workflows/ci.yml)
-[![CodeQL](https://img.shields.io/github/actions/workflow/status/thnhmai06/SlideFiller/codeql.yml?branch=main&label=CodeQL&style=flat&labelColor=111B61)](https://github.com/thnhmai06/SlideFiller/actions/workflows/codeql.yml)
+[![CI](https://img.shields.io/github/checks-status/thnhmai06/SlideFiller/main?label=CI&style=flat&labelColor=111B61)](https://github.com/thnhmai06/SlideFiller/actions?query=branch%3Amain)
 [![CodeFactor](https://img.shields.io/codefactor/grade/github/thnhmai06/SlideFiller?style=flat&labelColor=111B61&color=1E90FF&label=CodeFactor)](https://www.codefactor.io/repository/github/thnhmai06/SlideFiller)
 [![Lines of code](https://img.shields.io/endpoint?url=https://ghloc.vercel.app/api/thnhmai06/SlideFiller/badge%3Ffilter=.cs$,.ts$,.tsx$,.rs$,.css$,.html$%26format=human&style=flat&labelColor=111B61&color=1E90FF)](https://ghloc.vercel.app/thnhmai06/SlideFiller)
 [![Last commit](https://img.shields.io/github/last-commit/thnhmai06/SlideFiller/main?style=flat&labelColor=111B61&color=1E90FF)](https://github.com/thnhmai06/SlideFiller/commits/main)
