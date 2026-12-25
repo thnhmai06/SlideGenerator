@@ -14,14 +14,15 @@
 	</PropertyGroup>
 
 	<!-- Published with its own runtime, the daemon leaves out what it does not use of .NET and of the libraries that say they
-	     allow it. Our JSON is read by reflection, so that stays on. The analysis cannot tell what is used by reflection; the
-	     packed daemon has to pass clients/desktop/e2e/package.spec.ts instead. -->
+	     allow it. Our own code and the other libraries stay whole. Our JSON is read by reflection, so that stays on.
+	     IL2026 is off: all of it was our JSON, the database context, its migration and StreamJsonRpc, which name types that stay.
+	     IL2104 names each library that uses reflection. A new name in that list has to be looked at. The packed daemon also has
+	     to pass clients/desktop/e2e/package.spec.ts. -->
 	<PropertyGroup>
 		<PublishTrimmed>true</PublishTrimmed>
 		<TrimMode>partial</TrimMode>
 		<JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
-		<EnableTrimAnalyzer>false</EnableTrimAnalyzer>
-		<SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
+		<NoWarn>$(NoWarn);IL2026</NoWarn>
 	</PropertyGroup>
 
 
