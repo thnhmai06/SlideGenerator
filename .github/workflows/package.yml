@@ -10,9 +10,9 @@ on:
         required: true
   push:
     paths:
+      - "assets/logo/icons/**"
       - "clients/desktop/scripts/**"
       - "clients/desktop/.config/**"
-      - "assets/logo/icons/**"
       - ".github/workflows/package.yml"
 
 permissions:
