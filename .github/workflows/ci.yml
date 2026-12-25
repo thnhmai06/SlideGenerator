@@ -44,9 +44,7 @@ jobs:
         env:
           BEFORE: ${{ github.event.before }}
         run: |
-          two='{"name":"windows-x64","runner":"windows-latest"},{"name":"linux-x64","runner":"ubuntu-latest"}'
-          rest='{"name":"windows-arm64","runner":"windows-11-arm"},{"name":"linux-arm64","runner":"ubuntu-26.04-arm"},{"name":"macos-x64","runner":"macos-26-intel"},{"name":"macos-arm64","runner":"macos-latest"}'
-          systems="[$two,$rest]"
+          systems='[{"name":"windows-x64","runner":"windows-latest"},{"name":"linux-x64","runner":"ubuntu-latest"},{"name":"windows-arm64","runner":"windows-11-arm"},{"name":"linux-arm64","runner":"ubuntu-26.04-arm"},{"name":"macos-x64","runner":"macos-26-intel"},{"name":"macos-arm64","runner":"macos-latest"}]'
           daemon=true
           desktop=true
 
@@ -58,7 +56,6 @@ jobs:
               base=$(git rev-parse --verify --quiet "$BEFORE^{commit}" || true) ;;
             *)
               # All that the branch changes, not only this push: a push cancels the run of the one before.
-              systems="[$two]"
               base=$(git merge-base origin/develop HEAD || true) ;;
           esac
 

@@ -64,4 +64,4 @@ bun run lint
 - Add a test that fails without your change.
 - If you change a message, a field or an error that clients see, update [PROTOCOL.md](daemon/PROTOCOL.md) in the same commit.
 - If users will notice the change, add a line under `[Unreleased]` in [CHANGELOG.md](CHANGELOG.md).
-- Run all tests. CI tests a branch on Windows and Linux x64, and on macOS and ARM64 as well once it is merged.
+- Run all tests. CI tests a branch on Windows, Linux and macOS, each on x64 and ARM64.

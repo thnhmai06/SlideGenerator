@@ -90,8 +90,8 @@ dotnet test tests/Application/SlideFiller.Application.Generation.Tests/SlideFill
   `Microsoft.Testing.Platform` test runner. The solution uses the XML-based `SlideFiller.slnx` (no `.sln`).
 - `.github/workflows/ci.yml` orders the tests: `daemon.yml` (C# only) and `desktop.yml` (Rust and TypeScript only) run at
   the same time, each when its code changed, and `integration.yml` runs both together once neither failed. A change of
-  `assets/` starts nothing. A branch is tested on Windows and Linux x64, `develop` and `main` on all 6 systems, so an error
-  of macOS or arm64 shows after the merge. `daemon.yml` builds the solution in Release and runs `dotnet test` **per test
+  `assets/` starts nothing. Every branch is tested on all 6 systems: Windows, Linux and macOS, each on x64 and
+  arm64. `daemon.yml` builds the solution in Release and runs `dotnet test` **per test
   project** (`--report-trx`).
 - **Syncfusion license**: only the slide previews use Syncfusion. The `GenerateLicenseKey` target in
   `SlideFiller.Infrastructure.Documents.csproj` reads `SYNCFUSION_LICENSE_KEY` from `.env` at the repository root (copy
