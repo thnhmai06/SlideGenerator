@@ -35,6 +35,43 @@ tag khi chưa được yêu cầu.
     (`slidegenerator-runtimes.yml` đang dùng 24.04), hoặc đóng gói Linux trên 24.04 và bỏ hỗ trợ các bản Linux cũ hơn.
   - Chỉ merge khi cả 6 lượt `package-*` xanh.
 
+## Agent đã tự chốt, chờ bạn duyệt
+
+Những điều này đã nằm trong `develop` (trừ mục ghi PR #38) nhưng bạn chưa duyệt từng điều. Đồng ý thì xóa dòng, không thì ghi
+cách bạn muốn. Danh sách gom từ các PR, commit và kế hoạch cũ, nên có thể thiếu lựa chọn nhỏ về hiển thị.
+
+**Cách app chạy**
+
+- [ ] Thư mục lưu mặc định là `Documents/SlideFiller`.
+- [ ] Chọn điền ghi chú hay không theo **từng workbook**. Vì vậy hợp đồng với daemon đổi: `fillNotes` chuyển từ cả yêu cầu
+  xuống từng `mapping` (PR #33).
+- [ ] App không tự cài bản cập nhật khi daemon còn chạy, để không cắt ngang lượt chạy. Bản đang chờ được cài ở lần mở sau, hoặc
+  khi bấm Restart trong About.
+- [ ] Linux: đổi sáng/tối không có hiệu ứng loang, vì hiệu ứng này làm sập WebKitGTK và để lại cửa sổ trắng.
+- [ ] Linux: bản AppImage tự thêm mục vào menu ứng dụng. Taskbar cần mục đó để hiện icon và tiến độ.
+- [ ] Kết quả: lượt vừa xong trong lúc bạn đang xem thì đứng yên tại chỗ, chưa chuyển nhóm.
+- [ ] Từ chối kết nối nếu pipe thuộc về người dùng khác trên máy, vì dữ liệu gửi đi có thể chứa mật khẩu.
+- [ ] Icon app lấy từ `assets/logo/ico/app-icon.svg`, thay cho logo mặc định của Tauri.
+
+**Mã nguồn và phát hành**
+
+- [ ] Tiến độ và Kết quả dùng chung một phần mã, `features/runs`, thay vì hai feature riêng như kế hoạch.
+- [ ] Kéo thả thứ tự tự làm bằng pointer events, vì cửa sổ Tauri chặn kéo thả của HTML5 trên Windows.
+- [ ] Gói Linux đóng trên Ubuntu 22.04 để chạy được trên nhiều bản Linux cũ. Liên quan tới lỗi của PR #38 ở trên.
+- [ ] Gói đóng thử trên CI chỉ giữ 7 ngày.
+- [ ] PR #37: tách 5 hàm dài của daemon và gộp 69 selector CSS trùng để hết lỗi CodeFactor.
+- [ ] PR #38: chỉ cắt .NET và thư viện có khai báo hỗ trợ, tắt cảnh báo của trình cắt, và thay bằng một test chạy daemon thật
+  trước khi đóng gói.
+- [ ] PR #39, #40 và PR thêm mục này chỉ sửa `TODO.md`, nên được merge mà không đợi CI.
+
+**Đã có trong kế hoạch bạn duyệt ngày 24/12/2026** (ghi lại để tra, không cần duyệt lại)
+
+- Bỏ TanStack Router, tab nằm trong store.
+- Linux không có khay thì nút X thoát app thay vì ẩn cửa sổ.
+- Tiếp tục một lượt đã dừng hẳn thì thông báo được tính lại từ đầu.
+- Mỗi phiên bản cập nhật chỉ báo một lần.
+- Tắt máy hay đăng xuất thì không hỏi; daemon tự tạm dừng và lưu.
+
 ## Phải thử trên máy thật
 
 Gói nằm trong mục *Artifacts* của lượt chạy `Package` mới nhất trên GitHub Actions, giữ 7 ngày.
