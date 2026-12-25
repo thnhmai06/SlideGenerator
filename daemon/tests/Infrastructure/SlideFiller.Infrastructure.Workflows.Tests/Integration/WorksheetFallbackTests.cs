@@ -27,7 +27,6 @@ using SlideFiller.Domain.Generation.Pictures;
 using SlideFiller.Domain.Generation.Recipes;
 using SlideFiller.Domain.Images.Cropping;
 using SlideFiller.Domain.Workflows.Control;
-using SlideFiller.Shared;
 using Xunit;
 using Image = SlideFiller.Domain.Images.Image;
 

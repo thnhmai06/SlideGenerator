@@ -26,7 +26,6 @@ using SlideFiller.Application.Storage.Ports;
 using SlideFiller.Domain.Cloud;
 using SlideFiller.Domain.Generation.Pictures;
 using SlideFiller.Domain.Settings;
-using SlideFiller.Domain.Workflows.Workflows;
 using SlideFiller.Shared;
 
 namespace SlideFiller.Application.Generation.Services;
@@ -201,6 +200,7 @@ internal sealed class ImageCache(
 	///     it and starts to count again, so a picture is never given up for that.
 	/// </summary>
 	/// <param name="source">The link as written in its cell, which is asked while waiting.</param>
+	/// <param name="action">The request, made with a client of its own for each round of tries.</param>
 	private async Task<T> ReachAsync<T>(Uri source, Func<HttpClient, Task<T>> action)
 	{
 		while (true)

@@ -26,7 +26,6 @@ using SlideFiller.Domain.Cloud;
 using SlideFiller.Domain.Generation.Pictures;
 using SlideFiller.Domain.Images;
 using SlideFiller.Domain.Settings;
-using SlideFiller.Domain.Workflows.Workflows;
 using SlideFiller.Infrastructure.Storage.Services;
 using SlideFiller.Shared;
 using Xunit;

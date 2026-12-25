@@ -58,6 +58,8 @@ internal sealed class PicturePicker(
 	/// <param name="row">The cells of the row.</param>
 	/// <param name="size">The size of the frame the picture is cropped to.</param>
 	/// <param name="onDownloading">Told before a download starts.</param>
+	/// <param name="onCropping">Told before a picture is cropped.</param>
+	/// <param name="log">The log of the row.</param>
 	/// <param name="ct">Cancels the wait for a download.</param>
 	/// <param name="onWaiting">Told when the wait for a lost network starts and ends.</param>
 	public async Task<PickedPicture> PickAsync(
