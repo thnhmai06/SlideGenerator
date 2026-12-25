@@ -88,9 +88,10 @@ dotnet test tests/Application/SlideFiller.Application.Generation.Tests/SlideFill
 
 - SDK: .NET 11.0 (`daemon/global.json` pins `11.0.100`, `rollForward: latestMajor`, prerelease allowed) and the
   `Microsoft.Testing.Platform` test runner. The solution uses the XML-based `SlideFiller.slnx` (no `.sln`).
-- `.github/workflows/daemon.yml` restores and builds the solution in Release, then runs `dotnet test`
-  **per test project** (`--report-trx`) on 6 OS/arch runners.
-  `desktop.yml` checks the app, and `integration.yml` runs the app against a real daemon.
+- `.github/workflows/ci.yml` orders the tests: `daemon.yml` (C# only) and `desktop.yml` (Rust and TypeScript only) run at
+  the same time, each when its side changed, and `integration.yml` runs both together once neither failed. A branch is
+  tested on Windows and Linux x64, `develop` and `main` on all 6 systems, so an error of macOS or arm64 shows after the
+  merge. `daemon.yml` builds the solution in Release and runs `dotnet test` **per test project** (`--report-trx`).
 - **Syncfusion license**: only the slide previews use Syncfusion. The `GenerateLicenseKey` target in
   `SlideFiller.Infrastructure.Documents.csproj` reads `SYNCFUSION_LICENSE_KEY` from `.env` at the repository root (copy
   `.env.example`; takes precedence) or from the environment and bakes it (XOR-obfuscated) into a generated
@@ -141,7 +142,7 @@ named `SlideFiller.{Layer}.{Module}`.
 ├── assets/                             — logos and other artwork; the app and the daemon only hold links to them (`logo/icons` holds `app-icon.*` and what `bunx tauri icon` makes from `app-icon.svg`). Git on Windows needs the Developer Mode and `core.symlinks` for the links
 ├── clients/desktop/                    — Tauri 2 + Vite + React + TypeScript (Bun) UI; a client of the daemon, outside `daemon/`
 │   └── src/                            — feature-based: `app/` (bootstrap, router), `features/<name>/` (components, store, hooks; features never import each other), `components/ui/` (shared primitives), `daemon/` (client of the daemon), `lib/` (pure helpers)
-└── .github/                            — workflows (daemon, desktop, integration, package, release, codeql), codeql config, CODEOWNERS
+└── .github/                            — workflows (ci with daemon, desktop, integration; package, release, codeql), codeql config, CODEOWNERS
 ```
 
 There are no `Utilities` files: a helper is named for what it does and lives in its module, or in `SlideFiller.Shared` when

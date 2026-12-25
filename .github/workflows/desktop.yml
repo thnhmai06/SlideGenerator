@@ -1,29 +1,16 @@
 name: "Desktop"
 
+# The app on its own, page and Rust. `ci.yml` decides when and on which systems.
 on:
-  workflow_dispatch:
-  push:
-    paths: &paths
-      - "clients/desktop/**"
-      - "assets/**"
-      - "daemon/src/**"
-      - "daemon/tests/fixtures/protocol/**"
-      - ".github/workflows/desktop.yml"
-  pull_request:
-    types: [ ready_for_review ]
-    paths: *paths
+  workflow_call:
+    inputs:
+      systems:
+        description: "The systems to run on, a JSON list of name and runner"
+        type: string
+        required: true
 
 permissions:
   contents: read
-  packages: read
-
-concurrency:
-  group: desktop-${{ github.ref }}
-  cancel-in-progress: true
-
-env:
-  DOTNET_NOLOGO: "true"
-  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
 
 jobs:
   page:
@@ -49,22 +36,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { name: windows-x64, runner: windows-latest }
-          - { name: windows-arm64, runner: windows-11-arm }
-          - { name: linux-x64, runner: ubuntu-latest }
-          - { name: linux-arm64, runner: ubuntu-26.04-arm }
-          - { name: macos-x64, runner: macos-26-intel }
-          - { name: macos-arm64, runner: macos-latest }
+        include: ${{ fromJSON(inputs.systems) }}
     defaults:
       run:
         shell: pwsh
         working-directory: clients/desktop/src-tauri
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: daemon/global.json
       - uses: actions/cache@v6
         with:
           path: |
@@ -76,19 +54,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
-      - name: Build the daemon
-        run: dotnet build src/SlideFiller/SlideFiller.csproj
-        working-directory: daemon
-        env:
-          SYNCFUSION_LICENSE_KEY: ${{ secrets.SYNCFUSION_LICENSE_KEY || 'empty' }}
-          GITHUB_USERNAME: ${{ github.actor }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Stand in for the built page
         run: New-Item -ItemType Directory -Force ../dist | Out-Null
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings
-      - name: cargo test
-        run: |
-          $exe = $IsWindows ? '.exe' : ''
-          $env:SLIDEFILLER_DAEMON = Resolve-Path "../../../daemon/src/SlideFiller/bin/Debug/net11.0/SlideFiller$exe"
-          cargo test
+      - run: cargo test
