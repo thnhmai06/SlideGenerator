@@ -141,7 +141,7 @@ named `SlideFiller.{Layer}.{Module}`.
 ├── assets/                             — logos and other artwork; the app and the daemon only hold links to them (`logo/icons` is made by `bunx tauri icon` from `logo/ico/app-icon.svg`). Git on Windows needs the Developer Mode and `core.symlinks` for the links
 ├── clients/desktop/                    — Tauri 2 + Vite + React + TypeScript (Bun) UI; a client of the daemon, outside `daemon/`
 │   └── src/                            — feature-based: `app/` (bootstrap, router), `features/<name>/` (components, store, hooks; features never import each other), `components/ui/` (shared primitives), `daemon/` (client of the daemon), `lib/` (pure helpers)
-└── .github/                            — workflows (daemon, desktop, integration, package, release, codeql, qodana, sponsors), codeql config, CODEOWNERS
+└── .github/                            — workflows (daemon, desktop, integration, package, release, codeql, qodana), codeql config, CODEOWNERS
 ```
 
 There are no `Utilities` files: a helper is named for what it does and lives in its module, or in `SlideFiller.Shared` when
