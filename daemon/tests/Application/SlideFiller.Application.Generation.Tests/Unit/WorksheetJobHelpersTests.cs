@@ -15,6 +15,8 @@
 using FluentAssertions;
 using NSubstitute;
 using SlideFiller.Application.Documents.Logic;
+using SlideFiller.Application.Generation.Logic;
+using SlideFiller.Application.Generation.Models;
 using SlideFiller.Application.Generation.Services;
 using SlideFiller.Domain.Documents.Workbooks;
 using SlideFiller.Domain.Generation.Recipes;
@@ -124,9 +126,9 @@ public sealed class WorksheetJobHelpersTests
 				})
 		};
 
-		var result = WorksheetJob.BuildRowTextValues(rowValues, instructions);
+		var result = WorksheetJob.BuildRowTexts(rowValues, new HashSet<ColumnIdentifier>(), instructions);
 
-		result.Should().ContainKey("Placeholder").WhoseValue.Should().Be("X");
+		result.Should().ContainKey("Placeholder").WhoseValue.Value.Should().Be("X");
 	}
 
 	/// <summary>
@@ -148,9 +150,9 @@ public sealed class WorksheetJobHelpersTests
 				})
 		};
 
-		var result = WorksheetJob.BuildRowTextValues(rowValues, instructions);
+		var result = WorksheetJob.BuildRowTexts(rowValues, new HashSet<ColumnIdentifier>(), instructions);
 
-		result.Should().ContainKey("Placeholder").WhoseValue.Should().Be("");
+		result.Should().ContainKey("Placeholder").WhoseValue.Value.Should().Be("");
 	}
 
 	/// <summary>
@@ -167,10 +169,10 @@ public sealed class WorksheetJobHelpersTests
 			new(new HashSet<string> { "Role" }, new List<ColumnIdentifier> { new("Role") })
 		};
 
-		var result = WorksheetJob.BuildRowTextValues(rowValues, instructions);
+		var result = WorksheetJob.BuildRowTexts(rowValues, new HashSet<ColumnIdentifier>(), instructions);
 
-		result.Should().ContainKey("Name").WhoseValue.Should().Be("Alice");
-		result.Should().ContainKey("Role").WhoseValue.Should().Be("Manager");
+		result.Should().ContainKey("Name").WhoseValue.Value.Should().Be("Alice");
+		result.Should().ContainKey("Role").WhoseValue.Value.Should().Be("Manager");
 	}
 
 	/// <summary>A cell that only holds spaces counts as blank, and the value used is trimmed, as for images.</summary>
@@ -184,9 +186,29 @@ public sealed class WorksheetJobHelpersTests
 			new(new HashSet<string> { "Placeholder" }, new List<ColumnIdentifier> { new("ColA"), new("ColB") })
 		};
 
-		var result = WorksheetJob.BuildRowTextValues(rowValues, instructions);
+		var result = WorksheetJob.BuildRowTexts(rowValues, new HashSet<ColumnIdentifier>(), instructions);
 
-		result["Placeholder"].Should().Be("X");
+		result["Placeholder"].Value.Should().Be("X");
+	}
+
+	/// <summary>An error of Excel counts as blank and is named; the same text typed by someone is a text.</summary>
+	[Fact]
+	public void BuildTextValues_ErrorCell_FallsToTheNextColumnAndTypedTextDoesNot()
+	{
+		var broken = new ColumnIdentifier("Broken");
+		var blank = new ColumnIdentifier("Blank");
+		var typed = new ColumnIdentifier("Typed");
+		var rowValues = new Dictionary<ColumnIdentifier, string> { [broken] = "#N/A", [blank] = " ", [typed] = "#N/A" };
+
+		var result = WorksheetJob.BuildRowTexts(rowValues, new HashSet<ColumnIdentifier> { broken },
+		[
+			new TextInstruction(new HashSet<string> { "Filled" }, [broken, blank, new ColumnIdentifier("Gone"), typed]),
+			new TextInstruction(new HashSet<string> { "Empty" }, [broken])
+		]);
+
+		result["Filled"].Should().BeEquivalentTo(new RowText("#N/A", "Typed",
+			[new SkippedColumn("Broken", "#N/A"), new SkippedColumn("Blank", null)]));
+		result["Empty"].Should().BeEquivalentTo(new RowText("", null, [new SkippedColumn("Broken", "#N/A")]));
 	}
 
 	#endregion

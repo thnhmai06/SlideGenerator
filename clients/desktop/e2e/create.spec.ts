@@ -46,9 +46,11 @@ test("runs what was prepared, and the presentation is there", async ({ app, file
   await columns.press("Enter");
 
   const run = app.getByRole("button", { name: "Run", exact: true });
+  await expect(run).toBeDisabled(); // there is no save folder yet
+  await app.getByRole("textbox", { name: "Save folder" }).fill(files.documents);
   await expect(run).toBeEnabled();
   await run.click();
   await expect(app.getByRole("heading", { name: "Progress" })).toBeVisible();
-  const made = join(files.documents, "SlideFiller/Data/Data.pptx");
+  const made = join(files.documents, "Data/Data.pptx");
   await expect.poll(() => existsSync(made), { timeout: 20_000 }).toBe(true);
 });

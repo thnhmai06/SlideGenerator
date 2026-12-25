@@ -1,10 +1,11 @@
-name: "CI"
+name: "Daemon"
 
 on:
   workflow_dispatch:
   push:
     paths:
       - "daemon/src/**"
+      - "assets/logo/ico/**"
       - "daemon/tests/**"
       - "daemon/Directory.Build.props"
       - "daemon/Directory.Packages.props"
@@ -12,11 +13,12 @@ on:
       - "daemon/nuget.config"
       - "daemon/*.slnx"
       - "daemon/Taskfile.yml"
-      - ".github/workflows/ci.yml"
+      - ".github/workflows/daemon.yml"
   pull_request:
     types: [ ready_for_review ]
     paths:
       - "daemon/src/**"
+      - "assets/logo/ico/**"
       - "daemon/tests/**"
       - "daemon/Directory.Build.props"
       - "daemon/Directory.Packages.props"
@@ -24,7 +26,7 @@ on:
       - "daemon/nuget.config"
       - "daemon/*.slnx"
       - "daemon/Taskfile.yml"
-      - ".github/workflows/ci.yml"
+      - ".github/workflows/daemon.yml"
   release:
     types: [ published ]
 
@@ -34,7 +36,7 @@ permissions:
   packages: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: daemon-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -46,7 +48,7 @@ env:
   NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
 
 jobs:
-  ci:
+  daemon:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.runner }}
     strategy:

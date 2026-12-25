@@ -37,6 +37,6 @@ export function fakePlatform(
       quit: async () => {},
       ...over.shell,
     },
-    machine: async () => ({ os: "linux", documents: "/home/user/Documents", tray: true, ...over.machine }),
+    machine: async () => ({ os: "linux", tray: true, ...over.machine }),
   };
 }

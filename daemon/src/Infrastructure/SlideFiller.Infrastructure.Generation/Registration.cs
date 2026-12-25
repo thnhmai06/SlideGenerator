@@ -41,7 +41,14 @@ public static class Registration
 		services.AddSingleton<JsonConverter, ImageEditInstructionJsonConverter>();
 		services.AddSingleton<Action<JsonTypeInfo>>(ImageEditInstructionJsonConverter.ConfigureModel);
 		// The default loggers write every address, and a download address may hold a token.
-		services.AddHttpClient(HttpClients.Download)
+		AddClient(services, HttpClients.Download, true);
+		AddClient(services, HttpClients.Probe, false);
+		return services;
+	}
+
+	private static void AddClient(IServiceCollection services, string name, bool followsRedirects)
+	{
+		services.AddHttpClient(name)
 			.RemoveAllLoggers()
 			.ConfigurePrimaryHttpMessageHandler(sp =>
 			{
@@ -50,10 +57,10 @@ public static class Registration
 				{
 					UseProxy = proxy.UseProxy,
 					Proxy = proxy.GetWebProxy(),
+					AllowAutoRedirect = followsRedirects,
 					// A link still redirecting after this many steps is treated as broken.
 					MaxAutomaticRedirections = 10
 				};
 			});
-		return services;
 	}
 }

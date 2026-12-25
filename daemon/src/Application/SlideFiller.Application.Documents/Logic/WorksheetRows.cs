@@ -112,6 +112,24 @@ public static class WorksheetRows
 		return result;
 	}
 
+	/// <summary>Tells which columns of each requested row hold an error of the spreadsheet, such as <c>#N/A</c>.</summary>
+	/// <param name="worksheet">Worksheet to read from.</param>
+	/// <param name="headerToIndex">Column → 0-based list index map, already filtered to the used columns.</param>
+	/// <param name="dataRows">1-based data row indices, as for <see cref="ReadRows" />.</param>
+	/// <returns>One set per entry of <paramref name="dataRows" />, in the same order.</returns>
+	public static IReadOnlyList<IReadOnlySet<ColumnIdentifier>> ReadErrors(
+		Worksheet worksheet, IReadOnlyDictionary<ColumnIdentifier, int> headerToIndex, IReadOnlyList<int> dataRows)
+	{
+		IReadOnlySet<ColumnIdentifier> none = new HashSet<ColumnIdentifier>();
+		return
+		[
+			.. dataRows.Select(row => worksheet.GetRowErrors(row + 1)).Select(errors => errors.Count == 0
+				? none
+				: headerToIndex.Where(column => errors.Contains(column.Value)).Select(column => column.Key)
+					.ToHashSet(Columns))
+		];
+	}
+
 	/// <summary>Equality on <see cref="ColumnIdentifier.Name" /> that ignores case and outer spaces.</summary>
 	private sealed class ColumnIdentifierComparer : IEqualityComparer<ColumnIdentifier>
 	{

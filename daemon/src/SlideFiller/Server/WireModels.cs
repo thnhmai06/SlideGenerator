@@ -37,6 +37,8 @@ internal static class WireModels
 		Add<WorkflowResumed>(_ => new PlainContent("Run.Resumed"));
 		Add<WorkflowStopped>(_ => new PlainContent("Run.Stopped"));
 		Add<WorkflowFinished>(c => new SummaryContent("Run.Finished", c.Jobs, c.Warnings, c.Failed));
+		Add<NetworkLost>(_ => new PlainContent("Run.NetworkLost"));
+		Add<NetworkBack>(_ => new PlainContent("Run.NetworkBack"));
 		Add<JobWaiting>(_ => new PlainContent("Worksheet.Waiting"));
 		Add<JobStarted>(_ => new PlainContent("Worksheet.Started"));
 		Add<JobResumed>(_ => new PlainContent("Worksheet.Resumed"));
@@ -49,8 +51,14 @@ internal static class WireModels
 		Add<WorksheetSlideLinksRemoved>(_ => new PlainContent("Worksheet.SlideLinksRemoved"));
 		Add<WorksheetSaved>(c => new SavedContent("Worksheet.Saved", c.Path));
 		Add<WorksheetNothingToCreate>(_ => new PlainContent("Worksheet.NothingToCreate"));
-		Add<RowTextsFilled>(c => new CountContent("Row.TextsFilled", c.Count));
-		Add<PicturePlaced>(c => new PlacedContent("Picture.Placed", c.Shape, c.Column, CropOf(c.Crop)));
+		Add<RowTextsFilled>(c => new FilledContent("Row.TextsFilled",
+			[.. c.Texts.Select(text => new Protocol.Contract.FilledText(text.Placeholder, text.Column, SkippedOf(text.Skipped)))]));
+		Add<RowTextsMissing>(c => new EmptyContent("Row.TextsMissing",
+			[.. c.Texts.Select(text => new Protocol.Contract.MissingText(text.Placeholder, SkippedOf(text.Skipped)))]));
+		Add<PicturePlaced>(c => new PlacedContent("Picture.Placed", c.Shape, c.Column, CropOf(c.Crop),
+			[.. c.Skipped.Select(CropOf)]));
+		Add<PictureRecovered>(c => new RecoveredContent("Picture.Recovered", c.Shape,
+			[.. c.Causes.Select(ProblemNames.ToWire)]));
 		Add<PictureMissing>(c => new MissingContent("Picture.Missing", c.Shape, c.UsedFallback,
 			[.. c.Causes.Select(ProblemNames.ToWire)]));
 		Add<RowDone>(c => new SlideContent("Row.Done", c.Slide));
@@ -109,6 +117,12 @@ internal static class WireModels
 	{
 		return new UpdateState(state.Status, state.LastChecked, state.Release, state.Downloaded,
 			state.Error is null ? null : ProblemNames.ToWire(state.Error));
+	}
+
+	private static IReadOnlyList<Protocol.Contract.SkippedColumn> SkippedOf(
+		IReadOnlyList<Application.Generation.Models.SkippedColumn> columns)
+	{
+		return [.. columns.Select(column => new Protocol.Contract.SkippedColumn(column.Column, column.Error))];
 	}
 
 	private static Crop CropOf(RoiOption crop)

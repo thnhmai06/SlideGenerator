@@ -279,9 +279,9 @@ public sealed class PicturePipelineTests : IDisposable
 		LoggedDetails().Should().ContainSingle().Which.Should().NotContain(path);
 	}
 
-	/// <summary>A crop that throws is a failed crop, and it is announced while it runs.</summary>
+	/// <summary>A crop that throws on a good picture is a failure of the app, and it is announced while it runs.</summary>
 	[Fact]
-	public async Task PickAsync_CropThrows_IsCropFailedAfterTheStage()
+	public async Task PickAsync_CropThrows_IsProcessingFailedAfterTheStage()
 	{
 		using var source = Solid(40, 20, Interpretation.Srgb, false, 1, 2, 3);
 		var path = Save(source, "throws.png");
@@ -293,7 +293,7 @@ public sealed class PicturePipelineTests : IDisposable
 		var picked = await PickAsync(path, new Size(10, 10), cropper: cropper, onCropping: () => stages++);
 
 		stages.Should().Be(1);
-		picked.Problems.Should().Equal(new PictureProblem.CropFailed("c0", path));
+		picked.Problems.Should().Equal(new PictureProblem.ProcessingFailed("c0", path));
 		LoggedDetails().Should().ContainSingle().Which.Should().Contain("boom");
 	}
 

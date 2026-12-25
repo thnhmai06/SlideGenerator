@@ -32,6 +32,14 @@ public sealed record UnexpectedProblem(string Reason) : Problem
 	public override string Message => Reason;
 }
 
+/// <summary>The app cannot write where it keeps its own files, though there is room.</summary>
+/// <param name="Path">The file or folder that could not be written.</param>
+public sealed record NotWritableProblem(string Path) : Problem
+{
+	/// <inheritdoc />
+	public override string Message => $"'{Path}' could not be written.";
+}
+
 /// <summary>A disk had no room for what was being written. What was saved before stays.</summary>
 /// <param name="Path">The file or folder that could not be written.</param>
 public sealed record DiskFullProblem(string Path) : Problem

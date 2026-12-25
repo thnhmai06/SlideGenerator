@@ -69,6 +69,15 @@ public abstract record PictureProblem(string? Column, string Source) : Problem
 		/// <inheritdoc />
 		public override string Message => $"No crop works on '{Source}'.";
 	}
+
+	/// <summary>The app failed while it worked on the picture, which itself may be fine.</summary>
+	/// <param name="Column">The column the source came from, or <see langword="null" /> for the fallback picture.</param>
+	/// <param name="Source">The link or the path, as written.</param>
+	public sealed record ProcessingFailed(string? Column, string Source) : PictureProblem(Column, Source)
+	{
+		/// <inheritdoc />
+		public override string Message => $"The app failed while it worked on '{Source}'.";
+	}
 }
 
 /// <summary>The fallback picture does not exist.</summary>

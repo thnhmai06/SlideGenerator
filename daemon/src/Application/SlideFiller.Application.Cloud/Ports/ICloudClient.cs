@@ -33,8 +33,7 @@ public interface ICloudClient
 	///         <item>
 	///             <b>Cloud resolution.</b> If the final URI is recognized by a registered cloud
 	///             provider module (e.g., Google Drive), delegates to that module to produce a direct
-	///             download URI.  When the module returns <see langword="null" /> (e.g., empty folder,
-	///             inaccessible resource), the stage-1 URI is kept unchanged.
+	///             download URI.  When the module returns <see langword="null" /> (e.g., empty folder), the stage-1 URI is kept unchanged.
 	///         </item>
 	///         <item>
 	///             <b>Re-inspection.</b> Sends a second HEAD/GET to the resolved download URI so that

@@ -75,6 +75,17 @@ public sealed class WorkbookCellTextTests
 		(await Read(culture, "date14")).Should().Be("05/03/2026");
 	}
 
+	/// <summary>Only the cell with an error of Excel is one, at its place in the used range.</summary>
+	[Fact]
+	public async Task GetRowErrors_ErrorCell_IsTheOnlyOne()
+	{
+		using var workbook = await Open();
+		var sheet = workbook.GetWorksheet(new WorksheetIdentifier("Cells"))!;
+
+		foreach (var row in Enumerable.Range(1, sheet.RowCount))
+			sheet.GetRowErrors(row).Should().Equal(sheet.GetRowValues(row)[0] == "err" ? [1] : []);
+	}
+
 	/// <summary>The used range ignores a cell that only has a fill colour.</summary>
 	[Fact]
 	public async Task Offset_FillOnlyCell_IsNotUsedRange()

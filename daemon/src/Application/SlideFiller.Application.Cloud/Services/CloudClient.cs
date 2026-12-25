@@ -52,8 +52,7 @@ internal sealed class CloudClient(
 	///         </item>
 	///         <item>
 	///             When a module matches, delegates to it to produce a direct download URI.
-	///             If the module returns <see langword="null" /> (e.g., empty folder, inaccessible
-	///             resource), the original final URI is returned unchanged.
+	///             If the module returns <see langword="null" /> (e.g., empty folder), the original final URI is returned unchanged.
 	///         </item>
 	///         <item>
 	///             Re-inspects the resolved download URI so that the returned
@@ -93,7 +92,8 @@ internal sealed class CloudClient(
 				resolvedUri = await resolver.ResolveAsync(finalUri, httpClient, cancellationToken)
 					.ConfigureAwait(false);
 			}
-			catch (Exception ex)
+			// A failure of the network is the caller's to try again.
+			catch (Exception ex) when (ex is not (HttpRequestException or OperationCanceledException or IOException))
 			{
 				logger?.LogWarning(ex, "Cloud module resolve failed, returning final URI | Uri: {Uri}", finalUri);
 				return info;
@@ -202,7 +202,7 @@ internal sealed class CloudClient(
 	#region Private helpers
 
 	// A disk that cannot be written is no fault of the server, so it must not pass for one.
-	private static async Task<T> OnDisk<T>(string path, Func<Task<T>> write)
+	private async Task<T> OnDisk<T>(string path, Func<Task<T>> write)
 	{
 		try
 		{
@@ -210,9 +210,10 @@ internal sealed class CloudClient(
 		}
 		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
 		{
+			logger?.LogDebug(ex, "A picture cannot be written to disk");
 			throw new ProblemException(DiskFullProblem.Caused(ex)
 				? new DiskFullProblem(path)
-				: new UnexpectedProblem($"A picture cannot be written to disk. {ex.Message}"));
+				: new NotWritableProblem(path));
 		}
 	}
 

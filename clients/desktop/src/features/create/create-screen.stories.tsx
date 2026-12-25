@@ -32,7 +32,10 @@ const kept = (path: string): Draft["books"][number] => ({
 
 /** Sets up what the app kept from before. */
 const remember = (...paths: string[]) =>
-  localStorage.setItem("create-draft", JSON.stringify({ ...emptyDraft("/home/user/Slides"), books: paths.map(kept) }));
+  localStorage.setItem(
+    "create-draft",
+    JSON.stringify({ ...emptyDraft(), saveFolder: "/home/user/Slides", books: paths.map(kept) }),
+  );
 
 const answers = {
   "document.workbook.summarize": () => ({ sheets: sheets(2) }),

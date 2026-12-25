@@ -38,6 +38,12 @@ public abstract class Worksheet
 	/// <summary>Returns the cell texts of the row at <paramref name="rowIndex" />.</summary>
 	public abstract IReadOnlyList<string> GetRowValues(int rowIndex);
 
+	/// <summary>
+	///     Returns which cells of the row at <paramref name="rowIndex" /> hold an error of the spreadsheet, such as
+	///     <c>#N/A</c>, as positions in <see cref="GetRowValues" />. A cell where someone typed such a text holds none.
+	/// </summary>
+	public abstract IReadOnlySet<int> GetRowErrors(int rowIndex);
+
 	/// <summary>Describes the worksheet. The first row is the header, every row below it is data.</summary>
 	public WorksheetSummary Summarize()
 	{

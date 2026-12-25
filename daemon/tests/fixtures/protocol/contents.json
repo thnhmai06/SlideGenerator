@@ -18,6 +18,12 @@
     "warnings": 1,
     "failed": 0
   },
+  "Run.NetworkLost": {
+    "type": "Run.NetworkLost"
+  },
+  "Run.NetworkBack": {
+    "type": "Run.NetworkBack"
+  },
   "Workbook.Opened": {
     "type": "Workbook.Opened"
   },
@@ -60,7 +66,32 @@
   },
   "Row.TextsFilled": {
     "type": "Row.TextsFilled",
-    "count": 4
+    "texts": [
+      {
+        "placeholder": "Name",
+        "column": "Old name",
+        "skipped": [
+          {
+            "column": "Name",
+            "error": null
+          }
+        ]
+      }
+    ]
+  },
+  "Row.TextsMissing": {
+    "type": "Row.TextsMissing",
+    "texts": [
+      {
+        "placeholder": "Score",
+        "skipped": [
+          {
+            "column": "Score",
+            "error": "#N/A"
+          }
+        ]
+      }
+    ]
   },
   "Picture.Placed": {
     "type": "Picture.Placed",
@@ -77,7 +108,33 @@
         "y": 0.5
       },
       "anchorType": "Face"
-    }
+    },
+    "skipped": [
+      {
+        "type": "Anchor",
+        "anchorRatio": {
+          "x": 0.5,
+          "y": 0.25
+        },
+        "pivot": {
+          "x": 0.5,
+          "y": 0.5
+        },
+        "anchorType": "Eyes"
+      }
+    ]
+  },
+  "Picture.Recovered": {
+    "type": "Picture.Recovered",
+    "shape": "Picture 1",
+    "causes": [
+      {
+        "type": "Picture.ProcessingFailed",
+        "message": "m",
+        "column": "Photo",
+        "source": "a.png"
+      }
+    ]
   },
   "Picture.Missing": {
     "type": "Picture.Missing",

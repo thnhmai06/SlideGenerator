@@ -22,8 +22,7 @@ namespace SlideFiller.Infrastructure.Cloud.Services;
 ///     Resolves Google Drive sharing links to direct download URIs.
 ///     Supports file links (<c>/file/d/…</c>), <c>uc?id=…</c> style links, and folder links.
 ///     For folder links, returns the download URI of the first direct-child file found;
-///     returns <see langword="null" /> when the folder is empty, contains only subfolders,
-///     or is inaccessible.
+///     returns <see langword="null" /> when the folder is empty or contains only subfolders.
 /// </summary>
 internal sealed partial class GoogleDriveResolver : CloudResolver
 {
@@ -53,8 +52,7 @@ internal sealed partial class GoogleDriveResolver : CloudResolver
 	///         <item>
 	///             <c>/folders/{id}</c> — fetches the embedded folder view
 	///             (<c>embeddedfolderview?id=…</c>) and scans the HTML for the first
-	///             <c>/file/d/</c> link. Returns <see langword="null" /> when none is found or
-	///             when the request fails (e.g., HTTP 4xx/5xx, network error).
+	///             <c>/file/d/</c> link. Returns <see langword="null" /> when none is found.
 	///         </item>
 	///     </list>
 	///     Returns <see langword="null" /> when no file ID can be determined.
@@ -97,25 +95,18 @@ internal sealed partial class GoogleDriveResolver : CloudResolver
 	/// <summary>
 	///     Fetches the embedded folder view for <paramref name="folderId" /> and returns the ID of
 	///     the first direct-child file found in the HTML, or <see langword="null" /> when no file
-	///     link is present or the request fails.
+	///     link is present. A request that fails throws, so that it is tried again and told as what it is.
 	/// </summary>
 	private static async Task<string?> GetFirstFileIdFromFolderAsync(
 		string folderId,
 		HttpClient httpClient,
 		CancellationToken cancellationToken)
 	{
-		try
-		{
-			var html = await httpClient
-				.GetStringAsync(EmbeddedFolderViewBase + folderId, cancellationToken)
-				.ConfigureAwait(false);
-			var match = FileIdInHtmlRegex().Match(html);
-			return match.Success ? match.Groups[1].Value : null;
-		}
-		catch
-		{
-			return null;
-		}
+		var html = await httpClient
+			.GetStringAsync(EmbeddedFolderViewBase + folderId, cancellationToken)
+			.ConfigureAwait(false);
+		var match = FileIdInHtmlRegex().Match(html);
+		return match.Success ? match.Groups[1].Value : null;
 	}
 
 	#endregion

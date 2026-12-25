@@ -86,12 +86,15 @@ public static class ProblemNames
 			(string n, PictureProblem.PathNotFull p) => new PictureSourceProblem(n, p.Message, p.Column, p.Source));
 		Add("Picture.CropFailed",
 			(string n, PictureProblem.CropFailed p) => new PictureSourceProblem(n, p.Message, p.Column, p.Source));
+		Add("Picture.ProcessingFailed",
+			(string n, PictureProblem.ProcessingFailed p) => new PictureSourceProblem(n, p.Message, p.Column, p.Source));
 		Add("Picture.FallbackNotFound", (string n, FallbackNotFound p) => new PathProblem(n, p.Message, p.Path));
 		Add("Settings.OutOfRange",
 			(string n, SettingProblem.OutOfRange p) => new FieldsProblem(n, p.Message, p.Fields.Select(CamelCased).ToList()));
 		Add("Update.CheckFailed", (string n, UpdateProblem.CheckFailed p) => new PlainProblem(n, p.Message));
 		Add("Update.DownloadFailed", (string n, UpdateProblem.DownloadFailed p) => new PlainProblem(n, p.Message));
 		Add("Daemon.DiskFull", (string n, DiskFullProblem p) => new PathProblem(n, p.Message, p.Path));
+		Add("Daemon.NotWritable", (string n, NotWritableProblem p) => new PathProblem(n, p.Message, p.Path));
 		Add(Unforeseen, (string n, UnexpectedProblem p) => new PlainProblem(n, p.Message));
 
 		Add("Generation.CompileFailed", (string n, CompileFailed p) => new CompileProblem(n, p.Message,
@@ -111,6 +114,8 @@ public static class ProblemNames
 		["Run.Paused"] = typeof(PlainContent),
 		["Run.Resumed"] = typeof(PlainContent),
 		["Run.Stopped"] = typeof(PlainContent),
+		["Run.NetworkLost"] = typeof(PlainContent),
+		["Run.NetworkBack"] = typeof(PlainContent),
 		["Workbook.Opened"] = typeof(PlainContent),
 		["Worksheet.Waiting"] = typeof(PlainContent),
 		["Worksheet.Started"] = typeof(PlainContent),
@@ -126,8 +131,10 @@ public static class ProblemNames
 		["Worksheet.Read"] = typeof(RowsContent),
 		["Worksheet.RowsChanged"] = typeof(ChangeContent),
 		["Worksheet.Saved"] = typeof(SavedContent),
-		["Row.TextsFilled"] = typeof(CountContent),
+		["Row.TextsFilled"] = typeof(FilledContent),
+		["Row.TextsMissing"] = typeof(EmptyContent),
 		["Picture.Placed"] = typeof(PlacedContent),
+		["Picture.Recovered"] = typeof(RecoveredContent),
 		["Picture.Missing"] = typeof(MissingContent)
 	};
 

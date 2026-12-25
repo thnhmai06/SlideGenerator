@@ -148,6 +148,12 @@
     "column": "Photo",
     "source": "a.png"
   },
+  "Picture.ProcessingFailed": {
+    "type": "Picture.ProcessingFailed",
+    "message": "m",
+    "column": "Photo",
+    "source": "a.png"
+  },
   "Picture.FallbackNotFound": {
     "type": "Picture.FallbackNotFound",
     "message": "m",
@@ -209,6 +215,11 @@
   "Protocol.InvalidBody": {
     "type": "Protocol.InvalidBody",
     "message": "m"
+  },
+  "Daemon.NotWritable": {
+    "type": "Daemon.NotWritable",
+    "message": "m",
+    "path": "/data/Runs/Cache/a"
   },
   "Daemon.DiskFull": {
     "type": "Daemon.DiskFull",

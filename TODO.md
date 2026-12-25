@@ -8,8 +8,7 @@ thì xóa mục đó; hết mục thì xóa tệp.
 - Daemon (.NET, `daemon/`) và app desktop (Tauri 2 + React, `clients/desktop/`) đều đã xong, đã merge vào `develop`
   (PR #32 đến #37). **Chưa có bản phát hành nào.**
 - Làm việc trên `develop`. Nhánh mặc định `main` vẫn là mã cũ.
-- Việc dở duy nhất về mã là PR #38 (nhánh `feat/trim-daemon`), xem mục riêng ở dưới. **Bắt đầu từ đó**, nếu chủ dự án không
-  yêu cầu khác.
+- Việc dở về mã: PR #38 và PR #42, xem mục riêng ở dưới.
 - Kiến trúc, lệnh build, test và cách phát hành: `AGENTS.md`. Hợp đồng giữa app và daemon: `daemon/PROTOCOL.md`.
 
 ## Cách làm việc chủ dự án đã yêu cầu
@@ -38,8 +37,6 @@ thì xóa mục đó; hết mục thì xóa tệp.
 - [ ] **Có merge PR #13 sớm không?** Mọi cảnh báo bảo mật Dependabot và các PR #19, #20, #21 đều là của mã cũ trên `main`
   (`frontend/`, `backend/`). `develop` không còn hai thư mục đó, nên merge #13 xong thì đóng được các PR này.
 - [ ] **Có ký gói không?** Hiện chưa ký, nên Windows và macOS sẽ cảnh báo khi mở lần đầu. Ký cần mua chứng chỉ.
-- [ ] **macOS: thoát từ menu của Dock không hỏi gì**, và daemon chạy tiếp tới khi xong lượt. Chấp nhận hay sửa?
-- [ ] **Linux: app mở trước khi khay của desktop sẵn sàng thì không có khay** cho tới lần mở sau. Chấp nhận hay sửa?
 
 ## Xem lại, làm được trên cloud session
 
@@ -48,60 +45,32 @@ thì xóa mục đó; hết mục thì xóa tệp.
 - [ ] **Chạy `/review` đầy đủ cho PR #35 và #36.** Lúc làm, hai PR này chỉ được tự đọc lại và chạy test, không review đủ bước.
 - [ ] **CodeFactor**: các PR #35, #36, #37 còn kẹt trong hàng đợi của họ khi ghi tệp này. Lỗi đã biết sửa ở #37, nhưng chưa
   được CodeFactor xác nhận. Có thể còn hàm bị báo quá phức tạp.
-- [ ] **PR #38, cắt bớt phần .NET không dùng: đang để mở, chưa merge.** Daemon Linux x64 giảm từ 216 còn 158 MB.
-  - Hai gói `package-linux-*` hỏng ở bước tự kiểm (`e2e/package.spec.ts`): lượt chạy xong nhưng có 2 cảnh báo thay vì 0.
-    Windows x64, Windows arm64 và macOS arm64 qua.
-    macOS x64 chưa có kết quả khi ghi dòng này.
-  - Nghi do OpenCV chứ không do cắt bớt, **chưa kiểm chứng**: `libOpenCvSharpExtern.so` đòi glibc 2.38, mà hai gói Linux
-    đóng trên Ubuntu 22.04 (glibc 2.35). Nếu đúng thì cắt ảnh theo khuôn mặt không chạy trên mọi Linux có glibc cũ hơn
-    2.38, kể cả với daemon chưa cắt.
-  - Thử tiếp: chạy `e2e/package.spec.ts` với daemon **chưa cắt** trên Ubuntu 22.04 (biến `SLIDEFILLER_DAEMON`). Vẫn 2 cảnh
-    báo là đúng do OpenCV.
-  - Nếu đúng, chọn một: build lại OpenCV trên Ubuntu 22.04 ở repo `SlideGenerator.OpenCvSharp`
-    (`slidegenerator-runtimes.yml` đang dùng 24.04), hoặc đóng gói Linux trên 24.04 và bỏ hỗ trợ các bản Linux cũ hơn.
-  - Chỉ merge khi cả 6 lượt `package-*` xanh.
+- [ ] **PR #38, cắt bớt phần .NET không dùng: chờ chủ dự án merge, nên sau PR #42.** Có biên dịch sẵn một phần:
+  daemon Linux x64 từ 216 còn 194 MB, khởi động từ 1,3 còn 0,8 giây. Lỗi của hai gói
+  Linux là do OpenCV đòi glibc 2.38; bản OpenCV 4.14 đóng lại trên Ubuntu 22.04 đã sửa xong, và cả 6 lượt `package-*` xanh.
+- [ ] **PR #42**: chờ chủ dự án merge. Có OpenCV 4.14, tách CI, cách xử lý khi ảnh, chữ hay mạng gặp lỗi, và các quyết định ở mục dưới.
 
-## Agent trước đã tự chốt, chờ chủ dự án duyệt
+## Chủ dự án đã quyết ngày 25/12/2026
 
-Những điều này đã nằm trong `develop` (trừ mục ghi PR #38) nhưng chủ dự án chưa duyệt từng điều. Hỏi, rồi xóa dòng đã đồng ý hoặc sửa theo
-ý họ. Danh sách gom từ các PR, commit và kế hoạch cũ, nên có thể thiếu lựa chọn nhỏ về hiển thị.
+Đã hỏi từng điều agent trước tự chốt. Những điều không ghi ở đây được giữ nguyên.
 
-**Cách app chạy**
+- Ô thư mục lưu để trống, và trống lại sau mỗi lượt.
+- Logo và icon nằm trong `assets/`; app và daemon chỉ có symlink.
+- Linux đổi sáng/tối bằng cách mờ dần. Windows và macOS giữ vòng loang.
+- Linux: khay xuất hiện sau khi app mở thì app vẫn dùng khay đó.
+- PR chỉ sửa ghi chú cũng do chủ dự án merge. Agent không tự merge.
 
-- [ ] Thư mục lưu mặc định là `Documents/SlideFiller`.
-- [ ] Chọn điền ghi chú hay không theo **từng workbook**. Vì vậy hợp đồng với daemon đổi: `fillNotes` chuyển từ cả yêu cầu
-  xuống từng `mapping` (PR #33).
-- [ ] App không tự cài bản cập nhật khi daemon còn chạy, để không cắt ngang lượt chạy. Bản đang chờ được cài ở lần mở sau, hoặc
-  khi bấm Restart trong About.
-- [ ] Linux: đổi sáng/tối không có hiệu ứng loang, vì hiệu ứng này làm sập WebKitGTK và để lại cửa sổ trắng.
-- [ ] Linux: bản AppImage tự thêm mục vào menu ứng dụng. Taskbar cần mục đó để hiện icon và tiến độ.
-- [ ] Kết quả: lượt vừa xong trong lúc người dùng đang xem thì đứng yên tại chỗ, chưa chuyển nhóm.
-- [ ] Từ chối kết nối nếu pipe thuộc về người dùng khác trên máy, vì dữ liệu gửi đi có thể chứa mật khẩu.
-- [ ] Icon app lấy từ `assets/logo/ico/app-icon.svg`, thay cho logo mặc định của Tauri.
+Còn phải làm:
 
-**Mã nguồn và phát hành**
-
-- [ ] Tiến độ và Kết quả dùng chung một phần mã, `features/runs`, thay vì hai feature riêng như kế hoạch.
-- [ ] Kéo thả thứ tự tự làm bằng pointer events, vì cửa sổ Tauri chặn kéo thả của HTML5 trên Windows.
-- [ ] Gói Linux đóng trên Ubuntu 22.04 để chạy được trên nhiều bản Linux cũ. Liên quan tới lỗi của PR #38 ở trên.
-- [ ] Gói đóng thử trên CI chỉ giữ 7 ngày.
-- [ ] PR #37: tách 5 hàm dài của daemon và gộp 69 selector CSS trùng để hết lỗi CodeFactor.
-- [ ] PR #38: chỉ cắt .NET và thư viện có khai báo hỗ trợ, tắt cảnh báo của trình cắt, và thay bằng một test chạy daemon thật
-  trước khi đóng gói.
-- [ ] PR #39, #40 và PR thêm mục này chỉ sửa `TODO.md`, nên agent tự merge và không đợi CI.
-
-**Đã có trong kế hoạch chủ dự án duyệt ngày 24/12/2026** (ghi lại để tra, không cần duyệt lại)
-
-- Bỏ TanStack Router, tab nằm trong store.
-- Linux không có khay thì nút X thoát app thay vì ẩn cửa sổ.
-- Tiếp tục một lượt đã dừng hẳn thì thông báo được tính lại từ đầu.
-- Mỗi phiên bản cập nhật chỉ báo một lần.
-- Tắt máy hay đăng xuất thì không hỏi; daemon tự tạm dừng và lưu.
+- [ ] **macOS: chủ dự án muốn bàn sau, đừng tự làm.** Ý đã nêu: không ẩn xuống khay, nút đóng làm như Quit và có hỏi, Quit ở Dock
+  là thoát thật chứ không để daemon chạy tiếp. Tauri không trả lời câu hỏi thoát của macOS (`applicationShouldTerminate`),
+  nên phải tự thêm phần đó.
 
 ## Phải thử trên máy thật
 
 Gói nằm trong mục *Artifacts* của lượt chạy `Package` mới nhất trên GitHub Actions, giữ 7 ngày.
 
+- [ ] **Linux có card đồ họa**: đổi sáng/tối vài lần. Đã thử với WebKitGTK 2.52.6 trên máy ảo không có đồ họa.
 - [ ] **Windows**, chưa ai mở thử: giải nén `SlideFiller-win-x64-Portable.zip`, mở `SlideFiller.exe` ở thư mục ngoài cùng.
   Xem khay, tiến độ trên taskbar, bấm vào thông báo, thoát khi đang chạy.
 - [ ] **macOS**, chưa ai mở thử: như trên, thêm Cmd+Q khi đang chạy.

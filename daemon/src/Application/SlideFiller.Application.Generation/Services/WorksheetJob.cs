@@ -97,7 +97,11 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 		{
 			Log.Write(LogLevel.Debug, "Writing failed.", ex);
 			if (DiskFullProblem.Caused(ex)) return new DiskFullProblem(_writing);
-			if (_writing != Plan.PresentationPath) throw;
+			if (_writing != Plan.PresentationPath)
+			{
+				if (_services.Files.CanWriteTo(_writing)) throw;
+				return new NotWritableProblem(_writing);
+			}
 
 			if (!_services.Files.DirectoryExists(SaveFolder) || !_services.Files.CanWriteTo(SaveFolder))
 				return new PresentationProblem.FolderNotWritable(SaveFolder);
@@ -241,6 +245,7 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 	private sealed record SheetRows(
 		IReadOnlyList<int> Numbers,
 		Records Records,
+		IReadOnlyList<IReadOnlySet<ColumnIdentifier>> Errors,
 		IReadOnlyDictionary<ColumnIdentifier, int> Headers,
 		IReadOnlySet<ColumnIdentifier> Duplicates);
 
@@ -264,7 +269,8 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 			var duplicates = WorksheetRows.Duplicates(worksheet);
 			var count = Math.Max(0, worksheet.RowCount - 1);
 			var rows = (filter?.GetIndices(count) ?? Enumerable.Range(1, count)).ToList();
-			return new SheetRows(rows, WorksheetRows.ReadRows(worksheet, headers, rows), headers, duplicates);
+			return new SheetRows(rows, WorksheetRows.ReadRows(worksheet, headers, rows),
+				WorksheetRows.ReadErrors(worksheet, headers, rows), headers, duplicates);
 		}
 	}
 
@@ -327,7 +333,7 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 				PrefetchAhead(records, i, images);
 
 				var slide = working.AddSlide(source);
-				FillTexts(slide, records[i], placeholders, log);
+				if (!FillTexts(slide, records[i], sheet.Errors[i], placeholders, log)) warned.Add(number);
 
 				var unplaced = await PlacePicturesAsync(picker, slide, records[i], row, log, ct)
 					.ConfigureAwait(false);
@@ -364,12 +370,25 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 		}
 	}
 
-	private void FillTexts(Slide slide, IReadOnlyDictionary<ColumnIdentifier, string> record, HashSet<string> placeholders, ILog log)
+	// Whether every placeholder has a text.
+	private bool FillTexts(Slide slide, IReadOnlyDictionary<ColumnIdentifier, string> record,
+		IReadOnlySet<ColumnIdentifier> errors, HashSet<string> placeholders, ILog log)
 	{
-		var values = BuildRowTextValues(record, Plan.TextInstructions);
+		var texts = BuildRowTexts(record, errors, Plan.TextInstructions);
+		var values = texts.ToDictionary(text => text.Key, text => text.Value.Value);
 		foreach (var box in slide.TextBoxes) _services.Text.Compose(box, values);
 		if (Plan.FillNotes && slide.Notes is { } notes) _services.Text.Compose(notes, values);
-		log.Write(LogLevel.Information, new RowTextsFilled(placeholders.Count(values.ContainsKey)));
+
+		var named = placeholders.Where(texts.ContainsKey).Select(name => (Name: name, Text: texts[name])).ToList();
+		var filled = named.Where(item => item.Text.Column is not null)
+			.Select(item => new FilledText(item.Name, item.Text.Column!, item.Text.Skipped)).ToList();
+		if (filled.Count > 0) log.Write(LogLevel.Information, new RowTextsFilled(filled));
+
+		// Columns the worksheet does not have were told once for the whole worksheet.
+		var missing = named.Where(item => item.Text is { Column: null, Skipped.Count: > 0 })
+			.Select(item => new MissingText(item.Name, item.Text.Skipped)).ToList();
+		if (missing.Count > 0) log.Write(LogLevel.Warning, new RowTextsMissing(missing));
+		return missing.Count == 0;
 	}
 
 	// Looks for what the recipe names in the files as they are now, and logs what the log was not told yet.
@@ -386,7 +405,7 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 		return [.. found.Select(item => item.Key)];
 	}
 
-	// The number of pictures that could not be had.
+	// The number of pictures that give a warning.
 	private async Task<int> PlacePicturesAsync(PicturePicker picker, Slide slide,
 		IReadOnlyDictionary<ColumnIdentifier, string> record, int number, ILog log, CancellationToken ct)
 	{
@@ -400,21 +419,36 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 				Math.Max(1, (int)Math.Round(shape.Bounds.Height, MidpointRounding.AwayFromZero)));
 			var picked = await picker.PickAsync(instruction, record, size,
 					_ => Report(number, RowStatus.Processing, RowStage.Downloading),
-					() => Report(number, RowStatus.Processing, RowStage.CroppingImage), log, ct)
+					() => Report(number, RowStatus.Processing, RowStage.CroppingImage), log, ct,
+					isWaiting => Report(number, RowStatus.Processing,
+						isWaiting ? RowStage.WaitingForNetwork : RowStage.Downloading))
 				.ConfigureAwait(false);
 			await using var image = picked.Image;
 			if (image is not null) shape.LinkImage(_files.Store(_services.Files, image));
 
-			if (picked.Column is null && picked.Problems.Count > 0)
+			// A column the worksheet does not have was told once for the whole worksheet.
+			if (picked.Column is null
+			    && (picked.Problems.Count > 0 || instruction.Columns.Any(record.ContainsKey)))
 			{
 				log.Write(LogLevel.Warning, new PictureMissing(shape.Name, picked.IsFallback, picked.Problems));
 				missing++;
 				continue;
 			}
 
-			foreach (var cause in picked.Problems) log.Write(LogLevel.Debug, cause);
-			if (picked.Column is { } column)
-				log.Write(LogLevel.Information, new PicturePlaced(shape.Name, column, picked.Crop!));
+			if (picked.Column is not { } column) continue;
+
+			if (picked.AppFailed)
+			{
+				log.Write(LogLevel.Warning, new PictureRecovered(shape.Name, picked.Problems));
+				missing++;
+			}
+			else
+			{
+				foreach (var cause in picked.Problems) log.Write(LogLevel.Information, cause);
+			}
+
+			log.Write(LogLevel.Information,
+				new PicturePlaced(shape.Name, column, picked.Crop!, picked.Skipped));
 		}
 
 		return missing;
@@ -425,14 +459,15 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 		Announce(new RowProgressed(Workflow.Name, Plan.WorkbookName, Plan.Name, row, slide, status, stage));
 	}
 
-	internal static IReadOnlyDictionary<string, string> BuildRowTextValues(
-		IReadOnlyDictionary<ColumnIdentifier, string> rowValues, IReadOnlyList<TextInstruction> instructions)
+	internal static IReadOnlyDictionary<string, RowText> BuildRowTexts(
+		IReadOnlyDictionary<ColumnIdentifier, string> rowValues, IReadOnlySet<ColumnIdentifier> errors,
+		IReadOnlyList<TextInstruction> instructions)
 	{
-		var result = new Dictionary<string, string>();
+		var result = new Dictionary<string, RowText>();
 		foreach (var instruction in instructions)
 		{
-			var value = RowValues.GetSource(rowValues, instruction.Columns);
-			foreach (var placeholder in instruction.Placeholders) result[placeholder] = value;
+			var text = RowValues.GetText(rowValues, errors, instruction.Columns);
+			foreach (var placeholder in instruction.Placeholders) result[placeholder] = text;
 		}
 
 		return result;

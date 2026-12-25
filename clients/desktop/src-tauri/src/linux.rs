@@ -6,15 +6,22 @@ use std::{
     fs, io,
     path::{Path, PathBuf},
     sync::OnceLock,
+    thread,
 };
 
-use zbus::{blocking::Connection, zvariant::Value};
+use zbus::{
+    blocking::{Connection, fdo::DBusProxy},
+    zvariant::Value,
+};
 
 /// Kept open: a taskbar drops the progress of a program that leaves the bus.
 fn bus() -> Option<&'static Connection> {
     static BUS: OnceLock<Option<Connection>> = OnceLock::new();
     BUS.get_or_init(|| Connection::session().ok()).as_ref()
 }
+
+/// The name on the bus of what shows the tray icons.
+const TRAY: &str = "org.kde.StatusNotifierWatcher";
 
 /// Whether something on this desktop shows tray icons. GNOME without its extension does not.
 pub fn has_tray() -> bool {
@@ -24,11 +31,33 @@ pub fn has_tray() -> bool {
             "/org/freedesktop/DBus",
             Some("org.freedesktop.DBus"),
             "NameHasOwner",
-            &"org.kde.StatusNotifierWatcher",
+            &TRAY,
         )
         .ok()
     });
     answer.is_some_and(|reply| reply.body().deserialize().unwrap_or(false))
+}
+
+/// Calls `tell` once something shows tray icons. Does nothing when it already does.
+pub fn when_tray_comes(tell: impl FnOnce() + Send + 'static) {
+    if has_tray() {
+        return;
+    }
+    thread::spawn(move || {
+        let Some(proxy) = bus().and_then(|bus| DBusProxy::new(bus).ok()) else {
+            return;
+        };
+        let Ok(mut owners) = proxy.receive_name_owner_changed_with_args(&[(0, TRAY)]) else {
+            return;
+        };
+        // It may have come before the listening started.
+        while !has_tray() {
+            if owners.next().is_none() {
+                return;
+            }
+        }
+        tell();
+    });
 }
 
 /// Shows `part` of 1 on the app's icon in the taskbar, or nothing.

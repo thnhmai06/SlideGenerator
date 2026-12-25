@@ -415,7 +415,7 @@ resumes by itself.
 
 "run.row.progressed"  { run: Name, workbook: Name, worksheet: Name, row: number, slide: number | null,
                                status: "Processing" | "Done",
-                               stage: "None" | "Downloading" | "CroppingImage" | "SavingSlide" }
+                               stage: "None" | "Downloading" | "WaitingForNetwork" | "CroppingImage" | "SavingSlide" }
 
 "settings.changed"           { revision, settings: Settings }
 "update.changed"             { revision, update: UpdateState }
@@ -508,7 +508,8 @@ has its `type` and `message`.
 | `Picture.NotAPicture` | `column`, `source` | What is there is not a picture |
 | `Picture.TooLarge` | `column`, `source` | It is larger than `maxDownloadBytes` |
 | `Picture.PathNotFull` | `column`, `source` | A local path that is not absolute |
-| `Picture.CropFailed` | `column`, `source` | None of the crops works on it, or cutting or writing it failed |
+| `Picture.CropFailed` | `column`, `source` | None of the crops works on it, or its pixels cannot be read |
+| `Picture.ProcessingFailed` | `column`, `source` | The app failed while it cut or read it, or its image library does not work; the picture itself may be fine |
 | `Picture.FallbackNotFound` | `path` | The fallback picture does not exist |
 | `Generation.NameMissing` | | The run has no name |
 | `Generation.NameTaken` | `name` | A run of this name, or with the same folder, is there, or a deleted one has not stopped yet |
@@ -519,6 +520,7 @@ has its `type` and `message`.
 The `column` of a `Picture.*` problem is `null` for the fallback picture.
 | `Protocol.UnknownMessage`, `Protocol.InvalidBody` | | A mistake of the client |
 | `Daemon.DiskFull` | `path` | A disk is full, so this file or folder could not be written. What was saved stays: free space and resume |
+| `Daemon.NotWritable` | `path` | The app cannot write to its own folder, though there is room. What was saved stays: allow it and resume |
 | `Daemon.Failed` | | Anything unexpected; `message` says what |
 
 ## Log files
@@ -563,6 +565,7 @@ Content of the log of a run (▲: counted as a warning):
 | run | `Run.Started` | `worksheets` | |
 | run | `Run.Paused`, `Run.Resumed`, `Run.Stopped` | | |
 | run | `Run.Finished` | `worksheets`, `warnings`, `failed` | the last line, a summary |
+| run | `Run.NetworkLost`, `Run.NetworkBack` | | no server answers, so the pictures that are needed wait; the rows show `WaitingForNetwork` |
 | workbook | `Workbook.Opened` | | |
 | worksheet | `Worksheet.Waiting` | | it wants to run and has no place |
 | worksheet | `Worksheet.Started`, `Worksheet.Resumed` | | |
@@ -573,10 +576,17 @@ Content of the log of a run (▲: counted as a warning):
 | worksheet | `Worksheet.SlideLinksRemoved` ▲ | | the template links to other slides; once per worksheet |
 | worksheet | `Worksheet.Saved` | `path` | the result is in place |
 | worksheet | `Worksheet.NothingToCreate` | | no row was left and no slide was made |
-| row | `Row.TextsFilled` | `count` | |
-| row | `Picture.Placed` | `shape`, `column`, `crop` | |
-| row | `Picture.Missing` ▲ | `shape`, `usedFallback`, `causes: Problem[]` | once per picture, whatever was tried |
+| row | `Row.TextsFilled` | `texts: { placeholder, column, skipped }[]` | the placeholders that have a text and the column it came from |
+| row | `Row.TextsMissing` ▲ | `texts: { placeholder, skipped }[]` | the placeholders that stay empty, because no column has a text; once per row |
+| row | `Picture.Placed` | `shape`, `column`, `crop`, `skipped: Crop[]` | `skipped`: the crops before it that found nothing to go by, such as a face |
+| row | `Picture.Recovered` ▲ | `shape`, `causes: Problem[]` | the picture was placed, but the app failed on the way (`Picture.ProcessingFailed`) and another crop or column was used; once per picture |
+| row | `Picture.Missing` ▲ | `shape`, `usedFallback`, `causes: Problem[]` | once per picture, whatever was tried; no `causes`: all columns are blank |
+| row | a `Picture.*` problem | | what was wrong with a column before the one that gave the picture |
 | row | `Row.Done` | `slide` | |
+
+`skipped` lists the columns that were tried before and gave no text, `{ column: string, error: string | null }[]`: `error` is
+the error of Excel in the cell, such as `#N/A`, and `null` when the cell is blank. An error counts as blank. The same text
+typed by someone, or in a `.csv` or `.tsv` file, is a text like any other.
 
 An error is written once, on its own level, as a line whose content is the `Problem`. The end of the run only summarizes
 it. To build the list of rows of a worksheet, read this log: for a row that appears more than once the last `Row.Done`

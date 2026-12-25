@@ -23,6 +23,9 @@ public enum RowStage
 	/// <summary>A picture is being downloaded.</summary>
 	Downloading,
 
+	/// <summary>The network is gone, and the row waits for it.</summary>
+	WaitingForNetwork,
+
 	/// <summary>A picture is being cropped.</summary>
 	CroppingImage,
 

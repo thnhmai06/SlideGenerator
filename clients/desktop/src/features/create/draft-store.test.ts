@@ -67,7 +67,7 @@ function open() {
     mirror,
     files,
     storage,
-    machine: { os: "linux", documents: "/home/me", tray: true },
+    machine: { os: "linux", tray: true },
   });
 }
 const settle = () => vi.advanceTimersByTimeAsync(1000);
@@ -86,6 +86,7 @@ const refuse = (message: string, problem: Partial<Problem>) => {
 async function ready() {
   const draft = open();
   pipe.connect();
+  draft.change((now) => ({ ...now, saveFolder: "/s" }));
   draft.addBooks([BOOK]);
   const [{ id }] = books(draft);
   await settle();
@@ -95,6 +96,19 @@ async function ready() {
   await settle();
   return { draft, id };
 }
+
+test("saveFolder_startsEmpty_andNothingIsAskedOrStartedWithoutOne", async () => {
+  expect(open().store.getState().draft.saveFolder).toBe("");
+  const { draft } = await ready();
+  const asked = sent("generation.compile").length;
+
+  draft.change((now) => ({ ...now, saveFolder: "" }));
+  await settle();
+
+  expect(await draft.start(async () => true)).toBeNull();
+  expect(sent("generation.compile")).toHaveLength(asked);
+  expect(sent("generation.run")).toHaveLength(0);
+});
 
 test("addBooks_beforeTheDaemonAnswers_readsOnceConnected", async () => {
   const draft = open();

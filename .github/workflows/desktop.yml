@@ -5,6 +5,7 @@ on:
   push:
     paths: &paths
       - "clients/desktop/**"
+      - "assets/**"
       - "daemon/src/**"
       - "daemon/tests/fixtures/protocol/**"
       - ".github/workflows/desktop.yml"
@@ -41,24 +42,6 @@ jobs:
       - run: bun run build
       - run: bunx playwright install --with-deps chromium
       - run: bun run test:stories
-      - uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: daemon/global.json
-      - name: Build the daemon
-        run: dotnet build src/SlideFiller/SlideFiller.csproj
-        working-directory: daemon
-        env:
-          SYNCFUSION_LICENSE_KEY: ${{ secrets.SYNCFUSION_LICENSE_KEY || 'empty' }}
-          GITHUB_USERNAME: ${{ github.actor }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - run: bun run test:e2e
-      - uses: actions/upload-artifact@v7
-        if: failure()
-        with:
-          name: playwright-traces
-          path: clients/desktop/test-results
-          if-no-files-found: ignore
-          retention-days: 14
 
   native:
     name: ${{ matrix.name }}

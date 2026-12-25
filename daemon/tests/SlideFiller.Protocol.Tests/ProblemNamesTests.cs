@@ -62,6 +62,7 @@ public sealed class ProblemNamesTests
 			(new FallbackNotFound("/f"), new PathProblem("Picture.FallbackNotFound", "", "/f")),
 			(new UpdateProblem.CheckFailed("x"), new PlainProblem("Update.CheckFailed", "")),
 			(new DiskFullProblem("/f"), new PathProblem("Daemon.DiskFull", "", "/f")),
+			(new NotWritableProblem("/f"), new PathProblem("Daemon.NotWritable", "", "/f")),
 			(new UnexpectedProblem("x"), new PlainProblem("Daemon.Failed", ""))
 		];
 

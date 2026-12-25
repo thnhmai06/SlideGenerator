@@ -67,7 +67,7 @@ test.describe("in the web view of Linux", () => {
     userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15",
   });
 
-  test("the theme changes without a view transition, which would end its process", async ({ app }) => {
+  test("the theme fades without a view transition, which would end its process", async ({ app }) => {
     await app.emulateMedia({ colorScheme: "light" });
     await app.evaluate(() => {
       document.startViewTransition = () => {
@@ -77,5 +77,10 @@ test.describe("in the web view of Linux", () => {
     await app.getByRole("button", { name: /^Theme: System/ }).click();
     await app.getByRole("button", { name: /^Theme: Light/ }).click();
     await expect(app.locator(".dark .kit")).toBeVisible();
+
+    const root = app.locator(".kit-root");
+    await expect(root).toHaveAttribute("data-fading");
+    await expect(root).not.toHaveAttribute("data-fading");
+    await expect(root).not.toHaveAttribute("style", /transition/);
   });
 });

@@ -26,15 +26,15 @@ using SlideFiller.Application.Storage.Ports;
 using SlideFiller.Domain.Cloud;
 using SlideFiller.Domain.Generation.Pictures;
 using SlideFiller.Domain.Settings;
-using SlideFiller.Domain.Workflows.Workflows;
 using SlideFiller.Shared;
 
 namespace SlideFiller.Application.Generation.Services;
 
 /// <summary>
 ///     One cache per run: dedupes inspections and downloads by the final resolved URI, validates each
-///     download before caching, never retries a known failure within the run, prefetches in the background,
-///     and is the single owner of the run's download folder.
+///     download before caching, prefetches in the background, and is the single owner of the run's download folder.
+///     What a server answered, a refusal too, is not asked again within the run. A link that gave no answer is asked again
+///     for the next row that needs it, and while the network is gone the work waits for it (<see cref="NetworkWatch" />).
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -63,6 +63,7 @@ internal sealed class ImageCache(
 	private readonly ConcurrentDictionary<string, Lazy<Task<Result<string>>>> _downloads = new();
 
 	private readonly ConcurrentDictionary<string, Lazy<Task<Inspection>>> _inspections = new();
+	private readonly NetworkWatch _network = new(cloudClient, httpClientFactory, settingProvider, log);
 	private bool _disposed;
 
 	/// <summary>
@@ -94,31 +95,44 @@ internal sealed class ImageCache(
 	/// <param name="source">The image source URI as it appears in the worksheet cell.</param>
 	/// <param name="onDownloading">Optional callback invoked exactly once, right before each distinct download starts.</param>
 	/// <param name="ct">Token to cancel THIS caller's wait — does not cancel the shared work.</param>
+	/// <param name="onWaiting">Optional callback told when a wait for the network starts and when it ends.</param>
 	/// <exception cref="OperationCanceledException">Propagated when <paramref name="ct" /> is cancelled.</exception>
-	public async Task<Result<string>> FetchAsync(Uri source, Action<Uri>? onDownloading, CancellationToken ct)
+	public async Task<Result<string>> FetchAsync(Uri source, Action<Uri>? onDownloading, CancellationToken ct,
+		Action<bool>? onWaiting = null)
+	{
+		var fetched = await FetchOnceAsync(source, onDownloading, onWaiting, ct).ConfigureAwait(false);
+		// Without an answer there is nothing to remember: the next row that needs the link asks again.
+		if (fetched.Result.Problem is PictureProblem.LinkUnreachable { Status: null }) fetched.Forget();
+		return fetched.Result;
+	}
+
+	private async Task<(Result<string> Result, Action Forget)> FetchOnceAsync(Uri source, Action<Uri>? onDownloading,
+		Action<bool>? onWaiting, CancellationToken ct)
 	{
 		var key = Normalize(source);
 		var inspection = _inspections.GetOrAdd(
 			key,
 			_ => new Lazy<Task<Inspection>>(() => Shared(() => InspectAsync(source))));
 
-		var inspected = await inspection.Value.WaitAsync(ct).ConfigureAwait(false);
+		var inspected = await FollowAsync(inspection.Value, onWaiting, ct).ConfigureAwait(false);
 		if (inspected.Content is not { } info)
-			return new PictureProblem.LinkUnreachable(null, source.OriginalString, inspected.Status);
+			return (new PictureProblem.LinkUnreachable(null, source.OriginalString, inspected.Status),
+				() => _inspections.TryRemove(KeyValuePair.Create(key, inspection)));
 
 		// Relaxed MIME filter: only reject known non-image types. Unknown / null / octet-stream still download —
 		// validation after the download decides whether the bytes are usable.
 		if (!IsAcceptableMime(info.MimeType))
-			return new PictureProblem.NotAPicture(null, source.OriginalString);
+			return (new PictureProblem.NotAPicture(null, source.OriginalString), () => { });
 
 		var target = info.Uri.AbsoluteUri.HashText();
 		var download = _downloads.GetOrAdd(
 			target,
-			_ => new Lazy<Task<Result<string>>>(() => Shared(() => DownloadAsync(info, target, onDownloading))));
+			_ => new Lazy<Task<Result<string>>>(() => Shared(() => DownloadAsync(source, info, target, onDownloading))));
 
-		var result = await download.Value.WaitAsync(ct).ConfigureAwait(false);
+		var result = await FollowAsync(download.Value, onWaiting, ct).ConfigureAwait(false);
 		// The download is shared: its problem takes the source this caller asked for.
-		return result.Problem is PictureProblem problem ? problem with { Source = source.OriginalString } : result;
+		if (result.Problem is PictureProblem problem) result = problem with { Source = source.OriginalString };
+		return (result, () => _downloads.TryRemove(KeyValuePair.Create(target, download)));
 	}
 
 	/// <summary>
@@ -128,6 +142,7 @@ internal sealed class ImageCache(
 	/// </summary>
 	public void Prefetch(Uri source)
 	{
+		_network.Expect(source);
 		_ = PrefetchAsync(source);
 	}
 
@@ -181,6 +196,53 @@ internal sealed class ImageCache(
 	}
 
 	/// <summary>
+	///     Asks the network as often as the settings say. When nothing answers because the network is gone, it waits for
+	///     it and starts to count again, so a picture is never given up for that.
+	/// </summary>
+	/// <param name="source">The link as written in its cell, which is asked while waiting.</param>
+	/// <param name="action">The request, made with a client of its own for each round of tries.</param>
+	private async Task<T> ReachAsync<T>(Uri source, Func<HttpClient, Task<T>> action)
+	{
+		while (true)
+		{
+			var outages = _network.Outages;
+			using var httpClient = httpClientFactory.CreateHttpClientWithSetting(settingProvider);
+			try
+			{
+				return await RetryAsync(settingProvider.Current.Network.Retry, () => action(httpClient), _cts.Token)
+					.ConfigureAwait(false);
+			}
+			catch (Exception ex) when (!_cts.IsCancellationRequested && IsSilence(ex))
+			{
+				if (!await _network.WaitAsync(source, outages, _cts.Token).ConfigureAwait(false)) throw;
+			}
+		}
+	}
+
+	// No answer at all, as opposed to a refusal.
+	private static bool IsSilence(Exception exception)
+	{
+		return exception is HttpRequestException { StatusCode: null } or TimeoutException or OperationCanceledException
+			or IOException;
+	}
+
+	/// <summary>Waits for shared work, and tells when it stands still because the network is gone.</summary>
+	private async Task<T> FollowAsync<T>(Task<T> work, Action<bool>? onWaiting, CancellationToken ct)
+	{
+		while (onWaiting is not null && !work.IsCompleted)
+		{
+			await Task.WhenAny(work, _network.Lost).WaitAsync(ct).ConfigureAwait(false);
+			if (work.IsCompleted) break;
+
+			onWaiting(true);
+			await Task.WhenAny(work, _network.Back).WaitAsync(ct).ConfigureAwait(false);
+			onWaiting(false);
+		}
+
+		return await work.WaitAsync(ct).ConfigureAwait(false);
+	}
+
+	/// <summary>
 	///     Whether asking again cannot help: the server refuses the request, or the redirects never ended. A timeout
 	///     (408) and a rate limit (429) may pass.
 	/// </summary>
@@ -205,12 +267,9 @@ internal sealed class ImageCache(
 
 	private async Task<Inspection> InspectAsync(Uri source)
 	{
-		using var httpClient = httpClientFactory.CreateHttpClientWithSetting(settingProvider);
-		var retry = settingProvider.Current.Network.Retry;
 		try
 		{
-			var content = await RetryAsync(
-					retry, () => cloudClient.InspectAsync(source, httpClient, _cts.Token), _cts.Token)
+			var content = await ReachAsync(source, client => cloudClient.InspectAsync(source, client, _cts.Token))
 				.ConfigureAwait(false);
 			return new Inspection(content, null);
 		}
@@ -233,7 +292,7 @@ internal sealed class ImageCache(
 	///     returns its problem so the shared Lazy records the failure for the rest of the run.
 	/// </summary>
 	private async Task<Result<string>> DownloadAsync(
-		ContentInformation information, string target, Action<Uri>? onDownloading)
+		Uri source, ContentInformation information, string target, Action<Uri>? onDownloading)
 	{
 		var final = Path.Combine(folder, target);
 		if (files.FileExists(final)) return final;
@@ -249,20 +308,17 @@ internal sealed class ImageCache(
 			onDownloading?.Invoke(information.Uri);
 
 			var maxBytes = (long)settingProvider.Current.Network.MaxDownloadBytes;
-			using var httpClient = httpClientFactory.CreateHttpClientWithSetting(settingProvider);
-			var retry = settingProvider.Current.Network.Retry;
-
 			var rejected = false;
 			try
 			{
-				await RetryAsync(
-					retry,
-					async () =>
+				await ReachAsync(
+					source,
+					async client =>
 					{
 						try
 						{
 							await cloudClient
-								.DownloadToFileAsync(information.Uri, tmp, maxBytes, httpClient, _cts.Token,
+								.DownloadToFileAsync(information.Uri, tmp, maxBytes, client, _cts.Token,
 									() => settingProvider.Current.Network.MaxBytesPerSecond)
 								.ConfigureAwait(false);
 							return tmp;
@@ -272,8 +328,7 @@ internal sealed class ImageCache(
 							rejected = true;
 							return tmp;
 						}
-					},
-					_cts.Token).ConfigureAwait(false);
+					}).ConfigureAwait(false);
 			}
 			catch (OperationCanceledException) when (_cts.IsCancellationRequested)
 			{
@@ -303,14 +358,33 @@ internal sealed class ImageCache(
 			}
 
 			// Validate the bytes are a real image BEFORE promoting to the final path.
-			if (!imageLoader.TryGetMetadata(tmp, out _))
+			try
+			{
+				if (!imageLoader.TryGetMetadata(tmp, out _))
+				{
+					TryDelete(tmp);
+					return new PictureProblem.NotAPicture(null, information.Uri.OriginalString);
+				}
+			}
+			catch (Exception ex) when (IImageLoader.IsBroken(ex))
 			{
 				TryDelete(tmp);
-				return new PictureProblem.NotAPicture(null, information.Uri.OriginalString);
+				log.Write(LogLevel.Debug, $"The image library does not work: {ex.GetType().Name}.");
+				return new PictureProblem.ProcessingFailed(null, information.Uri.OriginalString);
 			}
 
 			files.MoveFile(tmp, final, true);
+			_network.Answered(information.Uri);
 			return final;
+		}
+		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+		{
+			// The folder of the cache, not the link. Not kept either: the next one asking tries again.
+			_downloads.TryRemove(target, out _);
+			log.Write(LogLevel.Debug, "The cache cannot be written.", ex);
+			throw new ProblemException(DiskFullProblem.Caused(ex)
+				? new DiskFullProblem(folder)
+				: new NotWritableProblem(folder));
 		}
 		finally
 		{
@@ -322,7 +396,8 @@ internal sealed class ImageCache(
 	{
 		try
 		{
-			await FetchAsync(source, null, _cts.Token).ConfigureAwait(false);
+			// Its failure is kept for the row it was fetched for.
+			await FetchOnceAsync(source, null, null, _cts.Token).ConfigureAwait(false);
 		}
 		catch (Exception ex)
 		{

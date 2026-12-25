@@ -34,17 +34,38 @@ public sealed record ChangeContent(string Type, int Before, int After) : LogCont
 /// <summary>A result is in place.</summary>
 public sealed record SavedContent(string Type, string Path) : LogContent(Type);
 
+/// <summary>A column that gave no text for a row.</summary>
+/// <param name="Error">The error of Excel in its cell, such as <c>#N/A</c>; <c>null</c> when it is blank.</param>
+public sealed record SkippedColumn(string Column, string? Error);
+
+/// <summary>Where the text of a placeholder came from.</summary>
+/// <param name="Skipped">The columns before it that gave none.</param>
+public sealed record FilledText(string Placeholder, string Column, IReadOnlyList<SkippedColumn> Skipped);
+
+/// <summary>A placeholder that stays empty.</summary>
+/// <param name="Skipped">Its columns, none of which gave a text.</param>
+public sealed record MissingText(string Placeholder, IReadOnlyList<SkippedColumn> Skipped);
+
 /// <summary>The texts of a row were filled.</summary>
-public sealed record CountContent(string Type, int Count) : LogContent(Type);
+public sealed record FilledContent(string Type, IReadOnlyList<FilledText> Texts) : LogContent(Type);
+
+/// <summary>Some placeholders of a row stay empty.</summary>
+public sealed record EmptyContent(string Type, IReadOnlyList<MissingText> Texts) : LogContent(Type);
 
 /// <summary>The slide a row became.</summary>
 public sealed record SlideContent(string Type, int Slide) : LogContent(Type);
 
 /// <summary>A picture was put into its shape.</summary>
-public sealed record PlacedContent(string Type, string Shape, string Column, Crop Crop) : LogContent(Type);
+/// <param name="Skipped">The crops before it that found nothing to go by, such as a face.</param>
+public sealed record PlacedContent(string Type, string Shape, string Column, Crop Crop, IReadOnlyList<Crop> Skipped)
+	: LogContent(Type);
+
+/// <summary>A picture was placed, but the app failed on the way to it.</summary>
+/// <param name="Causes">What was wrong with each source or crop that was tried.</param>
+public sealed record RecoveredContent(string Type, string Shape, IReadOnlyList<Problem> Causes) : LogContent(Type);
 
 /// <summary>A shape did not get the picture of its cell.</summary>
-/// <param name="Causes">Why each source that was tried did not do.</param>
+/// <param name="Causes">Why each source that was tried did not do; none when all columns are blank.</param>
 public sealed record MissingContent(string Type, string Shape, bool UsedFallback, IReadOnlyList<Problem> Causes)
 	: LogContent(Type);
 

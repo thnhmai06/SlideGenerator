@@ -56,10 +56,10 @@ export type TemplateFile = { slides: SlideSummary[]; problem: Problem | null; mo
 export type TextRule = { placeholder: string; columns: string[]; note?: boolean; gone?: boolean };
 export type ImageRule = { shape: string; columns: string[]; crops: Crop[]; fallback: string; gone?: boolean };
 
-export const emptyDraft = (saveFolder: string): Draft => ({
+export const emptyDraft = (): Draft => ({
   name: "",
   named: false,
-  saveFolder,
+  saveFolder: "",
   presentationType: "Pptx",
   allowLocalPaths: false,
   books: [],

@@ -45,6 +45,7 @@ const short: Short = {
   "Picture.TooLarge": (p) => picture(p.source, "is too large"),
   "Picture.PathNotFull": (p) => picture(p.source, "is not a full path"),
   "Picture.CropFailed": (p) => picture(p.source, "cannot be cropped"),
+  "Picture.ProcessingFailed": (p) => picture(p.source, "the app failed while working on it"),
   "Picture.FallbackNotFound": (p) => picture(p.path, "replacement picture not found"),
   "Generation.NameMissing": () => "The run has no name",
   "Generation.NameTaken": (p) => `There is already a run named “${p.name}”`,
@@ -55,6 +56,7 @@ const short: Short = {
   "Protocol.UnknownMessage": () => "The app and its service are of different versions",
   "Protocol.InvalidBody": () => "The app and its service are of different versions",
   "Daemon.DiskFull": (p) => `${drive(p.path)} is full`,
+  "Daemon.NotWritable": () => "The app cannot write to its own folder",
   "Daemon.Failed": () => "Something unexpected went wrong",
 };
 
@@ -78,6 +80,7 @@ const help: Help = {
     `If the folder is on a removable drive, plug it in again. Check that you may write to ${p.path}, ${again}`,
   "Daemon.DiskFull": (p, now) =>
     `${now.inApp ? `${drive(p.path)} holds the pictures waiting to go into the presentation, not your results. ` : "There is no room left to save the presentation. "}${kept(now)}Free some space on it, ${again}`,
+  "Daemon.NotWritable": (p, now) => `${kept(now)}Check that you may write to ${p.path}, ${again}`,
   "Daemon.Failed": () => "Click Resume to try again. If it still fails, copy the log to report it.",
 };
 

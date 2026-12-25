@@ -125,6 +125,17 @@ describe("closing", () => {
   });
 });
 
+test("a tray that comes after the start is used from then on", async () => {
+  const { user, calls, seen } = await setUp({ tray: false });
+  expect(seen.trays).toEqual([]);
+
+  user.trayCame();
+  expect(seen.trays).toHaveLength(1);
+
+  user.closing();
+  expect(calls).toEqual(["hide"]);
+});
+
 test("the tray opens the tabs and the dialogs and speaks the chosen language", async () => {
   const { user, services, calls, seen } = await setUp();
   user.chosen("results");

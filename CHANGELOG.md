@@ -45,6 +45,9 @@ What users notice in each version. The format follows [Keep a Changelog](https:/
 - Pictures keep their own resolution. They are only cut to the shape of their frame, so presentations are larger.
 - Pictures are stored as PNG and never compressed with loss again. The camera, the time and the place a photo tells are left out.
 - Presentations with many large pictures need much less memory.
+- When the network is lost, pictures are not given up: the row waits and goes on by itself once the network is back. Pausing
+  and stopping work while it waits.
+- A Google Drive folder that cannot be read for a moment is tried again.
 - A full disk is reported as such, with what could not be written. Free some space and resume.
 - Everything the app stores is in one folder, sorted into `Settings`, `Runs`, `Previews` and `Logs`. Runs and settings of
   earlier builds are not moved there.
@@ -67,6 +70,13 @@ What users notice in each version. The format follows [Keep a Changelog](https:/
 - 16-bit, grey and CMYK pictures, and pictures with their own colour profile, keep their colours. A 16-bit picture no
   longer turns white.
 - A file that is not a picture and a picture that cannot be cropped are told apart, and the log of the run says why.
+- When one way to cut a picture fails, the next one you chose is used. An error of the app is told as that, not as a picture
+  that is wrong.
+- A cell with an Excel error such as `#N/A` counts as blank: the next column you chose is used, and the error is never
+  written on a slide.
+- The log says which column each text came from. A text that no column gives stays empty and is counted as a warning.
+- A row whose picture columns are all blank is told in the log and counted as a warning.
+- When the app cannot write to its own folder the file stops and says so. Allow it and resume.
 - A cell that looks like an internal tag, such as `<pb_99999999999/>`, no longer stops the worksheet.
 
 ### Security

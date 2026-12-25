@@ -21,12 +21,16 @@ namespace SlideFiller.Infrastructure.Documents.Adapters.Workbooks;
 /// <param name="firstRow">The 1-based sheet row of the first used row.</param>
 /// <param name="firstColumn">The 1-based sheet column of the first used column.</param>
 /// <param name="rows">The used range; every row has the same length.</param>
+/// <param name="errors">The columns that hold an error, for each row of the used range that has one, both from 0.</param>
 internal sealed class ExcelWorksheet(
 	string name,
 	int firstRow,
 	int firstColumn,
-	IReadOnlyList<IReadOnlyList<string>> rows) : Worksheet
+	IReadOnlyList<IReadOnlyList<string>> rows,
+	IReadOnlyDictionary<int, IReadOnlySet<int>> errors) : Worksheet
 {
+	private static readonly IReadOnlySet<int> None = new HashSet<int>();
+
 	/// <inheritdoc />
 	public override WorksheetIdentifier Identifier => new(Name);
 
@@ -52,5 +56,11 @@ internal sealed class ExcelWorksheet(
 	{
 		if (RowCount == 0 || rowIndex < 1) return [];
 		return rowIndex > RowCount ? Enumerable.Repeat(string.Empty, ColumnCount).ToList() : rows[rowIndex - 1];
+	}
+
+	/// <inheritdoc />
+	public override IReadOnlySet<int> GetRowErrors(int rowIndex)
+	{
+		return errors.GetValueOrDefault(rowIndex - 1, None);
 	}
 }

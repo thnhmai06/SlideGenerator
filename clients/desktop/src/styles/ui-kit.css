@@ -2622,6 +2622,10 @@
     animation: none;
   }
 }
+/* On Linux the theme fades: the colours change step by step, and nothing may lag behind them. */
+.kit-root[data-fading] :is(*, ::before, ::after) {
+  transition: none !important;
+}
 /* The theme drop: the new colours are drawn over the old ones, and only the circle animates. */
 ::view-transition-old(root),
 ::view-transition-new(root) {

@@ -26,7 +26,6 @@ const OPENABLE: [&str; 9] = [
 #[derive(Serialize)]
 pub struct Machine {
     os: &'static str,
-    documents: PathBuf,
     tray: bool,
 }
 
@@ -35,11 +34,6 @@ pub struct Machine {
 pub struct LogPart {
     pub text: String,
     pub end: u64,
-}
-
-/// The documents folder, or the home folder on a system that has none set.
-pub fn documents(documents: Option<PathBuf>, home: Option<PathBuf>) -> PathBuf {
-    documents.or(home).unwrap_or_default()
 }
 
 /// When each file was last written, in milliseconds since the epoch.
@@ -123,7 +117,6 @@ fn text(path: Option<FilePath>) -> Option<String> {
 pub fn machine() -> Machine {
     Machine {
         os: std::env::consts::OS,
-        documents: documents(dirs::document_dir(), dirs::home_dir()),
         tray: shell::has_tray(),
     }
 }

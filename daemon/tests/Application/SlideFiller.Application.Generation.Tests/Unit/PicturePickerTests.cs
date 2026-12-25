@@ -46,6 +46,7 @@ public sealed class PicturePickerTests : IDisposable
 	private readonly ICloudClient _cloud = Substitute.For<ICloudClient>();
 	private readonly ICropper _cropper = Substitute.For<ICropper>();
 	private readonly string _folder = Directory.CreateTempSubdirectory("slidefiller-picker-").FullName;
+	private readonly Image _image = Substitute.For<Image>();
 	private readonly IImageLoader _loader = Substitute.For<IImageLoader>();
 
 	/// <summary>Every file opens and every crop works, until a test says otherwise.</summary>
@@ -62,9 +63,8 @@ public sealed class PicturePickerTests : IDisposable
 			settings, Substitute.For<ILog>());
 
 		// Of other proportions than any frame here, so there is something to crop.
-		var image = Substitute.For<Image>();
-		image.Metadata.Returns(new ImageMetadata(new Size(1000, 1), 3));
-		_loader.Open(Arg.Any<string>()).Returns(image);
+		_image.Metadata.Returns(new ImageMetadata(new Size(1000, 1), 3));
+		_loader.Open(Arg.Any<string>()).Returns(_image);
 		_cropper.CropAsync(Arg.Any<Image>(), Arg.Any<Size>(), Arg.Any<RoiOption[]>())
 			.Returns(_ => ValueTask.FromResult<Image?>(Substitute.For<Image>()));
 	}
@@ -144,7 +144,79 @@ public sealed class PicturePickerTests : IDisposable
 		var picked = await PickAsync([CreateFile("an.jpg")]);
 
 		picked.Crop.Should().Be(Second);
+		picked.Skipped.Should().Equal(First);
 		picked.Problems.Should().BeEmpty();
+	}
+
+	/// <summary>A crop that throws gives way to the next one, and the failure of the app is told.</summary>
+	[Fact]
+	public async Task PickAsync_FirstCropThrows_TakesTheSecondAndTellsTheAppFailed()
+	{
+		var file = CreateFile("an.jpg");
+		CropsThrow(First);
+
+		var picked = await PickAsync([file]);
+
+		picked.Image.Should().NotBeNull();
+		picked.Crop.Should().Be(Second);
+		picked.Skipped.Should().BeEmpty();
+		picked.AppFailed.Should().BeTrue();
+		picked.Problems.Should().Equal(new PictureProblem.ProcessingFailed("c0", file));
+	}
+
+	/// <summary>When every crop throws the next column has its turn, and the fallback the same crops.</summary>
+	[Fact]
+	public async Task PickAsync_EveryCropThrows_GoesOnToTheFallback()
+	{
+		var file = CreateFile("an.jpg");
+		var fallback = CreateFile("fallback.png");
+		CropsThrow(First, Second);
+
+		var picked = await PickAsync([file], fallback);
+
+		picked.Image.Should().BeNull();
+		picked.Problems.Should().Equal(new PictureProblem.ProcessingFailed("c0", file),
+			new PictureProblem.ProcessingFailed(null, fallback));
+	}
+
+	/// <summary>The fallback too gets the second crop when the first throws.</summary>
+	[Fact]
+	public async Task PickAsync_FirstCropThrowsOnTheFallback_TakesTheSecond()
+	{
+		CropsThrow(First);
+
+		var picked = await PickAsync([""], CreateFile("fallback.png"));
+
+		picked.IsFallback.Should().BeTrue();
+		picked.Crop.Should().Be(Second);
+		picked.AppFailed.Should().BeTrue();
+	}
+
+	/// <summary>Pixels that cannot be read are the fault of the file, not of the app, and end its crops.</summary>
+	[Fact]
+	public async Task PickAsync_PixelsCannotBeRead_IsCropFailed()
+	{
+		var file = CreateFile("an.jpg");
+		CropsThrow(First);
+		_image.When(image => image.Encode(Arg.Any<Stream>())).Throw(new InvalidDataException());
+
+		var picked = await PickAsync([file]);
+
+		picked.AppFailed.Should().BeFalse();
+		picked.Problems.Should().Equal(new PictureProblem.CropFailed("c0", file));
+		await _cropper.DidNotReceive().CropAsync(Arg.Any<Image>(), Arg.Any<Size>(), Arg.Is<RoiOption[]>(o => o![0] == Second));
+	}
+
+	/// <summary>An image library that cannot be loaded does not make the file no picture.</summary>
+	[Fact]
+	public async Task PickAsync_ImageLibraryIsBroken_IsNoFaultOfTheFile()
+	{
+		var file = CreateFile("an.jpg");
+		_loader.Open(file).Throws(new DllNotFoundException());
+
+		var picked = await PickAsync([file]);
+
+		picked.Problems.Should().Equal(new PictureProblem.ProcessingFailed("c0", file));
 	}
 
 	/// <summary>Without a working crop there is no picture.</summary>
@@ -195,6 +267,12 @@ public sealed class PicturePickerTests : IDisposable
 
 		picked.Image.Should().BeNull();
 		picked.Problems.Should().BeEmpty();
+	}
+
+	private void CropsThrow(params RoiOption[] options)
+	{
+		_cropper.CropAsync(Arg.Any<Image>(), Arg.Any<Size>(), Arg.Is<RoiOption[]>(o => options.Contains(o![0])))
+			.Throws(new InvalidOperationException("boom"));
 	}
 
 	private string CreateFile(string name)

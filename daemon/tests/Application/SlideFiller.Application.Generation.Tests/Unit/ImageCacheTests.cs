@@ -26,7 +26,6 @@ using SlideFiller.Domain.Cloud;
 using SlideFiller.Domain.Generation.Pictures;
 using SlideFiller.Domain.Images;
 using SlideFiller.Domain.Settings;
-using SlideFiller.Domain.Workflows.Workflows;
 using SlideFiller.Infrastructure.Storage.Services;
 using SlideFiller.Shared;
 using Xunit;
@@ -317,14 +316,14 @@ public sealed class ImageCacheTests : IDisposable
 		await cloud.Received(attempts).InspectAsync(uri, Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>());
 	}
 
-	/// <summary>A failed inspect is recorded as null and never retried within the run.</summary>
+	/// <summary>A link its server refuses is remembered and never asked again within the run.</summary>
 	[Fact]
-	public async Task FetchAsync_InspectFails_ReturnsNullAndIsAttemptedOnlyOncePerRun()
+	public async Task FetchAsync_InspectIsRefused_ReturnsNullAndIsAttemptedOnlyOncePerRun()
 	{
 		var uri = new Uri("https://example.com/missing");
 		var cloud = Substitute.For<ICloudClient>();
 		cloud.InspectAsync(uri, Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>())
-			.ThrowsAsync(new HttpRequestException("Network error"));
+			.ThrowsAsync(new HttpRequestException("gone", null, HttpStatusCode.NotFound));
 
 		using var cache = new ImageCache(new LocalFileStore(),
 			CreateCacheFolder(),
@@ -339,7 +338,7 @@ public sealed class ImageCacheTests : IDisposable
 			var result = await cache.FetchAsync(uri, null, TestContext.Current.CancellationToken);
 			var path = result.Value;
 			path.Should().BeNull();
-			result.Problem.Should().Be(new PictureProblem.LinkUnreachable(null, uri.OriginalString));
+			result.Problem.Should().Be(new PictureProblem.LinkUnreachable(null, uri.OriginalString, 404));
 		}
 
 		await cloud.Received(1).InspectAsync(uri, Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>());
@@ -467,6 +466,49 @@ public sealed class ImageCacheTests : IDisposable
 		path.Should().Be(finalPath);
 		await cloud.DidNotReceive().DownloadToFileAsync(Arg.Any<Uri>(), Arg.Any<string>(), Arg.Any<long>(),
 			Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>(), Arg.Any<Func<uint>?>());
+	}
+
+	/// <summary>A cache folder that cannot be written stops the work with its own problem, and is tried again.</summary>
+	[Fact]
+	public async Task FetchAsync_CacheFolderCannotBeWritten_ThrowsTheProblemAndTriesAgain()
+	{
+		var uri = new Uri("https://example.com/img.png");
+		var cloud = Substitute.For<ICloudClient>();
+		cloud.InspectAsync(uri, Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>())
+			.Returns(new ContentInformation(uri, "image/png", 8));
+		// A file is where the folder should be.
+		var folder = Path.Combine(CreateCacheFolder(), "taken");
+		await File.WriteAllTextAsync(folder, "", TestContext.Current.CancellationToken);
+		using var cache = new ImageCache(new LocalFileStore(), folder, cloud, MakeLoader(true), MakeHttpClientFactory(),
+			MakeSettings(0, 0), Substitute.For<ILog>());
+		var fetch = () => cache.FetchAsync(uri, null, TestContext.Current.CancellationToken);
+
+		(await fetch.Should().ThrowAsync<ProblemException>()).Which.Problem.Should().Be(new NotWritableProblem(folder));
+
+		File.Delete(folder);
+		cloud.When(c => c.DownloadToFileAsync(uri, Arg.Any<string>(), Arg.Any<long>(), Arg.Any<HttpClient?>(),
+				Arg.Any<CancellationToken>(), Arg.Any<Func<uint>?>()))
+			.Do(call => File.WriteAllBytes(call.ArgAt<string>(1), MakePngBytes(8)));
+		(await fetch()).Value.Should().NotBeNull();
+	}
+
+	/// <summary>An image library that does not work is told as that, not as a file that is no picture.</summary>
+	[Fact]
+	public async Task FetchAsync_ImageLibraryIsBroken_IsProcessingFailed()
+	{
+		var uri = new Uri("https://example.com/img.png");
+		var cloud = Substitute.For<ICloudClient>();
+		cloud.InspectAsync(uri, Arg.Any<HttpClient?>(), Arg.Any<CancellationToken>())
+			.Returns(new ContentInformation(uri, "image/png", 8));
+		var loader = Substitute.For<IImageLoader>();
+		loader.TryGetMetadata(Arg.Any<string>(), out Arg.Any<ImageMetadata>())
+			.Returns(_ => throw new DllNotFoundException());
+		using var cache = new ImageCache(new LocalFileStore(), CreateCacheFolder(), cloud, loader, MakeHttpClientFactory(),
+			MakeSettings(0, 0), Substitute.For<ILog>());
+
+		var result = await cache.FetchAsync(uri, null, TestContext.Current.CancellationToken);
+
+		result.Problem.Should().Be(new PictureProblem.ProcessingFailed(null, uri.OriginalString));
 	}
 
 	/// <summary>A caller that cancels while waiting does not poison the lazy for other callers.</summary>
@@ -618,7 +660,16 @@ public sealed class ImageCacheTests : IDisposable
 	{
 		public HttpClient CreateClient(string name)
 		{
-			return new HttpClient();
+			return new HttpClient(new AnsweringHandler());
+		}
+	}
+
+	/// <summary>A network that is there: every server answers.</summary>
+	private sealed class AnsweringHandler : HttpMessageHandler
+	{
+		protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+		{
+			return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
 		}
 	}
 

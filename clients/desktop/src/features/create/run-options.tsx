@@ -38,7 +38,7 @@ export function RunOptions() {
   const set = (change: Partial<Draft>) => draft.change((now) => ({ ...now, ...change }));
   const wrong = noName ? text.noName : nameTaken ? text.nameTaken(running ? "progress" : "results") : null;
   const pickFolder = async () => {
-    const picked = await files.pickFolder({ title: text.pickFolderTitle, from: folder });
+    const picked = await files.pickFolder({ title: text.pickFolderTitle, from: folder || undefined });
     if (picked) set({ saveFolder: picked });
   };
 

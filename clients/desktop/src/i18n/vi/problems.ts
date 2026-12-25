@@ -37,6 +37,7 @@ const short: typeof en.short = {
   "Picture.TooLarge": (p) => picture(p.source, "ảnh quá lớn"),
   "Picture.PathNotFull": (p) => picture(p.source, "đường dẫn không đầy đủ"),
   "Picture.CropFailed": (p) => picture(p.source, "không cắt được ảnh"),
+  "Picture.ProcessingFailed": (p) => picture(p.source, "ứng dụng gặp lỗi khi xử lý ảnh"),
   "Picture.FallbackNotFound": (p) => picture(p.path, "không tìm thấy ảnh thay thế"),
   "Generation.NameMissing": () => "Lượt chạy chưa có tên",
   "Generation.NameTaken": (p) => `Đã có lượt chạy tên “${p.name}”`,
@@ -47,6 +48,7 @@ const short: typeof en.short = {
   "Protocol.UnknownMessage": () => "Ứng dụng và dịch vụ của nó khác phiên bản",
   "Protocol.InvalidBody": () => "Ứng dụng và dịch vụ của nó khác phiên bản",
   "Daemon.DiskFull": (p) => `${drive(p.path)} đã đầy`,
+  "Daemon.NotWritable": () => "Ứng dụng không ghi được vào thư mục của nó",
   "Daemon.Failed": () => "Đã xảy ra lỗi ngoài dự kiến",
 };
 
@@ -69,6 +71,7 @@ const help: typeof en.help = {
     `Cắm lại ổ nếu thư mục nằm trên ổ rời, kiểm tra quyền ghi của thư mục ${p.path} ${again}`,
   "Daemon.DiskFull": (p, now) =>
     `${now.inApp ? `${drive(p.path)} chứa ảnh đang chờ đưa vào presentation, không phải nơi lưu kết quả. ` : "Không còn chỗ để lưu presentation. "}${kept(now)}Dọn bớt ổ này ${again}`,
+  "Daemon.NotWritable": (p, now) => `${kept(now)}Kiểm tra quyền ghi của thư mục ${p.path} ${again}`,
   "Daemon.Failed": () => "Bấm Tiếp tục để thử lại. Nếu vẫn lỗi, sao chép log để báo lỗi.",
 };
 

@@ -88,8 +88,9 @@ dotnet test tests/Application/SlideFiller.Application.Generation.Tests/SlideFill
 
 - SDK: .NET 11.0 (`daemon/global.json` pins `11.0.100`, `rollForward: latestMajor`, prerelease allowed) and the
   `Microsoft.Testing.Platform` test runner. The solution uses the XML-based `SlideFiller.slnx` (no `.sln`).
-- CI (`.github/workflows/ci.yml`) restores and builds the solution in Release, then runs `dotnet test`
+- `.github/workflows/daemon.yml` restores and builds the solution in Release, then runs `dotnet test`
   **per test project** (`--report-trx`) on 6 OS/arch runners.
+  `desktop.yml` checks the app, and `integration.yml` runs the app against a real daemon.
 - **Syncfusion license**: only the slide previews use Syncfusion. The `GenerateLicenseKey` target in
   `SlideFiller.Infrastructure.Documents.csproj` reads `SYNCFUSION_LICENSE_KEY` from `.env` at the repository root (copy
   `.env.example`; takes precedence) or from the environment and bakes it (XOR-obfuscated) into a generated
@@ -137,10 +138,10 @@ named `SlideFiller.{Layer}.{Module}`.
 │   └── tools/ApplyCopyright/           — build-time tool (in the slnx, not a module)
 ├── .env(.example)                      — Syncfusion license and MCP key, GitHub Packages credentials (`.env` is git-ignored)
 ├── CHANGELOG.md                        — what users notice, per version; the source of the release notes
-├── assets/                             — logos and other artwork shared by every client
+├── assets/                             — logos and other artwork; the app and the daemon only hold links to them (`logo/icons` is made by `bunx tauri icon` from `logo/ico/app-icon.svg`). Git on Windows needs the Developer Mode and `core.symlinks` for the links
 ├── clients/desktop/                    — Tauri 2 + Vite + React + TypeScript (Bun) UI; a client of the daemon, outside `daemon/`
 │   └── src/                            — feature-based: `app/` (bootstrap, router), `features/<name>/` (components, store, hooks; features never import each other), `components/ui/` (shared primitives), `daemon/` (client of the daemon), `lib/` (pure helpers)
-└── .github/                            — workflows (ci, codeql, qodana, sponsors), codeql config, CODEOWNERS
+└── .github/                            — workflows (daemon, desktop, integration, package, release, codeql, qodana, sponsors), codeql config, CODEOWNERS
 ```
 
 There are no `Utilities` files: a helper is named for what it does and lives in its module, or in `SlideFiller.Shared` when
@@ -322,6 +323,9 @@ src/i18n/        en and vi, one file for each feature
   text missing in Vietnamese does not compile. A `Problem` gets its text from its name, never from `message`.
 - **Large runs.** Events come in batches, components subscribe to the least they need, rows are memoised and long lists
   draw only what is visible. A run of 20,000 worksheets has to stay smooth.
+- **The theme** spreads from the button with a view transition on Windows and macOS. On Linux the colours fade
+  (`app/theme.ts`): a view transition can end the process of WebKitGTK, and nothing tells beforehand on which machine.
+- **The save folder of a run starts empty**, and is empty again after each run. Without one nothing is compiled.
 - **Quitting goes through `services/leaving.ts`**, from the tray, the window and an update: it asks when runs are at work,
   then stops the daemon, which pauses them.
 - The preferences of the app are in `Settings/DesktopSettings.json` beside those of the daemon. The draft of New is in the
@@ -558,25 +562,38 @@ than a rule that fits in one sentence.
 - **One slide at a time**: copy the template slide, fill the text (`TextComposer`, on every `TextBox` of the slide, and on
   the speaker notes when `fillNotes` is on), then place the pictures. `ct.ThrowIfCancellationRequested()` is called before each slide.
   A slide interrupted in the middle is dropped.
-- **Text.** For each `TextInstruction` the first column with a non-blank cell wins. All blank gives empty text. A
+- **Text.** For each `TextInstruction` the first column with a non-blank cell wins. A cell with an error of Excel counts as
+  blank (`Worksheet.GetRowErrors`, by the type of the cell, so a typed `#N/A` is a text). All blank gives empty text and
+  one warning a row, `Row.TextsMissing`. The log names columns and error codes, never what a cell holds. A
   placeholder no column is bound to stays as it is written, so a forgotten one is visible.
 - **Pictures** (`PicturePicker`). The columns are tried in turn and the first that gives a *usable* picture wins, then the
   fallback, then the template keeps its own. Example: column "Ảnh" has a dead link and "Ảnh cũ" a good one, so the slide
-  gets "Ảnh cũ" and no warning. When none works, all failed attempts are one `Picture.Missing`. A picture never fails a
-  slide, except when the disk is full.
+  gets "Ảnh cũ" and no warning. When no column works, blank ones included, all failed attempts are one `Picture.Missing`,
+  also when the fallback took its place. A picture never fails a slide. Only a folder of the app that cannot be written
+  stops the worksheet (`Daemon.DiskFull`, `Daemon.NotWritable`).
+- **Fallbacks and warnings.** What another column or crop makes good is logged as `Information`. What nothing makes good is
+  a warning. A failure of the app itself (`Picture.ProcessingFailed`: a crop throws, a native library does not load) is
+  always a warning, `Picture.Recovered` when the picture was found another way. There is one warning per picture at most.
 - **What a cell may mean** is decided by `ImageSourcePolicy` alone: a full local path (only with `allowLocalPaths`), an
   `http`/`https` URL with a dotted DNS or IP host (a value without `://` gets `https://` first), or nothing usable. The
   fallback picture belongs to the author of the request and is exempt.
-- **Warnings** are missing pictures, removed links to other slides, and the names the recipe uses that the files do not
+- **Warnings** are missing texts, missing pictures, pictures the app failed on, removed links to other slides, and the names the recipe uses that the files do not
   have (`MissingNames`: column, duplicate column, picture shape, placeholder), and nothing else. A missing column counts
   only when the worksheet has none of the columns of its instruction. The compiler and the job share that rule. They
   describe the file as it is: a slide made again is not counted twice, and `WorksheetState.Missing` keeps a name from
   being told twice after a resume.
 
 `ImageCache` is one per run, shared by its jobs, in `Runs/Cache/{run folder name}`. Looking up and downloading a link happen once,
-with retries from `Network.Retry` (not for an answer that will not change, such as 404). At most 4 downloads run at once,
+with retries from `Network.Retry` (not for an answer that will not change, such as 404). A link that gave no answer at all is
+not remembered: the next row that needs it asks again. At most 4 downloads run at once,
 capped by `MaxDownloadBytes`; a file is checked to be a real picture before it gets its final name. `Prefetch` warms the
 next 3 rows. The folder is deleted when the run is over.
+
+**A lost network never costs a picture** (`NetworkWatch`). When the retries of a link end without any answer, the servers of
+the last 3 pictures, of the last 3 links looked up ahead and `github.com` are asked too: a `HEAD` for the root page, no
+redirect followed. An answer, whatever it says, means that the link is broken. Without one the run waits, asks again after 1,
+2, 4 … seconds up to `MaxRetryDelay` and shows `WaitingForNetwork`; the stuck link is asked at its own address. When something answers, the
+retries start again from zero. The worksheets of a run share one wait, and a pause or a stop leaves it at once.
 
 Downloads share one speed limit, `Network.MaxBytesPerSecond` (0 = unlimited). `CloudClient` asks for it for every part of
 a body, so a change applies at once. `BandwidthLimiter` reserves the time each part takes, holds no lock while it waits,
@@ -702,8 +719,9 @@ the working folder of the worksheet (`Shape.LinkImage` names the file).
 - **What goes into the slide** (`PicturePicker`) is always a PNG without metadata (`Image.Encode`), so nothing is compressed
   with loss a second time. When less than one pixel would be cut off, the whole picture is taken and no crop is looked
   for, so a face crop of such a picture succeeds without a face.
-- A file that does not open is `Picture.NotAPicture`, a failure after that `Picture.CropFailed`; the message of the
-  library goes to the run log on `Debug`, without the path.
+- A file that does not open is `Picture.NotAPicture`; one whose pixels cannot be read, or on which no crop finds anything to
+  go by, `Picture.CropFailed`. A crop that throws on a readable picture is `Picture.ProcessingFailed`, and the next option has
+  its turn. The message of the library goes to the run log on `Debug`, without the path.
 
 - `ICropper.CropAsync(Image, Size targetSize, params RoiOption[] options)` → `Image?` — tries each `RoiOption` in
   order (`AnchorOption` via `IAnchorCropper`, `InterestOption` via `IInterestCropper`) and returns the first that
@@ -874,7 +892,6 @@ for this; replicate the pattern in any new service that logs file paths from ext
 - Installing an update was tried on Linux only, with a package put where the daemon downloads it to.
 - On macOS, quitting from the menu of the dock does not ask, and the daemon goes on until its runs are done.
 - Linux has no taskbar progress without an end, and Windows reports a click on a notification only while it is on the screen.
-- An app that starts before the tray of the desktop does (a restored session) has no tray until it is started again.
 
 ## Invariants Checklist
 

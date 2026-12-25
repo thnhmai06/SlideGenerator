@@ -172,20 +172,20 @@ public sealed class GoogleDriveResolverTests
 	}
 
 	/// <summary>
-	///     Verifies that a folder link returns <see langword="null" /> when the HTTP request for the
-	///     embedded folder view fails (permission denied, network error, etc.).
+	///     Verifies that a folder that cannot be read is told as that, so it is tried again, and is not taken for an
+	///     empty one.
 	/// </summary>
 	[Fact]
-	public async Task ResolveAsync_FolderUrlHttpError_ReturnsNull()
+	public async Task ResolveAsync_FolderUrlHttpError_Throws()
 	{
 		var ct = TestContext.Current.CancellationToken;
 		var folderUri = new Uri("https://drive.google.com/drive/folders/RESTRICTED");
 		var handler = new FakeHttpHandler(_ => throw new HttpRequestException("Forbidden"));
 		using var client = new HttpClient(handler);
 
-		var result = await _sut.ResolveAsync(folderUri, client, ct);
+		var resolve = () => _sut.ResolveAsync(folderUri, client, ct);
 
-		result.Should().BeNull();
+		await resolve.Should().ThrowAsync<HttpRequestException>();
 	}
 
 	#endregion
