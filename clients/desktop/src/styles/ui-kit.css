@@ -1,20 +1,12 @@
-/* Kit-level gutter: the main content needs more horizontal room than the 24px page
-   token gave it, and the top bar's brand must sit on the same line as that content. */
-.kit {
-  --kit-gutter: 40px;
-}
-@media (max-width: 1100px) {
-  .kit {
-    --kit-gutter: 28px;
-  }
-}
-
 /* Kit-level layout only. Every colour, radius, duration and type value resolves to a token
    from ../../styles.css — nothing is hardcoded here.
    Layout: a title bar, a top bar with Tạo mới / Tiến độ / Kết quả at the centre,
    Giới thiệu and Cài đặt at the right, no sidebar, no connection state anywhere. */
+
+/* Kit-level gutter: the main content needs more horizontal room than the 24px page
+   token gave it, and the top bar's brand must sit on the same line as that content. */
 .kit {
-  position: relative;
+  --kit-gutter: 40px;
   width: 100%;
   height: 100%;
   min-height: 760px;
@@ -23,6 +15,22 @@
   background: var(--surface-background);
   color: var(--text-primary);
   overflow: hidden;
+  position: relative;
+  /* Centred page column, like a document page: content keeps a fixed measure and the rest becomes equal side margins. */
+  --kit-measure: 1040px;
+  --kit-side: max(var(--kit-gutter), calc((100% - var(--kit-measure)) / 2));
+  /* A shape that has a rule is marked like a dog-eared page: inside the frame, square and still, so it does not read as a notification. */
+  --kit-mark: var(--accent-pressed, var(--accent));
+  --run-name: 300px;
+  --run-gap: var(--space-2);
+  --run-slides: 76px;
+  --run-bar: 96px;
+  --run-tail: 32px;
+}
+@media (max-width: 1100px) {
+  .kit {
+    --kit-gutter: 28px;
+  }
 }
 
 /* Top bar — 64px, holds brand + destinations + About and Settings. */
@@ -76,19 +84,23 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  position: relative;
 }
 .kit-page {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   padding: var(--space-8) var(--kit-gutter) var(--space-10);
+  position: relative;
+  padding-left: var(--kit-side);
+  padding-right: var(--kit-side);
 }
 .kit-pagehead {
   display: flex;
-  align-items: flex-end;
   gap: var(--space-4);
   margin-bottom: var(--space-5);
   flex-wrap: wrap;
+  align-items: center;
 }
 .kit-pagehead__text {
   flex: 1;
@@ -196,6 +208,7 @@
   align-items: center;
   gap: var(--space-3);
   min-width: 0;
+  flex-wrap: wrap;
 }
 .kit-pathrow__value {
   flex: 1;
@@ -687,15 +700,6 @@
   font-size: 11px;
   font-weight: var(--weight-semibold);
 }
-.kit-main {
-  position: relative;
-}
-.kit {
-  position: relative;
-}
-.kit-pagehead {
-  align-items: center;
-}
 .kit-linkbtn {
   border: none;
   background: none;
@@ -721,9 +725,6 @@
   font-weight: var(--weight-semibold);
   color: var(--text-secondary);
 }
-.kit-page {
-  position: relative;
-}
 .kit-main > .kit-page {
   flex: 1;
 }
@@ -744,6 +745,8 @@
   border-radius: var(--radius-panel) var(--radius-panel) 0 0;
   border: 1px solid var(--border);
   border-bottom: none;
+  margin-left: var(--kit-side);
+  margin-right: var(--kit-side);
 }
 .kit-inputs {
   display: grid;
@@ -840,6 +843,7 @@
   box-shadow: inset 0 0 0 1px var(--kit-box-ring);
   border-radius: var(--radius-panel);
   padding: var(--space-1);
+  scroll-margin-top: 0;
 }
 .kit-page .kit-inputs {
   --surface: var(--kit-box-bg);
@@ -852,6 +856,10 @@
 }
 .kit-box > .sg-disc__head .sg-disc__title {
   font-size: var(--font-size-md);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kit-box > .sg-disc__body {
   padding: 0 var(--space-3) var(--space-3);
@@ -863,12 +871,10 @@
 }
 .kit-steps > .sg-disc {
   border-top: 1px solid var(--border);
+  scroll-margin-top: calc(var(--pin) - 1px);
 }
 .kit-steps > .sg-disc:first-child {
   border-top: none;
-}
-.kit-pathrow {
-  flex-wrap: wrap;
 }
 /* A title takes the first line, close above its field. */
 :is(.kit-pathrow, .kit-slidepick) > .kit-sec {
@@ -902,8 +908,6 @@
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-input);
   background: var(--surface-muted);
-}
-.kit-sheet {
   transition: opacity 220ms var(--ease-out-quart);
 }
 .kit-sheet.is-off {
@@ -982,33 +986,24 @@
 .kit-table {
   max-height: 220px;
   overflow: auto;
-  border-radius: var(--radius-input);
-  box-shadow: var(--ring-hairline);
-  background: var(--surface);
+  /* Preview: sheet row numbers sit outside the table, faint, so they never read as data. */
+  box-shadow: none;
+  background: transparent;
+  border-radius: 0;
+  /* base.css sets scrollbar-width/color on *, which switches ::-webkit-scrollbar styling off; the table needs it
+   back so the vertical bar can start under the header. 31px = header row height. */
+  scrollbar-width: auto;
+  scrollbar-color: auto;
 }
 .kit-table:focus-visible {
   outline: none;
   box-shadow: var(--ring-hairline), var(--focus-ring);
 }
 .kit-table table {
-  border-collapse: collapse;
   width: 100%;
   font-size: var(--font-size-xs);
-}
-.kit-table th,
-.kit-table td {
-  padding: 5px 10px;
-  text-align: left;
-  white-space: nowrap;
-  border-bottom: 1px solid var(--border);
-  font-family: var(--font-mono);
-}
-.kit-table th {
-  position: sticky;
-  top: 0;
-  background: var(--surface-muted);
-  font-weight: var(--weight-medium);
-  color: var(--text-muted);
+  border-collapse: separate;
+  border-spacing: 0;
 }
 .kit-table th.is-used,
 .kit-table td.is-used {
@@ -1016,9 +1011,14 @@
   color: var(--text-primary);
 }
 .kit-thumbs {
-  display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: var(--space-3);
+  /* Slide picker: one row that scrolls sideways, however many slides the template has. */
+  display: flex;
+  overflow-x: auto;
+  padding: 4px 4px 10px;
+  scrollbar-width: auto;
+  scrollbar-color: auto;
 }
 .kit-rules,
 .kit-rules__list {
@@ -1060,8 +1060,8 @@
 .kit-rules__intro {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
   gap: var(--space-3);
+  align-items: flex-end;
 }
 .kit-tiplink {
   flex: none;
@@ -1230,17 +1230,12 @@
   border-radius: var(--radius-input);
   background: var(--surface-muted);
 }
-.kit-roi__body {
-  display: flex;
-  gap: var(--space-5);
-  align-items: flex-start;
-  flex-wrap: wrap;
-}
 .kit-roi__nums {
   display: grid;
-  grid-template-columns: 1fr auto auto;
   gap: var(--space-2) var(--space-3);
   align-items: center;
+  column-gap: var(--space-2);
+  grid-template-columns: minmax(0, 1fr) 82px 82px 28px;
 }
 .kit-nb {
   display: inline-flex;
@@ -1256,6 +1251,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+  overflow-y: auto;
+  position: relative;
 }
 .kit-jump {
   display: inline-flex;
@@ -1288,20 +1285,7 @@
   align-items: center;
   justify-content: center;
   background: var(--surface-background);
-}
-
-/* Centred page column, like a document page: content keeps a fixed measure and the rest becomes equal side margins. */
-.kit {
-  --kit-measure: 1040px;
-  --kit-side: max(var(--kit-gutter), calc((100% - var(--kit-measure)) / 2));
-}
-.kit-page {
-  padding-left: var(--kit-side);
-  padding-right: var(--kit-side);
-}
-.kit-createwrap > .sg-footbar {
-  margin-left: var(--kit-side);
-  margin-right: var(--kit-side);
+  transition: opacity 0.55s ease;
 }
 
 /* About button: no hover feedback (no pointer, no darker background), per the maintainer. */
@@ -1511,22 +1495,24 @@
   border-color: var(--accent);
   box-shadow: var(--focus-ring);
 }
-/* Preview: sheet row numbers sit outside the table, faint, so they never read as data. */
-.kit-table {
-  box-shadow: none;
-  background: transparent;
-  border-radius: 0;
-}
-.kit-table table {
-  border-collapse: separate;
-  border-spacing: 0;
-}
 .kit-table th,
 .kit-table td {
+  padding: 5px 10px;
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-mono);
   background: var(--surface);
   border-right: 0;
+  max-width: 32ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .kit-table th {
+  position: sticky;
+  top: 0;
+  font-weight: var(--weight-medium);
+  color: var(--text-muted);
   background: var(--surface-muted);
 }
 .kit-table tr > :nth-child(2) {
@@ -1545,12 +1531,9 @@
   text-align: right;
   width: 1%;
   font-weight: var(--weight-regular, 400);
-}
-/* Slide picker: one row that scrolls sideways, however many slides the template has. */
-.kit-thumbs {
-  display: flex;
-  overflow-x: auto;
-  padding: 4px 4px 10px;
+  position: sticky;
+  left: 0;
+  z-index: 1;
 }
 .kit-thumbs > * {
   flex: 0 0 170px;
@@ -1581,17 +1564,6 @@
 .kit-slidepick input {
   width: 72px;
 }
-.kit-table td,
-.kit-table th {
-  max-width: 32ch;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.kit-table .kit-rowno {
-  position: sticky;
-  left: 0;
-  z-index: 1;
-}
 .kit-table th.kit-rowno {
   z-index: 2;
 }
@@ -1609,15 +1581,6 @@
 .kit-lock__row > :first-child {
   flex: 1;
   min-width: 0;
-}
-.kit-selectall {
-  padding-inline: 16px;
-}
-/* base.css sets scrollbar-width/color on *, which switches ::-webkit-scrollbar styling off; the table needs it
-   back so the vertical bar can start under the header. 31px = header row height. */
-.kit-table {
-  scrollbar-width: auto;
-  scrollbar-color: auto;
 }
 .kit-table::-webkit-scrollbar-track:vertical {
   margin-top: 31px;
@@ -1673,6 +1636,8 @@
   container-type: size;
   background: var(--surface-muted);
   border-radius: var(--radius-input);
+  user-select: none;
+  scrollbar-width: none;
 }
 .kit-peek__slide {
   position: relative;
@@ -1704,6 +1669,7 @@
   box-shadow: var(--ring-hairline);
   font-size: clamp(8px, calc(var(--frame) * 7cqw), 32px);
   line-height: 1.4;
+  z-index: 2;
 }
 .kit-peek__name.is-hot {
   background: var(--accent);
@@ -1804,10 +1770,15 @@
   gap: 12px;
   min-height: 30px;
   flex: none;
+  /* The whole row picks the workbook, up to the end of the list. */
+  position: relative;
+  padding-inline: 6px;
+  border-radius: var(--radius-input);
 }
 .kit-copyrow > :first-child {
   min-width: 0;
   flex: 1;
+  overflow: hidden;
 }
 .kit-copyrow .mono {
   display: block;
@@ -1825,12 +1796,6 @@
 }
 .kit-copyrow.is-off {
   opacity: 0.55;
-}
-/* The whole row picks the workbook, up to the end of the list. */
-.kit-copyrow {
-  position: relative;
-  padding-inline: 6px;
-  border-radius: var(--radius-input);
 }
 .kit-copyrow > .sg-check {
   position: static;
@@ -1850,9 +1815,6 @@
 .kit-copyrow > .is-same {
   font-style: italic;
   opacity: 0.6;
-}
-.kit-copyrow > :first-child {
-  overflow: hidden;
 }
 .kit-copyrow > :first-child * {
   min-width: 0;
@@ -1874,12 +1836,6 @@
 .kit-imgstep__canvas {
   min-width: 0;
 }
-.kit-peek__name {
-  z-index: 2;
-}
-.kit-peek__view {
-  user-select: none;
-}
 .kit-peek__view[data-zoomed],
 .kit-peek__view[data-zoomed] .sg-canvas__pick {
   cursor: grab;
@@ -1899,9 +1855,6 @@
 .kit-peek__pages input {
   width: 64px;
 }
-.kit-splash {
-  transition: opacity 0.55s ease;
-}
 .kit-splash.is-out {
   opacity: 0;
   pointer-events: none;
@@ -1910,19 +1863,12 @@
   .kit-splash {
     transition: none;
   }
-}
-.kit-thumbs {
-  scrollbar-width: auto;
-  scrollbar-color: auto;
 } /* base.css sets both on *, which switches ::-webkit-scrollbar off */
 .kit-peek__frame {
   position: relative;
   display: flex;
   flex: 1;
   min-height: 0;
-}
-.kit-peek__view {
-  scrollbar-width: none;
 }
 .kit-peek__view::-webkit-scrollbar {
   display: none;
@@ -2067,10 +2013,6 @@
   font-weight: var(--weight-semibold);
   color: var(--text-secondary);
 }
-/* A shape that has a rule is marked like a dog-eared page: inside the frame, square and still, so it does not read as a notification. */
-.kit {
-  --kit-mark: var(--accent-pressed, var(--accent));
-}
 .kit-slide__ruled {
   position: absolute;
   pointer-events: none;
@@ -2103,9 +2045,6 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-.kit-rules__intro {
-  align-items: flex-end;
 }
 .kit-roilist {
   display: flex;
@@ -2219,23 +2158,28 @@
   stroke: var(--text-muted);
   stroke-width: 1.5;
   stroke-linecap: round;
+  pointer-events: none;
+  vector-effect: non-scaling-stroke;
 }
 .kit-frame {
   display: grid;
   grid-template-columns: auto auto;
   gap: 4px;
-  font-size: var(--font-size-xs);
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
+  /* Each share sits in the middle of its own area; a halo instead of a box, so the drawing under it still shows. */
+  font-size: 10px;
 }
 .kit-frame__top {
   grid-column: 2;
   display: flex;
+  grid-row: 2;
 }
 .kit-frame__left {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
+  grid-column: 1;
 }
 .kit-frame__top span,
 .kit-frame__left span {
@@ -2252,6 +2196,7 @@
   cursor: move;
   touch-action: none;
   user-select: none;
+  grid-column: 2;
 }
 .kit-frame__box:focus-visible {
   outline: none;
@@ -2266,14 +2211,19 @@
 .kit-frame__cell {
   position: absolute;
   display: flex;
-  align-items: center;
-  justify-content: center;
   pointer-events: none;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 2px;
 }
 .kit-frame__cell span {
-  padding: 0 4px;
   border-radius: 4px;
-  background: color-mix(in srgb, var(--surface) 85%, transparent);
+  padding: 0;
+  background: none;
+  text-shadow:
+    0 0 2px var(--surface),
+    0 0 2px var(--surface),
+    0 0 4px var(--surface);
 }
 .kit-frame__v,
 .kit-frame__h {
@@ -2293,13 +2243,16 @@
 }
 .kit-frame__dot {
   position: absolute;
-  width: 16px;
-  height: 16px;
-  margin: -8px 0 0 -8px;
   border-radius: var(--radius-full);
-  background: var(--accent);
-  box-shadow: 0 0 0 3px var(--surface);
   pointer-events: none;
+  /* A ring, so the part being anchored stays visible under the point. */
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  box-sizing: border-box;
+  border: 2px solid var(--accent);
+  background: radial-gradient(circle, var(--accent) 0 2px, transparent 2.5px);
+  box-shadow: 0 0 0 2px var(--surface);
 }
 .kit-frame__gv,
 .kit-frame__gh {
@@ -2323,11 +2276,6 @@
 .kit-frame__gh.is-mid {
   border-style: solid;
 }
-.kit-frame__cell {
-  align-items: flex-start;
-  justify-content: flex-start;
-  padding: 2px;
-}
 .kit-frame__cell.is-1,
 .kit-frame__cell.is-3 {
   justify-content: flex-end;
@@ -2335,20 +2283,6 @@
 .kit-frame__cell.is-2,
 .kit-frame__cell.is-3 {
   align-items: flex-end;
-}
-
-/* A ring, so the part being anchored stays visible under the point. */
-.kit-frame__dot {
-  width: 18px;
-  height: 18px;
-  margin: -9px 0 0 -9px;
-  box-sizing: border-box;
-  border: 2px solid var(--accent);
-  background: radial-gradient(circle, var(--accent) 0 2px, transparent 2.5px);
-  box-shadow: 0 0 0 2px var(--surface);
-}
-.kit-face__line {
-  pointer-events: none;
 }
 .kit-face__head.is-on {
   fill: var(--accent-muted);
@@ -2394,29 +2328,17 @@
   stroke: var(--accent);
   stroke-width: 3;
 }
-/* Settings take a third; the two pictures share the other two thirds evenly, standing on one line. */
-.kit-roi__body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-  gap: var(--space-5);
-  align-items: center;
-}
 .kit-roi__views {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-  justify-content: space-evenly;
-  align-items: flex-end;
   padding-left: var(--space-5);
   border-left: 1px solid var(--border);
-}
-.kit-roi__nums {
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  /* The two pictures sit together in the middle of their two thirds. */
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: var(--space-4);
 }
 @media (max-width: 900px) {
-  .kit-roi__body {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .kit-roi__views {
     padding-left: 0;
     border-left: 0;
@@ -2432,10 +2354,6 @@
   appearance: none;
   margin: 0;
 }
-/* Each share sits in the middle of its own area; a halo instead of a box, so the drawing under it still shows. */
-.kit-frame {
-  font-size: 10px;
-}
 .kit-frame__cell,
 .kit-frame__cell.is-1,
 .kit-frame__cell.is-2,
@@ -2444,81 +2362,26 @@
   justify-content: center;
   padding: 0;
 }
-.kit-frame__cell span {
-  padding: 0;
-  background: none;
-  text-shadow:
-    0 0 2px var(--surface),
-    0 0 2px var(--surface),
-    0 0 4px var(--surface);
-}
-/* Both pictures start level with the first setting; the column shares go under the frame so they do not push it down. */
-.kit-roi__body {
-  align-items: start;
-}
-.kit-roi__views {
-  align-items: flex-start;
-}
 .kit-roi__views .kit-face:not(.kit-face--pic) {
-  width: 200px;
-  height: 240px;
+  width: 191px;
+  height: 229px;
   margin: -10px 0;
-}
-.kit-frame__top {
-  grid-row: 2;
 }
 .kit-frame__left,
 .kit-frame__box {
   grid-row: 1;
 }
-.kit-frame__left {
-  grid-column: 1;
-}
-.kit-frame__box {
-  grid-column: 2;
-}
-/* Settings two fifths, pictures three fifths. */
+/* The settings take one third, the two pictures the other two. */
 .kit-roi__body {
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-}
-.kit-roi__views .kit-face:not(.kit-face--pic) {
-  width: 163px;
-  height: 196px;
-  margin: -8px 0;
-}
-@media (max-width: 900px) {
-  .kit-roi__body {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-/* Final split: settings one third; each picture centred in its own third of the row. */
-.kit-roi__body {
+  display: grid;
+  gap: var(--space-5);
+  align-items: start;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
 }
-.kit-roi__views {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  justify-items: center;
-  align-items: start;
-  gap: 0;
-}
 @media (max-width: 900px) {
   .kit-roi__body {
     grid-template-columns: minmax(0, 1fr);
   }
-}
-/* The two pictures sit together in the middle of their two thirds. */
-.kit-roi__views {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: flex-start;
-  gap: var(--space-4);
-}
-.kit-roi__views .kit-face:not(.kit-face--pic) {
-  width: 191px;
-  height: 229px;
-  margin: -10px 0;
 }
 /* These icons sit near the card's left edge: open the text to the right so it is not cut off. */
 .kit-roi__nums .kit-tip::after {
@@ -2529,24 +2392,9 @@
 .kit-nowrap {
   white-space: nowrap;
 }
-.kit-roi__nums {
-  column-gap: var(--space-2);
-}
-.kit-roi__nums .kit-nb .kit-num {
-  width: 64px;
-}
-.kit-roi__nums {
-  grid-template-columns: minmax(0, 1fr) auto auto auto;
-}
-.kit-roi__nums .kit-nb .kit-num {
-  width: 52px;
-}
 .kit-roi__nums .kit-nb .kit-num {
   width: 68px;
   padding-inline: 8px;
-}
-.kit-face__line {
-  vector-effect: non-scaling-stroke;
 }
 .kit-region {
   display: flex;
@@ -2558,9 +2406,6 @@
 }
 .kit-region p {
   margin: 0;
-}
-.kit-roi__nums {
-  grid-template-columns: minmax(0, 1fr) 82px 82px 28px;
 }
 .kit-doclink {
   color: var(--accent);
@@ -2614,6 +2459,7 @@
 .kit-create {
   --pin: 46px;
   padding-top: 0;
+  scroll-padding-top: var(--bar, 0px);
 }
 .kit-create > :first-child {
   margin-top: var(--space-8);
@@ -2635,9 +2481,6 @@
   z-index: 11;
   border-radius: var(--radius-input) var(--radius-input) 0 0;
   box-shadow: 0 1px 0 var(--border);
-}
-.kit-box {
-  scroll-margin-top: 0;
 }
 /* The whole heading of a workbook opens and shuts it, also around and behind its buttons, which stay on top. */
 .kit-box > .sg-disc__head {
@@ -2670,9 +2513,6 @@
 }
 .kit-box > .sg-disc__head:has(> .sg-disc__btn:focus-visible) {
   box-shadow: var(--focus-ring);
-}
-.kit-steps > .sg-disc {
-  scroll-margin-top: calc(var(--pin) - 1px);
 }
 /* What takes the focus must not end up under them. */
 .kit-steps > .sg-disc > .sg-disc__body :is(input, button, a, [tabindex]) {
@@ -2788,10 +2628,6 @@
   animation: none;
   mix-blend-mode: normal;
 }
-.kit-preflight {
-  overflow-y: auto;
-  position: relative;
-}
 .kit-preflight > * {
   flex: none;
 }
@@ -2834,6 +2670,7 @@
   box-shadow: var(--focus-ring);
 }
 .kit-selectall {
+  padding-inline: 16px;
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -2865,12 +2702,6 @@
 .kit-box > .sg-disc__head .sg-disc__btn {
   min-width: 0;
 }
-.kit-box > .sg-disc__head .sg-disc__title {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .kit-box > .sg-disc__head .sg-disc__sum {
   flex: none;
 }
@@ -2881,13 +2712,6 @@
   }
 }
 /* #region Tiến độ and Kết quả: one frame, one row for a lượt chạy, a workbook and a file */
-.kit {
-  --run-name: 300px;
-  --run-gap: var(--space-2);
-  --run-slides: 76px;
-  --run-bar: 96px;
-  --run-tail: 32px;
-}
 .kit-runpage {
   padding-top: 0;
   --pin-top: var(--bar, 0px);
@@ -2921,9 +2745,6 @@
 }
 .kit-runpage > .kit-pagehead {
   margin-top: var(--space-8);
-}
-.kit-create {
-  scroll-padding-top: var(--bar, 0px);
 }
 .kit-bookshead.kit-run__pin {
   margin-block: 0;
@@ -3115,6 +2936,8 @@
 }
 [data-run] {
   --run-step: 24px;
+  /* "Xuống dưới cùng": the run's box carries on to the right, in the page's margin, with the same corners. */
+  position: relative;
 }
 .kit-run__body {
   display: flex;
@@ -3149,12 +2972,15 @@
 /* A level is a step smaller than the one above it. */
 .kit-run__head[data-level="0"] {
   height: 64px;
+  --ind: 0px;
 }
 .kit-run__head[data-level="1"] {
   height: 46px;
+  --ind: 24px;
 }
 .kit-run__head[data-level="2"] {
   height: 42px;
+  --ind: 48px;
 }
 .kit-run > .kit-run__head {
   border-radius: calc(var(--radius-panel) - 4px);
@@ -3213,15 +3039,6 @@
 }
 .kit-run__item > .kit-run__head:has(.kit-run__name:focus-visible) {
   box-shadow: var(--focus-ring);
-}
-.kit-run__head[data-level="0"] {
-  --ind: 0px;
-}
-.kit-run__head[data-level="1"] {
-  --ind: 24px;
-}
-.kit-run__head[data-level="2"] {
-  --ind: 48px;
 }
 .kit-run__head[data-level="3"] {
   --ind: 72px;
@@ -3591,6 +3408,7 @@
   padding: 0;
   outline: none;
   color: var(--text-secondary);
+  z-index: 0;
 }
 .kit-log__peek > .kit-log__fold::before {
   content: "";
@@ -3602,9 +3420,6 @@
     color-mix(in srgb, var(--surface-muted) 45%, transparent)
   );
   backdrop-filter: blur(2px);
-}
-.kit-log__peek > .kit-log__fold {
-  z-index: 0;
 }
 .kit-log.is-preview:hover .kit-log__fold,
 .kit-log.is-full > .kit-log__fold:hover {
@@ -3728,15 +3543,13 @@
 }
 .kit-run__rows {
   border-top: 1px solid var(--border);
+  min-width: 0;
 }
 .kit-run__row > .kit-run__head:hover {
   background: var(--surface-muted);
 }
 .kit-run__row > .kit-run__head:has(.kit-run__name:focus-visible) {
   box-shadow: inset var(--focus-ring);
-}
-.kit-run__rows {
-  min-width: 0;
 }
 .kit-run__rows.is-rolling :is(.sg-vlist, .sg-vlist > div, .sg-vlist__item) {
   transition:
@@ -3786,11 +3599,6 @@
   color: var(--danger);
 }
 /* #endregion */
-
-/* "Xuống dưới cùng": the run's box carries on to the right, in the page's margin, with the same corners. */
-[data-run] {
-  position: relative;
-}
 /* It comes out from behind the box, which keeps its own round corners: a long arrow, the words stacked beside it. */
 [data-run] > .kit-run {
   position: relative;
