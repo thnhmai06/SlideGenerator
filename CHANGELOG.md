@@ -7,6 +7,7 @@ What users notice in each version. The format follows [Keep a Changelog](https:/
 ### Changed
 
 - Runs with pictures are faster, and presentations with photos are smaller. The quality of the pictures is the same.
+- The app needs much less processor time to show a run at work.
 
 ## [2.0.0-beta.1]
 

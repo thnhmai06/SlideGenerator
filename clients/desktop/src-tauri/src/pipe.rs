@@ -28,13 +28,19 @@ use crate::peer;
 const SHUTDOWN: &str =
     r#"{"jsonrpc":"2.0","id":"exit","method":"send","params":["daemon.shutdown",{}]}"#;
 const RETRY_DELAY: Duration = Duration::from_millis(300);
+/// How long messages are collected after some were passed on. Each time costs the page a script of its own, and a run
+/// sends thousands of messages a second.
+const BATCH_DELAY: Duration = Duration::from_millis(16);
 
 /// What the page hears of the connection.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum PipeMessage {
     Opened,
-    Received { message: String },
+    /// In the order they came.
+    Received {
+        messages: Vec<String>,
+    },
     Closed,
 }
 
@@ -193,8 +199,23 @@ pub async fn connect(
     Ok(connection)
 }
 
-/// Passes frames on until the connection ends or a frame is broken.
-async fn receive(mut reader: impl AsyncRead + Unpin, deliver: &impl Fn(PipeMessage)) {
+/// Passes frames on until the connection ends or a frame is broken: one after a rest at once, those that follow together.
+async fn receive(reader: impl AsyncRead + Unpin, deliver: &impl Fn(PipeMessage)) {
+    let (sender, mut arrived) = unbounded_channel();
+    tokio::join!(read(reader, sender), async {
+        while let Some(first) = arrived.recv().await {
+            let mut messages = vec![first];
+            while let Ok(next) = arrived.try_recv() {
+                messages.push(next);
+            }
+            deliver(PipeMessage::Received { messages });
+            sleep(BATCH_DELAY).await;
+        }
+    });
+}
+
+/// Reads frames until the connection ends or one is broken.
+async fn read(mut reader: impl AsyncRead + Unpin, arrived: UnboundedSender<String>) {
     while let Ok(length) = reader.read_u32().await {
         // Grows with what arrives, so a broken length does not allocate gigabytes.
         let mut body = Vec::new();
@@ -208,7 +229,9 @@ async fn receive(mut reader: impl AsyncRead + Unpin, deliver: &impl Fn(PipeMessa
         let Ok(message) = String::from_utf8(body) else {
             break;
         };
-        deliver(PipeMessage::Received { message });
+        if arrived.send(message).is_err() {
+            break;
+        }
     }
 }
 

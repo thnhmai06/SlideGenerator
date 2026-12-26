@@ -325,6 +325,10 @@ src/i18n/        en and vi, one file for each feature
   text missing in Vietnamese does not compile. A `Problem` gets its text from its name, never from `message`.
 - **Large runs.** Events come in batches, components subscribe to the least they need, rows are memoised and long lists
   draw only what is visible. A run of 20,000 worksheets has to stay smooth.
+- **Messages reach the page in batches.** Rust passes the first message on at once and collects those that follow for 16 ms
+  (`pipe.rs`), because each delivery runs a script in the page and a run sends thousands of messages a second. The page
+  shows what changed every 100 ms. What moves all the time, such as a progress bar, moves with `transform`: a new width
+  lays the page out in every frame.
 - **The theme** spreads from the button with a view transition on Windows and macOS. On Linux the colours fade
   (`app/theme.ts`): a view transition can end the process of WebKitGTK, and nothing tells beforehand on which machine.
 - **The save folder of a run starts empty**, and is empty again after each run. Without one nothing is compiled.

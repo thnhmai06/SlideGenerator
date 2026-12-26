@@ -27,7 +27,7 @@ export type LogState = {
 };
 
 const READ_DELAY = 100;
-const LIVE_DELAY = 50;
+const LIVE_DELAY = 100;
 const SHOWN = new Set(["Information", "Warning", "Error", "Critical"]);
 /** What needs no sentence of the daemon. Every language has the same. */
 const WORDS = { ...en.log.lines, ...en.problems.short };

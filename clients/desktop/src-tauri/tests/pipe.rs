@@ -125,8 +125,24 @@ fn frame(message: &str) -> Vec<u8> {
 
 fn received(message: &str) -> PipeMessage {
     PipeMessage::Received {
-        message: message.into(),
+        messages: vec![message.into()],
     }
+}
+
+/// The next `count` messages, however they were put together, and in how many parts they came.
+async fn next_messages(
+    events: &mut UnboundedReceiver<PipeMessage>,
+    count: usize,
+) -> (Vec<String>, usize) {
+    let (mut all, mut parts) = (Vec::new(), 0);
+    while all.len() < count {
+        match next(events).await {
+            PipeMessage::Received { messages } => all.extend(messages),
+            other => panic!("{other:?} came before the messages"),
+        }
+        parts += 1;
+    }
+    (all, parts)
 }
 
 #[test]
@@ -174,7 +190,10 @@ fn message_to_the_page_is_tagged_with_its_type() {
 
     assert_eq!(json(PipeMessage::Opened), r#"{"type":"opened"}"#);
     assert_eq!(json(PipeMessage::Closed), r#"{"type":"closed"}"#);
-    assert_eq!(json(received("x")), r#"{"type":"received","message":"x"}"#);
+    assert_eq!(
+        json(received("x")),
+        r#"{"type":"received","messages":["x"]}"#
+    );
 }
 
 #[tokio::test]
@@ -224,9 +243,26 @@ async fn received_frames_that_arrive_together_keep_their_order() {
     let together = [frame("first"), frame(""), frame("third")].concat();
     connection.write_all(&together).await.unwrap();
 
-    assert_eq!(next(&mut events).await, received("first"));
-    assert_eq!(next(&mut events).await, received(""));
-    assert_eq!(next(&mut events).await, received("third"));
+    let (messages, _) = next_messages(&mut events, 3).await;
+    assert_eq!(messages, ["first", "", "third"]);
+}
+
+#[tokio::test]
+async fn received_burst_is_passed_on_in_few_parts() {
+    let fixture = fixture();
+    let mut server = Server::bind(&fixture.address);
+    let pipe = Pipe::new(fixture.address, || {});
+    let mut events = open(&pipe).await;
+    let mut connection = accept(&mut server).await;
+    assert_eq!(next(&mut events).await, PipeMessage::Opened);
+
+    let sent: Vec<String> = (0..5000).map(|number| number.to_string()).collect();
+    let burst: Vec<u8> = sent.iter().flat_map(|message| frame(message)).collect();
+    connection.write_all(&burst).await.unwrap();
+
+    let (messages, parts) = next_messages(&mut events, sent.len()).await;
+    assert_eq!(messages, sent);
+    assert!(parts < sent.len() / 10, "{parts} parts");
 }
 
 #[tokio::test]

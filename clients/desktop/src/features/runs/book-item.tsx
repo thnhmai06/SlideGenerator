@@ -40,15 +40,16 @@ export const BookItem = memo(function BookItem(props: BookItemProps) {
   const open = useRuns((now) => now.open[openKey.workbook(run)] === name);
   const finding = useRuns((now) => isFinding(now.find[tab]));
   const choosing = useRuns((now) => now.chosen[tab] !== null);
+  // The objects of the daemon, which stay the same while nothing in them changes.
+  const own = useMemo(() => new Map(workbook.worksheets.map((sheet) => [sheet.name, sheet])), [workbook]);
   const sheets = useMemo(() => {
-    const of = new Map(workbook.worksheets.map((sheet) => [sheet.name, sheet]));
     return order.split("\t").flatMap((sheet): Sheet[] => {
-      const found = of.get(sheet);
+      const found = own.get(sheet);
       return found
         ? [{ ...found, run, workbook: name, path, key: keyOf({ run, workbook: name, worksheet: sheet }) }]
         : [];
     });
-  }, [workbook, order, run, name, path]);
+  }, [own, order, run, name, path]);
   const visible = useMemo(() => {
     const out = splitKeys(hidden);
     return out.size ? sheets.filter((sheet) => !out.has(sheet.key)) : sheets;
@@ -60,6 +61,7 @@ export const BookItem = memo(function BookItem(props: BookItemProps) {
   // What has a handle: the worksheets that can still take a turn.
   const canDrag = tab === "progress" && !finding && !choosing;
   const movable = canDrag ? sheets.filter((sheet) => !hasEnded(sheet)).map((sheet) => sheet.name) : [];
+  const canMove = new Set(movable);
   const handles = useReorder(movable, (moved, before) => {
     const now = mirror.getState().runs?.find((item) => item.name === run);
     if (now) view.moveSheets(run, sheetMove(now, { workbook: name, worksheet: moved }, before));
@@ -136,9 +138,8 @@ export const BookItem = memo(function BookItem(props: BookItemProps) {
             over={over}
             workbook={name}
             path={path}
-            // The object of the daemon, which stays the same while nothing in it changes.
-            worksheet={workbook.worksheets.find((item) => item.name === sheet.name) ?? sheet}
-            draggable={movable.includes(sheet.name)}
+            worksheet={own.get(sheet.name) ?? sheet}
+            draggable={canMove.has(sheet.name)}
             dragging={handles.dragged === sheet.name}
             reorder={handles.reorder}
           />

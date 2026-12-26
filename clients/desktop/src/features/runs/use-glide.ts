@@ -14,8 +14,9 @@ export function useGlide<E extends HTMLElement>(on: boolean, within?: string): R
     const order = list ? ([...list.children] as HTMLElement[]) : [];
     const old = was.current;
     was.current = { order, on };
-    const before = old.order.filter((entry) => order.includes(entry));
-    const after = order.filter((entry) => before.includes(entry));
+    const [then, now] = [new Set(old.order), new Set(order)];
+    const before = old.order.filter((entry) => now.has(entry));
+    const after = order.filter((entry) => then.has(entry));
     if (!list || !on || !old.on || before.every((entry, place) => entry === after[place])) return;
     if (document.querySelector(".kit-ghost") || isStill()) return;
     const gap = Number.parseFloat(getComputedStyle(list).rowGap) || 0;

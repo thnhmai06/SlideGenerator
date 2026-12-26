@@ -41,7 +41,7 @@ function ignoreLoss(error: unknown): void {
   if (!(error instanceof ConnectionLost)) throw error;
 }
 
-const BURST = 50;
+const BURST = 100;
 
 /** One part of the state with its own revision. Events that come before the first read are kept for it. */
 class Topic<T> {

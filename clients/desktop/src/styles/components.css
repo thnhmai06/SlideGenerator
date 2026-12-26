@@ -292,7 +292,8 @@
   height: 100%;
   border-radius: var(--radius-full);
   background: var(--accent);
-  transition: width var(--motion-normal) var(--ease-out-quart);
+  /* Moved, not widened: a new width lays the page out again in every frame while slides are made. */
+  transition: transform var(--motion-normal) var(--ease-out-quart);
 }
 .sg-progress--indeterminate .sg-progress__fill {
   width: 35%;
