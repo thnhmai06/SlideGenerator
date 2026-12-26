@@ -573,8 +573,8 @@ than a rule that fits in one sentence.
   run goes with its cache when the run is over or deleted, and a new run starts with both folders of its name empty.
 - **Memory.** 90 rows with 6 MP photos and a face crop peak at about 650 MB, 20 worksheets with 1,000 rows of text at
   about 700 MB, of which some 85 MB are in use and the rest waits for the collector. `System.GC.ConserveMemory` = 6 took
-  a tenth to a fifth off both and cost no time. The concurrent collector is off: the long text run took a fifth less
-  time, a small one 95 MB more and one with pictures up to 0.5 s more.
+  a tenth to a fifth off both and cost no time. The concurrent collector stays on: without it a run of text alone took a
+  fifth less time, but one with a picture on every slide, which is what the app is for, a tenth more.
 - **A full disk** fails the worksheet with `Daemon.DiskFull` (`DiskFullProblem.Caused` reads the `HResult`). What is
   durable stays, and a resume goes on.
 - **The database is never ahead of the file.** `SaveAsync` runs only after a save. The warnings are stored before it
