@@ -1,0 +1,27 @@
+/* The colours of the logo. */
+:root {
+  --ifm-color-primary: #0f6fd1;
+  --ifm-color-primary-dark: #0e64bc;
+  --ifm-color-primary-darker: #0d5eb2;
+  --ifm-color-primary-darkest: #0b4e92;
+  --ifm-color-primary-light: #107ae6;
+  --ifm-color-primary-lighter: #1b84ef;
+  --ifm-color-primary-lightest: #1e90ff;
+  --ifm-footer-background-color: #111b61;
+}
+
+[data-theme="dark"] {
+  --ifm-color-primary: #4aa6ff;
+  --ifm-color-primary-dark: #2996ff;
+  --ifm-color-primary-darker: #1e90ff;
+  --ifm-color-primary-darkest: #0077ee;
+  --ifm-color-primary-light: #6bb6ff;
+  --ifm-color-primary-lighter: #7cbeff;
+  --ifm-color-primary-lightest: #9dcfff;
+}
+
+/* The pictures of the app are light and need an edge on both themes. */
+.markdown img {
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 8px;
+}

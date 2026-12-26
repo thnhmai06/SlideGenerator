@@ -1,0 +1,26 @@
+{
+  "name": "slidefiller-docs",
+  "private": true,
+  "scripts": {
+    "start": "docusaurus start",
+    "start:vi": "docusaurus start --locale vi",
+    "build": "docusaurus build",
+    "serve": "docusaurus serve",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@docusaurus/core": "^3.10.2",
+    "@docusaurus/faster": "^3.10.2",
+    "@docusaurus/preset-classic": "^3.10.2",
+    "@easyops-cn/docusaurus-search-local": "^0.55.3",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@docusaurus/tsconfig": "^3.10.2",
+    "@docusaurus/types": "^3.10.2",
+    "@types/bun": "^1.3.0",
+    "typescript": "^5.9.0"
+  }
+}

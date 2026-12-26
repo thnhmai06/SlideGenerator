@@ -67,8 +67,9 @@ bun run lint
 ## Before you open a pull request
 
 - Branch from `main` and open the pull request against `main`.
-- Read [AGENTS.md](AGENTS.md). It is written for coding agents, but it is also the description of the architecture, the coding style and the rules that must stay true.
+- Read the page about the area you change in the [developer documentation](docs/dev/README.md). [Common changes](docs/dev/common-changes.md) lists the places a new message, problem or setting has to reach.
+- Keep the rules in [AGENTS.md](AGENTS.md): the dependencies between projects, the coding style and the checklist. It is written for coding agents, but it holds for everyone.
 - Add a test that fails without your change.
 - If you change a message, a field or an error that clients see, update [PROTOCOL.md](daemon/PROTOCOL.md) in the same commit.
-- If users will notice the change, add a line under `[Unreleased]` in [CHANGELOG.md](CHANGELOG.md).
+- If users will notice the change, add a line under `[Unreleased]` in [CHANGELOG.md](CHANGELOG.md) and update the [user guide](docs/site/README.md) in both languages.
 - Run all tests. CI tests a branch on Windows, Linux and macOS, each on x64 and ARM64.

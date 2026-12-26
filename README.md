@@ -94,7 +94,9 @@ On a Mac, choose *Apple silicon* for an M-series chip.
 
 **2. Install.** There is no installer: unpack the package where you want to keep it and open **SlideFiller**. The first time, your system may [ask before it opens it](#-opening-an-unsigned-package).
 
-**3. Update.** SlideFiller updates itself.
+**3. Follow** [Your first run](https://thnhmai06.github.io/SlideFiller/first-run/). The user guide has sample files, every setting and every error, in English and [Vietnamese](https://thnhmai06.github.io/SlideFiller/vi/).
+
+SlideFiller updates itself.
 
 ### 🔓 Opening an unsigned package
 
@@ -117,7 +119,7 @@ bun run pack
 
 The package is then in `clients/desktop/release`.
 
-The app is a client of a headless daemon, and you can write your own: [PROTOCOL.md](daemon/PROTOCOL.md) has every message and a Python example.
+The app is a client of a headless daemon, and you can [write your own](docs/dev/writing-a-client.md). The [developer documentation](docs/dev/README.md) explains how both work.
 
 ## 💙 Support
 

@@ -1,0 +1,18 @@
+{
+  "title": {
+    "message": "SlideFiller",
+    "description": "The title in the navbar"
+  },
+  "item.label.Download": {
+    "message": "Tải về",
+    "description": "Navbar item with label Download"
+  },
+  "item.label.For developers": {
+    "message": "Dành cho nhà phát triển",
+    "description": "Navbar item with label For developers"
+  },
+  "item.label.GitHub": {
+    "message": "GitHub",
+    "description": "Navbar item with label GitHub"
+  }
+}

@@ -2,6 +2,13 @@
 
 What users notice in each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+
+- A user guide in English and Vietnamese, with a first run to follow, every setting, and the cause and remedy of every error
+  and warning. The book icon at the top of the app opens it.
+
 ## [2.0.0-beta.1]
 
 ### Added
