@@ -20,18 +20,7 @@
 
 **SlideFiller** *(formerly SlideGenerator)* turns each workbook row into a slide. Design one with [Mustache](https://mustache.github.io/mustache.5.html) placeholders like `{{{Name}}}`; each worksheet becomes a presentation.
 
-<table>
-  <tr>
-    <th width="33%">Your template</th>
-    <th width="33%">Row 1</th>
-    <th width="33%">Row 2</th>
-  </tr>
-  <tr>
-    <td><img src="assets/readme/template-1.png" alt="A team card slide with the placeholders Name, Role, City and Email, and an empty picture"></td>
-    <td><img src="assets/readme/result-1.png" alt="The team card filled in for Laura Bennett"></td>
-    <td><img src="assets/readme/result-2.png" alt="The team card filled in for Daniel Hughes"></td>
-  </tr>
-</table>
+<img src="assets/readme/overview.png" alt="A workbook with two rows and a template slide go into SlideFiller. Row 1 becomes the slide of Laura Bennett, row 2 the slide of Daniel Hughes.">
 
 💻 **Cross-platform:** Windows, macOS and Linux.
 

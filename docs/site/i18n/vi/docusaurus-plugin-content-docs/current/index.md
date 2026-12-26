@@ -7,9 +7,7 @@ title: Giới thiệu
 
 SlideFiller tạo bài thuyết trình PowerPoint từ workbook Excel. Bạn thiết kế một slide, đặt placeholder như `{{{Họ tên}}}` ở chỗ cần điền dữ liệu, rồi chọn workbook. Mỗi hàng của workbook thành một slide, mỗi worksheet thành một file thuyết trình.
 
-![Slide mẫu với các placeholder](/img/vi/template.png)
-
-![Slide tạo từ hàng đầu tiên](/img/vi/slide-1.png)
+![Workbook và mẫu đi vào SlideFiller, mỗi hàng cho ra một slide](/img/vi/overview.png)
 
 SlideFiller hợp với những việc mà bình thường bạn phải chép slide rồi gõ đè lên: thẻ nhân sự, giấy khen, bảng tên, trang giới thiệu sản phẩm, danh sách lớp.
 

@@ -7,9 +7,7 @@ title: Introduction
 
 SlideFiller makes PowerPoint presentations from Excel workbooks. You design one slide, write placeholders such as `{{{Name}}}` where the data goes, and point SlideFiller at a workbook. Each row of the workbook becomes a slide, and each worksheet becomes a presentation.
 
-![The template slide with its placeholders](/img/en/template.png)
-
-![The slide made from the first row](/img/en/slide-1.png)
+![A workbook and a template go into SlideFiller, and each row comes out as a slide](/img/en/overview.png)
 
 It suits anything you would otherwise make by copying a slide and typing over it: staff cards, certificates, name badges, product sheets, class lists.
 
