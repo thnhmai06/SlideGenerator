@@ -68,13 +68,15 @@ A crop on a face is skipped when no face is found.
 
 The crop looks for the part worth keeping. The example picture shows what each **Region type** does with the proportions of your shape. **Details** opens the code that chooses the part, in the image library libvips, like the link of the same name in the app.
 
-| Type | Keeps | Details |
+The low coordinate is the left or the top of the picture, the high one the right or the bottom.
+
+| Type | Description | Details |
 |---|---|---|
-| **Attention** | What is likely to catch the eye | [Details](https://github.com/libvips/libvips/blob/v8.18.8/libvips/conversion/smartcrop.c#L202-L318) |
-| **Entropy** | The part with the most detail | [Details](https://github.com/libvips/libvips/blob/v8.18.8/libvips/conversion/smartcrop.c#L104-L174) |
-| **Low** | The left or upper side | [Details](https://github.com/libvips/libvips/blob/v8.18.8/libvips/conversion/smartcrop.c#L358-L362) |
-| **High** | The right or lower side | [Details](https://github.com/libvips/libvips/blob/v8.18.8/libvips/conversion/smartcrop.c#L381-L384) |
-| **All** | Everything. The picture is stretched to fill the frame, so it may look distorted | [Details](https://github.com/libvips/libvips/blob/v8.18.8/libvips/conversion/smartcrop.c#L386-L391) |
+| **Attention** | Looks for features likely to draw human attention. | [Details](https://github.com/libvips/libvips/blob/v8.18.8/libvips/conversion/smartcrop.c#L202-L318) |
+| **Entropy** | Uses an entropy measure. | [Details](https://github.com/libvips/libvips/blob/v8.18.8/libvips/conversion/smartcrop.c#L104-L174) |
+| **Low** | Positions the crop towards the low coordinate. | [Details](https://github.com/libvips/libvips/blob/v8.18.8/libvips/conversion/smartcrop.c#L358-L362) |
+| **High** | Positions the crop towards the high coordinate. | [Details](https://github.com/libvips/libvips/blob/v8.18.8/libvips/conversion/smartcrop.c#L381-L384) |
+| **All** | Everything is interesting. The picture is not cropped but stretched to fill the frame. | [Details](https://github.com/libvips/libvips/blob/v8.18.8/libvips/conversion/smartcrop.c#L386-L391) |
 
 ## Notices about a picture
 

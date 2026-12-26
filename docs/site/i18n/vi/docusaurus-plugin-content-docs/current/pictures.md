@@ -68,13 +68,15 @@ Cách cắt theo khuôn mặt bị bỏ qua khi không tìm thấy khuôn mặt.
 
 Kiểu này tìm phần đáng giữ lại. Ảnh ví dụ cho thấy mỗi **Loại vùng** cho ra gì với tỉ lệ của shape. **Chi tiết** mở đoạn code chọn phần giữ lại, trong thư viện ảnh libvips, giống link cùng tên trong ứng dụng.
 
-| Loại | Giữ lại | Chi tiết |
+Tọa độ thấp là phía trái hoặc phía trên của ảnh, tọa độ cao là phía phải hoặc phía dưới.
+
+| Loại | Mô tả | Chi tiết |
 |---|---|---|
-| **Attention** | Phần dễ thu hút ánh nhìn | [Chi tiết](https://github.com/libvips/libvips/blob/v8.18.8/libvips/conversion/smartcrop.c#L202-L318) |
-| **Entropy** | Phần nhiều chi tiết nhất | [Chi tiết](https://github.com/libvips/libvips/blob/v8.18.8/libvips/conversion/smartcrop.c#L104-L174) |
-| **Low** | Phía trái hoặc phía trên | [Chi tiết](https://github.com/libvips/libvips/blob/v8.18.8/libvips/conversion/smartcrop.c#L358-L362) |
-| **High** | Phía phải hoặc phía dưới | [Chi tiết](https://github.com/libvips/libvips/blob/v8.18.8/libvips/conversion/smartcrop.c#L381-L384) |
-| **All** | Tất cả. Ảnh bị kéo giãn cho đầy khung nên có thể méo | [Chi tiết](https://github.com/libvips/libvips/blob/v8.18.8/libvips/conversion/smartcrop.c#L386-L391) |
+| **Attention** | Tìm những đặc điểm dễ thu hút sự chú ý của con người. | [Chi tiết](https://github.com/libvips/libvips/blob/v8.18.8/libvips/conversion/smartcrop.c#L202-L318) |
+| **Entropy** | Dùng phép đo entropy. | [Chi tiết](https://github.com/libvips/libvips/blob/v8.18.8/libvips/conversion/smartcrop.c#L104-L174) |
+| **Low** | Đặt khung cắt về phía tọa độ thấp. | [Chi tiết](https://github.com/libvips/libvips/blob/v8.18.8/libvips/conversion/smartcrop.c#L358-L362) |
+| **High** | Đặt khung cắt về phía tọa độ cao. | [Chi tiết](https://github.com/libvips/libvips/blob/v8.18.8/libvips/conversion/smartcrop.c#L381-L384) |
+| **All** | Mọi phần đều đáng chú ý. Ảnh không bị cắt mà được kéo giãn cho đầy khung. | [Chi tiết](https://github.com/libvips/libvips/blob/v8.18.8/libvips/conversion/smartcrop.c#L386-L391) |
 
 ## Thông báo về hình ảnh {#notices-about-a-picture}
 

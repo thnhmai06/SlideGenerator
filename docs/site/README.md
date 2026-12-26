@@ -21,7 +21,7 @@ Run them in this folder with [Bun](https://bun.sh).
 | `bun run start`, `bun run start:vi` | Shows one language and follows your changes |
 | `bun run build` | Builds both languages. A broken link, anchor or picture stops it |
 | `bun run serve` | Shows what was built, with the language menu and the search |
-| `bun run test` | Checks that every problem of the app is explained in both languages, and that the region types link to the same code as the app |
+| `bun run test` | Checks that every problem of the app is explained in both languages, and that the region types have the descriptions and links of the app |
 
 ## Writing
 
