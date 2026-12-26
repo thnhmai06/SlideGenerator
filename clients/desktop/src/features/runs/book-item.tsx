@@ -1,4 +1,5 @@
 import { memo, useMemo } from "react";
+import { useNear } from "@/components/ui/use-near";
 import type { Name, Workbook } from "@/daemon/contract";
 import { problemText } from "@/i18n/problem-text";
 import { fileName, folderOf } from "@/lib/paths";
@@ -9,7 +10,7 @@ import { RowLog } from "./run-logs";
 import { FileButton, Info, RunRow } from "./run-row";
 import { hasEnded, isFinding, isOver, keyOf, type Sheet, sharedError, sheetMove } from "./runs";
 import { openKey, useRuns, useRunsView } from "./runs-view";
-import { SheetPlace, useNear } from "./sheet-place";
+import { SheetPlace } from "./sheet-place";
 import { useGlide } from "./use-glide";
 import { useMany } from "./use-many";
 import { useReorder } from "./use-reorder";

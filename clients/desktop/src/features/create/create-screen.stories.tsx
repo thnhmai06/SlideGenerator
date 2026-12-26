@@ -223,3 +223,37 @@ export const Unread: Story = {
     ).toBeVisible();
   },
 };
+
+/** Worksheets are drawn as they come near, and a search or a jump from step 5 finds those that were not. */
+export const ManyWorksheets: Story = {
+  decorators: [
+    withServices({
+      replies: { ...answers, "document.workbook.summarize": () => ({ sheets: sheets(300) }) },
+      prepare: () => remember("/data/A.xlsx"),
+    }),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const box = (name: string) => canvas.queryByRole("checkbox", { name: `Use worksheet ${name}` });
+    await userEvent.click(await canvas.findByRole("button", { name: /A\.xlsx.*300 presentations/ }));
+    await waitFor(() => expect(box("Class 1")).toBeInTheDocument());
+    await expect(canvasElement.querySelectorAll("[data-sheet]")).toHaveLength(300);
+    await expect(box("Class 200")).toBeNull();
+
+    const search = canvas.getByRole("searchbox", { name: "Search worksheets" });
+    await userEvent.type(search, "Class 200");
+    await waitFor(() => expect(canvas.getByText("Class 200")).toBeVisible());
+    await userEvent.clear(search);
+    await waitFor(() => expect(canvas.getByText("Class 1")).toBeVisible());
+
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Select all" }));
+    await expect(box("Class 1")).not.toBeChecked();
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Select all" }));
+    await expect(box("Class 1")).toBeChecked();
+
+    await userEvent.click(canvas.getByRole("button", { name: /^5/ }));
+    await expect(box("Class 177")).toBeNull();
+    await userEvent.click((await canvas.findAllByTitle("Show this worksheet in step 1"))[176]);
+    await waitFor(() => expect(box("Class 177")).toHaveFocus());
+  },
+};

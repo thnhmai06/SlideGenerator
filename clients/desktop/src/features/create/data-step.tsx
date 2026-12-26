@@ -1,4 +1,4 @@
-import { memo, useEffect, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dropdown } from "@/components/ui/dropdown";
 import { Field } from "@/components/ui/field";
@@ -8,6 +8,7 @@ import { Leaving } from "@/components/ui/leaving";
 import { Notice } from "@/components/ui/notice";
 import { SearchField } from "@/components/ui/search-field";
 import { Segmented } from "@/components/ui/segmented";
+import { useNear } from "@/components/ui/use-near";
 import { WHOLE_ONLY } from "@/components/ui/whole-only";
 import type { PreviewRow, Problem } from "@/daemon/contract";
 import type { Words } from "@/i18n/en";
@@ -51,6 +52,9 @@ export function DataStep({ book }: { book: Book }) {
   const all = listed.length > 0 && listed.every((sheet) => sheet.included);
   const many = book.sheets.length > MANY;
   const used = [...usedColumns(book)].join("\n");
+  const list = useRef<HTMLDivElement>(null);
+  const { isNear, look } = useNear(list, many ? listed.length : 0);
+  // Those that do not match come last, so the places of the others are known.
   const rows = [...listed, ...book.sheets.filter((sheet) => !names.has(sheet.name))];
 
   return (
@@ -92,18 +96,21 @@ export function DataStep({ book }: { book: Book }) {
       ) : null}
       {/* A long list scrolls, so the keyboard has to reach it. */}
       <div
+        ref={list}
         className={many ? "kit-sheets kit-many" : "kit-sheets"}
+        onScroll={many ? look : undefined}
         {...(many ? { tabIndex: 0, role: "region", "aria-label": text.sheets } : null)}
       >
         {listed.length || !book.sheets.length ? null : <p className="small muted">{text.noMatch}</p>}
-        <Leaving items={rows.map((sheet) => ({ id: sheet.name, sheet }))} shown={names}>
-          {({ sheet }) => {
+        <Leaving items={rows.map((sheet, index) => ({ id: sheet.name, sheet, index }))} shown={names}>
+          {({ sheet, index }) => {
             // A worksheet that is rolling up still shows its notices.
             const on = sheet.included ? sheet : { ...sheet, included: true };
             return (
               <SheetRow
                 bookId={book.id}
                 sheet={sheet}
+                near={!many || isNear(index)}
                 many={many}
                 used={used}
                 orphan={lacksSome(book, on)}
@@ -129,6 +136,8 @@ export function DataStep({ book }: { book: Book }) {
 type RowProps = {
   bookId: string;
   sheet: Sheet;
+  /** Close to what the list shows. */
+  near: boolean;
   many: boolean;
   /** The columns some rule reads, one per line. */
   used: string;
@@ -139,8 +148,21 @@ type RowProps = {
   onPreview: (name: string | null) => void;
 };
 
-/* Only strings, flags and the worksheet itself, so an edit of one row draws that row. */
+/*
+ * Only strings, flags and the worksheet itself, so an edit of one row draws that row. A workbook can have thousands, so a
+ * row is empty until it comes near, and stays drawn from then on. What the footer leads to is always drawn.
+ */
 const SheetRow = memo(function SheetRow(props: RowProps) {
+  const { near, sheet, orphan, notes } = props;
+  const [drawn, setDrawn] = useState(near);
+  if (near && !drawn) setDrawn(true);
+  if (near || drawn || (sheet.included && (orphan || notes || !isValid(sheet.filter)))) return <DrawnRow {...props} />;
+  return (
+    <div className="kit-sheet" data-sheet={sheet.name} style={{ contain: "size", containIntrinsicSize: "80px" }} />
+  );
+});
+
+function DrawnRow(props: RowProps) {
   const { bookId, sheet, many, used, orphan, notes, previewing, onPreview } = props;
   const words = useWords();
   const text = words.create.data;
@@ -199,7 +221,7 @@ const SheetRow = memo(function SheetRow(props: RowProps) {
       ) : null}
     </div>
   );
-});
+}
 
 function FilterEditor({ sheet, onChange }: { sheet: Sheet; onChange: (filter: Filter) => void }) {
   const text = useWords().create.data;

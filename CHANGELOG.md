@@ -8,7 +8,7 @@ What users notice in each version. The format follows [Keep a Changelog](https:/
 
 - Runs with pictures are faster, and presentations with photos are smaller. The quality of the pictures is the same.
 - Runs with text only are faster, the short ones most.
-- A workbook with thousands of worksheets opens and scrolls without long stops in Progress and Results.
+- A workbook with thousands of worksheets opens and scrolls without long stops, and so does searching them in New.
 - The pictures of the template's slides are drawn faster, and each appears as soon as it is ready.
 - The app needs much less processor time to show a run at work.
 

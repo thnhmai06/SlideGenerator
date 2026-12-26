@@ -1,6 +1,6 @@
 import { type ReactNode, useLayoutEffect, useRef } from "react";
 import { Notice } from "@/components/ui/notice";
-import { pointAt } from "@/components/ui/point-at";
+import { pointAtRow } from "@/components/ui/point-at";
 import { PreflightItem } from "@/components/ui/preflight-item";
 import type { Problem } from "@/daemon/contract";
 import { problemText } from "@/i18n/problem-text";
@@ -19,12 +19,9 @@ const IN_VIEW = 8;
 function showSheet(draft: DraftStore, book: string, sheet: string) {
   viewOf(draft).setState(({ steps }) => ({ steps: { ...steps, [book]: 1 } }));
   requestAnimationFrame(() => {
-    const row = document.querySelector<HTMLElement>(`[data-book="${book}"] [data-sheet="${CSS.escape(sheet)}"]`);
-    if (!row) return;
-    const rolls = row.closest(".sg-disc__body")?.getAnimations() ?? [];
-    void Promise.allSettled(rolls.map((roll) => roll.finished)).then(() =>
-      setTimeout(() => pointAt(row, row.querySelector("input") ?? undefined), 50),
-    );
+    const find = () => document.querySelector<HTMLElement>(`[data-book="${book}"] [data-sheet="${CSS.escape(sheet)}"]`);
+    const rolls = find()?.closest(".sg-disc__body")?.getAnimations() ?? [];
+    void Promise.allSettled(rolls.map((roll) => roll.finished)).then(() => setTimeout(() => pointAtRow(find), 50));
   });
 }
 
