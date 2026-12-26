@@ -2,48 +2,108 @@
 title: Progress
 ---
 
-The **Progress** tab shows the runs that are not over. Open a run to see its workbooks, open a workbook to see its worksheets, and open a worksheet to see its rows and its log.
+The **Progress** tab shows the runs that are not over yet, and everything inside them. The number on the tab says how many there are.
 
 ![A run at work](/img/en/progress.png)
 
-## Order and priority
+## Levels
 
-The list is a queue: what is higher goes first. Drag a run, a workbook or a worksheet to another place, or send a run to the top or the bottom. This works while they run. A worksheet that has to give way saves its slides and goes on when it is its turn again.
+There are four levels. Click a line to open it and see the next one. In each list one line is open at a time.
 
-By default five worksheets are made at the same time. You can change that in the [settings](settings.md#performance).
+| Level | Icon | Inside it |
+|---|---|---|
+| Run | Two linked dots | Its log and its workbooks |
+| Workbook | Sheet of paper | Its log and its worksheets |
+| Worksheet | Grid | Its log and its rows. A worksheet makes one presentation |
+| Row | Slide | The log of this row. A row makes one slide |
 
-## Run controls
+## Upper bar
 
-| Action | What happens |
+The bar stays in sight while you scroll.
+
+| Part | What it does |
 |---|---|
-| **Pause** | Finished slides are saved, and the files are closed. Resume whenever you like |
-| **Resume** | Goes on after the last saved slide. Also for worksheets that failed |
-| **Stop** | Finished slides are saved, and the worksheet is over. It cannot be resumed |
+| Totals on the left | How many runs there are, and how many of them are running |
+| **Pause all**, **Resume all**, **Stop all** | Act on every run in the list. **Resume all** takes the place of **Pause all** once nothing is left to pause. See [Run controls](controls.md) |
+| Search | [Finds](#search-and-filter) runs, workbooks and worksheets |
+| **Choose** | [Picks several lines](controls.md#several-at-once) for one action |
+| Funnel | [Filters](#search-and-filter) by status |
 
-The buttons are there for a run, a workbook and a worksheet. To act on several at once, click **Choose**.
+## Search and filter
 
-## File changes during a pause
+**Search** looks in the names of runs, workbooks, worksheets and presentations. Accents do not matter, and small gaps are forgiven: `nhansu` finds *Nhân sự*. If the name of a run matches, you see all of it. Otherwise you see only the worksheets that match. Runs whose name matches come first.
 
-While a run is paused you can open its files and edit them. When you resume:
+The **funnel** keeps only worksheets with the statuses you tick: **Running**, **Waiting**, **Paused** or **Failed**. The box at the top of its list ticks all or none.
 
-- New content of the workbook is used from the next slide on. Slides that are already made do not change.
-- Changes you made to the unfinished presentation stay.
-- If you deleted the presentation, it is made again from the first slide.
+The bar shows how many runs were found. A run of which only a part matches says how many worksheets that is, and how many are hidden. **Show all** in it brings those into sight. If nothing matches, **Clear the search and filter** starts over.
 
-:::caution Do not insert or delete rows above the current one
+While you search or filter, the order cannot be changed.
 
-SlideFiller goes on by position: after 9 slides it takes row 10. If you insert a row near the top, one row appears twice. If you delete one, another is left out. Add new rows at the end.
+## Line of a run, workbook or worksheet
 
-:::
+From left to right:
 
-## Closed window and exit
+| Part | Meaning |
+|---|---|
+| Handle ⠿ | Drag it to [change the order](controls.md#order-and-priority) |
+| Name | A dot behind the name of a run means that it is new and you have not opened it yet |
+| Time, only for runs | When it started. Point at the name for the time it was created and the save folder |
+| Folder and file buttons | See [Files](#files) |
+| Number of warnings | Click it to open the next line in the log with a warning. <kbd>Shift</kbd>+click goes backwards |
+| Status | See [Status](#status) |
+| Slides | Those made and those to make, such as 04/07. A `?` means the rows are not counted yet |
+| Bar | How far it is, in the colour of the status |
+| Buttons on the right | [Pause or resume, and stop](controls.md#pause-resume-and-stop) |
 
-Closing the window does not end the app. It stays in the system tray, or in the Dock on macOS, and the runs go on. While you work in another window, a notification tells you when a run is finished and when something in it fails for the first time.
+## Status
 
-To end the app, choose **Quit** in the tray menu, or press Cmd+Q on macOS. Finished slides are saved and the runs are paused. Resume them the next time.
+| Status | Meaning |
+|---|---|
+| **Waiting** | Its turn has not come. It starts by itself |
+| **Running** | Slides are being made |
+| **Paused** | It waits for you to click **Resume** |
+| **Done** | All slides are made |
+| **Failed** | It ended with an error. Click the status to go to the place |
+| **Stopped** | You ended it |
 
-If your system has no tray, or **Close to tray** is off in the settings, closing the window quits the app.
+While a button takes effect, you see **Pausing…** or **Stopping…**.
 
-## Crashes and power cuts
+A run or workbook has the status of what is inside it. If anything in it is running, it is running; then waiting, paused, failed and stopped count, in this order. It is done only when everything in it is. A red mark beside the status says that something inside has failed while the rest goes on.
 
-Open SlideFiller again. The run is there, paused, and goes on when you resume it. Slides since the last save, up to about five minutes of work, are made again.
+## Files
+
+| Button | Where | What it opens |
+|---|---|---|
+| **Open the folder** | Runs, workbooks and worksheets that are over | The folder with their presentations |
+| **Open the presentation** | Worksheets that are over or paused and have at least one slide | The file in PowerPoint |
+
+If the folder is gone, the nearest one that is left opens, and a notice says so.
+
+## Rows of a worksheet
+
+Open a worksheet to see its rows. The newest is kept in sight while the worksheet is running, and ten fit before the list scrolls.
+
+![The rows of a worksheet, one of them open](/img/en/rows.png)
+
+| Part | Meaning |
+|---|---|
+| Number on the left | The number of the slide in the presentation |
+| **Row** … | The number of the row in the worksheet, not counting the row of column names. It differs from the number of the slide when you took only a range of rows |
+| Warnings | How many this row has |
+| State | See below |
+
+Click a row to see its log: which column each text and picture came from.
+
+The state of the row at work says what is happening: **Getting pictures**, **Waiting for the network**, **Cropping pictures**, **Saving**, or just **Working**. A finished row is **Done**, or **Error** if the worksheet failed on it.
+
+**Go to row** appears when there are more than ten rows. Type a number and the list follows; <kbd>Enter</kbd> goes there at once. It tells you when a row is not made yet or does not exist.
+
+## Failed worksheet
+
+An open worksheet that failed shows the reason and what to do about it in red. The other worksheets go on. Correct the cause, then click **Resume** to go on after the last saved slide. If the whole run is over, you find it in [Results](results.md#failed-worksheets).
+
+## End of a run
+
+When everything in a run is done, stopped or failed, it moves to **Results**. If you have it open at that moment, it stays in Progress until you close it, so that nothing disappears while you are reading.
+
+When there are no runs, **New run** takes you to New.

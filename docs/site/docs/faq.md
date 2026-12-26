@@ -24,7 +24,7 @@ No, each worksheet becomes a file of its own. Put the rows into one worksheet, o
 
 ## Why does `{{Name}}` still appear on my slides?
 
-No column is assigned to it in step 3, or the braces in that text box do not match. See [Replace text](placeholders.md#unreplaced-text).
+No column is assigned to it in step 3, or the braces in that text box do not match. See [Unreplaced text](prepare-template.md#unreplaced-text).
 
 ## Why does a preview look different from PowerPoint?
 

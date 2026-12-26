@@ -61,4 +61,4 @@ Staff/
 
 ## Next steps
 
-Use your own files. [Template](templates.md) shows how to turn a slide of yours into one, and [Data](workbooks.md) explains what SlideFiller expects of your data.
+Use your own files. [Workbook preparation](prepare-workbook.md) explains what SlideFiller expects of your data, and [Template preparation](prepare-template.md) shows how to turn a slide of yours into a template.

@@ -2,50 +2,71 @@
 title: Thay thế Hình ảnh
 ---
 
-Ở bước 4, **Thay thế Hình ảnh**, bạn thay ảnh trên mẫu bằng ảnh mà workbook chỉ tới.
+Ở bước 4, **Thay thế Hình ảnh**, bạn thay ảnh trên mẫu bằng ảnh mà workbook chỉ tới. Những gì ô có thể chứa nằm ở [Ô hình ảnh](prepare-workbook.md#picture-cells).
 
 ![Bước 4 với cột Ảnh đã chọn](/img/vi/step-4.png)
 
-Bấm vào một ảnh trên slide, rồi chọn cột chứa ảnh. Giống như văn bản, bạn gắn được nhiều cột, và cột đầu tiên có ảnh dùng được sẽ được chọn.
+Bước này cần có mẫu. Khi đóng, dòng của nó cho biết bao nhiêu ảnh đã được thiết lập.
 
-## Nội dung của ô {#cell-content}
+## Ảnh trên slide {#picture-on-the-slide}
 
-- **Link tới ảnh.** `https://example.com/ha.jpg`. Có thể bỏ `https://`.
-- **Link Google Drive.** Chia sẻ file để ai có link cũng xem được. Nếu là link thư mục, file đầu tiên trong đó được dùng.
+Bấm vào một ảnh trên slide, hoặc vào tên của nó trong danh sách **Shape hình ảnh** bên cạnh. Bấm lần nữa để bỏ chọn. Khi các ảnh chồng lên nhau, bấm tiếp để chọn ảnh nằm dưới.
 
-- **Đường dẫn trên máy.** `D:\Anh\ha.jpg`. Phải là đường dẫn đầy đủ, và bạn phải bật **Cho phép đường dẫn ảnh trên máy** ở đầu trang. Mục này tắt sẵn để workbook của người khác không thể âm thầm đưa file của bạn lên slide.
+Ảnh đã thiết lập có dấu riêng. Ảnh có cảnh báo có dấu `!` trước tên. Ảnh bạn không thiết lập thì giữ nguyên như trên mẫu.
 
-Ảnh chèn thẳng vào ô trong Excel không đọc được. Hãy dùng link hoặc đường dẫn.
+## Nguồn ảnh {#picture-source}
 
-## Ảnh thay thế {#replacement-picture}
+| Thành phần | Chức năng |
+|---|---|
+| **Cột chứa ảnh** | Các cột có link hoặc đường dẫn. Cột đầu tiên có ảnh dùng được sẽ được chọn. Ô này dùng giống [ô của văn bản](placeholders.md#columns-of-a-placeholder) |
+| **Ảnh thay thế** | Ảnh trên máy cho những hàng không có ảnh dùng được, ví dụ hình bóng người màu xám. Gõ đường dẫn hoặc bấm **Chọn ảnh** |
+| **Bỏ ảnh** | Bỏ ảnh thay thế |
+| **Xóa tất cả** | Xóa các cột và ảnh thay thế của shape này |
 
-Chọn **Ảnh thay thế** cho những hàng không có ảnh dùng được, ví dụ hình bóng người màu xám. Nếu không chọn, các hàng đó giữ ảnh trên mẫu. Trường hợp nào thì hàng đó cũng có một [cảnh báo](errors.md#picture-missing).
+Nếu không có ảnh thay thế, các hàng đó giữ ảnh trên mẫu và không cắt. Trường hợp nào thì hàng đó cũng có một [cảnh báo](errors.md#picture-missing).
 
 ## Cách cắt {#crops}
 
-Ảnh hiếm khi đúng tỉ lệ với khung trên slide nên phải cắt bớt. **Cách cắt** quyết định giữ lại phần nào. SlideFiller thử từ trên xuống và dùng cách đầu tiên được.
+Ảnh hiếm khi đúng tỉ lệ với khung trên slide nên phải cắt bớt. **Cách cắt** quyết định giữ lại phần nào. Phần này hiện ra khi ảnh đã có cột hoặc ảnh thay thế. SlideFiller thử từ trên xuống và dùng cách đầu tiên được.
 
 Danh sách mặc định hợp cả với ảnh chân dung lẫn ảnh khác:
 
-1. Đặt điểm giữa hai mắt vào một phần ba phía trên.
-2. Nếu không thấy mắt, đặt khuôn mặt hơi cao hơn chính giữa.
-3. Nếu không có khuôn mặt, giữ phần nhiều chi tiết nhất. Cách này luôn dùng được.
+1. **Điểm neo · Khuôn mặt · Giữa hai mắt** đặt điểm giữa hai mắt vào một phần ba phía trên.
+2. **Điểm neo · Khuôn mặt · Cả khuôn mặt** đặt khuôn mặt hơi cao hơn chính giữa, nếu không thấy mắt.
+3. **Vùng · Entropy** giữ phần nhiều chi tiết nhất, nếu không có khuôn mặt. Cách này luôn dùng được.
 
-Bạn có thể sửa, đổi thứ tự, bỏ bớt, hoặc thêm một trong hai kiểu cắt.
+| Thành phần | Chức năng |
+|---|---|
+| Dòng của một cách cắt | Bấm để mở hoặc đóng phần thiết lập |
+| Tay nắm ⠿ | Kéo để đổi thứ tự, hoặc nhấn <kbd>Alt</kbd>+<kbd>↑</kbd>, <kbd>↓</kbd> |
+| × | Bỏ cách cắt. Không bỏ được cách cuối cùng còn lại |
+| **+ Thêm cách cắt** | Thêm một **Điểm neo** hoặc một **Vùng** vào cuối |
+| **Đặt lại** | Lấy lại danh sách mặc định |
 
 ### Điểm neo {#anchor-point}
 
 Kiểu này bám vào một điểm và đặt điểm đó vào chỗ cố định trong khung.
 
-- **Neo theo** chọn điểm: khuôn mặt (cả khuôn mặt hoặc một bộ phận như mũi, mắt) hoặc chính tấm ảnh.
-- **Anchor** dời điểm khỏi chỗ đó. 0 và 0 là không dời.
-- **Pivot** là vị trí của điểm trong khung, từ 0 (trái hoặc trên) đến 1 (phải hoặc dưới). 0,5 và 0,5 là chính giữa.
+![Phần thiết lập của một điểm neo](/img/vi/crop.png)
+
+| Thiết lập | Ý nghĩa |
+|---|---|
+| **Kiểu cắt** | Đổi qua lại giữa **Điểm neo** và **Vùng** |
+| **Neo theo** | **Khuôn mặt**, hoặc **Tỉ lệ ảnh** để lấy một điểm của chính tấm ảnh |
+| **Bộ phận** | Với khuôn mặt: cả khuôn mặt, một mắt, giữa hai mắt, mũi, miệng hoặc một khóe miệng. Trái và phải tính theo người trong ảnh. Bạn cũng có thể bấm vào các chấm trên khuôn mặt vẽ sẵn |
+| **Anchor** x, y | Dời điểm khỏi chỗ đó. 0 và 0 là không dời. 0,5 là một nửa cỡ khuôn mặt hoặc cỡ ảnh; với mắt là một nửa khoảng cách giữa hai mắt, với miệng là một nửa bề rộng miệng |
+| **Pivot** x, y | Vị trí của điểm trong khung, từ 0 (trái hoặc trên) đến 1 (phải hoặc dưới). 0,5 và 0,5 là chính giữa |
+| Mũi tên cạnh x và y | Đưa các số về ban đầu |
+
+Khung bên phải có tỉ lệ của shape trên mẫu. Kéo điểm màu xanh trong đó để đặt pivot, hoặc dời nó bằng các phím mũi tên. Điểm tự bám vào các đường một phần ba và chính giữa. Các số phần trăm cho biết khung được chia thế nào. Với **Tỉ lệ ảnh**, có thêm một khung để đặt anchor theo cách tương tự.
+
+Lăn chuột trên một ô số để tăng giảm từng bước 0,05.
 
 Cách cắt theo khuôn mặt bị bỏ qua khi không tìm thấy khuôn mặt.
 
 ### Vùng {#region}
 
-Kiểu này tìm phần đáng giữ lại.
+Kiểu này tìm phần đáng giữ lại. Ảnh ví dụ cho thấy mỗi **Loại vùng** cho ra gì với tỉ lệ của shape.
 
 | Loại | Giữ lại |
 |---|---|
@@ -54,6 +75,14 @@ Kiểu này tìm phần đáng giữ lại.
 | **Low** | Phía trái hoặc phía trên |
 | **High** | Phía phải hoặc phía dưới |
 | **All** | Tất cả. Ảnh bị kéo giãn cho đầy khung nên có thể méo |
+
+## Thông báo về hình ảnh {#notices-about-a-picture}
+
+| Thông báo | Cách xử lý |
+|---|---|
+| Không worksheet nào đã chọn có cột đã gắn | Kiểm tra tên cột, hoặc chọn đúng worksheet ở bước 1 |
+| Không tìm thấy ảnh thay thế của … | File đã bị di chuyển hoặc xóa. Hãy chọn lại |
+| Slide mẫu không còn shape … | Shape đã bị đổi tên hoặc xóa trong PowerPoint. Chọn shape mới ở **Chuyển sang shape khác…**, hoặc bấm **Bỏ quy tắc** |
 
 ## Chất lượng ảnh {#quality}
 

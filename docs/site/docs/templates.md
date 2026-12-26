@@ -2,42 +2,55 @@
 title: Template
 ---
 
-A template is an ordinary PowerPoint file, `.pptx` or `.potx`. SlideFiller copies one slide of it for each row. Files with macros and files with a password are not accepted.
-
-## Template slide
-
-1. Design the slide in PowerPoint as it should look, with sample content.
-2. Replace each text that changes with a placeholder: the name of the data in double braces, such as `{{Name}}`. Format it like normal text; the data takes over the font, size and colour.
-3. Insert a picture wherever a picture from the workbook should go. Any picture will do, because only its place, size and shape matter. To get a round photo, use **Picture Format > Crop > Crop to Shape** in PowerPoint.
-4. Save the file.
-
-It helps to give placeholders the same names as your columns, but they do not have to match. You connect the two in the app.
-
-:::tip Name your pictures
-
-SlideFiller lists pictures by their name in PowerPoint, which is something like *Picture 7* at first. Rename them in **Home > Arrange > Selection Pane** to know which is which. Pictures with the same name on a slide all get the same picture.
-
-:::
-
-## Places for placeholders
-
-You can put them in text boxes, shapes, table cells, SmartArt graphics, and the titles, labels and text boxes of charts.
-
-They also work in the speaker notes when you switch on **Replace in notes too** in step 3. Otherwise the notes are copied as they are.
-
-The names of the series and categories of a chart come from its data and are not filled.
-
-## Slide selection
-
-In step 2 of the app, choose the template and then the slide to copy. Only this slide is used; the others in the file are ignored.
+In step 2, **Template**, you choose the PowerPoint file and the slide to copy. How to make such a file is described in [Template preparation](prepare-template.md).
 
 ![Step 2 with the template slide](/img/en/step-2.png)
 
-If you change the template while the app is open, it reads the file again by itself.
+The line of the closed step shows the file name and the number of the slide.
 
-## Content of the made slides
+## Template file
 
-Each slide is a full copy: the layout, animations, charts, SmartArt and notes stay, and you can go on editing in PowerPoint. Two things are left out:
+Click **Choose template** and pick a `.pptx` or `.potx` file. Then you see:
 
-- comments
-- links to other slides of the template, which would lead nowhere. You get a [warning](errors.md#slide-links-removed) about them.
+| Part | What it does |
+|---|---|
+| **Template file path** | The path of the file. Type another one and press <kbd>Enter</kbd> to use that |
+| **Open file** | Opens the template in PowerPoint |
+| **Open folder** | Shows where it is |
+| **Change** | Picks another template |
+| **Try again** | Appears when the file could not be read |
+
+With another template, placeholders of the same name keep their columns. Pictures have to be set up again.
+
+If you save the template in PowerPoint while the app is open, it is read again by itself.
+
+## Template slide {#slide-selection}
+
+Only one slide is copied; the others in the file are ignored. There are three ways to choose it:
+
+- Click it in the strip. Turn the mouse wheel to scroll the strip sideways.
+- Type its number under **Choose the template slide** and press <kbd>Enter</kbd>.
+- Click **Use as template** in the preview.
+
+The frames on the small pictures show where the slide has pictures. When you choose another slide, replacements for names that slide does not have are put aside. They are back when you return to the first slide.
+
+## Preview
+
+Click **Preview**, or click the chosen slide once more.
+
+![The preview of the template slide](/img/en/preview.png)
+
+| Part | What it does | Keys |
+|---|---|---|
+| Slide | Turn the wheel to zoom, drag to move it. Click a picture to see its name | |
+| **Zoom out**, **Zoom in** | From 50% to 300% | <kbd>-</kbd>, <kbd>+</kbd> |
+| Percentage | Fits the slide to the frame again | <kbd>0</kbd> |
+| **Save** | Saves the picture of the slide as a PNG file | |
+| **Use as template** | Makes this the slide to copy. It reads **In use** when it already is | |
+| **Previous slide**, **Next slide**, number | Goes to another slide without choosing it | <kbd>←</kbd>, <kbd>→</kbd> |
+| **Text placeholders** | The placeholders found on this slide | |
+| **Picture shapes** | The pictures found on it. Point at a name to see where it is | |
+
+If a placeholder is missing from the list, check its braces in PowerPoint.
+
+The preview is drawn without PowerPoint and can differ a little from it. See [Preview](settings.md#preview) in the settings for missing fonts.

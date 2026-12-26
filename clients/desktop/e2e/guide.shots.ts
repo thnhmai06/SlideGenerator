@@ -54,6 +54,13 @@ for (const { language, words, workbook, template, texts, picture, sheet } of GUI
       const shot = async (name: string, what: { screenshot: Page["screenshot"] } = app) => {
         await app.mouse.move(0, 0);
         await app.waitForTimeout(700); // the folds and fades end
+        // The folder of the test says nothing to a reader.
+        await app.evaluate(
+          ([from, to]) => {
+            for (const input of document.querySelectorAll("input")) input.value = input.value.replace(from, to);
+          },
+          [files.documents, "/home/laura/Documents"],
+        );
         await what.screenshot({ path: join(folder, `${name}.png`) });
       };
       const button = (name: string | RegExp) => app.getByRole("button", { name }).first();
@@ -83,12 +90,17 @@ for (const { language, words, workbook, template, texts, picture, sheet } of GUI
       await button(create.add).click();
       await app.getByRole("textbox", { name: create.folder, exact: true }).fill(slides);
       await app.setViewportSize({ width: 1200, height: 1900 });
+      const footer = app.locator(".sg-footbar");
+      await shot("run-problem", footer);
 
       await step(1, create.steps.data, () => button(create.data.preview).click());
       await step(2, create.steps.template, async () => {
         files.next([join(files.documents, template)]);
         await button(rules.template.choose).click();
         await expect(app.locator("img[src*=__preview]").first()).toBeVisible({ timeout: 20_000 });
+        await button(rules.template.preview).click();
+        await shot("preview", app.getByRole("dialog"));
+        await app.keyboard.press("Escape");
       });
       await step(3, create.steps.texts, async () => {
         for (const name of texts) {
@@ -104,13 +116,22 @@ for (const { language, words, workbook, template, texts, picture, sheet } of GUI
         await columns.fill(picture);
         await columns.press("Enter");
         await columns.blur();
+        const crop = app.locator("[data-crop]").first();
+        await crop.locator("[aria-expanded]").first().click();
+        await shot("crop", crop);
+        await crop.locator("[aria-expanded]").first().click();
       });
       await step(5, create.steps.output, async () => {});
       await app.setViewportSize(VIEWPORT);
       await shot("new-ready");
+      await shot("run-info", app.locator(".kit-inputs"));
+      await shot("run-ready", footer);
 
-      // Slow enough to be seen at work.
-      await daemon.ask("settings.update", { network: { maxBytesPerSecond: 8_000 } });
+      // One worksheet after the other, and slow enough to be seen at work.
+      await daemon.ask("settings.update", {
+        network: { maxBytesPerSecond: 12_000 },
+        performance: { maxConcurrentWorksheets: 1 },
+      });
       await app.getByRole("button", { name: create.footer.run, exact: true }).click();
       // The run, its workbook and its worksheet, each inside the one before.
       const name = workbook.replace(".xlsx", "");
@@ -120,13 +141,26 @@ for (const { language, words, workbook, template, texts, picture, sheet } of GUI
           if ((await item.getAttribute("aria-expanded")) !== "true") await item.click();
       };
       await open();
-      await expect(app.getByText(/^0[1-3]\/04$/)).toBeVisible({ timeout: 20_000 });
+      await expect(app.getByText("04/04")).toBeVisible({ timeout: 40_000 });
+      // The second worksheet is nearly at a standstill, so it is still at work in the pictures.
+      await daemon.ask("settings.update", { network: { maxBytesPerSecond: 100 } });
+      await app.setViewportSize({ width: 1200, height: 1100 });
       await shot("progress");
+      await app.setViewportSize(VIEWPORT);
+      const { frame } = words.runs;
+      await app.getByRole("button", { name: frame.choose, exact: true }).click();
+      await app.getByRole("checkbox", { name: frame.chooseAll }).check();
+      await shot("progress-choose", app.locator(".kit-run__pin"));
+      await app.keyboard.press("Escape");
       await daemon.ask("settings.update", { network: { maxBytesPerSecond: 0 } });
       await expect(app.getByText("07/07").first()).toBeVisible({ timeout: 30_000 });
       await app.getByRole("tab", { name: new RegExp(shell.results) }).click();
       await open();
       await shot("results");
+      await app.setViewportSize({ width: 1200, height: 1400 });
+      await row(words.log.rows.name("1")).click();
+      await shot("rows", app.locator(".kit-run__rows").last());
+      await app.setViewportSize(VIEWPORT);
 
       await button(new RegExp(`^${shell.settings}`)).click();
       await shot("settings");
