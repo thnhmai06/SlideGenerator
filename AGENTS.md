@@ -324,7 +324,15 @@ src/i18n/        en and vi, one file for each feature
 - **No text in the code.** Every text shown is in `src/i18n`. English is the default and the source of the types, so a
   text missing in Vietnamese does not compile. A `Problem` gets its text from its name, never from `message`.
 - **Large runs.** Events come in batches, components subscribe to the least they need, rows are memoised and long lists
-  draw only what is visible. A run of 20,000 worksheets has to stay smooth.
+  draw only what is visible. A worksheet that never came near is an empty row (`use-near.ts`), in New too, so
+  dragging and the order still see all rows. What moves many rows at once reads all sizes before it writes any
+  (`leaving.tsx`): one row after the other lays the page out for each. A run of 20,000 worksheets has to stay smooth.
+- **Messages reach the page in batches.** Rust passes the first message on at once and collects those that follow for 16 ms
+  (`pipe.rs`), because each delivery runs a script in the page and a run sends thousands of messages a second. The page
+  shows a change that comes alone at once, and more of them at most every 100 ms (`lib/pace.ts`). What moves all the time, such as a progress bar, moves with `transform`: a new width
+  lays the page out in every frame.
+- **Slide previews** are asked for one slide a request, two at a time, so each is shown as soon as it is drawn. The drawn
+  stand-in stays until the picture can be seen.
 - **The theme** spreads from the button with a view transition on Windows and macOS. On Linux the colours fade
   (`app/theme.ts`): a view transition can end the process of WebKitGTK, and nothing tells beforehand on which machine.
 - **The save folder of a run starts empty**, and is empty again after each run. Without one nothing is compiled.
@@ -356,7 +364,8 @@ is started by hand, never on a push. Start it after a change of a library, of th
 without. GitHub shows the buttons for both only once the files are on the default branch.
 
 The daemon is published trimmed (`SlideFiller.csproj`): the package is about a tenth smaller. Trimming loses the machine code of
-.NET, so all but the large libraries is compiled again (`PublishReadyToRun`), which makes the start faster than uncut. Only .NET and the libraries
+.NET, so all but the large libraries is compiled again (`PublishReadyToRun`), which makes the start faster than uncut. `TieredPGO` is off: with it the
+Open XML SDK ran unoptimised for the first ten seconds of a run, so 1,000 rows took twice as long. Only .NET and the libraries
 that say they allow it are cut (`TrimMode` is `partial`), and what only reflection uses can be cut by mistake, which shows
 when it is called and not when it is built. So `pack` runs `e2e/package.spec.ts` against the daemon it is about to pack. Work
 with a new library or a new file format belongs in that test. `SLIDEFILLER_DAEMON` runs any e2e test against such a daemon.
@@ -562,9 +571,10 @@ than a rule that fits in one sentence.
 - **What stays.** Pause, stop, failure and crash keep the slides that are saved. A pause, a stop and giving the place up save
   the finished ones first. Stop and delete remove the working folder (`DiscardAsync`) and never the presentation. The folder of the
   run goes with its cache when the run is over or deleted, and a new run starts with both folders of its name empty.
-- **Memory.** A run of 3,000 rows with 800 MB of pictures peaks at about 580 MB. `System.GC.ConserveMemory` = 9 gave 450
-  MB for a third more time, and was left out for that. Those
-  numbers are from before `PictureQueue`. With it, 90 rows with 6 MP photos and a face crop peak at about 650 MB.
+- **Memory.** 90 rows with 6 MP photos and a face crop peak at about 650 MB, 20 worksheets with 1,000 rows of text at
+  about 700 MB, of which some 85 MB are in use and the rest waits for the collector. `System.GC.ConserveMemory` = 6 took
+  a tenth to a fifth off both and cost no time. The concurrent collector stays on: without it a run of text alone took a
+  fifth less time, but one with a picture on every slide, which is what the app is for, a tenth more.
 - **A full disk** fails the worksheet with `Daemon.DiskFull` (`DiskFullProblem.Caused` reads the `HResult`). What is
   durable stays, and a resume goes on.
 - **The database is never ahead of the file.** `SaveAsync` runs only after a save. The warnings are stored before it
@@ -674,7 +684,9 @@ file is found among comma, semicolon, tab and `|`, unless the request names one.
 
 `SummarizeWorkbookAsync` and `SummarizePresentationAsync` open a file, let the model describe itself and close it again.
 Previews are apart: `SfSlideRenderer`, the only code that uses Syncfusion, renders the requested slides into
-`Previews` and opens the file only when a PNG is missing. Each slide gets a path or a problem.
+`Previews` and opens the file only when a PNG is missing. The fallback fonts of Syncfusion are used only when a font of
+the file lacks a character it uses (`FontCoverage`): with any of them each text is looked up in all fonts of the machine,
+which took longer than drawing the slide. Each slide gets a path or a problem.
 `Setting.Preview.FallbackFont` replaces fonts the machine lacks; it is part of the cache key and never changes the
 presentation. `Previews` is cleared at every start.
 

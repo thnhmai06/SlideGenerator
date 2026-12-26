@@ -219,3 +219,72 @@ export const MovesByDragging: Story = {
     await expect(first).toHaveAttribute("aria-expanded", "false");
   },
 };
+
+const many = daemon([
+  run(
+    "Term 3",
+    1,
+    Array.from({ length: 300 }, (_, index) =>
+      index === 249
+        ? sheet("Class 250", "Failed", { error: locked, order: 250 })
+        : sheet(`Class ${index + 1}`, "Paused", { order: index + 1 }),
+    ),
+  ),
+]);
+export const DrawsWorksheetsAsTheyComeNear: Story = {
+  decorators: [many.decorator],
+  play: async ({ canvas, canvasElement }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Term 3" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Grades.xlsx" }));
+    await waitFor(() => expect(canvas.getByRole("button", { name: "Class 1" })).toBeVisible());
+    const rows = canvasElement.querySelectorAll<HTMLElement>("[data-sheet]");
+    await expect(rows).toHaveLength(300);
+    // What has ended comes last, so the failed one is out of sight.
+    const failed = () => canvas.queryByRole("button", { name: "Class 250" });
+    await expect(failed()).toBeNull();
+    // An empty row is as high as a drawn one, so nothing moves when it is drawn.
+    await expect(rows[299].offsetHeight).toBe(rows[0].offsetHeight);
+
+    await userEvent.click(canvas.getAllByRole("button", { name: "Go to the error" })[0]);
+    await waitFor(() => expect(failed()).toBeVisible());
+    await waitFor(() => expect(document.activeElement?.closest("[data-sheet]")).toContainElement(failed()));
+    await expect(canvas.queryByRole("button", { name: "Class 150" })).toBeNull();
+
+    const list = rows[0].parentElement as HTMLElement;
+    list.scrollTop = list.scrollHeight / 2;
+    await expect(await canvas.findByRole("button", { name: "Class 150" })).toBeVisible();
+
+    await userEvent.type(canvas.getByRole("searchbox"), "Class 15");
+    await waitFor(() => expect(canvas.getByRole("button", { name: "Class 159" })).toBeVisible());
+  },
+};
+
+const far = daemon([
+  run(
+    "Term 3",
+    1,
+    Array.from({ length: 300 }, (_, index) => sheet(`Class ${index + 1}`, "Paused", { order: index + 1 })),
+  ),
+]);
+export const DragsPastWorksheetsNotDrawnYet: Story = {
+  decorators: [far.decorator],
+  play: async ({ canvas, canvasElement }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Term 3" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Grades.xlsx" }));
+    const first = await canvas.findByRole("button", { name: "Class 1" });
+    const list = canvasElement.querySelector("[data-sheet]")?.parentElement as HTMLElement;
+    await waitFor(() => expect(list.clientHeight).toBeLessThan(600));
+    await waitFor(() => expect(first).toBeVisible());
+    const from = first.getBoundingClientRect();
+    await fireEvent.pointerDown(first, { button: 0, clientX: from.x + 5, clientY: from.y + 5 });
+    // Far below the list, which can still be rolling open, so that it scrolls at full speed.
+    await fireEvent.pointerMove(window, { clientX: from.x + 5, clientY: window.innerHeight });
+    await waitFor(() => expect(list.scrollTop).toBeGreaterThan(2500), { timeout: 10_000 });
+    await fireEvent.pointerUp(window);
+    // This daemon moves nothing, so what it was asked last tells how far the row came.
+    const [message, move] = far.asked.mock.lastCall ?? [];
+    await expect(message).toBe("run.worksheet.reorder");
+    await expect(move.worksheets).toEqual([{ workbook: "Grades.xlsx", worksheet: "Class 1" }]);
+    await expect(Number(move.before.worksheet.slice("Class ".length))).toBeGreaterThan(50);
+  },
+};

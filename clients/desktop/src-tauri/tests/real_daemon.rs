@@ -72,10 +72,12 @@ async fn call(
     pipe.write(request.to_string());
     loop {
         match next(events).await {
-            PipeMessage::Received { message } => {
-                let answer: Value = serde_json::from_str(&message).unwrap();
-                if answer["id"] == id {
-                    return answer;
+            PipeMessage::Received { messages } => {
+                for message in messages {
+                    let answer: Value = serde_json::from_str(&message).unwrap();
+                    if answer["id"] == id {
+                        return answer;
+                    }
                 }
             }
             other => panic!("expected an answer, got {other:?}"),

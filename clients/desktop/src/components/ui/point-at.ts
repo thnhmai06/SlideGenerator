@@ -18,3 +18,12 @@ export function pointAt(element: HTMLElement, control = element.querySelector<HT
     1800,
   );
 }
+
+/** The same for a row that can be too far away to be drawn: it is empty until some frames after it was scrolled to. */
+export function pointAtRow(find: () => HTMLElement | null, frames = 60): void {
+  const row = find();
+  if (row && !row.querySelector("input, button") && frames) {
+    row.scrollIntoView({ block: "nearest" });
+    requestAnimationFrame(() => pointAtRow(find, frames - 1));
+  } else if (row) pointAt(row);
+}

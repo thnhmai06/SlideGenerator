@@ -3,6 +3,7 @@ import type { DaemonClient } from "@/daemon/client";
 import type { At, Events, LogLine, Name } from "@/daemon/contract";
 import type { Mirror } from "@/daemon/mirror";
 import { en } from "@/i18n/en";
+import { pace } from "@/lib/pace";
 import type { Files } from "@/platform/platform";
 import { keyOf } from "./runs";
 
@@ -27,7 +28,7 @@ export type LogState = {
 };
 
 const READ_DELAY = 100;
-const LIVE_DELAY = 50;
+const LIVE_DELAY = 100;
 const SHOWN = new Set(["Information", "Warning", "Error", "Critical"]);
 /** What needs no sentence of the daemon. Every language has the same. */
 const WORDS = { ...en.log.lines, ...en.problems.short };
@@ -50,14 +51,13 @@ export function createRunLogs(client: DaemonClient, mirror: StoreApi<Mirror>, fi
 
   // Rows pass by the dozen each second; only where a worksheet is now matters.
   let live: Record<string, Live> | null = null;
+  const showLive = pace(LIVE_DELAY, () => {
+    store.setState({ live: live ?? {} });
+    live = null;
+  });
   client.on("run.row.progressed", (body) => {
-    if (!live) {
-      live = { ...store.getState().live };
-      setTimeout(() => {
-        store.setState({ live: live ?? {} });
-        live = null;
-      }, LIVE_DELAY);
-    }
+    live ??= { ...store.getState().live };
+    showLive.ask();
     const key = keyOf(body);
     if (body.status === "Processing") live[key] = { row: body.row, stage: body.stage };
     else delete live[key];
@@ -67,17 +67,14 @@ export function createRunLogs(client: DaemonClient, mirror: StoreApi<Mirror>, fi
     watchers = 0;
     private end = 0;
     private log = EMPTY;
-    private timer: ReturnType<typeof setTimeout> | undefined;
+    private readonly due = pace(READ_DELAY, () => void this.read());
     private reading = false;
     private again = false;
 
     constructor(readonly run: Name) {}
 
     later(): void {
-      this.timer ??= setTimeout(() => {
-        this.timer = undefined;
-        void this.read();
-      }, READ_DELAY);
+      this.due.ask();
     }
 
     async read(): Promise<void> {
@@ -116,7 +113,7 @@ export function createRunLogs(client: DaemonClient, mirror: StoreApi<Mirror>, fi
     }
 
     stop(): void {
-      clearTimeout(this.timer);
+      this.due.cancel();
     }
   }
 

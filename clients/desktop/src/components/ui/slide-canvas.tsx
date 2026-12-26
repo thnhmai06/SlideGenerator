@@ -1,4 +1,4 @@
-import type { ComponentProps } from "react";
+import { type ComponentProps, useState } from "react";
 import { classNames } from "@/components/ui/class-names";
 import { ShapeOverlay } from "@/components/ui/shape-overlay";
 
@@ -41,23 +41,35 @@ const place = ({ x, y, w, h }: SlideShape) => ({
 
 /** A drawn stand-in for a slide: text shapes as rules, picture shapes as crossed frames. */
 export function SlideCanvas({ shapes, label, mini = false, pick, picture, className, ...rest }: SlideCanvasProps) {
+  // The stand-in stays until a picture can be seen, and that one stays until the next can.
+  const [pictured, setPictured] = useState(false);
+  if (pictured && !picture) setPictured(false);
   return (
     // An image may not hold buttons, so a canvas that is picked from is a group.
     // biome-ignore lint/a11y/useAriaPropsSupportedByRole: both roles take a name.
     <div
-      className={classNames("sg-canvas", mini && "sg-canvas--mini", picture && "sg-canvas--pictured", className)}
+      className={classNames("sg-canvas", mini && "sg-canvas--mini", pictured && "sg-canvas--pictured", className)}
       role={pick ? "group" : "img"}
       aria-label={label}
       {...rest}
     >
-      {picture ? <img className="sg-canvas__picture" src={picture} alt="" draggable={false} decoding="async" /> : null}
+      {picture ? (
+        <img
+          className="sg-canvas__picture"
+          src={picture}
+          alt=""
+          draggable={false}
+          decoding="async"
+          onLoad={() => setPictured(true)}
+        />
+      ) : null}
       {shapes.map((shape) => (
         <div
           key={shape.id}
           className={classNames("sg-canvas__shape", `sg-canvas__shape--${shape.kind}`)}
           style={place(shape)}
         >
-          {shape.kind === "text" && !picture ? <i /> : null}
+          {shape.kind === "text" && !pictured ? <i /> : null}
         </div>
       ))}
       {pick

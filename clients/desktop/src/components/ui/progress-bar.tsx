@@ -18,7 +18,9 @@ export function ProgressBar({ label, value, total, className, ...rest }: Progres
     >
       <div
         className="sg-progress__fill"
-        style={known ? { width: `${Math.min(100, Math.max(0, (value / total) * 100))}%` } : undefined}
+        style={
+          known ? { transform: `translateX(${Math.min(100, Math.max(0, (value / total) * 100)) - 100}%)` } : undefined
+        }
       />
     </div>
   );

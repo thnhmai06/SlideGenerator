@@ -1,4 +1,5 @@
 import { memo, useMemo } from "react";
+import { useNear } from "@/components/ui/use-near";
 import type { Name, Workbook } from "@/daemon/contract";
 import { problemText } from "@/i18n/problem-text";
 import { fileName, folderOf } from "@/lib/paths";
@@ -9,7 +10,7 @@ import { RowLog } from "./run-logs";
 import { FileButton, Info, RunRow } from "./run-row";
 import { hasEnded, isFinding, isOver, keyOf, type Sheet, sharedError, sheetMove } from "./runs";
 import { openKey, useRuns, useRunsView } from "./runs-view";
-import { SheetItem } from "./sheet-item";
+import { SheetPlace } from "./sheet-place";
 import { useGlide } from "./use-glide";
 import { useMany } from "./use-many";
 import { useReorder } from "./use-reorder";
@@ -38,17 +39,19 @@ export const BookItem = memo(function BookItem(props: BookItemProps) {
   const { mirror } = useServices();
   const { tab, jump } = useFrame();
   const open = useRuns((now) => now.open[openKey.workbook(run)] === name);
+  const openSheet = useRuns((now) => now.open[openKey.worksheet(run, name)]);
   const finding = useRuns((now) => isFinding(now.find[tab]));
   const choosing = useRuns((now) => now.chosen[tab] !== null);
+  // The objects of the daemon, which stay the same while nothing in them changes.
+  const own = useMemo(() => new Map(workbook.worksheets.map((sheet) => [sheet.name, sheet])), [workbook]);
   const sheets = useMemo(() => {
-    const of = new Map(workbook.worksheets.map((sheet) => [sheet.name, sheet]));
     return order.split("\t").flatMap((sheet): Sheet[] => {
-      const found = of.get(sheet);
+      const found = own.get(sheet);
       return found
         ? [{ ...found, run, workbook: name, path, key: keyOf({ run, workbook: name, worksheet: sheet }) }]
         : [];
     });
-  }, [workbook, order, run, name, path]);
+  }, [own, order, run, name, path]);
   const visible = useMemo(() => {
     const out = splitKeys(hidden);
     return out.size ? sheets.filter((sheet) => !out.has(sheet.key)) : sheets;
@@ -60,12 +63,14 @@ export const BookItem = memo(function BookItem(props: BookItemProps) {
   // What has a handle: the worksheets that can still take a turn.
   const canDrag = tab === "progress" && !finding && !choosing;
   const movable = canDrag ? sheets.filter((sheet) => !hasEnded(sheet)).map((sheet) => sheet.name) : [];
+  const canMove = new Set(movable);
   const handles = useReorder(movable, (moved, before) => {
     const now = mirror.getState().runs?.find((item) => item.name === run);
     if (now) view.moveSheets(run, sheetMove(now, { workbook: name, worksheet: moved }, before));
   });
   const list = useGlide<HTMLDivElement>(!finding);
   const many = useMany(list, open ? visible.length : 0);
+  const { isNear, look } = useNear(list, open ? visible.length : 0);
   return (
     <RunFold
       open={open}
@@ -128,17 +133,25 @@ export const BookItem = memo(function BookItem(props: BookItemProps) {
         rows={10}
         compact
       />
-      <div ref={list} data-draglist="" {...many}>
-        {visible.map((sheet) => (
-          <SheetItem
+      <div
+        ref={list}
+        data-draglist=""
+        className={many.className}
+        onScroll={(event) => {
+          many.onScroll(event);
+          if (event.target === event.currentTarget) look();
+        }}
+      >
+        {visible.map((sheet, index) => (
+          <SheetPlace
             key={sheet.name}
+            near={isNear(index) || openSheet === sheet.name}
             run={run}
             over={over}
             workbook={name}
             path={path}
-            // The object of the daemon, which stays the same while nothing in it changes.
-            worksheet={workbook.worksheets.find((item) => item.name === sheet.name) ?? sheet}
-            draggable={movable.includes(sheet.name)}
+            worksheet={own.get(sheet.name) ?? sheet}
+            draggable={canMove.has(sheet.name)}
             dragging={handles.dragged === sheet.name}
             reorder={handles.reorder}
           />

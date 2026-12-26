@@ -2,7 +2,7 @@ import { Channel, convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import type { Platform, ShellListener } from "./platform";
 
-type PipeMessage = { type: "opened" } | { type: "received"; message: string } | { type: "closed" };
+type PipeMessage = { type: "opened" } | { type: "received"; messages: string[] } | { type: "closed" };
 
 type ShellMessage = { type: keyof ShellListener; id: string };
 
@@ -15,8 +15,9 @@ export const tauriPlatform: Platform = {
     open(listener) {
       const channel = new Channel<PipeMessage>();
       channel.onmessage = (event) => {
-        if (event.type === "received") listener.received(event.message);
-        else listener[event.type]();
+        if (event.type !== "received") return listener[event.type]();
+        // Each on its own, so that one that fails does not take the rest along.
+        for (const message of event.messages) queueMicrotask(() => listener.received(message));
       };
       void invoke("pipe_open", { channel });
     },

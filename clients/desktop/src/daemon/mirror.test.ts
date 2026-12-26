@@ -19,7 +19,7 @@ function run(name: string, order: number | null, ...worksheets: Worksheet[]): Ru
   return { ...head, saveFolder: "/o", logPath: "/l", warnings: 0, workbooks: [workbook] };
 }
 /** Lets the answers that are already there arrive, and a burst of events be shown. */
-const settle = () => new Promise((resolve) => setTimeout(resolve, 60));
+const settle = () => new Promise((resolve) => setTimeout(resolve, 120));
 
 let pipe: FakePipe;
 let answers: Record<string, unknown>;

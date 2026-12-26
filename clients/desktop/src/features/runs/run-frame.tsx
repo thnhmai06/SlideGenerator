@@ -7,7 +7,7 @@ import { Icon } from "@/components/ui/icon";
 import type { IconName } from "@/components/ui/icon-data";
 import { Leaving } from "@/components/ui/leaving";
 import { PageHead } from "@/components/ui/page-head";
-import { pointAt } from "@/components/ui/point-at";
+import { pointAtRow } from "@/components/ui/point-at";
 import { SearchField } from "@/components/ui/search-field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePinned } from "@/components/ui/use-pinned";
@@ -117,10 +117,8 @@ export function RunFrame({ tab, empty }: { tab: RunTab; empty: ReactNode }) {
       else {
         if (line !== undefined) view.goToLine(sheet.key, line);
         // Once the rows around it have rolled open.
-        setTimeout(() => {
-          const item = document.querySelector<HTMLElement>(`[data-sheet="${CSS.escape(sheet.key)}"]`);
-          if (item) pointAt(item);
-        }, 320);
+        const place = () => document.querySelector<HTMLElement>(`[data-sheet="${CSS.escape(sheet.key)}"]`);
+        setTimeout(() => pointAtRow(place), 320);
       }
     };
     return {
