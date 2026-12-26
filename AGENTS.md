@@ -329,7 +329,7 @@ src/i18n/        en and vi, one file for each feature
   (`pipe.rs`), because each delivery runs a script in the page and a run sends thousands of messages a second. The page
   shows a change that comes alone at once, and more of them at most every 100 ms (`lib/pace.ts`). What moves all the time, such as a progress bar, moves with `transform`: a new width
   lays the page out in every frame.
-- **Slide previews** are asked for one slide a request, three at a time, so each is shown as soon as it is drawn. The drawn
+- **Slide previews** are asked for one slide a request, two at a time, so each is shown as soon as it is drawn. The drawn
   stand-in stays until the picture can be seen.
 - **The theme** spreads from the button with a view transition on Windows and macOS. On Linux the colours fade
   (`app/theme.ts`): a view transition can end the process of WebKitGTK, and nothing tells beforehand on which machine.
@@ -681,7 +681,9 @@ file is found among comma, semicolon, tab and `|`, unless the request names one.
 
 `SummarizeWorkbookAsync` and `SummarizePresentationAsync` open a file, let the model describe itself and close it again.
 Previews are apart: `SfSlideRenderer`, the only code that uses Syncfusion, renders the requested slides into
-`Previews` and opens the file only when a PNG is missing. Each slide gets a path or a problem.
+`Previews` and opens the file only when a PNG is missing. The fallback fonts of Syncfusion are used only when a font of
+the file lacks a character it uses (`FontCoverage`): with any of them each text is looked up in all fonts of the machine,
+which took longer than drawing the slide. Each slide gets a path or a problem.
 `Setting.Preview.FallbackFont` replaces fonts the machine lacks; it is part of the cache key and never changes the
 presentation. `Previews` is cleared at every start.
 

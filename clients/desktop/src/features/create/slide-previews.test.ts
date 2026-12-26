@@ -28,10 +28,10 @@ describe("slide previews", () => {
     const { previews, asked, reply } = setup();
     want(previews, [1, 2, 3, 4, 5]);
     await vi.runAllTimersAsync();
-    expect(asked()).toEqual([[1], [2], [3]]);
+    expect(asked()).toEqual([[1], [2]]);
 
     await reply(1);
-    expect(asked()).toEqual([[1], [2], [3], [4]]);
+    expect(asked()).toEqual([[1], [2], [3]]);
     expect(previews.get(deck, 2)).toBe("/p/2.png");
     expect(previews.get(deck, 1)).toBeUndefined();
   });
@@ -42,7 +42,7 @@ describe("slide previews", () => {
     await vi.runAllTimersAsync();
     previews.want(deck, 5, true);
     await reply(0);
-    expect(asked()).toEqual([[1], [2], [3], [5]]);
+    expect(asked()).toEqual([[1], [2], [5]]);
   });
 
   test("asks each slide once, and again for another version of the template", async () => {
@@ -67,6 +67,8 @@ describe("slide previews", () => {
     leave();
     await reply(0);
     await reply(1);
+    await reply(2);
+    await reply(3);
     expect(asked()).toEqual([[1], [2], [3], [4]]);
   });
 

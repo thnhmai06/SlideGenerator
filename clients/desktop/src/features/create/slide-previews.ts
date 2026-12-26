@@ -6,7 +6,7 @@ import { useServices } from "@/services/services";
 export type Deck = { path: string; modified: number | null };
 
 /** Each slide is a request of its own, so the first is shown while the others are still drawn. */
-const AT_ONCE = 3;
+const AT_ONCE = 2;
 
 /**
  * The pictures of the slides, asked of the daemon while something waits for them: a few at a time, and each slide once for

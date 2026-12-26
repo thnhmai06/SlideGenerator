@@ -122,6 +122,9 @@ internal sealed class SfSlideRenderer(ISettingProvider settings, ILogger<SfSlide
 		// Without these, a font this machine lacks, or a script that the font cannot draw, makes the layout throw a
 		// NullReferenceException that says nothing about fonts.
 		presentation.FontSettings.FallbackFonts.InitializeDefault();
+		// With them each text is looked up in all fonts of the machine, which takes longer than drawing the slide.
+		if (FontCoverage.IsComplete(content, presentation.FontSettings.FallbackFonts, font))
+			presentation.FontSettings.FallbackFonts.Clear();
 		presentation.FontSettings.SubstituteFont += (_, args) => args.AlternateFontName = font;
 		return null;
 	}
