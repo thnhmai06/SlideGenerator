@@ -36,7 +36,7 @@ Lượt chạy quay về **Tiến độ**, và ứng dụng chuyển sang đó c
 
 ## Sửa lại vài hàng {#corrections-to-a-few-rows}
 
-Không thể chạy lại một kết quả. Để sửa vài slide, hãy sửa thẳng trong PowerPoint, hoặc tạo lượt chạy mới chỉ lấy những hàng đó bằng [**Khoảng**](workbooks.md#row-selection) ở bước 1. Nhớ chọn vị trí lưu khác, nếu không file đầu tiên sẽ bị ghi đè.
+Không thể chạy lại một kết quả. Để sửa vài slide, hãy sửa thẳng trong PowerPoint, hoặc tạo lượt chạy mới chỉ lấy những hàng đó bằng [**Khoảng**](data.md#row-selection) ở bước 1. Nhớ chọn vị trí lưu khác, nếu không file đầu tiên sẽ bị ghi đè.
 
 ## Xóa khỏi Kết quả {#deletion}
 
