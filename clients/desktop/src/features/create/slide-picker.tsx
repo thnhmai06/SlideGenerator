@@ -204,7 +204,9 @@ function SlidePeek({ path, modified, slides, chosen, onSelect, onClose }: Picker
   const [page, setPage] = useState(String(at));
   const slide = slides[at - 1];
   const deck: Deck = { path, modified };
-  const [picture, file] = useSlidePreview(deck, at);
+  // The next one is drawn ahead, and the one looked at comes before all others.
+  useSlidePreview(deck, at + 1, at < total, true);
+  const [picture, file] = useSlidePreview(deck, at, true, true);
 
   const zoomBy = useCallback(
     (step: number) => setZoom((now) => ZOOMS[Math.max(0, Math.min(ZOOMS.length - 1, ZOOMS.indexOf(now) + step))]),

@@ -24,19 +24,25 @@ beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
 describe("slide previews", () => {
-  test("asks in small batches, one request at a time", async () => {
+  test("asks for a few slides at a time, and shows each as soon as it is there", async () => {
     const { previews, asked, reply } = setup();
-    want(previews, [1, 2, 3, 4, 5, 6]);
+    want(previews, [1, 2, 3, 4, 5]);
     await vi.runAllTimersAsync();
-    expect(asked()).toEqual([[1, 2, 3, 4]]);
+    expect(asked()).toEqual([[1], [2], [3]]);
 
-    await reply(0);
-    expect(asked()).toEqual([
-      [1, 2, 3, 4],
-      [5, 6],
-    ]);
+    await reply(1);
+    expect(asked()).toEqual([[1], [2], [3], [4]]);
     expect(previews.get(deck, 2)).toBe("/p/2.png");
-    expect(previews.get(deck, 5)).toBeUndefined();
+    expect(previews.get(deck, 1)).toBeUndefined();
+  });
+
+  test("the slide looked at comes before those that wait", async () => {
+    const { previews, asked, reply } = setup();
+    want(previews, [1, 2, 3, 4, 5]);
+    await vi.runAllTimersAsync();
+    previews.want(deck, 5, true);
+    await reply(0);
+    expect(asked()).toEqual([[1], [2], [3], [5]]);
   });
 
   test("asks each slide once, and again for another version of the template", async () => {
@@ -60,17 +66,17 @@ describe("slide previews", () => {
     await vi.runAllTimersAsync();
     leave();
     await reply(0);
-    expect(asked()).toHaveLength(1);
+    await reply(1);
+    expect(asked()).toEqual([[1], [2], [3], [4]]);
   });
 
   test("a slide that cannot be drawn is not asked again", async () => {
     const { pipe, previews, asked } = setup();
-    want(previews, [1, 2]);
+    want(previews, [1]);
     await vi.runAllTimersAsync();
     pipe.answer(0, [{ slide: 1, path: null, error: { type: "Daemon.Failed", message: "m" } }]);
     await vi.runAllTimersAsync();
     expect(previews.get(deck, 1)).toBeNull();
-    expect(previews.get(deck, 2)).toBeNull();
     expect(asked()).toHaveLength(1);
   });
 

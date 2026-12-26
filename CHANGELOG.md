@@ -7,6 +7,8 @@ What users notice in each version. The format follows [Keep a Changelog](https:/
 ### Changed
 
 - Runs with pictures are faster, and presentations with photos are smaller. The quality of the pictures is the same.
+- Runs with text only are faster, the short ones most.
+- The pictures of the template's slides appear one by one as soon as each is ready.
 - The app needs much less processor time to show a run at work.
 
 ## [2.0.0-beta.1]

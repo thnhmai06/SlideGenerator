@@ -327,8 +327,10 @@ src/i18n/        en and vi, one file for each feature
   draw only what is visible. A run of 20,000 worksheets has to stay smooth.
 - **Messages reach the page in batches.** Rust passes the first message on at once and collects those that follow for 16 ms
   (`pipe.rs`), because each delivery runs a script in the page and a run sends thousands of messages a second. The page
-  shows what changed every 100 ms. What moves all the time, such as a progress bar, moves with `transform`: a new width
+  shows a change that comes alone at once, and more of them at most every 100 ms (`lib/pace.ts`). What moves all the time, such as a progress bar, moves with `transform`: a new width
   lays the page out in every frame.
+- **Slide previews** are asked for one slide a request, three at a time, so each is shown as soon as it is drawn. The drawn
+  stand-in stays until the picture can be seen.
 - **The theme** spreads from the button with a view transition on Windows and macOS. On Linux the colours fade
   (`app/theme.ts`): a view transition can end the process of WebKitGTK, and nothing tells beforehand on which machine.
 - **The save folder of a run starts empty**, and is empty again after each run. Without one nothing is compiled.
@@ -360,7 +362,8 @@ is started by hand, never on a push. Start it after a change of a library, of th
 without. GitHub shows the buttons for both only once the files are on the default branch.
 
 The daemon is published trimmed (`SlideFiller.csproj`): the package is about a tenth smaller. Trimming loses the machine code of
-.NET, so all but the large libraries is compiled again (`PublishReadyToRun`), which makes the start faster than uncut. Only .NET and the libraries
+.NET, so all but the large libraries is compiled again (`PublishReadyToRun`), which makes the start faster than uncut. `TieredPGO` is off: with it the
+Open XML SDK ran unoptimised for the first ten seconds of a run, so 1,000 rows took twice as long. Only .NET and the libraries
 that say they allow it are cut (`TrimMode` is `partial`), and what only reflection uses can be cut by mistake, which shows
 when it is called and not when it is built. So `pack` runs `e2e/package.spec.ts` against the daemon it is about to pack. Work
 with a new library or a new file format belongs in that test. `SLIDEFILLER_DAEMON` runs any e2e test against such a daemon.

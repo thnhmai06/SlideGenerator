@@ -1,4 +1,5 @@
 import { createStore } from "zustand/vanilla";
+import { pace } from "@/lib/pace";
 import { ConnectionLost, type DaemonClient } from "./client";
 import type { DaemonInfo, Events, Name, Run, Settings, UpdateState, Workbook, Worksheet } from "./contract";
 
@@ -46,14 +47,14 @@ const BURST = 100;
 /** One part of the state with its own revision. Events that come before the first read are kept for it. */
 class Topic<T> {
   private value: T | null = null;
-  private due: ReturnType<typeof setTimeout> | undefined;
+  // Events come in bursts, dozens a second with many worksheets at work: a burst is shown once.
+  private readonly due = pace(BURST, () => this.value !== null && this.show(this.value));
   private kept: { revision: number; apply: (value: T) => T }[] = [];
 
   constructor(private readonly show: (value: T) => void) {}
 
   restart(): void {
-    clearTimeout(this.due);
-    this.due = undefined;
+    this.due.cancel();
     this.value = null;
     this.kept = [];
   }
@@ -70,13 +71,11 @@ class Topic<T> {
       return;
     }
     this.value = apply(this.value);
-    // Events come in bursts, dozens a second with many worksheets at work: a burst is shown once.
-    this.due ??= setTimeout(() => this.value !== null && this.set(this.value), BURST);
+    this.due.ask();
   }
 
   private set(value: T): void {
-    clearTimeout(this.due);
-    this.due = undefined;
+    this.due.cancel();
     this.value = value;
     this.show(value);
   }
