@@ -563,7 +563,8 @@ than a rule that fits in one sentence.
   the finished ones first. Stop and delete remove the working folder (`DiscardAsync`) and never the presentation. The folder of the
   run goes with its cache when the run is over or deleted, and a new run starts with both folders of its name empty.
 - **Memory.** A run of 3,000 rows with 800 MB of pictures peaks at about 580 MB. `System.GC.ConserveMemory` = 9 gave 450
-  MB for a third more time, and was left out for that.
+  MB for a third more time, and was left out for that. Those
+  numbers are from before `PictureQueue`. With it, 90 rows with 6 MP photos and a face crop peak at about 650 MB.
 - **A full disk** fails the worksheet with `Daemon.DiskFull` (`DiskFullProblem.Caused` reads the `HResult`). What is
   durable stays, and a resume goes on.
 - **The database is never ahead of the file.** `SaveAsync` runs only after a save. The warnings are stored before it
@@ -583,6 +584,10 @@ than a rule that fits in one sentence.
   gets "Ảnh cũ" and no warning. When no column works, blank ones included, all failed attempts are one `Picture.Missing`,
   also when the fallback took its place. A picture never fails a slide. Only a folder of the app that cannot be written
   stops the worksheet (`Daemon.DiskFull`, `Daemon.NotWritable`).
+- **Pictures ahead** (`PictureQueue`). While a slide is made, the pictures of the next 3 rows are fetched and cropped, at
+  most 8 at once in a worksheet. The slides take them in order. All worksheets together work on half as many pictures at a
+  time as the processor has cores, so the user can go on working. Cutting and encoding is most of the time of a run
+  with pictures. A stage is told only for the row at work.
 - **Fallbacks and warnings.** What another column or crop makes good is logged as `Information`. What nothing makes good is
   a warning. A failure of the app itself (`Picture.ProcessingFailed`: a crop throws, a native library does not load) is
   always a warning, `Picture.Recovered` when the picture was found another way. There is one warning per picture at most.
@@ -728,6 +733,11 @@ the working folder of the worksheet (`Shape.LinkImage` names the file).
   just covers that size.
 - `Open` gives an upright 8-bit image in sRGB, or grey: other profiles, CMYK and 16 bit are converted. A file cut off in
   the middle is an error, at the latest when its pixels are read.
+- **A crop is looked for on a small copy.** `Image.ToPixels(size)` scales while libvips reads, so the detector and the
+  interest crop never hold the picture at its own size. Doing so took 17 MB for each copy of a 6 MP photo, and a quarter
+  more memory at the peak of a run. The region found is then cut from the original.
+- **The PNG level** is 3 with the filter `Up`. Against the defaults of libvips photos take half the time and give files a
+  third smaller; flat graphics differ little.
 - **What goes into the slide** (`PicturePicker`) is always a PNG without metadata (`Image.Encode`), so nothing is compressed
   with loss a second time. When less than one pixel would be cut off, the whole picture is taken and no crop is looked
   for, so a face crop of such a picture succeeds without a face.

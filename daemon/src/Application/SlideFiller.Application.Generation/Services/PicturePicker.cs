@@ -53,6 +53,9 @@ internal sealed class PicturePicker(
 	ImageCache cache,
 	bool allowLocalPaths)
 {
+	// All worksheets together leave half of the processor to the user.
+	private static readonly SemaphoreSlim Places = new(Math.Max(1, Environment.ProcessorCount / 2));
+
 	/// <summary>Gets the first source of a row that gives a picture.</summary>
 	/// <param name="instruction">The sources and the crops.</param>
 	/// <param name="row">The cells of the row.</param>
@@ -104,7 +107,7 @@ internal sealed class PicturePicker(
 			}
 
 			onCropping?.Invoke();
-			var cut = await CropAsync(path, column.Name, source!, size, instruction.Edit, log).ConfigureAwait(false);
+			var cut = await CropAsync(path, column.Name, source!, size, instruction.Edit, log, ct).ConfigureAwait(false);
 			if (cut.Problem is not null) problems.Add(cut.Problem);
 			if (cut.Image is not null)
 				return new PickedPicture(cut.Image, column.Name, cut.Crop, cut.Skipped, problems);
@@ -119,7 +122,7 @@ internal sealed class PicturePicker(
 		}
 
 		onCropping?.Invoke();
-		var other = await CropAsync(fallback, null, fallback, size, instruction.Edit, log).ConfigureAwait(false);
+		var other = await CropAsync(fallback, null, fallback, size, instruction.Edit, log, ct).ConfigureAwait(false);
 		if (other.Problem is not null) problems.Add(other.Problem);
 		return new PickedPicture(other.Image, null, other.Crop, other.Skipped, problems);
 	}
@@ -128,7 +131,21 @@ internal sealed class PicturePicker(
 	private readonly record struct Cut(
 		MemoryStream? Image, RoiOption? Crop, IReadOnlyList<RoiOption> Skipped, PictureProblem? Problem);
 
-	private async Task<Cut> CropAsync(
+	private async Task<Cut> CropAsync(string path, string? column, string source, Size size, ImageEditInstruction edit,
+		ILog log, CancellationToken ct)
+	{
+		await Places.WaitAsync(ct).ConfigureAwait(false);
+		try
+		{
+			return await CutAsync(path, column, source, size, edit, log).ConfigureAwait(false);
+		}
+		finally
+		{
+			Places.Release();
+		}
+	}
+
+	private async Task<Cut> CutAsync(
 		string path, string? column, string source, Size size, ImageEditInstruction edit, ILog log)
 	{
 		try

@@ -303,6 +303,9 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 		var clock = new SaveClock(_services.Time);
 		var saved = kept;
 		var done = kept;
+		await using var pictures = new PictureQueue(picker, records, kept, PrefetchRows,
+			i => Log.At("row", sheet.Numbers[i]),
+			(i, stage) => Report(sheet.Numbers[i], RowStatus.Processing, stage), ct);
 
 		async Task SaveSlidesAsync()
 		{
@@ -335,8 +338,7 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 				var slide = working.AddSlide(source);
 				if (!FillTexts(slide, records[i], sheet.Errors[i], placeholders, log)) warned.Add(number);
 
-				var unplaced = await PlacePicturesAsync(picker, slide, records[i], row, log, ct)
-					.ConfigureAwait(false);
+				var unplaced = await PlacePicturesAsync(pictures, slide, records[i], log).ConfigureAwait(false);
 				warned.AddRange(Enumerable.Repeat(number, unplaced));
 				done = number;
 				// Live progress only: the saved position must never run ahead of the presentation.
@@ -405,24 +407,34 @@ public sealed class WorksheetJob : Workflows.Services.Job<WorksheetState>
 		return [.. found.Select(item => item.Key)];
 	}
 
-	// The number of pictures that give a warning.
-	private async Task<int> PlacePicturesAsync(PicturePicker picker, Slide slide,
-		IReadOnlyDictionary<ColumnIdentifier, string> record, int number, ILog log, CancellationToken ct)
+	private List<PictureFrame> FindFrames(Slide slide)
 	{
-		var missing = 0;
 		// Several shapes may carry the same name: each gets the picture, cropped to its own frame.
-		foreach (var instruction in Plan.ImageInstructions)
-		foreach (var shape in slide.Shapes.Where(s => s.HasImage && instruction.Shapes.Contains(s.Identifier)))
+		return
+		[
+			.. from instruction in Plan.ImageInstructions
+			from item in slide.Shapes.Select((shape, index) => (Shape: shape, Index: index))
+			where item.Shape.HasImage && instruction.Shapes.Contains(item.Shape.Identifier)
+			select new PictureFrame(instruction, item.Index, new Size(
+				Math.Max(1, (int)Math.Round(item.Shape.Bounds.Width, MidpointRounding.AwayFromZero)),
+				Math.Max(1, (int)Math.Round(item.Shape.Bounds.Height, MidpointRounding.AwayFromZero))))
+		];
+	}
+
+	// The number of pictures that give a warning.
+	private async Task<int> PlacePicturesAsync(PictureQueue pictures, Slide slide,
+		IReadOnlyDictionary<ColumnIdentifier, string> record, ILog log)
+	{
+		// Every slide is a copy of the same one, so the first tells the frames of all.
+		pictures.Frames ??= FindFrames(slide);
+		if (pictures.Frames.Count == 0) return 0;
+
+		var missing = 0;
+		var shapes = slide.Shapes.ToList();
+		foreach (var (instruction, index, _) in pictures.Frames)
 		{
-			var size = new Size(
-				Math.Max(1, (int)Math.Round(shape.Bounds.Width, MidpointRounding.AwayFromZero)),
-				Math.Max(1, (int)Math.Round(shape.Bounds.Height, MidpointRounding.AwayFromZero)));
-			var picked = await picker.PickAsync(instruction, record, size,
-					_ => Report(number, RowStatus.Processing, RowStage.Downloading),
-					() => Report(number, RowStatus.Processing, RowStage.CroppingImage), log, ct,
-					isWaiting => Report(number, RowStatus.Processing,
-						isWaiting ? RowStage.WaitingForNetwork : RowStage.Downloading))
-				.ConfigureAwait(false);
+			var shape = shapes[index];
+			var picked = await pictures.NextAsync().ConfigureAwait(false);
 			await using var image = picked.Image;
 			if (image is not null) shape.LinkImage(_files.Store(_services.Files, image));
 

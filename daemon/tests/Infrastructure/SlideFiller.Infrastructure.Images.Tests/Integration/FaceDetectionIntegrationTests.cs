@@ -193,7 +193,8 @@ public sealed class FaceDetectionIntegrationTests(FaceDatasetFixture dataset, Im
 	public async Task DetectAsync_CorruptPngBytes_ReturnsEmptyListWithoutThrowing()
 	{
 		var image = Substitute.For<Image>();
-		image.ToPixels()
+		image.Metadata.Returns(new ImageMetadata(new Size(8, 8), 3));
+		image.ToPixels(Arg.Any<Size>())
 			.Returns(new ImagePixels(new byte[] { 0x00, 0x01, 0x02, 0x03 }, new ImageMetadata(new Size(8, 8), 3)));
 
 		var act = () => services.FaceDetector.DetectAsync(image);
@@ -201,6 +202,26 @@ public sealed class FaceDetectionIntegrationTests(FaceDatasetFixture dataset, Im
 		await act.Should().NotThrowAsync();
 		var result = await services.FaceDetector.DetectAsync(image);
 		result.Should().BeEmpty();
+	}
+
+	/// <summary>
+	///     Verifies that a large picture is read only at the size the model sees, never at its own.
+	/// </summary>
+	[Fact]
+	public async Task DetectAsync_LargeImage_ReadsOnlyASmallCopy()
+	{
+		var image = Substitute.For<Image>();
+		image.Metadata.Returns(new ImageMetadata(new Size(4160, 2080), 3));
+		image.ToPixels(Arg.Any<Size>()).Returns(call =>
+		{
+			var size = call.Arg<Size>();
+			return new ImagePixels(new byte[size.Width * size.Height * 3], new ImageMetadata(size, 3));
+		});
+
+		await services.FaceDetector.DetectAsync(image);
+
+		image.Received(1).ToPixels(Arg.Any<Size>());
+		image.Received(1).ToPixels(new Size(416, 208));
 	}
 
 	#endregion
