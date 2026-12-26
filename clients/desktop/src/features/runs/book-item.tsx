@@ -9,7 +9,7 @@ import { RowLog } from "./run-logs";
 import { FileButton, Info, RunRow } from "./run-row";
 import { hasEnded, isFinding, isOver, keyOf, type Sheet, sharedError, sheetMove } from "./runs";
 import { openKey, useRuns, useRunsView } from "./runs-view";
-import { SheetItem } from "./sheet-item";
+import { SheetPlace, useNear } from "./sheet-place";
 import { useGlide } from "./use-glide";
 import { useMany } from "./use-many";
 import { useReorder } from "./use-reorder";
@@ -38,6 +38,7 @@ export const BookItem = memo(function BookItem(props: BookItemProps) {
   const { mirror } = useServices();
   const { tab, jump } = useFrame();
   const open = useRuns((now) => now.open[openKey.workbook(run)] === name);
+  const openSheet = useRuns((now) => now.open[openKey.worksheet(run, name)]);
   const finding = useRuns((now) => isFinding(now.find[tab]));
   const choosing = useRuns((now) => now.chosen[tab] !== null);
   // The objects of the daemon, which stay the same while nothing in them changes.
@@ -68,6 +69,7 @@ export const BookItem = memo(function BookItem(props: BookItemProps) {
   });
   const list = useGlide<HTMLDivElement>(!finding);
   const many = useMany(list, open ? visible.length : 0);
+  const { isNear, look } = useNear(list, open ? visible.length : 0);
   return (
     <RunFold
       open={open}
@@ -130,10 +132,19 @@ export const BookItem = memo(function BookItem(props: BookItemProps) {
         rows={10}
         compact
       />
-      <div ref={list} data-draglist="" {...many}>
-        {visible.map((sheet) => (
-          <SheetItem
+      <div
+        ref={list}
+        data-draglist=""
+        className={many.className}
+        onScroll={(event) => {
+          many.onScroll(event);
+          if (event.target === event.currentTarget) look();
+        }}
+      >
+        {visible.map((sheet, index) => (
+          <SheetPlace
             key={sheet.name}
+            near={isNear(index) || openSheet === sheet.name}
             run={run}
             over={over}
             workbook={name}

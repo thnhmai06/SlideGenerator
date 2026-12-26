@@ -34,9 +34,12 @@ export function useGlide<E extends HTMLElement>(on: boolean, within?: string): R
     };
     const from = tops(before);
     const to = tops(after);
+    // Of thousands of entries only those are moved that pass through the visible part of the list.
+    const [top, bottom] = [list.scrollTop, list.scrollTop + list.clientHeight];
     for (const entry of after) {
-      const by = (from.get(entry) ?? 0) - (to.get(entry) ?? 0);
-      if (by)
+      const [start, end] = [from.get(entry) ?? 0, to.get(entry) ?? 0];
+      const by = start - end;
+      if (by && Math.min(start, end) < bottom && Math.max(start, end) + (high.get(entry) ?? 0) > top)
         entry.animate([{ transform: `translateY(${by}px)` }, { transform: "none" }], { duration: 320, easing: EASING });
     }
   });

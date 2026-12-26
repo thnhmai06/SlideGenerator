@@ -324,7 +324,8 @@ src/i18n/        en and vi, one file for each feature
 - **No text in the code.** Every text shown is in `src/i18n`. English is the default and the source of the types, so a
   text missing in Vietnamese does not compile. A `Problem` gets its text from its name, never from `message`.
 - **Large runs.** Events come in batches, components subscribe to the least they need, rows are memoised and long lists
-  draw only what is visible. A run of 20,000 worksheets has to stay smooth.
+  draw only what is visible. A worksheet that never came near is an empty row (`sheet-place.tsx`), so dragging and the
+  order still see all rows. A run of 20,000 worksheets has to stay smooth.
 - **Messages reach the page in batches.** Rust passes the first message on at once and collects those that follow for 16 ms
   (`pipe.rs`), because each delivery runs a script in the page and a run sends thousands of messages a second. The page
   shows a change that comes alone at once, and more of them at most every 100 ms (`lib/pace.ts`). What moves all the time, such as a progress bar, moves with `transform`: a new width

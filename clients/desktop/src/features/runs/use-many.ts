@@ -32,8 +32,14 @@ export function useMany(ref: RefObject<HTMLElement | null>, count: number) {
     };
     const seen = new ResizeObserver(fit);
     for (const child of list.children) seen.observe(child);
+    // An empty row is another element once it is drawn.
+    const drawn = new MutationObserver((changes) => {
+      for (const { addedNodes } of changes) for (const child of addedNodes) seen.observe(child as Element);
+    });
+    drawn.observe(list, { childList: true });
     return () => {
       seen.disconnect();
+      drawn.disconnect();
       list.style.maxHeight = "";
       list.style.removeProperty("--sb");
     };

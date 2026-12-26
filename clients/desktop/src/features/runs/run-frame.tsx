@@ -117,10 +117,16 @@ export function RunFrame({ tab, empty }: { tab: RunTab; empty: ReactNode }) {
       else {
         if (line !== undefined) view.goToLine(sheet.key, line);
         // Once the rows around it have rolled open.
-        setTimeout(() => {
-          const item = document.querySelector<HTMLElement>(`[data-sheet="${CSS.escape(sheet.key)}"]`);
-          if (item) pointAt(item);
-        }, 320);
+        const place = () => document.querySelector<HTMLElement>(`[data-sheet="${CSS.escape(sheet.key)}"]`);
+        const point = (frames: number) => {
+          const item = place();
+          // A row that was far away is empty until some frames after it was scrolled to.
+          if (item && !item.querySelector("button") && frames) {
+            item.scrollIntoView({ block: "nearest" });
+            requestAnimationFrame(() => point(frames - 1));
+          } else if (item) pointAt(item);
+        };
+        setTimeout(() => point(60), 320);
       }
     };
     return {
