@@ -36,10 +36,14 @@ internal sealed class VipsImage(NetVipsImage core) : Image
 		return new VipsImage(core.ExtractArea(r.X, r.Y, r.Width, r.Height));
 	}
 
-	public override ImagePixels ToPixels()
+	public override ImagePixels ToPixels(Size size)
 	{
+		// Scaled while the pixels are read, so they are never held a second time at full size.
+		using var scaled = size == Metadata.Size
+			? core.Copy()
+			: core.ThumbnailImage(size.Width, size.Height, NetVipsEnums.Size.Force);
 		// Only 1, 3 or 4 bands are exposed: drop the alpha of grey+alpha and any bands beyond RGBA.
-		using var bytes = core.Cast(NetVipsEnums.BandFormat.Uchar);
+		using var bytes = scaled.Cast(NetVipsEnums.BandFormat.Uchar);
 		if (bytes.Bands is not (2 or > 4))
 			return new ImagePixels(bytes.WriteToMemory<byte>(),
 				new ImageMetadata(new Size(bytes.Width, bytes.Height), bytes.Bands));

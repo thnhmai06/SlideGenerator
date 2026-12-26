@@ -564,7 +564,7 @@ than a rule that fits in one sentence.
   run goes with its cache when the run is over or deleted, and a new run starts with both folders of its name empty.
 - **Memory.** A run of 3,000 rows with 800 MB of pictures peaks at about 580 MB. `System.GC.ConserveMemory` = 9 gave 450
   MB for a third more time, and was left out for that. Those
-  numbers are from before `PictureQueue`, which holds about 80 MB more with 4 MP photos, at peaks up to 300 MB.
+  numbers are from before `PictureQueue`. With it, 90 rows with 6 MP photos and a face crop peak at about 650 MB.
 - **A full disk** fails the worksheet with `Daemon.DiskFull` (`DiskFullProblem.Caused` reads the `HResult`). What is
   durable stays, and a resume goes on.
 - **The database is never ahead of the file.** `SaveAsync` runs only after a save. The warnings are stored before it
@@ -733,6 +733,9 @@ the working folder of the worksheet (`Shape.LinkImage` names the file).
   just covers that size.
 - `Open` gives an upright 8-bit image in sRGB, or grey: other profiles, CMYK and 16 bit are converted. A file cut off in
   the middle is an error, at the latest when its pixels are read.
+- **A crop is looked for on a small copy.** `Image.ToPixels(size)` scales while libvips reads, so the detector and the
+  interest crop never hold the picture at its own size. Doing so took 17 MB for each copy of a 6 MP photo, and a quarter
+  more memory at the peak of a run. The region found is then cut from the original.
 - **The PNG level** is 3 with the filter `Up`. Against the defaults of libvips photos take half the time and give files a
   third smaller; flat graphics differ little.
 - **What goes into the slide** (`PicturePicker`) is always a PNG without metadata (`Image.Encode`), so nothing is compressed

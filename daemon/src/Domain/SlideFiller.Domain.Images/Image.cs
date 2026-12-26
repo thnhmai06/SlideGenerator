@@ -67,8 +67,9 @@ public abstract class Image : IDisposable, ICloneable
 	/// <summary>
 	///     Reads the pixels as 8-bit interleaved bytes, without compressing them.
 	/// </summary>
-	/// <returns>The pixel data together with the image size and band count.</returns>
-	public abstract ImagePixels ToPixels();
+	/// <param name="size">The size to scale the pixels to. The image itself keeps its own.</param>
+	/// <returns>The pixel data together with its size and band count.</returns>
+	public abstract ImagePixels ToPixels(Size size);
 
 	/// <summary>
 	///     Writes the image in PNG format to a file.

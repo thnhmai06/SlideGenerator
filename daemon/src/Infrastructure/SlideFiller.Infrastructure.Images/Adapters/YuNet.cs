@@ -62,10 +62,17 @@ internal sealed class YuNet : IFaceDetector
 	public Task<IReadOnlyList<DetectedFace>> DetectAsync(Image image)
 	{
 		var faces = new List<DetectedFace>();
-		using var mat = FromPixels(image);
+		var size = image.Metadata.Size;
+		if (size.Width <= 0 || size.Height <= 0) return Task.FromResult<IReadOnlyList<DetectedFace>>(faces);
+
+		// The model sees a small copy, so the picture is never held here at its own size.
+		var scale = Math.Min(1.0f, Math.Min((float)_inputSize.Width / size.Width, (float)_inputSize.Height / size.Height));
+		using var mat = FromPixels(image.ToPixels(new System.Drawing.Size(
+			Math.Max(1, RoundToIntAwayFromZero(size.Width * scale)),
+			Math.Max(1, RoundToIntAwayFromZero(size.Height * scale)))));
 		if (mat == null || mat.Empty()) return Task.FromResult<IReadOnlyList<DetectedFace>>(faces);
 
-		var padInfo = ResizeAndPadMat(mat);
+		var padInfo = Pad(mat, scale, size);
 		using var processedMat = padInfo.ProcessedMat;
 		using var result = new Mat();
 
@@ -77,7 +84,7 @@ internal sealed class YuNet : IFaceDetector
 		if (result.Empty() || result.Rows == 0 || result.Cols < 15)
 			return Task.FromResult<IReadOnlyList<DetectedFace>>(faces);
 
-		var matBorder = new Rectangle(0, 0, mat.Width, mat.Height);
+		var matBorder = new Rectangle(Point.Empty, size);
 
 		var rows = result.Rows;
 		for (var i = 0; i < rows; i++)
@@ -124,10 +131,9 @@ internal sealed class YuNet : IFaceDetector
 		_core.Dispose();
 	}
 
-	/// <summary>Builds a BGR matrix from the raw pixels of <paramref name="image" />.</summary>
-	private static Mat? FromPixels(Image image)
+	/// <summary>Builds a BGR matrix from raw pixels.</summary>
+	private static Mat? FromPixels(ImagePixels pixels)
 	{
-		var pixels = image.ToPixels();
 		var (width, height, bands) = (pixels.Metadata.Size.Width, pixels.Metadata.Size.Height, pixels.Metadata.Bands);
 		if (bands is not (1 or 3 or 4)) return null;
 		var type = bands switch { 1 => MatType.CV_8UC1, 4 => MatType.CV_8UC4, _ => MatType.CV_8UC3 };
@@ -144,25 +150,16 @@ internal sealed class YuNet : IFaceDetector
 		return bgr;
 	}
 
-	private PaddingInfo ResizeAndPadMat(Mat mat)
+	private PaddingInfo Pad(Mat mat, float scale, System.Drawing.Size originalSize)
 	{
-		var scaleX = (float)_inputSize.Width / mat.Width;
-		var scaleY = (float)_inputSize.Height / mat.Height;
-		var scale = Math.Min(1.0f, Math.Min(scaleX, scaleY));
-
-		var newWidth = RoundToIntAwayFromZero(mat.Width * scale);
-		var newHeight = RoundToIntAwayFromZero(mat.Height * scale);
-		var padLeft = (_inputSize.Width - newWidth) / 2;
-		var padTop = (_inputSize.Height - newHeight) / 2;
+		var padLeft = (_inputSize.Width - mat.Width) / 2;
+		var padTop = (_inputSize.Height - mat.Height) / 2;
 
 		var processedMat = new Mat(_inputSize, mat.Type(), Scalar.Black);
-		var roi = new Rect(padLeft, padTop, newWidth, newHeight);
+		var roi = new Rect(padLeft, padTop, mat.Width, mat.Height);
 
 		using var subMat = processedMat[roi];
-		if (scale < 1.0f)
-			Cv2.Resize(mat, subMat, new Size(newWidth, newHeight));
-		else
-			mat.CopyTo(subMat);
+		mat.CopyTo(subMat);
 
 		return new PaddingInfo
 		{
@@ -170,7 +167,7 @@ internal sealed class YuNet : IFaceDetector
 			Scale = scale,
 			PadLeft = padLeft,
 			PadTop = padTop,
-			OriginalSize = new Size(mat.Width, mat.Height)
+			OriginalSize = originalSize
 		};
 	}
 
@@ -214,6 +211,6 @@ internal sealed class YuNet : IFaceDetector
 		public required float Scale { get; init; }
 		public required int PadLeft { get; init; }
 		public required int PadTop { get; init; }
-		public required Size OriginalSize { get; init; }
+		public required System.Drawing.Size OriginalSize { get; init; }
 	}
 }

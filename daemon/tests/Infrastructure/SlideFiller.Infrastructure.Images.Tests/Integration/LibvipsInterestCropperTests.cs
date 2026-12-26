@@ -51,10 +51,13 @@ public sealed class LibvipsInterestCropperTests
 	/// </summary>
 	private static Image MakeNonVipsPngImage(int width, int height)
 	{
-		using var native = NetVipsImage.Black(width, height, 3);
 		var mock = Substitute.For<Image>();
-		mock.ToPixels()
-			.Returns(new ImagePixels(native.WriteToMemory<byte>(), new ImageMetadata(new Size(width, height), 3)));
+		mock.Metadata.Returns(new ImageMetadata(new Size(width, height), 3));
+		mock.ToPixels(Arg.Any<Size>()).Returns(call =>
+		{
+			var size = call.Arg<Size>();
+			return new ImagePixels(new byte[size.Width * size.Height * 3], new ImageMetadata(size, 3));
+		});
 		return mock;
 	}
 
@@ -176,7 +179,8 @@ public sealed class LibvipsInterestCropperTests
 
 		using var _ = _cropper.Crop(src, target, InterestType.Entropy);
 
-		src.Received(1).ToPixels();
+		// Only the small copy that just covers the target is read.
+		src.Received(1).ToPixels(new Size(62, 50));
 	}
 
 	#endregion

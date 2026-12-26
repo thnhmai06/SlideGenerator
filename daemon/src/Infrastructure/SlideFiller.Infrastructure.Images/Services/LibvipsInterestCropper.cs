@@ -34,16 +34,15 @@ internal sealed class LibvipsInterestCropper : IInterestCropper
 	{
 		if (targetSize.Width <= 0 || targetSize.Height <= 0) return null;
 
-		var pixels = image.ToPixels();
-		using var source = NetVipsImage.NewFromMemory(pixels.ToArray(), pixels.Metadata.Size.Width,
+		// The region is chosen on a copy that just covers the target, then taken from the original at its own size.
+		var size = image.Metadata.Size;
+		var scale = Math.Max((double)targetSize.Width / size.Width, (double)targetSize.Height / size.Height);
+		var pixels = image.ToPixels(
+			new Size((int)Math.Round(size.Width * scale), (int)Math.Round(size.Height * scale)));
+		using var covering = NetVipsImage.NewFromMemory(pixels.ToArray(), pixels.Metadata.Size.Width,
 			pixels.Metadata.Size.Height,
 			pixels.Metadata.Bands,
 			NetVipsEnums.BandFormat.Uchar);
-		// The region is chosen on a copy that just covers the target, then taken from the original at its own size.
-		var size = pixels.Metadata.Size;
-		var scale = Math.Max((double)targetSize.Width / size.Width, (double)targetSize.Height / size.Height);
-		using var covering = source.ThumbnailImage((int)Math.Round(size.Width * scale),
-			height: (int)Math.Round(size.Height * scale), size: NetVipsEnums.Size.Force);
 		using var chosen = covering.Smartcrop(targetSize.Width, targetSize.Height, interesting: mode.ToVips());
 
 		// All keeps the whole picture.
