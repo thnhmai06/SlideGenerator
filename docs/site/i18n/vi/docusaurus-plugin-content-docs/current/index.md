@@ -1,8 +1,9 @@
 ---
 slug: /
-title: SlideFiller làm gì
-sidebar_label: Giới thiệu
+title: Giới thiệu
 ---
+
+## Tổng quan {#overview}
 
 SlideFiller tạo bài thuyết trình PowerPoint từ workbook Excel. Bạn thiết kế một slide, đặt placeholder như `{{Họ tên}}` ở chỗ cần điền dữ liệu, rồi chọn workbook. Mỗi hàng của workbook thành một slide, mỗi worksheet thành một file thuyết trình.
 
@@ -14,7 +15,7 @@ SlideFiller hợp với những việc mà bình thường bạn phải chép sl
 
 Ứng dụng chạy trên Windows, macOS và Linux, không cần Microsoft Office, và file của bạn không rời khỏi máy. Ứng dụng chỉ lên mạng để tải ảnh mà workbook dẫn link tới và để cập nhật.
 
-## Các từ dùng trong hướng dẫn {#words-used-in-this-guide}
+## Thuật ngữ {#terms}
 
 | Từ | Nghĩa |
 |---|---|
@@ -25,7 +26,7 @@ SlideFiller hợp với những việc mà bình thường bạn phải chép sl
 | Presentation | File thuyết trình được tạo ra |
 | Lượt chạy | Một lần giao việc cho SlideFiller. Một lượt chạy có thể dùng nhiều workbook |
 
-## Bắt đầu từ đâu {#where-to-start}
+## Những bước đầu tiên {#first-steps}
 
 [Cài ứng dụng](install.md), rồi làm theo [Lượt chạy đầu tiên](first-run.md). Bài này mất khoảng mười phút và có sẵn file mẫu.
 

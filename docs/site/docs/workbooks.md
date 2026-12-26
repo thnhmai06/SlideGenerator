@@ -1,18 +1,18 @@
 ---
-title: Workbooks
+title: Data
 ---
 
 Step 1, **Data**, decides which rows become slides.
 
 ![Step 1 with two worksheets and a preview of the rows](/img/en/step-1.png)
 
-## Files you can use
+## Supported files
 
 SlideFiller reads `.xlsx`, `.xls`, `.xlsb`, `.xltx`, `.csv` and `.tsv`. It never changes your workbook. Files with macros (`.xlsm`) are not accepted; save them as `.xlsx` first.
 
 A run can use several workbooks, but each one only once.
 
-## How a worksheet should look
+## Worksheet layout
 
 The first row that has content holds the names of the columns. Every row below it becomes one slide.
 
@@ -31,7 +31,7 @@ SlideFiller does not calculate formulas. It takes the result that was saved with
 
 :::
 
-## Choose the rows
+## Row selection
 
 Clear the checkbox of a worksheet to leave it out. For the others, **Rows to take** has three choices:
 
@@ -55,6 +55,6 @@ Once a run has started, its password is stored with it, in readable form, in the
 
 The character between the columns is found automatically among comma, semicolon, tab and `|`. If the preview shows everything in one column, choose the **Separator** yourself.
 
-## Copy a setup to another workbook
+## Same setup for other workbooks
 
 When several workbooks use the same template, set up one, then click **Copy to…** on it and choose the others. The template and the rules for text and pictures are copied, less the columns the other workbook does not have. A picture whose columns are all missing has to be set up again. The choice of rows is not copied.

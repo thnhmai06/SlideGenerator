@@ -1,6 +1,5 @@
 ---
-title: Install SlideFiller
-sidebar_label: Install
+title: Installation
 ---
 
 There is no installer. You download one package, unpack it where you want to keep it, and open the app from there.
@@ -18,7 +17,7 @@ Get the file for your system from the [latest release](https://github.com/thnhma
 | Linux | Intel or AMD | [`SlideFiller-linux-x64.AppImage`](https://github.com/thnhmai06/SlideFiller/releases/latest/download/SlideFiller-linux-x64.AppImage) |
 | Linux | ARM | [`SlideFiller-linux-arm64.AppImage`](https://github.com/thnhmai06/SlideFiller/releases/latest/download/SlideFiller-linux-arm64.AppImage) |
 
-## Open it the first time
+## First launch
 
 The packages are not signed, so your system asks before it opens one. Download SlideFiller only from the page above.
 
@@ -49,11 +48,11 @@ The packages are not signed, so your system asks before it opens one. Download S
 
 2. Open it.
 
-## Change the language
+## App language
 
 The app starts in English. To switch to Vietnamese, open **Settings** at the top right, choose **Appearance** and set **Language**. It changes at once.
 
-## Remove the app
+## Removal
 
 Quit SlideFiller, then delete the app. Your settings, runs and logs are in a separate folder. Delete that one too if you do not want to keep them:
 

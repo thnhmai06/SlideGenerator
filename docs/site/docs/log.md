@@ -1,6 +1,5 @@
 ---
-title: Read the log of a run
-sidebar_label: The log
+title: Log
 ---
 
 Every run, workbook and worksheet has a **Log**. It says what happened to each row, and is the place to look when a slide is not as you expected.
@@ -21,6 +20,6 @@ Open a worksheet in **Progress** or **Results**. Choose a row to see only its li
 
 The number of a row does not count the row of column names, so row 1 is row 2 in Excel when the names are in the first row.
 
-## Share a log
+## Log sharing
 
 Click **Copy the log**. It has no content of your cells except what is in the picture columns, usually links and paths. It does have file paths and the names of worksheets and columns, so read it before you post it somewhere.

@@ -1,11 +1,10 @@
 ---
-title: Prepare a template
-sidebar_label: Templates
+title: Template
 ---
 
 A template is an ordinary PowerPoint file, `.pptx` or `.potx`. SlideFiller copies one slide of it for each row. Files with macros and files with a password are not accepted.
 
-## Make the slide
+## Template slide
 
 1. Design the slide in PowerPoint as it should look, with sample content.
 2. Replace each text that changes with a placeholder: the name of the data in double braces, such as `{{Name}}`. Format it like normal text; the data takes over the font, size and colour.
@@ -20,7 +19,7 @@ SlideFiller lists pictures by their name in PowerPoint, which is something like 
 
 :::
 
-## Where placeholders work
+## Places for placeholders
 
 You can put them in text boxes, shapes, table cells, SmartArt graphics, and the titles, labels and text boxes of charts.
 
@@ -28,7 +27,7 @@ They also work in the speaker notes when you switch on **Replace in notes too** 
 
 The names of the series and categories of a chart come from its data and are not filled.
 
-## Choose the slide
+## Slide selection
 
 In step 2 of the app, choose the template and then the slide to copy. Only this slide is used; the others in the file are ignored.
 
@@ -36,7 +35,7 @@ In step 2 of the app, choose the template and then the slide to copy. Only this 
 
 If you change the template while the app is open, it reads the file again by itself.
 
-## What the made slides keep
+## Content of the made slides
 
 Each slide is a full copy: the layout, animations, charts, SmartArt and notes stay, and you can go on editing in PowerPoint. Two things are left out:
 

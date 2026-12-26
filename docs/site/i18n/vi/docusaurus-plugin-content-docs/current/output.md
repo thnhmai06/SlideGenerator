@@ -1,6 +1,5 @@
 ---
-title: Kiểm tra và bắt đầu chạy
-sidebar_label: Tên, vị trí lưu và kiểm tra
+title: Presentation sẽ tạo
 ---
 
 ## Tên, vị trí lưu và loại file {#name-folder-and-format}
@@ -22,7 +21,7 @@ Vị trí lưu/
 
 Sau mỗi lượt chạy, vị trí lưu được để trống lại để bạn không lỡ ghi đè lên kết quả vừa rồi.
 
-## Xem bước 5 {#look-at-step-5}
+## Danh sách file và kết quả kiểm tra {#list-of-files-and-checks}
 
 Bước 5, **Presentation sẽ tạo**, liệt kê mọi file của lượt chạy cùng số slide.
 
@@ -37,7 +36,7 @@ Số lượng hiện ở cuối cửa sổ. Bấm vào đó để tới chỗ c�
 
 Nếu đã có file cùng tên, ứng dụng hỏi trước khi ghi đè. File cũ sẽ mất ngay khi những slide đầu tiên của file mới được lưu.
 
-## Bắt đầu {#start}
+## Thời điểm bắt đầu {#start-of-the-run}
 
 Bấm **Chạy** hoặc nhấn <kbd>Ctrl</kbd>+<kbd>Enter</kbd>. Các file được kiểm tra thêm một lần. Nếu có thay đổi khiến lượt chạy không làm được, ứng dụng không tạo gì cả và cho bạn biết lý do.
 

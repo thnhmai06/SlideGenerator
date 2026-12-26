@@ -4,7 +4,7 @@ title: Your first run
 
 In this tutorial you make staff cards for seven people in two teams. You end up with two presentations, one for each team.
 
-## 1. Get the sample files
+## 1. Sample files
 
 Download both files into the same folder:
 
@@ -13,7 +13,7 @@ Download both files into the same folder:
 
 Open them to see how they fit together, then close them again. The photos are links to this site, so you need to be online.
 
-## 2. Add the workbook
+## 2. Workbook
 
 Open SlideFiller. You are on the **New** tab.
 
@@ -25,13 +25,13 @@ Next to **Save folder**, click **Choose…** and pick where the presentations sh
 
 The workbook now shows five steps. Step 1, **Data**, already has both worksheets selected, so there is nothing to do there.
 
-## 3. Choose the template
+## 3. Template
 
 In step 2, **Template**, click **Choose template** and pick `TeamCard.pptx`. A preview of the slide appears.
 
 ![Step 2 with the template slide](/img/en/step-2.png)
 
-## 4. Say which column fills which placeholder
+## 4. Columns for text and pictures
 
 Open step 3, **Replace text**. Each placeholder of the slide has a box. Click the column that belongs in it: **+ Name** under *Name*, **+ Role** under *Role*, and so on.
 
@@ -41,7 +41,7 @@ Open step 4, **Replace pictures**. Click the round picture on the slide, then **
 
 ![Step 4 with the column Photo chosen](/img/en/step-4.png)
 
-## 5. Check and run
+## 5. Final check and run
 
 Step 5, **Presentations to make**, lists what you are about to get: `Design.pptx` with 4 slides and `Support.pptx` with 3.
 
@@ -59,6 +59,6 @@ Staff/
 └── Support.pptx
 ```
 
-## Next
+## Next steps
 
-Use your own files. [Prepare a template](templates.md) shows how to turn a slide of yours into one, and [Workbooks](workbooks.md) explains what SlideFiller expects of your data.
+Use your own files. [Template](templates.md) shows how to turn a slide of yours into one, and [Data](workbooks.md) explains what SlideFiller expects of your data.

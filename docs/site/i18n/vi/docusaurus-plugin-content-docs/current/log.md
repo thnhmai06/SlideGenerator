@@ -1,6 +1,5 @@
 ---
-title: Đọc log của lượt chạy
-sidebar_label: Log
+title: Log
 ---
 
 Mỗi lượt chạy, workbook và worksheet đều có **Log**. Log cho biết điều gì xảy ra với từng hàng, và là nơi cần xem khi một slide không như ý.
@@ -21,6 +20,6 @@ Mở một worksheet trong **Tiến độ** hoặc **Kết quả**. Chọn một
 
 Số hàng không tính hàng tên cột. Nếu tên cột nằm ở hàng đầu, hàng 1 ở đây là hàng 2 trong Excel.
 
-## Chia sẻ log {#share-a-log}
+## Cách chia sẻ log {#log-sharing}
 
 Bấm **Sao chép log**. Log không chứa nội dung ô, trừ những gì nằm trong cột ảnh, thường là link và đường dẫn. Log có đường dẫn file, tên worksheet và tên cột, nên hãy đọc lại trước khi đăng ở đâu đó.

@@ -3,13 +3,13 @@
     "message": "Hiện tại",
     "description": "The label for version current"
   },
-  "sidebar.guide.category.Prepare a run": {
+  "sidebar.guide.category.Run setup": {
     "message": "Chuẩn bị lượt chạy",
-    "description": "The label for category 'Prepare a run' in sidebar 'guide'"
+    "description": "The label for category 'Run setup' in sidebar 'guide'"
   },
-  "sidebar.guide.category.Run and results": {
-    "message": "Chạy và xem kết quả",
-    "description": "The label for category 'Run and results' in sidebar 'guide'"
+  "sidebar.guide.category.Progress and results": {
+    "message": "Tiến độ và kết quả",
+    "description": "The label for category 'Progress and results' in sidebar 'guide'"
   },
   "sidebar.guide.category.The app": {
     "message": "Ứng dụng",

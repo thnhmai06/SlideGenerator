@@ -34,7 +34,7 @@ Nếu mạng của bạn cần proxy, bật **Sử dụng Proxy** rồi nhập �
 
 ## Chẩn đoán {#diagnostics}
 
-Ở đây có thư mục chứa dữ liệu của SlideFiller và nhật ký của ứng dụng. Bạn cần nhật ký này khi [báo lỗi](faq.md#report-a-bug).
+Ở đây có thư mục chứa dữ liệu của SlideFiller và nhật ký của ứng dụng. Bạn cần nhật ký này khi [báo lỗi](faq.md#bug-reports).
 
 ## Phím tắt {#keyboard-shortcuts}
 
