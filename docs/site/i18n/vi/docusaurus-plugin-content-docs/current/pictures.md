@@ -66,15 +66,15 @@ Cách cắt theo khuôn mặt bị bỏ qua khi không tìm thấy khuôn mặt.
 
 ### Vùng {#region}
 
-Kiểu này tìm phần đáng giữ lại. Ảnh ví dụ cho thấy mỗi **Loại vùng** cho ra gì với tỉ lệ của shape.
+Kiểu này tìm phần đáng giữ lại. Ảnh ví dụ cho thấy mỗi **Loại vùng** cho ra gì với tỉ lệ của shape. **Chi tiết** mở đoạn code chọn phần giữ lại, trong thư viện ảnh libvips, giống link cùng tên trong ứng dụng.
 
-| Loại | Giữ lại |
-|---|---|
-| **Attention** | Phần dễ thu hút ánh nhìn |
-| **Entropy** | Phần nhiều chi tiết nhất |
-| **Low** | Phía trái hoặc phía trên |
-| **High** | Phía phải hoặc phía dưới |
-| **All** | Tất cả. Ảnh bị kéo giãn cho đầy khung nên có thể méo |
+| Loại | Giữ lại | Chi tiết |
+|---|---|---|
+| **Attention** | Phần dễ thu hút ánh nhìn | [Chi tiết](https://github.com/libvips/libvips/blob/v8.18.8/libvips/conversion/smartcrop.c#L202-L318) |
+| **Entropy** | Phần nhiều chi tiết nhất | [Chi tiết](https://github.com/libvips/libvips/blob/v8.18.8/libvips/conversion/smartcrop.c#L104-L174) |
+| **Low** | Phía trái hoặc phía trên | [Chi tiết](https://github.com/libvips/libvips/blob/v8.18.8/libvips/conversion/smartcrop.c#L358-L362) |
+| **High** | Phía phải hoặc phía dưới | [Chi tiết](https://github.com/libvips/libvips/blob/v8.18.8/libvips/conversion/smartcrop.c#L381-L384) |
+| **All** | Tất cả. Ảnh bị kéo giãn cho đầy khung nên có thể méo | [Chi tiết](https://github.com/libvips/libvips/blob/v8.18.8/libvips/conversion/smartcrop.c#L386-L391) |
 
 ## Thông báo về hình ảnh {#notices-about-a-picture}
 

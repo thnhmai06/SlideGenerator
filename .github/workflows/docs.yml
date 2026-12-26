@@ -8,6 +8,8 @@ on:
       - "docs/site/**"
       # A new problem of the app needs its entry in the guide.
       - "clients/desktop/src/i18n/en/problems.ts"
+      # The guide links to the same lines of libvips as the app.
+      - "clients/desktop/src/features/create/crop-editor.tsx"
       - ".github/workflows/docs.yml"
 
 permissions:

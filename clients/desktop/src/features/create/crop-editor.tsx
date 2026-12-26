@@ -247,7 +247,8 @@ function AnchorFrame({ crop, ratio, onMove }: { crop: Anchor; ratio: number; onM
   );
 }
 
-// The smartcrop of the libvips the app ships. Move the tag and the lines when NetVips.Native moves.
+// The smartcrop of the libvips the app ships. Move the tag and the lines when NetVips.Native moves,
+// here and in pictures.md of the user guide.
 const SMARTCROP = "https://github.com/libvips/libvips/blob/v8.18.8/libvips/conversion/smartcrop.c#";
 const REGION_LINES: Record<InterestType, string> = {
   Attention: "L202-L318",
