@@ -3,9 +3,11 @@ import { join, resolve } from "node:path";
 import type { Page } from "@playwright/test";
 import { en } from "@/i18n/en";
 import { vi } from "@/i18n/vi";
+import { drawOverview, type Overview } from "./overview";
 import { expect, test } from "./test";
 
 const SITE = resolve(import.meta.dirname, "../../../docs/site/static");
+const README = resolve(import.meta.dirname, "../../../assets/readme");
 /** The files the guide offers. `GUIDE_SAMPLES` is a copy of them with other picture links, for when the site is not there. */
 const SAMPLES = process.env.GUIDE_SAMPLES ?? join(SITE, "samples");
 
@@ -20,6 +22,14 @@ const GUIDES = [
     texts: ["Name", "Role", "City", "Email"],
     picture: "Photo",
     sheet: "Design",
+    overview: {
+      labels: { workbook: "Workbook", template: "Template", slide: (n: number) => `Slide from row ${n}` },
+      table: [
+        ["Name", "Role", "City", "Photo"],
+        ["Laura Bennett", "Product Designer", "Lisbon", "https://…"],
+        ["Daniel Hughes", "Illustrator", "Dublin", "https://…"],
+      ],
+    },
   },
   {
     language: "vi",
@@ -29,8 +39,28 @@ const GUIDES = [
     texts: ["Họ tên", "Chức vụ", "Thành phố", "Email"],
     picture: "Ảnh",
     sheet: "Thiết kế",
+    overview: {
+      labels: { workbook: "Workbook", template: "Mẫu", slide: (n: number) => `Slide từ hàng ${n}` },
+      table: [
+        ["Họ tên", "Chức vụ", "Thành phố", "Ảnh"],
+        ["Nguyễn Thu Hà", "Thiết kế sản phẩm", "Hà Nội", "https://…"],
+        ["Trần Minh Đức", "Họa sĩ minh họa", "Huế", "https://…"],
+      ],
+    },
   },
 ];
+
+/** The README shows people of a run whose workbook is not in the repository. */
+const README_OVERVIEW: Overview = {
+  labels: GUIDES[0].overview.labels,
+  table: [
+    ["Name", "Role", "City", "Photo"],
+    ["Laura Bennett", "Product Designer", "Lisbon", "https://…"],
+    ["Daniel Hughes", "Software Engineer", "Toronto", "https://…"],
+  ],
+  template: join(README, "template-1.png"),
+  slides: [join(README, "result-1.png"), join(README, "result-2.png")],
+};
 
 const shots = test.extend<{ language: string }>({
   language: ["en", { option: true }],
@@ -43,7 +73,7 @@ const shots = test.extend<{ language: string }>({
   },
 });
 
-for (const { language, words, workbook, template, texts, picture, sheet } of GUIDES) {
+for (const { language, words, workbook, template, texts, picture, sheet, overview } of GUIDES) {
   shots.describe(language, () => {
     shots.use({ language, viewport: VIEWPORT });
 
@@ -168,12 +198,16 @@ for (const { language, words, workbook, template, texts, picture, sheet } of GUI
       await button(new RegExp(`^${shell.about}`)).click();
       await shot("about");
 
-      const draw = async (path: string, slide: number, name: string) => {
-        const { result } = await daemon.ask("document.template.previewSlides", { path, slides: [slide] });
-        await copyFile((result as { path: string }[])[0].path, join(folder, `${name}.png`));
+      const draw = async (path: string, slides: number[]) => {
+        const { result } = await daemon.ask("document.template.previewSlides", { path, slides });
+        return (result as { path: string }[]).map((slide) => slide.path);
       };
-      await draw(join(files.documents, template), 1, "template");
-      await draw(join(slides, name, `${sheet}.pptx`), 1, "slide-1");
+      const [drawn] = await draw(join(files.documents, template), [1]);
+      await copyFile(drawn, join(folder, "template.png"));
+      const made = await draw(join(slides, name, `${sheet}.pptx`), [1, 2]);
+      await app.keyboard.press("Escape");
+      await drawOverview(app, { ...overview, template: drawn, slides: made }, join(folder, "overview.png"));
+      if (language === "en") await drawOverview(app, README_OVERVIEW, join(README, "overview.png"));
     });
   });
 }
