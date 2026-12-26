@@ -1,5 +1,5 @@
 ---
-title: Cài đặt ứng dụng
+title: Cài đặt
 ---
 
 SlideFiller không có trình cài đặt. Bạn tải một gói về, giải nén vào nơi muốn để ứng dụng rồi mở từ đó.
