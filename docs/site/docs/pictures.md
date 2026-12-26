@@ -66,15 +66,15 @@ A crop on a face is skipped when no face is found.
 
 ### Region
 
-The crop looks for the part worth keeping. The example picture shows what each **Region type** does with the proportions of your shape.
+The crop looks for the part worth keeping. The example picture shows what each **Region type** does with the proportions of your shape. **Details** opens the code that chooses the part, in the image library libvips, like the link of the same name in the app.
 
-| Type | Keeps |
-|---|---|
-| **Attention** | What is likely to catch the eye |
-| **Entropy** | The part with the most detail |
-| **Low** | The left or upper side |
-| **High** | The right or lower side |
-| **All** | Everything. The picture is stretched to fill the frame, so it may look distorted |
+| Type | Keeps | Details |
+|---|---|---|
+| **Attention** | What is likely to catch the eye | [Details](https://github.com/libvips/libvips/blob/v8.18.8/libvips/conversion/smartcrop.c#L202-L318) |
+| **Entropy** | The part with the most detail | [Details](https://github.com/libvips/libvips/blob/v8.18.8/libvips/conversion/smartcrop.c#L104-L174) |
+| **Low** | The left or upper side | [Details](https://github.com/libvips/libvips/blob/v8.18.8/libvips/conversion/smartcrop.c#L358-L362) |
+| **High** | The right or lower side | [Details](https://github.com/libvips/libvips/blob/v8.18.8/libvips/conversion/smartcrop.c#L381-L384) |
+| **All** | Everything. The picture is stretched to fill the frame, so it may look distorted | [Details](https://github.com/libvips/libvips/blob/v8.18.8/libvips/conversion/smartcrop.c#L386-L391) |
 
 ## Notices about a picture
 
