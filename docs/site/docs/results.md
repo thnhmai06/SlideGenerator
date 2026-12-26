@@ -36,7 +36,7 @@ The run goes back to **Progress**, and the app goes there with it. The slides th
 
 ## Corrections to a few rows
 
-Results cannot be run again. To repair single slides, edit the presentation in PowerPoint, or start a new run that takes only those rows with [**Range**](workbooks.md#row-selection) in step 1. Choose another save folder for it, or it replaces the first file.
+Results cannot be run again. To repair single slides, edit the presentation in PowerPoint, or start a new run that takes only those rows with [**Range**](data.md#row-selection) in step 1. Choose another save folder for it, or it replaces the first file.
 
 ## Deletion
 

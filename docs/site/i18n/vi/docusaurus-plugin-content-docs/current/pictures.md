@@ -33,7 +33,7 @@ Danh sách mặc định hợp cả với ảnh chân dung lẫn ảnh khác:
 
 1. **Điểm neo · Khuôn mặt · Giữa hai mắt** đặt điểm giữa hai mắt vào một phần ba phía trên.
 2. **Điểm neo · Khuôn mặt · Cả khuôn mặt** đặt khuôn mặt hơi cao hơn chính giữa, nếu không thấy mắt.
-3. **Vùng · Entropy** giữ phần nhiều chi tiết nhất, nếu không có khuôn mặt. Cách này luôn dùng được.
+3. **Vùng · Entropy** dùng phép đo entropy, nếu không có khuôn mặt. Cách này luôn dùng được.
 
 | Thành phần | Chức năng |
 |---|---|

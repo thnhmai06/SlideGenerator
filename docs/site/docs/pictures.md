@@ -33,7 +33,7 @@ The default list suits portraits and other photos alike:
 
 1. **Anchor point · Face · Between the eyes** puts the point between the eyes in the upper third.
 2. **Anchor point · Face · Whole face** puts the face a little above the middle, if the eyes are not found.
-3. **Region · Entropy** keeps the part with the most detail, if there is no face. This always works.
+3. **Region · Entropy** uses an entropy measure, if there is no face. This always works.
 
 | Part | What it does |
 |---|---|
