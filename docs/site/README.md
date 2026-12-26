@@ -28,8 +28,9 @@ Run them in this folder with [Bun](https://bun.sh).
 Change both languages in the same commit. Use the words the app uses: they are in `clients/desktop/src/i18n`. A Vietnamese
 heading carries the id of the English one, such as `{#crops}`, so that links work in both.
 
-The title of a page is its name in the sidebar, and the pages of **Run setup** are named after the steps of **New** in the
-app. Prefer nouns to verbs in headings: "Removal", not "Remove the app".
+The title of a page is its name in the sidebar, and the pages of **New**, **Progress** and **Results** are named after the
+tabs and steps of the app. They go through every part of the screen; what is the same in **Results** as in **Progress** is
+only linked. What a workbook or template has to look like is in **Preparation**. Prefer nouns to verbs in headings: "Removal", not "Remove the app".
 
 ## Taking the pictures again
 

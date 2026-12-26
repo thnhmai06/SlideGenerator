@@ -2,50 +2,71 @@
 title: Replace pictures
 ---
 
-In step 4, **Replace pictures**, you replace pictures of the template with those your workbook names.
+In step 4, **Replace pictures**, you replace pictures of the template with those your workbook names. What a cell can hold is described in [Picture cells](prepare-workbook.md#picture-cells).
 
 ![Step 4 with the column Photo chosen](/img/en/step-4.png)
 
-Click a picture on the slide, then choose the column with the pictures. As with text, you can give several columns, and the first one with a usable picture wins.
+The step needs a template. The line of the closed step shows how many pictures are set up.
 
-## Cell content
+## Picture on the slide
 
-- **A link to a picture.** `https://example.com/laura.jpg`. The `https://` can be missing.
-- **A Google Drive link.** Share the file so that anyone with the link can view it. For a link to a folder, the first file in it is used.
+Click a picture on the slide, or its name in the list **Picture shapes** beside it. Click it again to let it go. Where pictures overlap, click again to reach the one below.
 
-- **A path on your computer.** `D:\Photos\laura.jpg`. The path has to be complete, and you have to switch on **Allow picture paths on this computer** at the top of the page. It is off so that a workbook from someone else cannot put files of yours on a slide unnoticed.
+A picture that is set up has a mark. One with a warning has a `!` before its name. Pictures you do not set up stay as they are in the template.
 
-A picture inserted into the cell in Excel is not read. Use a link or a path.
+## Picture source
 
-## Replacement picture
+| Part | What it does |
+|---|---|
+| **Picture column** | The columns with the links or paths. The first one with a usable picture wins. The box works like [the one for text](placeholders.md#columns-of-a-placeholder) |
+| **Replacement picture** | A picture on your computer for rows where no column gives a usable one, for example a grey silhouette. Type its path or click **Choose picture** |
+| **Remove picture** | Takes the replacement picture away |
+| **Clear all** | Removes the columns and the replacement picture of this shape |
 
-Choose a **Replacement picture** for rows where no column gives a usable one, for example a grey silhouette. Without it, those rows keep the picture of the template. Either way you get a [warning](errors.md#picture-missing) for the row.
+Without a replacement picture, those rows keep the picture of the template, uncropped. Either way you get a [warning](errors.md#picture-missing) for the row.
 
 ## Crops
 
-A photo rarely has the proportions of its place on the slide, so part of it has to go. **Crops** decide which part stays. SlideFiller tries them from the top and uses the first that works.
+A photo rarely has the proportions of its place on the slide, so part of it has to go. **Crops** decide which part stays. They appear once the picture has a column or a replacement picture. SlideFiller tries them from the top and uses the first that works.
 
 The default list suits portraits and other photos alike:
 
-1. Put the point between the eyes in the upper third.
-2. If the eyes are not found, put the face a little above the middle.
-3. If there is no face, keep the part with the most detail. This always works.
+1. **Anchor point · Face · Between the eyes** puts the point between the eyes in the upper third.
+2. **Anchor point · Face · Whole face** puts the face a little above the middle, if the eyes are not found.
+3. **Region · Entropy** keeps the part with the most detail, if there is no face. This always works.
 
-You can change, reorder and remove crops, or add one of two kinds.
+| Part | What it does |
+|---|---|
+| Line of a crop | Click to open or close its settings |
+| Handle ⠿ | Drag to change the order, or press <kbd>Alt</kbd>+<kbd>↑</kbd>, <kbd>↓</kbd> |
+| × | Removes the crop. The last one cannot be removed |
+| **+ Add a crop** | Adds an **Anchor point** or a **Region** at the end |
+| **Reset** | Brings the default list back |
 
 ### Anchor point
 
 The crop holds on to a point and puts it at a fixed place in the frame.
 
-- **Anchor on** chooses the point: a face (whole, or a part such as the nose or an eye), or the picture itself.
-- **Anchor** shifts the point from there. 0 and 0 mean no shift.
-- **Pivot** is where the point ends up in the frame, from 0 (left or top) to 1 (right or bottom). 0.5 and 0.5 are the middle.
+![The settings of an anchor point](/img/en/crop.png)
+
+| Setting | Meaning |
+|---|---|
+| **Crop type** | Changes the crop to a **Region** and back |
+| **Anchor on** | **Face**, or **Image ratio** for a point of the picture itself |
+| **Part** | For a face: the whole face, an eye, between the eyes, the nose, the mouth or one of its corners. Left and right are those of the person. You can also click a dot on the drawn face |
+| **Anchor** x, y | Shifts the point from there. 0 and 0 mean no shift. 0.5 is half the size of the face or picture; for the eyes it is half the distance between them, and for the mouth half its width |
+| **Pivot** x, y | Where the point ends up in the frame, from 0 (left or top) to 1 (right or bottom). 0.5 and 0.5 are the middle |
+| Arrow beside x and y | Puts the numbers back |
+
+The frame on the right has the proportions of your picture shape. Drag the blue point in it to set the pivot, or move it with the arrow keys. It snaps to the thirds and the middle. The percentages show how the frame is divided. With **Image ratio**, a second frame sets the anchor in the same way.
+
+Turning the mouse wheel over a number changes it in steps of 0.05.
 
 A crop on a face is skipped when no face is found.
 
 ### Region
 
-The crop looks for the part worth keeping.
+The crop looks for the part worth keeping. The example picture shows what each **Region type** does with the proportions of your shape.
 
 | Type | Keeps |
 |---|---|
@@ -54,6 +75,14 @@ The crop looks for the part worth keeping.
 | **Low** | The left or upper side |
 | **High** | The right or lower side |
 | **All** | Everything. The picture is stretched to fill the frame, so it may look distorted |
+
+## Notices about a picture
+
+| Notice | What to do |
+|---|---|
+| No chosen worksheet has the assigned columns | Check the names, or choose the right worksheet in step 1 |
+| The replacement picture … was not found | The file was moved or deleted. Choose it again |
+| The template slide no longer has the shape … | It was renamed or removed in PowerPoint. Pick the new one in **Move to another shape…**, or click **Remove rule** |
 
 ## Quality
 

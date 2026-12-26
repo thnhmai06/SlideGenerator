@@ -61,4 +61,4 @@ NhanSu/
 
 ## Bước tiếp theo {#next-steps}
 
-Thử với file của bạn. [Mẫu](templates.md) chỉ cách biến một slide có sẵn thành mẫu, còn [Dữ liệu](workbooks.md) nói rõ dữ liệu cần trình bày thế nào.
+Thử với file của bạn. [Chuẩn bị Workbook](prepare-workbook.md) nói rõ dữ liệu cần trình bày thế nào, còn [Chuẩn bị Mẫu](prepare-template.md) chỉ cách biến một slide có sẵn thành mẫu.

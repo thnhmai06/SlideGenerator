@@ -6,13 +6,36 @@ title: Thay thế Văn bản
 
 ![Bước 3 với cột của từng placeholder](/img/vi/step-3.png)
 
+Bước này cần có mẫu. Khi đóng, dòng của nó cho biết bao nhiêu placeholder đã có cột.
+
+## Ghi chú {#notes}
+
+**Thay cả trong ghi chú** hiện ra khi ghi chú của slide có placeholder. Khi bật, các placeholder đó cũng được điền. Khi tắt, ghi chú được chép nguyên văn. Placeholder chỉ có trong ghi chú nằm ở mục **Trong ghi chú**.
+
+## Danh sách placeholder {#list-of-placeholders}
+
+Mỗi dòng có tên placeholder ở bên trái và ô chứa các cột của nó ở bên phải. Placeholder dùng ở nhiều chỗ chỉ có một dòng. **Tìm placeholder** thu gọn danh sách, và danh sách dài thì cuộn được.
+
 ## Cột của placeholder {#columns-of-a-placeholder}
 
-Bấm vào tên cột bên dưới ô để thêm, hoặc gõ tên cột. Thường thì một cột là đủ.
+Có hai cách thêm cột:
 
-Nếu gắn nhiều cột, cột đầu tiên có nội dung sẽ được dùng. Ví dụ đặt *Biệt danh* trước *Họ tên*: ai có biệt danh thì hiện biệt danh, còn lại hiện họ tên. Kéo các cột để đổi thứ tự.
+- Bấm vào tên cột bên dưới ô, ví dụ **+ Họ tên**.
+- Gõ vào ô. Ứng dụng gợi ý những cột khớp; nhấn <kbd>Enter</kbd> để thêm.
 
-Có ba trường hợp:
+Thường thì một cột là đủ. Nếu gắn nhiều cột, cột đầu tiên có nội dung sẽ được dùng, và các con số trong ô cho biết thứ tự. Ví dụ đặt *Biệt danh* trước *Họ tên*: ai có biệt danh thì hiện biệt danh, còn lại hiện họ tên.
+
+| Thao tác trong ô | Chuột | Phím |
+|---|---|---|
+| Đổi thứ tự | Kéo cột | <kbd>Alt</kbd>+<kbd>←</kbd>, <kbd>→</kbd> |
+| Bỏ một cột | Rê chuột vào cột rồi bấm × | <kbd>Delete</kbd> |
+| Sửa tên cột | Bấm vào cột | <kbd>Enter</kbd> |
+| Chọn nhiều cột | Kéo từ chỗ trống | <kbd>Shift</kbd>+<kbd>←</kbd>, <kbd>→</kbd> |
+| Chọn tất cả | | <kbd>Ctrl</kbd>+<kbd>A</kbd> |
+
+**Mẹo nhập** phía trên danh sách liệt kê đầy đủ.
+
+## Nội dung trên slide {#text-on-the-slide}
 
 | Trường hợp | Trên slide |
 |---|---|
@@ -20,53 +43,12 @@ Có ba trường hợp:
 | Mọi cột đã gắn đều trống ở hàng này | Để trống, và hàng này có một [cảnh báo](errors.md#texts-missing) |
 | Chưa gắn cột nào | Giữ nguyên placeholder như bạn viết, để bạn nhận ra. Riêng khối mang tên này có thể biến mất |
 
-## Cú pháp placeholder {#placeholder-syntax}
+Điều kiện, danh sách và trường của giá trị JSON được viết ngay trong mẫu. Xem [Cú pháp placeholder](prepare-template.md#placeholder-syntax).
 
-Placeholder theo cú pháp [Mustache](https://mustache.github.io/mustache.5.html). Phần lớn mẫu chỉ cần `{{Họ tên}}`. Các cách viết còn lại dành cho nội dung thay đổi theo dữ liệu.
+## Thông báo về placeholder {#notices-about-a-placeholder}
 
-| Viết | Kết quả |
+| Thông báo | Cách xử lý |
 |---|---|
-| `{{Tên}}` | Giá trị |
-| `{{#Thẻ}}…{{/Thẻ}}` | Đoạn ở giữa, lặp lại cho từng mục |
-| `{{^Thẻ}}…{{/Thẻ}}` | Đoạn ở giữa, chỉ khi không có giá trị |
-| `{{.}}` | Mục hiện tại, dùng bên trong một khối |
-| `{{Địa chỉ.City}}` | Một trường của giá trị JSON |
-| `{{!ghi chú}}` | Không hiện gì. Đây là ghi chú cho riêng bạn |
-
-Hai tính năng khác của Mustache là partial và đổi dấu ngoặc không dùng được ở đây.
-
-### Văn bản có điều kiện {#conditional-text}
-
-Với đoạn sau, ai không có số điện thoại sẽ hiện "Chưa có số":
-
-```text
-{{#SĐT}}Gọi {{.}}{{/SĐT}}{{^SĐT}}Chưa có số{{/SĐT}}
-```
-
-Hàng đó vẫn có cảnh báo vì ô trống. Bên trong khối, hãy viết `{{.}}` thay vì lặp lại tên: ở đó, ô có dấu phẩy được coi là một danh sách.
-
-Bạn chỉ cần gắn cột vào `SĐT` một lần cho mọi chỗ dùng tên này.
-
-### Danh sách {#lists}
-
-Viết các mục trong một ô, cách nhau bằng dấu phẩy: `Figma, Sketch, Blender`. Ô có dấu hai chấm thì không được tách. Khi đó đoạn này:
-
-```text
-{{#Công cụ}}• {{.}} {{/Công cụ}}
-```
-
-thành `• Figma • Sketch • Blender`.
-
-### Trường của giá trị JSON {#json-fields}
-
-Nếu ô chứa `{"City": "Huế", "Country": "Việt Nam"}` và cột đó điền vào `Địa chỉ`, thì `{{Địa chỉ.City}}` cho ra `Huế`.
-
-:::caution[Cẩn thận]
-
-Dấu chấm dùng để đọc một trường, nên tên placeholder không được có dấu chấm. Với cột tên `S.T.T`, hãy viết placeholder như `{{STT}}` rồi gắn cột đó vào.
-
-:::
-
-## Văn bản không được thay {#unreplaced-text}
-
-Nếu một khối được mở mà không đóng, ví dụ có `{{#Thẻ}}` nhưng thiếu `{{/Thẻ}}`, cả hộp văn bản được giữ nguyên. Khi thấy placeholder còn trên slide đã tạo, hãy kiểm tra dấu ngoặc trước.
+| Chưa gắn cột vào placeholder | Thêm một cột, hoặc cứ để vậy nếu muốn giữ dấu ngoặc trên slide |
+| Không worksheet nào đã chọn có cột đã gắn | Kiểm tra tên cột, hoặc chọn đúng worksheet ở bước 1. Nếu không, chữ sẽ để trống |
+| Slide mẫu không còn placeholder này | Placeholder đã bị đổi tên hoặc xóa trong PowerPoint. Chọn cái mới ở **Chuyển sang placeholder khác…**, hoặc bấm **Bỏ quy tắc** |

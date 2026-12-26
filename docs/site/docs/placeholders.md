@@ -6,13 +6,36 @@ In step 3, **Replace text**, you say which column fills each placeholder of the 
 
 ![Step 3 with a column for each placeholder](/img/en/step-3.png)
 
+The step needs a template. The line of the closed step shows how many placeholders have a column.
+
+## Notes
+
+**Replace in notes too** appears when the notes of the slide have placeholders. When it is on, they are filled as well. When it is off, the notes are copied as they are. Placeholders that are only in the notes are listed under **In the notes**.
+
+## List of placeholders
+
+Each line has the name of a placeholder on the left and the box for its columns on the right. A placeholder used in several places has one line. **Find a placeholder** narrows the list down, and a long list scrolls.
+
 ## Columns of a placeholder
 
-Click a column below the box to add it, or type its name. Usually one is enough.
+Add a column in one of two ways:
 
-With several columns, the first one that has something in it is used. If *Nickname* comes before *Name*, people with a nickname get that and everyone else gets their name. Drag the columns to change the order.
+- Click its name below the box, such as **+ Name**.
+- Type in the box. Matching columns are suggested; <kbd>Enter</kbd> adds the name.
 
-Three things can happen to a placeholder:
+Usually one column is enough. With several, the first one that has something in it is used, and the numbers in the box show the order. If *Nickname* comes before *Name*, people with a nickname get that and everyone else gets their name.
+
+| Action in the box | Mouse | Keys |
+|---|---|---|
+| Change the order | Drag the column | <kbd>Alt</kbd>+<kbd>←</kbd>, <kbd>→</kbd> |
+| Remove a column | Point at it and click × | <kbd>Delete</kbd> |
+| Rename a column | Click it | <kbd>Enter</kbd> |
+| Select several | Drag from a gap | <kbd>Shift</kbd>+<kbd>←</kbd>, <kbd>→</kbd> |
+| Select all | | <kbd>Ctrl</kbd>+<kbd>A</kbd> |
+
+**Typing tips** above the list shows all of them.
+
+## Text on the slide
 
 | Situation | On the slide |
 |---|---|
@@ -20,53 +43,12 @@ Three things can happen to a placeholder:
 | All its columns are empty in this row | Nothing, and the row gets a [warning](errors.md#texts-missing) |
 | No column is assigned | The placeholder as you wrote it, so that you notice. A block of this name can disappear instead |
 
-## Placeholder syntax
+Conditions, lists and fields of a JSON value are written in the template. See [Placeholder syntax](prepare-template.md#placeholder-syntax).
 
-Placeholders follow the [Mustache](https://mustache.github.io/mustache.5.html) syntax. `{{Name}}` is all most templates need. The rest is for text that depends on the data.
+## Notices about a placeholder
 
-| Write | To get |
+| Notice | What to do |
 |---|---|
-| `{{Name}}` | The value |
-| `{{#Tags}}…{{/Tags}}` | The text in between, once for each item |
-| `{{^Tags}}…{{/Tags}}` | The text in between, only when there is no value |
-| `{{.}}` | The current item, inside a block |
-| `{{Person.City}}` | A field of a JSON value |
-| `{{!note}}` | Nothing. It is a note to yourself |
-
-Partials and changing the braces, two other features of Mustache, do not work here.
-
-### Conditional text
-
-With this text, people without a number get "No phone":
-
-```text
-{{#Phone}}Call {{.}}{{/Phone}}{{^Phone}}No phone{{/Phone}}
-```
-
-The row still gets a warning, because the cell is empty. Write `{{.}}` inside the block and not the name again: a cell with a comma is a list there.
-
-Assign the column to `Phone` once. It counts for every place the name is used.
-
-### Lists
-
-Write the items in one cell, separated by commas: `Figma, Sketch, Blender`. A cell with a colon in it is not split. Then this text:
-
-```text
-{{#Tools}}• {{.}} {{/Tools}}
-```
-
-becomes `• Figma • Sketch • Blender`.
-
-### JSON fields
-
-If a cell holds `{"City": "Lisbon", "Country": "Portugal"}` and its column fills `Address`, then `{{Address.City}}` gives `Lisbon`.
-
-:::caution
-
-Because a dot reads a field, a placeholder cannot have a dot in its name. For a column named `S.T.T`, write a placeholder such as `{{STT}}` and assign the column to it.
-
-:::
-
-## Unreplaced text
-
-A block that is opened and not closed, such as `{{#Tags}}` without `{{/Tags}}`, leaves the text box as it is. Check the braces first when a placeholder shows up on the finished slides.
+| No column is assigned to this placeholder | Add one, or leave it if the braces should stay on the slide |
+| No chosen worksheet has the assigned columns | Check the names, or choose the right worksheet in step 1. The text would be empty |
+| The template slide no longer has this placeholder | It was renamed or removed in PowerPoint. Pick the new one in **Move to another placeholder…**, or click **Remove rule** |

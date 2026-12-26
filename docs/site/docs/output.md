@@ -2,44 +2,39 @@
 title: Presentations to make
 ---
 
-## Name, folder and format
-
-At the top of **New** you set what counts for the whole run.
-
-**Run name** tells runs apart in Progress and Results. It has to be unique. To use a name again, delete the old run first.
-
-**Save folder** is where the presentations go. SlideFiller makes a folder for each workbook and a file for each worksheet in it:
-
-```text
-Save folder/
-└── Staff/            the workbook
-    ├── Design.pptx   the worksheet
-    └── Support.pptx
-```
-
-**File format** is `.pptx` for a normal presentation, or `.ppsx` for one that opens as a slide show.
-
-The save folder is empty again after each run, so that you do not write over the last results by accident.
-
-## List of files and checks
-
-Step 5, **Presentations to make**, lists every file of the run with its number of slides.
+Step 5, **Presentations to make**, lists the files the workbook will give. There is nothing to set here; it is the place to check before you start.
 
 ![Step 5 with the two presentations](/img/en/step-5.png)
 
-SlideFiller checks your files while you set up the run and tells you about two kinds of findings:
+## Line of a presentation
+
+| Part | Meaning |
+|---|---|
+| Icon | **Fine**, **Warning** or **Problem** |
+| Path | Where the file will be saved |
+| **From worksheet** | The worksheet it is made from. Click the name to see it in step 1 |
+| Number of slides | One for each row taken |
+| Text below | What is wrong and what to do about it |
+
+A worksheet that gives no rows is not in the list.
+
+## Warnings and problems {#list-of-files-and-checks}
+
+SlideFiller checks your files while you set up the run.
 
 - A **problem** has to be fixed before the run can start.
 - A **warning** does not stop you, but the result may not be what you want.
 
-They are counted at the bottom of the window. Click a count to go to the place. [Errors and warnings](errors.md) explains each one.
+These can appear in this step:
 
-If a file with the same name is already there, you are asked before it is replaced. The old file is lost as soon as the first slides of the new one are saved.
+| Finding | Kind | What to do |
+|---|---|---|
+| At least one replacement is needed to go on | Problem | Assign a column in step 3 or 4 |
+| The workbook file is not there | Problem | Put it back, or remove the workbook |
+| No template is chosen, or its file is not there | Problem | Choose one in step 2 |
+| The file to make is also an input file | Problem | Change the save folder |
+| A running run also writes this file | Problem | Wait for that run or change the save folder. The link takes you to it |
+| Path longer than 259 characters | Warning | PowerPoint on Windows may not open the file. Choose a shorter save folder |
+| The file is already there | Warning | The run [replaces it](start.md#existing-files) |
 
-## Start of the run
-
-Click **Run** or press <kbd>Ctrl</kbd>+<kbd>Enter</kbd>. The files are checked once more. If something changed that breaks the run, nothing is made and you see what it is.
-
-![Everything is ready to run](/img/en/new-ready.png)
-
-What you set up in **New** is kept when you close the app, except for passwords. It is cleared when the run starts.
+[Errors and warnings](errors.md) explains each one.
