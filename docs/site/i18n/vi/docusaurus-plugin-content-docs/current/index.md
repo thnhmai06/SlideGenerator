@@ -5,7 +5,7 @@ title: Giới thiệu
 
 ## Tổng quan {#overview}
 
-SlideFiller tạo bài thuyết trình PowerPoint từ workbook Excel. Bạn thiết kế một slide, đặt placeholder như `{{Họ tên}}` ở chỗ cần điền dữ liệu, rồi chọn workbook. Mỗi hàng của workbook thành một slide, mỗi worksheet thành một file thuyết trình.
+SlideFiller tạo bài thuyết trình PowerPoint từ workbook Excel. Bạn thiết kế một slide, đặt placeholder như `{{{Họ tên}}}` ở chỗ cần điền dữ liệu, rồi chọn workbook. Mỗi hàng của workbook thành một slide, mỗi worksheet thành một file thuyết trình.
 
 ![Slide mẫu với các placeholder](/img/vi/template.png)
 
@@ -22,7 +22,7 @@ SlideFiller hợp với những việc mà bình thường bạn phải chép sl
 | Workbook | File chứa dữ liệu, ví dụ `NhanSu.xlsx` |
 | Worksheet | Một trang tính trong workbook |
 | Mẫu | File PowerPoint có slide sẽ được chép |
-| Placeholder | Tên đặt trong hai cặp ngoặc nhọn trên slide đó, ví dụ `{{Họ tên}}` |
+| Placeholder | Tên đặt trong ba cặp ngoặc nhọn trên slide đó, ví dụ `{{{Họ tên}}}` |
 | Presentation | File thuyết trình được tạo ra |
 | Lượt chạy | Một lần giao việc cho SlideFiller. Một lượt chạy có thể dùng nhiều workbook |
 
