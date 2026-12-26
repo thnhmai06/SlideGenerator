@@ -123,7 +123,7 @@ const RuleEditor = memo(function RuleEditor({ shape, rule, ratio, suggestions, e
           </PathField>
         </div>
       </div>
-      {/* With no column and no replacement picture nothing is put in the shape, so there is nothing to crop. */}
+      {/* With no column and no alternative picture nothing is put in the shape, so there is nothing to crop. */}
       {columns.length || fallback ? (
         <>
           <div className="kit-sechead">

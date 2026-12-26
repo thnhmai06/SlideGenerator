@@ -54,7 +54,7 @@ Write where the picture is. A picture inserted into the cell in Excel is not rea
 | Link to a picture | `https://example.com/laura.jpg` | The link has to open the picture itself, not a page that shows it. `https://` can be missing |
 | Google Drive link to a file | `https://drive.google.com/file/d/…` | Shared so that anyone with the link can view it |
 | Google Drive link to a folder | `https://drive.google.com/drive/folders/…` | Shared in the same way. The first file in the folder is used |
-| Path on your computer | `D:\Photos\laura.jpg` | The complete path, and [**Allow picture paths on this computer**](run.md#picture-paths-on-this-computer) switched on |
+| Path on your computer | `D:\Photos\laura.jpg` | The complete path, and [**Allow pictures from this computer**](run.md#picture-paths-on-this-computer) switched on |
 
 A path such as `photos\laura.jpg` is not complete and does not work.
 

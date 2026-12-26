@@ -23,7 +23,7 @@ Settings under **Appearance** apply at once, without **Save**. If you close the 
 | Setting | Default | Meaning |
 |---|---|---|
 | **Language** | English | English or Vietnamese |
-| **Theme colors** | System | **Light**, **Dark**, or **System** to follow your computer. The button at the top right of the app changes this too |
+| **Theme** | System | **Light**, **Dark**, or **System** to follow your computer. The button at the top right of the app changes this too |
 | **Close to tray**, on macOS **Close to Dock** | On | Closing the window [keeps the app running](controls.md#closed-window-and-exit) |
 
 If your system has no tray, the last setting is off and cannot be changed.
@@ -42,7 +42,7 @@ If your system has no tray, the last setting is off and cannot be changed.
 
 | Setting | Default | Meaning |
 |---|---|---|
-| **Largest picture** | 50 MB | Larger pictures are skipped. 0 means no limit |
+| **Maximum picture size** | 50 MB | Larger pictures are skipped. 0 means no limit |
 | **Download speed limit** | 0 | For all picture downloads together, in KB per second. 0 means no limit |
 
 ### Proxy
@@ -52,7 +52,7 @@ Switch on **Use a proxy** if your network needs one. More fields appear:
 | Field | What to enter |
 |---|---|
 | **Proxy address** | The address and port, such as `proxy.local:8080` |
-| **User name**, **Password** | Only if the proxy asks for them. The eye shows the password |
+| **Username**, **Password** | Only if the proxy asks for them. The eye shows the password |
 | **Domain** | The Windows domain, if your company uses one |
 
 The proxy is used for pictures and for updates.
@@ -81,8 +81,8 @@ If you lower it during a run, the worksheets that have to give way save their sl
 | <kbd>Ctrl</kbd>+<kbd>,</kbd> | Open the settings |
 | <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | [Start the run](start.md#run-button) |
 | <kbd>Alt</kbd>+<kbd>↑</kbd>, <kbd>↓</kbd> | Move a line in [Progress](controls.md#order-and-priority) or a [crop](pictures.md#crops) |
-| <kbd>Ctrl</kbd>+<kbd>A</kbd> | [Choose all](controls.md#several-at-once), while choosing |
+| <kbd>Ctrl</kbd>+<kbd>A</kbd> | [Select all](controls.md#several-at-once), while selecting |
 | <kbd>Shift</kbd>+click on a count | Go to the previous warning or problem |
-| <kbd>Esc</kbd> | Close a dialog, stop choosing |
+| <kbd>Esc</kbd> | Close a dialog, stop selecting |
 
 The boxes for columns have [shortcuts of their own](placeholders.md#columns-of-a-placeholder).

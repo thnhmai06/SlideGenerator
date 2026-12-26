@@ -32,7 +32,7 @@ The preview is drawn without PowerPoint. Fonts your computer lacks are replaced,
 
 ## Why was the wrong part of a photo cut off?
 
-Change the [crops](pictures.md#crops) of that picture. The log of the row says when no face was found.
+Change the [crop methods](pictures.md#crops) of that picture. The log of the row says when no face was found.
 
 ## Where does the app keep its data?
 

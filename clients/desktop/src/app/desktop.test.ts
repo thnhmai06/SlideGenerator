@@ -129,7 +129,9 @@ describe("closing", () => {
     user.closing();
     expect(calls).toEqual(["hide"]);
     expect(seen.trays).toEqual([]);
-    expect(seen.notices.map(({ body }) => body)).toEqual(["Find it in the Dock. Runs go on there."]);
+    expect(seen.notices.map(({ body }) => body)).toEqual([
+      "Find it in the Dock. Your runs continue in the background.",
+    ]);
   });
 });
 
@@ -173,7 +175,7 @@ describe("notifications", () => {
     tell([run("A", "Failed", [sheet("1", "Failed"), sheet("2", "Failed"), last], { warnings: 1 })]);
     expect(seen.notices).toHaveLength(2);
     expect(seen.notices[1].title).toBe("A ended with errors");
-    expect(seen.notices[1].body).toBe("60 slides in 3 presentations. 2 worksheets failed. 1 warning to look at.");
+    expect(seen.notices[1].body).toBe("60 slides in 3 presentations. 2 worksheets failed. 1 warning to review.");
   });
 
   test("a failure that ends the run is told once", async () => {

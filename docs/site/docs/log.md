@@ -32,10 +32,10 @@ While something is running, new lines are added by themselves.
 | Filled 4 placeholders: Name ← Name, … | Which column each text came from |
 | … (Nickname is blank) | A column was skipped, and why |
 | Placed a picture in "Photo" from column "Photo" | Where the picture came from |
-| … found no face and used the next crop | The first crops did not work and another did |
+| … found no face and used the next crop method | The first crop methods did not work and another did |
 | No text for 1 placeholder, left empty | All columns were empty in this row |
 | No picture for "Photo", … | No column gave a usable picture, and what was used instead |
-| Made slide 5 | The slide is finished |
+| Created slide 5 | The slide is finished |
 
 The number of a row does not count the row of column names, so row 1 is row 2 in Excel when the names are in the first row.
 

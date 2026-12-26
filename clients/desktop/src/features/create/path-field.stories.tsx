@@ -58,6 +58,6 @@ export const Folder: Story = {
     await userEvent.clear(field);
     await expect(within(canvasElement).getByRole("alert")).toHaveTextContent("Choose a save folder.");
     await userEvent.type(field, "slides");
-    await expect(within(canvasElement).getByRole("alert")).toHaveTextContent("A full path is needed");
+    await expect(within(canvasElement).getByRole("alert")).toHaveTextContent("Enter a full path");
   },
 };

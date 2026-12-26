@@ -19,15 +19,15 @@ A picture that is set up has a mark. One with a warning has a `!` before its nam
 | Part | What it does |
 |---|---|
 | **Picture column** | The columns with the links or paths. The first one with a usable picture wins. The box works like [the one for text](placeholders.md#columns-of-a-placeholder) |
-| **Replacement picture** | A picture on your computer for rows where no column gives a usable one, for example a grey silhouette. Type its path or click **Choose picture** |
-| **Remove picture** | Takes the replacement picture away |
-| **Clear all** | Removes the columns and the replacement picture of this shape |
+| **Alternative picture** | A picture on your computer for rows where no column gives a usable one, for example a grey silhouette. Type its path or click **Choose picture** |
+| **Remove picture** | Takes the alternative picture away |
+| **Clear all** | Removes the columns and the alternative picture of this shape |
 
-Without a replacement picture, those rows keep the picture of the template, uncropped. Either way you get a [warning](errors.md#picture-missing) for the row.
+Without an alternative picture, those rows keep the picture of the template, uncropped. Either way you get a [warning](errors.md#picture-missing) for the row.
 
-## Crops
+## Crop methods {#crops}
 
-A photo rarely has the proportions of its place on the slide, so part of it has to go. **Crops** decide which part stays. They appear once the picture has a column or a replacement picture. SlideFiller tries them from the top and uses the first that works.
+A photo rarely has the proportions of its place on the slide, so part of it has to go. **Crop methods** decide which part stays. They appear once the picture has a column or an alternative picture. SlideFiller tries them from top to bottom and uses the first that works.
 
 The default list suits portraits and other photos alike:
 
@@ -37,36 +37,36 @@ The default list suits portraits and other photos alike:
 
 | Part | What it does |
 |---|---|
-| Line of a crop | Click to open or close its settings |
+| Line of a crop method | Click to open or close its settings |
 | Handle ⠿ | Drag to change the order, or press <kbd>Alt</kbd>+<kbd>↑</kbd>, <kbd>↓</kbd> |
-| × | Removes the crop. The last one cannot be removed |
-| **+ Add a crop** | Adds an **Anchor point** or a **Region** at the end |
+| × | Removes the crop method. The last one cannot be removed |
+| **+ Add a method** | Adds an **Anchor point** or a **Region** at the end |
 | **Reset** | Brings the default list back |
 
 ### Anchor point
 
-The crop holds on to a point and puts it at a fixed place in the frame.
+This method takes a point of the picture and puts it at a fixed place in the frame.
 
 ![The settings of an anchor point](/img/en/crop.png)
 
 | Setting | Meaning |
 |---|---|
-| **Crop type** | Changes the crop to a **Region** and back |
-| **Anchor on** | **Face**, or **Image ratio** for a point of the picture itself |
+| **Crop type** | Changes the method to a **Region** and back |
+| **Anchor to** | **Face**, or **Picture ratio** for a point of the picture itself |
 | **Part** | For a face: the whole face, an eye, between the eyes, the nose, the mouth or one of its corners. Left and right are those of the person. You can also click a dot on the drawn face |
 | **Anchor** x, y | Shifts the point from there. 0 and 0 mean no shift. 0.5 is half the size of the face or picture; for the eyes it is half the distance between them, and for the mouth half its width |
 | **Pivot** x, y | Where the point ends up in the frame, from 0 (left or top) to 1 (right or bottom). 0.5 and 0.5 are the middle |
 | Arrow beside x and y | Puts the numbers back |
 
-The frame on the right has the proportions of your picture shape. Drag the blue point in it to set the pivot, or move it with the arrow keys. It snaps to the thirds and the middle. The percentages show how the frame is divided. With **Image ratio**, a second frame sets the anchor in the same way.
+The frame on the right has the proportions of your picture shape. Drag the blue point in it to set the pivot, or move it with the arrow keys. It snaps to the thirds and the middle. The percentages show how the frame is divided. With **Picture ratio**, a second frame sets the anchor in the same way.
 
 Turning the mouse wheel over a number changes it in steps of 0.05.
 
-A crop on a face is skipped when no face is found.
+A method that needs a face is skipped when no face is found.
 
 ### Region
 
-The crop looks for the part worth keeping. The example picture shows what each **Region type** does with the proportions of your shape. **Details** opens the code that chooses the part, in the image library libvips, like the link of the same name in the app.
+This method looks for the part worth keeping. The example picture shows what each **Region type** does with the proportions of your shape. **Details** opens the code that chooses the part, in the image library libvips, like the link of the same name in the app.
 
 The low coordinate is the left or the top of the picture, the high one the right or the bottom.
 
@@ -83,7 +83,7 @@ The low coordinate is the left or the top of the picture, the high one the right
 | Notice | What to do |
 |---|---|
 | No chosen worksheet has the assigned columns | Check the names, or choose the right worksheet in step 1 |
-| The replacement picture … was not found | The file was moved or deleted. Choose it again |
+| The alternative picture for … was not found | The file was moved or deleted. Choose it again |
 | The template slide no longer has the shape … | It was renamed or removed in PowerPoint. Pick the new one in **Move to another shape…**, or click **Remove rule** |
 
 ## Quality

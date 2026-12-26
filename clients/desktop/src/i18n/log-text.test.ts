@@ -13,14 +13,14 @@ test("logText_aCause_isToldInsideTheLine", () => {
   ];
   const missing = line({ type: "Picture.Missing", shape: "Portrait", usedFallback: false, causes }, "Warning");
   expect(logText(en, missing)).toBe(
-    "No picture for “Portrait”, kept the one of the template: http://a.b/c: cannot be downloaded (404)",
+    "No picture for “Portrait”, kept the template picture: http://a.b/c: cannot be downloaded (404)",
   );
   expect(logText(vi, missing)).toContain("không tải được (404)");
 });
 
 test("logText_noCause_saysTheColumnsAreBlank", () => {
   const missing = line({ type: "Picture.Missing", shape: "Portrait", usedFallback: true, causes: [] }, "Warning");
-  expect(logText(en, missing)).toBe("No picture for “Portrait”, used the replacement picture: the columns are blank");
+  expect(logText(en, missing)).toBe("No picture for “Portrait”, used the alternative picture: the columns are blank");
   expect(logText(vi, missing)).toContain("các cột đều trống");
 });
 

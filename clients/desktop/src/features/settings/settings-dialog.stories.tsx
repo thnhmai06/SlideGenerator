@@ -49,7 +49,7 @@ export const WithoutTray: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(await canvas.findByRole("switch", { name: "Close to tray" })).toBeDisabled();
-    await waitFor(() => expect(canvas.getByText(/shows no tray/)).toBeVisible());
+    await waitFor(() => expect(canvas.getByText(/has no tray/)).toBeVisible());
   },
 };
 

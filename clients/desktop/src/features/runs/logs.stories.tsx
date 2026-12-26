@@ -136,9 +136,9 @@ export const RowsStayFewAndCanBeReached: Story = {
     const row = await canvas.findByRole("button", { name: "Row 1,234" });
     await waitFor(() => expect(row).toHaveFocus());
     await expect(row).toHaveAttribute("aria-expanded", "true");
-    await expect(canvas.getByText("Made slide 1,234")).toBeVisible();
+    await expect(canvas.getByText("Created slide 1,234")).toBeVisible();
 
     await userEvent.type(canvas.getByRole("textbox", { name: "Go to a row of Class A" }), "{Control>}a{/Control}3050");
-    await expect(await canvas.findByText("Row 3,050 is not made yet.")).toBeVisible();
+    await expect(await canvas.findByText("Row 3,050 has not been created yet.")).toBeVisible();
   },
 };

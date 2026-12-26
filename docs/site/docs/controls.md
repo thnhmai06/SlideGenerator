@@ -32,16 +32,16 @@ What is over goes to the end of the list and has no place in the queue.
 
 ## Several at once
 
-Click **Choose** in the upper bar. Checkboxes take the place of the icons.
+Click **Select** in the upper bar. Checkboxes take the place of the icons.
 
-![The upper bar while choosing](/img/en/progress-choose.png)
+![The upper bar while selecting](/img/en/progress-choose.png)
 
 | Part | What it does |
 |---|---|
-| Checkbox of a line | Chooses it with everything in it |
-| **Choose all**, <kbd>Ctrl</kbd>+<kbd>A</kbd> | Chooses all lines in sight, so a search or filter narrows it down |
-| **Pause (n)**, **Resume (n)**, **Stop (n)** | Act on the chosen worksheets. The number says for how many the action is possible |
-| ×, <kbd>Esc</kbd> | Stops choosing |
+| Checkbox of a line | Selects it with everything in it |
+| **Select all**, <kbd>Ctrl</kbd>+<kbd>A</kbd> | Selects all lines in sight, so a search or filter narrows it down |
+| **Pause (n)**, **Resume (n)**, **Stop (n)** | Act on the selected worksheets. The number says for how many the action is possible |
+| ×, <kbd>Esc</kbd> | Stops selecting |
 
 You can still open lines, but not change their order.
 

@@ -9,6 +9,11 @@ What users notice in each version. The format follows [Keep a Changelog](https:/
 - A user guide in English and Vietnamese, with a first run to follow, every setting, and the cause and remedy of every error
   and warning. The book icon at the top of the app opens it.
 
+### Changed
+
+- The English texts of the app say more precisely what they mean. *Replacement picture* is now *Alternative picture*, *Crops* are
+  *Crop methods*, and *Choose* in Progress and Results is *Select*.
+
 ## [2.0.0-beta.1]
 
 ### Added

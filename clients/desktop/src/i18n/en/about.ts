@@ -2,7 +2,7 @@ import { formatNumber } from "@/lib/format";
 
 export const about = {
   tagline: "A tool to automatically create presentations in bulk from templates.",
-  creator: "Creator",
+  creator: "Author",
   source: "Source code",
   licence: "Licence",
   bug: "Report a bug",
@@ -50,11 +50,11 @@ export const about = {
   supportText: [
     "SlideFiller is free and open-source software, built to make creating and filling presentations in bulk simple, convenient and fast.",
     "If SlideFiller helps you, your support keeps the project going: development, bug fixes and new features.",
-    "Every contribution, big or small, is appreciated. Thank you for being with SlideFiller! 💙",
+    "Every contribution, big or small, is appreciated. Thank you for supporting SlideFiller! 💙",
   ],
   signature: "Mai Thành, author of SlideFiller",
   supportHint: "Click the blue heart on the right to open the support page.",
   heart: "Support SlideFiller",
   credits: "Credits",
-  roles: { creator: "Creator", designer: "Designer", developer: "Developer" },
+  roles: { creator: "Author", designer: "Designer", developer: "Developer" },
 };

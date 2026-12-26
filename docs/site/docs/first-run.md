@@ -37,13 +37,13 @@ Open step 3, **Replace text**. Each placeholder of the slide has a box. Click th
 
 ![Step 3 with a column for each placeholder](/img/en/step-3.png)
 
-Open step 4, **Replace pictures**. Click the round picture on the slide, then **+ Photo** under **Picture column**. Leave the crops as they are.
+Open step 4, **Replace pictures**. Click the round picture on the slide, then **+ Photo** under **Picture column**. Leave the crop methods as they are.
 
 ![Step 4 with the column Photo chosen](/img/en/step-4.png)
 
 ## 5. Final check and run
 
-Step 5, **Presentations to make**, lists what you are about to get: `Design.pptx` with 4 slides and `Support.pptx` with 3.
+Step 5, **Presentations to create**, lists what you are about to get: `Design.pptx` with 4 slides and `Support.pptx` with 3.
 
 ![Step 5 with the two presentations](/img/en/step-5.png)
 

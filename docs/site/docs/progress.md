@@ -26,7 +26,7 @@ The bar stays in sight while you scroll.
 | Totals on the left | How many runs there are, and how many of them are running |
 | **Pause all**, **Resume all**, **Stop all** | Act on every run in the list. **Resume all** takes the place of **Pause all** once nothing is left to pause. See [Run controls](controls.md) |
 | Search | [Finds](#search-and-filter) runs, workbooks and worksheets |
-| **Choose** | [Picks several lines](controls.md#several-at-once) for one action |
+| **Select** | [Picks several lines](controls.md#several-at-once) for one action |
 | Funnel | [Filters](#search-and-filter) by status |
 
 ## Search and filter
@@ -35,7 +35,7 @@ The bar stays in sight while you scroll.
 
 The **funnel** keeps only worksheets with the statuses you tick: **Running**, **Waiting**, **Paused** or **Failed**. The box at the top of its list ticks all or none.
 
-The bar shows how many runs were found. A run of which only a part matches says how many worksheets that is, and how many are hidden. **Show all** in it brings those into sight. If nothing matches, **Clear the search and filter** starts over.
+The bar shows how many runs were found. A run of which only a part matches says how many worksheets that is, and how many are hidden. **Show all** in it brings those into sight. If nothing matches, **Clear search and filter** starts over.
 
 While you search or filter, the order cannot be changed.
 
@@ -74,8 +74,8 @@ A run or workbook has the status of what is inside it. If anything in it is runn
 
 | Button | Where | What it opens |
 |---|---|---|
-| **Open the folder** | Runs, workbooks and worksheets that are over | The folder with their presentations |
-| **Open the presentation** | Worksheets that are over or paused and have at least one slide | The file in PowerPoint |
+| **Open folder** | Runs, workbooks and worksheets that are over | The folder with their presentations |
+| **Open presentation** | Worksheets that are over or paused and have at least one slide | The file in PowerPoint |
 
 If the folder is gone, the nearest one that is left opens, and a notice says so.
 
@@ -94,7 +94,7 @@ Open a worksheet to see its rows. The newest is kept in sight while the workshee
 
 Click a row to see its log: which column each text and picture came from.
 
-The state of the row at work says what is happening: **Getting pictures**, **Waiting for the network**, **Cropping pictures**, **Saving**, or just **Working**. A finished row is **Done**, or **Error** if the worksheet failed on it.
+The state of the row at work says what is happening: **Downloading pictures**, **Waiting for the network**, **Cropping pictures**, **Saving**, or just **Processing**. A finished row is **Done**, or **Error** if the worksheet failed on it.
 
 **Go to row** appears when there are more than ten rows. Type a number and the list follows; <kbd>Enter</kbd> goes there at once. It tells you when a row is not made yet or does not exist.
 
