@@ -38,6 +38,18 @@ test("a dialog keeps the keyboard and gives it back", async ({ app }) => {
   await expect(about).toBeFocused();
 });
 
+test("the guide opens in the language of the app", async ({ app }) => {
+  const opened = () =>
+    app.evaluate(() => window.shellCalls.filter(([call]) => call === "openPage").map(([, address]) => address));
+  await app.getByRole("button", { name: "User guide" }).click();
+  expect(await opened()).toEqual(["https://thnhmai06.github.io/SlideFiller/"]);
+
+  await app.evaluate(() => localStorage.setItem("preferences", '{"language":"vi"}'));
+  await app.reload();
+  await app.getByRole("button", { name: "Hướng dẫn sử dụng" }).click();
+  expect(await opened()).toEqual(["https://thnhmai06.github.io/SlideFiller/vi/"]);
+});
+
 test("the theme goes round and survives a restart", async ({ app }) => {
   await app.emulateMedia({ colorScheme: "light" });
   await app.getByRole("button", { name: /^Theme: System/ }).click();

@@ -516,12 +516,12 @@ has its `type` and `message`.
 | `Generation.CompileFailed` | `problems: Problem[]`, `worksheets: CompiledWorksheet[]` | The run was not started |
 | `Settings.OutOfRange` | `fields: string[]` | Values that are not allowed |
 | `Update.CheckFailed`, `Update.DownloadFailed` | | |
-
-The `column` of a `Picture.*` problem is `null` for the fallback picture.
 | `Protocol.UnknownMessage`, `Protocol.InvalidBody` | | A mistake of the client |
 | `Daemon.DiskFull` | `path` | A disk is full, so this file or folder could not be written. What was saved stays: free space and resume |
 | `Daemon.NotWritable` | `path` | The app cannot write to its own folder, though there is room. What was saved stays: allow it and resume |
 | `Daemon.Failed` | | Anything unexpected; `message` says what |
+
+The `column` of a `Picture.*` problem is `null` for the fallback picture.
 
 ## Log files
 

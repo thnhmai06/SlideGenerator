@@ -8,8 +8,10 @@ import { useRuns } from "@/features/runs/runs-view";
 import { formatNumber } from "@/lib/format";
 import { type DialogName, type Tab, unfinished } from "@/services/navigation";
 import { THEMES } from "@/services/preferences";
-import { useMirror, useWords } from "@/services/services";
+import { useMirror, usePreferences, useServices, useWords } from "@/services/services";
 import type { useTheme } from "./theme";
+
+const DOCS = "https://thnhmai06.github.io/SlideFiller/";
 
 type TopBarProps = {
   tab: Tab;
@@ -21,6 +23,8 @@ type TopBarProps = {
 
 export function TopBar({ tab, dialog, theme, onTab, onDialog }: TopBarProps) {
   const { shell } = useWords();
+  const system = useServices().shell;
+  const language = usePreferences((preferences) => preferences.language);
   const updateWaits = useMirror(({ update }) => update?.status === "Available" || update?.status === "RestartRequired");
   const nextTheme = THEMES[(THEMES.indexOf(theme.theme) + 1) % THEMES.length] ?? "system";
   return (
@@ -71,6 +75,12 @@ export function TopBar({ tab, dialog, theme, onTab, onDialog }: TopBarProps) {
           onClick={(event) => theme.choose(nextTheme, event)}
         >
           <Icon name={`theme-${theme.theme}`} size={18} />
+        </IconButton>
+        <IconButton
+          label={shell.docs}
+          onClick={() => void system.openPage(language === "en" ? DOCS : `${DOCS}${language}/`)}
+        >
+          <Icon name="book-open" size={18} />
         </IconButton>
         <IconButton
           label={updateWaits ? `${shell.about} (${shell.updateWaiting})` : shell.about}

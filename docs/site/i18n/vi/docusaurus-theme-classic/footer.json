@@ -1,0 +1,18 @@
+{
+  "link.item.label.Report a bug": {
+    "message": "Báo lỗi",
+    "description": "The label of footer link with label=Report a bug linking to https://github.com/thnhmai06/SlideFiller/issues"
+  },
+  "link.item.label.Changelog": {
+    "message": "Lịch sử thay đổi",
+    "description": "The label of footer link with label=Changelog linking to https://github.com/thnhmai06/SlideFiller/blob/main/CHANGELOG.md"
+  },
+  "link.item.label.Support the project": {
+    "message": "Ủng hộ dự án",
+    "description": "The label of footer link with label=Support the project linking to https://github.com/sponsors/thnhmai06"
+  },
+  "copyright": {
+    "message": "Copyright © Mai Thành. Apache License 2.0.",
+    "description": "The footer copyright"
+  }
+}

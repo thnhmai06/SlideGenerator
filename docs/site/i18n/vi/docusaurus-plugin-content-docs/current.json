@@ -1,0 +1,22 @@
+{
+  "version.label": {
+    "message": "Hiện tại",
+    "description": "The label for version current"
+  },
+  "sidebar.guide.category.Prepare a run": {
+    "message": "Chuẩn bị lượt chạy",
+    "description": "The label for category 'Prepare a run' in sidebar 'guide'"
+  },
+  "sidebar.guide.category.Run and results": {
+    "message": "Chạy và xem kết quả",
+    "description": "The label for category 'Run and results' in sidebar 'guide'"
+  },
+  "sidebar.guide.category.The app": {
+    "message": "Ứng dụng",
+    "description": "The label for category 'The app' in sidebar 'guide'"
+  },
+  "sidebar.guide.category.Help": {
+    "message": "Trợ giúp",
+    "description": "The label for category 'Help' in sidebar 'guide'"
+  }
+}
