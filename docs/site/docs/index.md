@@ -5,7 +5,7 @@ title: Introduction
 
 ## Overview
 
-SlideFiller makes PowerPoint presentations from Excel workbooks. You design one slide, write placeholders such as `{{Name}}` where the data goes, and point SlideFiller at a workbook. Each row of the workbook becomes a slide, and each worksheet becomes a presentation.
+SlideFiller makes PowerPoint presentations from Excel workbooks. You design one slide, write placeholders such as `{{{Name}}}` where the data goes, and point SlideFiller at a workbook. Each row of the workbook becomes a slide, and each worksheet becomes a presentation.
 
 ![The template slide with its placeholders](/img/en/template.png)
 
@@ -22,7 +22,7 @@ SlideFiller runs on Windows, macOS and Linux. It does not need Microsoft Office,
 | Workbook | The file with your data, such as `Staff.xlsx` |
 | Worksheet | One sheet of a workbook |
 | Template | The PowerPoint file with the slide to copy |
-| Placeholder | A name in double braces on that slide, such as `{{Name}}` |
+| Placeholder | A name in triple braces on that slide, such as `{{{Name}}}` |
 | Run | One job you give SlideFiller. It can use several workbooks |
 
 ## First steps

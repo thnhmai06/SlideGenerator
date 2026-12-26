@@ -11,7 +11,7 @@ Mẫu là một file PowerPoint bình thường. Với mỗi hàng dữ liệu, 
 ## Slide mẫu {#template-slide}
 
 1. Thiết kế slide trong PowerPoint đúng như bạn muốn, với nội dung ví dụ.
-2. Thay mỗi đoạn chữ sẽ thay đổi bằng một placeholder: một cái tên trong hai cặp ngoặc nhọn, ví dụ `{{Họ tên}}`.
+2. Thay mỗi đoạn chữ sẽ thay đổi bằng một placeholder: một cái tên trong ba cặp ngoặc nhọn, ví dụ `{{{Họ tên}}}`.
 3. Chèn một ảnh vào mỗi chỗ cần ảnh từ workbook.
 4. Đặt tên cho các ảnh đó.
 5. Lưu file.
@@ -44,16 +44,18 @@ SlideFiller liệt kê ảnh theo tên trong PowerPoint, ban đầu là những 
 
 ## Cú pháp placeholder {#placeholder-syntax}
 
-Placeholder theo cú pháp [Mustache](https://mustache.github.io/mustache.5.html). Phần lớn mẫu chỉ cần `{{Họ tên}}`. Các cách viết còn lại dành cho nội dung thay đổi theo dữ liệu.
+Placeholder theo cú pháp [Mustache](https://mustache.github.io/mustache.5.html). Phần lớn mẫu chỉ cần `{{{Họ tên}}}`. Các cách viết còn lại dành cho nội dung thay đổi theo dữ liệu.
 
 | Viết | Kết quả |
 |---|---|
-| `{{Tên}}` | Giá trị |
+| `{{{Tên}}}` | Giá trị |
 | `{{#Thẻ}}…{{/Thẻ}}` | Đoạn ở giữa, lặp lại cho từng mục |
 | `{{^Thẻ}}…{{/Thẻ}}` | Đoạn ở giữa, chỉ khi không có giá trị |
-| `{{.}}` | Mục hiện tại, dùng bên trong một khối |
-| `{{Địa chỉ.City}}` | Một trường của giá trị JSON |
+| `{{{.}}}` | Mục hiện tại, dùng bên trong một khối |
+| `{{{Địa chỉ.City}}}` | Một trường của giá trị JSON |
 | `{{!ghi chú}}` | Không hiện gì. Đây là ghi chú cho riêng bạn |
+
+Giá trị có ba dấu ngoặc ở mỗi bên, còn chỗ mở và đóng khối chỉ có hai. Nếu viết ba, đoạn chữ trong khối sẽ không được lặp lại hay ẩn đi.
 
 Hai tính năng khác của Mustache là partial và đổi dấu ngoặc không dùng được ở đây.
 
@@ -62,10 +64,10 @@ Hai tính năng khác của Mustache là partial và đổi dấu ngoặc không
 Với đoạn sau, ai không có số điện thoại sẽ hiện "Chưa có số":
 
 ```text
-{{#SĐT}}Gọi {{.}}{{/SĐT}}{{^SĐT}}Chưa có số{{/SĐT}}
+{{#SĐT}}Gọi {{{.}}}{{/SĐT}}{{^SĐT}}Chưa có số{{/SĐT}}
 ```
 
-Hàng đó vẫn có cảnh báo vì ô trống. Bên trong khối, hãy viết `{{.}}` thay vì lặp lại tên: ở đó, ô có dấu phẩy được coi là một danh sách.
+Hàng đó vẫn có cảnh báo vì ô trống. Bên trong khối, hãy viết `{{{.}}}` thay vì lặp lại tên: ở đó, ô có dấu phẩy được coi là một danh sách.
 
 Bạn chỉ cần gắn cột vào `SĐT` một lần cho mọi chỗ dùng tên này.
 
@@ -74,18 +76,18 @@ Bạn chỉ cần gắn cột vào `SĐT` một lần cho mọi chỗ dùng tên
 Viết các mục trong một ô, cách nhau bằng dấu phẩy: `Figma, Sketch, Blender`. Ô có dấu hai chấm thì không được tách. Khi đó đoạn này:
 
 ```text
-{{#Công cụ}}• {{.}} {{/Công cụ}}
+{{#Công cụ}}• {{{.}}} {{/Công cụ}}
 ```
 
 thành `• Figma • Sketch • Blender`.
 
 ### Trường của giá trị JSON {#json-fields}
 
-Nếu ô chứa `{"City": "Huế", "Country": "Việt Nam"}` và cột đó điền vào `Địa chỉ`, thì `{{Địa chỉ.City}}` cho ra `Huế`.
+Nếu ô chứa `{"City": "Huế", "Country": "Việt Nam"}` và cột đó điền vào `Địa chỉ`, thì `{{{Địa chỉ.City}}}` cho ra `Huế`.
 
 :::caution[Cẩn thận]
 
-Dấu chấm dùng để đọc một trường, nên tên placeholder không được có dấu chấm. Với cột tên `S.T.T`, hãy viết placeholder như `{{STT}}` rồi gắn cột đó vào.
+Dấu chấm dùng để đọc một trường, nên tên placeholder không được có dấu chấm. Với cột tên `S.T.T`, hãy viết placeholder như `{{{STT}}}` rồi gắn cột đó vào.
 
 :::
 

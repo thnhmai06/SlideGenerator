@@ -9,7 +9,7 @@ Trong bài này, bạn tạo thẻ nhân sự cho bảy người thuộc hai nh�
 Tải hai file sau về cùng một thư mục:
 
 - [`NhanSu.xlsx`](pathname:///SlideFiller/samples/NhanSu.xlsx) là workbook. File có hai worksheet *Thiết kế* và *Hỗ trợ*, với các cột Họ tên, Chức vụ, Thành phố, Email và Ảnh.
-- [`TheNhanSu.pptx`](pathname:///SlideFiller/samples/TheNhanSu.pptx) là mẫu. Slide trong file có các placeholder `{{Họ tên}}`, `{{Chức vụ}}`, `{{Thành phố}}`, `{{Email}}` và một ảnh tròn tên *Ảnh*.
+- [`TheNhanSu.pptx`](pathname:///SlideFiller/samples/TheNhanSu.pptx) là mẫu. Slide trong file có các placeholder `{{{Họ tên}}}`, `{{{Chức vụ}}}`, `{{{Thành phố}}}`, `{{{Email}}}` và một ảnh tròn tên *Ảnh*.
 
 Mở ra xem hai file khớp với nhau thế nào, rồi đóng lại. Ảnh chân dung là link tới trang này nên máy cần có mạng.
 

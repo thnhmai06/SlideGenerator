@@ -18,7 +18,7 @@
 
 </div>
 
-**SlideFiller** *(formerly SlideGenerator)* turns each workbook row into a slide. Design one with [Mustache](https://mustache.github.io/mustache.5.html) placeholders like `{{Name}}`; each worksheet becomes a presentation.
+**SlideFiller** *(formerly SlideGenerator)* turns each workbook row into a slide. Design one with [Mustache](https://mustache.github.io/mustache.5.html) placeholders like `{{{Name}}}`; each worksheet becomes a presentation.
 
 <table>
   <tr>
@@ -51,11 +51,11 @@ See the [Mustache manual](https://mustache.github.io/mustache.5.html) for more o
 
 | Write | To get |
 |---|---|
-| `{{Name}}` | the value |
+| `{{{Name}}}` | the value |
 | `{{#Tags}}…{{/Tags}}` | a block, repeated for each item |
 | `{{^Tags}}…{{/Tags}}` | a block when there is no value |
-| `{{.}}` | the current item |
-| `{{Person.City}}` | a JSON field |
+| `{{{.}}}` | the current item |
+| `{{{Person.City}}}` | a JSON field |
 | `{{!note}}` | nothing: a comment |
 
 ### 📁 Supported files

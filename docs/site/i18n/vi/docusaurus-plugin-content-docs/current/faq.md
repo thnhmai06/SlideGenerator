@@ -22,7 +22,7 @@ Không, mỗi hàng tạo một slide. Nếu cần hai slide khác nhau cho mỗ
 
 Không, mỗi worksheet thành một file riêng. Hãy gom các hàng vào một worksheet, hoặc gộp file trong PowerPoint.
 
-## Vì sao `{{Họ tên}}` vẫn còn trên slide? {#why-does-name-still-appear-on-my-slides}
+## Vì sao `{{{Họ tên}}}` vẫn còn trên slide? {#why-does-name-still-appear-on-my-slides}
 
 Placeholder đó chưa được gắn cột ở bước 3, hoặc dấu ngoặc trong hộp văn bản không khớp nhau. Xem [Văn bản không được thay](prepare-template.md#unreplaced-text).
 

@@ -15,8 +15,8 @@ These limits were checked in the code and are accepted for now. Open an issue be
 - A filled SmartArt graphic keeps the text sizes and the layout of the template until someone edits it in PowerPoint.
 - The slide preview does not draw a SmartArt graphic of a file the daemon made: the Open XML SDK writes absolute part names,
   and Syncfusion looks for relative ones. Both are allowed by the format, and templates from PowerPoint are drawn.
-- A name used both as `{{v}}` and as a section `{{#v}}` in one text box can still print the name of a .NET type.
-- A dot in the name of a placeholder reads a property: `{{S.T.T}}` is offered as `S`. A column header with dots needs a
+- A name used both as `{{{v}}}` and as a section `{{#v}}` in one text box can still print the name of a .NET type.
+- A dot in the name of a placeholder reads a property: `{{{S.T.T}}}` is offered as `S`. A column header with dots needs a
   placeholder without them.
 - The password of a workbook is stored in plain text in the database, as part of the input of the run.
 - An image URL that points to a private network or the local machine is allowed: `ImageSourcePolicy` checks only the

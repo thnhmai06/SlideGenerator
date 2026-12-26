@@ -9,7 +9,7 @@ In this tutorial you make staff cards for seven people in two teams. You end up 
 Download both files into the same folder:
 
 - [`Staff.xlsx`](pathname:///SlideFiller/samples/Staff.xlsx), the workbook. It has the worksheets *Design* and *Support*, with the columns Name, Role, City, Email and Photo.
-- [`TeamCard.pptx`](pathname:///SlideFiller/samples/TeamCard.pptx), the template. Its slide has the placeholders `{{Name}}`, `{{Role}}`, `{{City}}` and `{{Email}}`, and a round picture named *Photo*.
+- [`TeamCard.pptx`](pathname:///SlideFiller/samples/TeamCard.pptx), the template. Its slide has the placeholders `{{{Name}}}`, `{{{Role}}}`, `{{{City}}}` and `{{{Email}}}`, and a round picture named *Photo*.
 
 Open them to see how they fit together, then close them again. The photos are links to this site, so you need to be online.
 

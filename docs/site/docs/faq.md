@@ -22,7 +22,7 @@ No, a row makes one slide. For two different slides per row, add a second run wi
 
 No, each worksheet becomes a file of its own. Put the rows into one worksheet, or merge the files in PowerPoint.
 
-## Why does `{{Name}}` still appear on my slides?
+## Why does `{{{Name}}}` still appear on my slides?
 
 No column is assigned to it in step 3, or the braces in that text box do not match. See [Unreplaced text](prepare-template.md#unreplaced-text).
 
