@@ -1,13 +1,12 @@
 ---
-title: Placeholder và văn bản
-sidebar_label: Placeholder
+title: Thay thế Văn bản
 ---
 
 Ở bước 3, **Thay thế Văn bản**, bạn cho biết cột nào điền vào placeholder nào của slide.
 
 ![Bước 3 với cột của từng placeholder](/img/vi/step-3.png)
 
-## Gắn cột vào placeholder {#give-a-placeholder-its-columns}
+## Cột của placeholder {#columns-of-a-placeholder}
 
 Bấm vào tên cột bên dưới ô để thêm, hoặc gõ tên cột. Thường thì một cột là đủ.
 
@@ -21,7 +20,7 @@ Có ba trường hợp:
 | Mọi cột đã gắn đều trống ở hàng này | Để trống, và hàng này có một [cảnh báo](errors.md#texts-missing) |
 | Chưa gắn cột nào | Giữ nguyên placeholder như bạn viết, để bạn nhận ra. Riêng khối mang tên này có thể biến mất |
 
-## Nhiều hơn một giá trị {#more-than-a-value}
+## Cú pháp placeholder {#placeholder-syntax}
 
 Placeholder theo cú pháp [Mustache](https://mustache.github.io/mustache.5.html). Phần lớn mẫu chỉ cần `{{Họ tên}}`. Các cách viết còn lại dành cho nội dung thay đổi theo dữ liệu.
 
@@ -36,7 +35,7 @@ Placeholder theo cú pháp [Mustache](https://mustache.github.io/mustache.5.html
 
 Hai tính năng khác của Mustache là partial và đổi dấu ngoặc không dùng được ở đây.
 
-### Chỉ hiện chữ khi có giá trị {#show-text-only-when-there-is-a-value}
+### Văn bản có điều kiện {#conditional-text}
 
 Với đoạn sau, ai không có số điện thoại sẽ hiện "Chưa có số":
 
@@ -48,7 +47,7 @@ Hàng đó vẫn có cảnh báo vì ô trống. Bên trong khối, hãy viết 
 
 Bạn chỉ cần gắn cột vào `SĐT` một lần cho mọi chỗ dùng tên này.
 
-### Lặp lại cho một danh sách {#repeat-text-for-a-list}
+### Danh sách {#lists}
 
 Viết các mục trong một ô, cách nhau bằng dấu phẩy: `Figma, Sketch, Blender`. Ô có dấu hai chấm thì không được tách. Khi đó đoạn này:
 
@@ -58,7 +57,7 @@ Viết các mục trong một ô, cách nhau bằng dấu phẩy: `Figma, Sketch
 
 thành `• Figma • Sketch • Blender`.
 
-### Dùng trường của giá trị JSON {#use-fields-of-a-json-value}
+### Trường của giá trị JSON {#json-fields}
 
 Nếu ô chứa `{"City": "Huế", "Country": "Việt Nam"}` và cột đó điền vào `Địa chỉ`, thì `{{Địa chỉ.City}}` cho ra `Huế`.
 
@@ -68,6 +67,6 @@ Dấu chấm dùng để đọc một trường, nên tên placeholder không đ
 
 :::
 
-## Khi chữ không được thay {#when-a-text-is-not-replaced}
+## Văn bản không được thay {#unreplaced-text}
 
 Nếu một khối được mở mà không đóng, ví dụ có `{{#Thẻ}}` nhưng thiếu `{{/Thẻ}}`, cả hộp văn bản được giữ nguyên. Khi thấy placeholder còn trên slide đã tạo, hãy kiểm tra dấu ngoặc trước.

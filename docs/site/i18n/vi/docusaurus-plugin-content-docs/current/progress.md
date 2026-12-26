@@ -1,19 +1,18 @@
 ---
-title: Theo dõi và điều khiển lượt chạy
-sidebar_label: Tiến độ
+title: Tiến độ
 ---
 
 Thẻ **Tiến độ** hiện các lượt chạy chưa kết thúc. Mở lượt chạy để thấy workbook, mở workbook để thấy worksheet, mở worksheet để thấy từng hàng và log.
 
 ![Một lượt chạy đang diễn ra](/img/vi/progress.png)
 
-## Thứ tự là độ ưu tiên {#the-order-is-the-priority}
+## Thứ tự ưu tiên {#order-and-priority}
 
 Danh sách này là hàng đợi: ở trên thì làm trước. Bạn có thể kéo lượt chạy, workbook hoặc worksheet sang chỗ khác, hoặc đưa lượt chạy lên trên cùng hay xuống dưới cùng, kể cả khi đang chạy. Worksheet phải nhường chỗ sẽ lưu các slide đã xong và làm tiếp khi tới lượt.
 
 Mặc định có năm worksheet được làm cùng lúc. Bạn đổi được số này trong [cài đặt](settings.md#performance).
 
-## Tạm dừng, tiếp tục, dừng {#pause-resume-stop}
+## Các nút điều khiển {#run-controls}
 
 | Thao tác | Điều xảy ra |
 |---|---|
@@ -23,7 +22,7 @@ Mặc định có năm worksheet được làm cùng lúc. Bạn đổi được
 
 Lượt chạy, workbook và worksheet đều có các nút này. Muốn thao tác nhiều mục cùng lúc, bấm **Chọn**.
 
-## Sửa file khi tạm dừng {#change-files-during-a-pause}
+## Thay đổi file trong lúc tạm dừng {#file-changes-during-a-pause}
 
 Khi lượt chạy đang tạm dừng, bạn mở và sửa file của nó được. Khi tiếp tục:
 
@@ -37,7 +36,7 @@ SlideFiller làm tiếp theo vị trí: xong 9 slide thì lấy hàng 10. Nếu 
 
 :::
 
-## Đóng cửa sổ hoặc thoát {#close-the-window-or-quit}
+## Cửa sổ đã đóng và việc thoát ứng dụng {#closed-window-and-exit}
 
 Đóng cửa sổ không kết thúc ứng dụng. Ứng dụng vẫn nằm ở khay hệ thống (trên macOS là Dock) và các lượt chạy vẫn tiếp tục. Khi bạn đang làm việc ở cửa sổ khác, ứng dụng gửi thông báo lúc lượt chạy xong và lúc có worksheet đầu tiên bị lỗi.
 
@@ -45,6 +44,6 @@ SlideFiller làm tiếp theo vị trí: xong 9 slide thì lấy hàng 10. Nếu 
 
 Nếu hệ thống không có khay, hoặc bạn đã tắt **Đóng xuống khay** trong cài đặt, đóng cửa sổ là thoát ứng dụng.
 
-## Sau khi ứng dụng bị sập hoặc mất điện {#after-a-crash-or-a-power-cut}
+## Sự cố sập ứng dụng và mất điện {#crashes-and-power-cuts}
 
 Mở lại SlideFiller. Lượt chạy vẫn ở đó, đang tạm dừng, và làm tiếp khi bạn bấm tiếp tục. Những slide làm sau lần lưu cuối, nhiều nhất khoảng năm phút, được làm lại.

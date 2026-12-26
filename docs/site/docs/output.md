@@ -1,6 +1,5 @@
 ---
-title: Check and start the run
-sidebar_label: Name, folder and checks
+title: Presentations to make
 ---
 
 ## Name, folder and format
@@ -22,7 +21,7 @@ Save folder/
 
 The save folder is empty again after each run, so that you do not write over the last results by accident.
 
-## Look at step 5
+## List of files and checks
 
 Step 5, **Presentations to make**, lists every file of the run with its number of slides.
 
@@ -37,7 +36,7 @@ They are counted at the bottom of the window. Click a count to go to the place. 
 
 If a file with the same name is already there, you are asked before it is replaced. The old file is lost as soon as the first slides of the new one are saved.
 
-## Start
+## Start of the run
 
 Click **Run** or press <kbd>Ctrl</kbd>+<kbd>Enter</kbd>. The files are checked once more. If something changed that breaks the run, nothing is made and you see what it is.
 

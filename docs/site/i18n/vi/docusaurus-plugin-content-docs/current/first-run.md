@@ -4,7 +4,7 @@ title: Lượt chạy đầu tiên
 
 Trong bài này, bạn tạo thẻ nhân sự cho bảy người thuộc hai nhóm. Kết quả là hai presentation, mỗi nhóm một file.
 
-## 1. Lấy file mẫu {#1-get-the-sample-files}
+## 1. File mẫu {#1-sample-files}
 
 Tải hai file sau về cùng một thư mục:
 
@@ -13,7 +13,7 @@ Tải hai file sau về cùng một thư mục:
 
 Mở ra xem hai file khớp với nhau thế nào, rồi đóng lại. Ảnh chân dung là link tới trang này nên máy cần có mạng.
 
-## 2. Thêm workbook {#2-add-the-workbook}
+## 2. Workbook {#2-workbook}
 
 Mở SlideFiller. Bạn đang ở thẻ **Tạo mới**.
 
@@ -25,13 +25,13 @@ Bấm **Thêm workbook** và chọn `NhanSu.xlsx`, hoặc kéo file vào cửa s
 
 Workbook giờ hiện năm bước. Bước 1, **Dữ liệu**, đã chọn sẵn cả hai worksheet nên bạn không cần làm gì ở đó.
 
-## 3. Chọn mẫu {#3-choose-the-template}
+## 3. Mẫu {#3-template}
 
 Ở bước 2, **Mẫu**, bấm **Chọn mẫu** và chọn `TheNhanSu.pptx`. Hình xem trước của slide hiện ra.
 
 ![Bước 2 với slide mẫu](/img/vi/step-2.png)
 
-## 4. Gắn cột vào placeholder {#4-say-which-column-fills-which-placeholder}
+## 4. Cột cho văn bản và hình ảnh {#4-columns-for-text-and-pictures}
 
 Mở bước 3, **Thay thế Văn bản**. Mỗi placeholder của slide có một ô. Bấm vào cột cần điền vào đó: **+ Họ tên** dưới *Họ tên*, **+ Chức vụ** dưới *Chức vụ*, và tương tự với các ô còn lại.
 
@@ -41,7 +41,7 @@ Mở bước 4, **Thay thế Hình ảnh**. Bấm vào ảnh tròn trên slide, 
 
 ![Bước 4 với cột Ảnh đã chọn](/img/vi/step-4.png)
 
-## 5. Kiểm tra và chạy {#5-check-and-run}
+## 5. Bước kiểm tra cuối và lượt chạy {#5-final-check-and-run}
 
 Bước 5, **Presentation sẽ tạo**, liệt kê những file bạn sắp có: `Thiết kế.pptx` với 4 slide và `Hỗ trợ.pptx` với 3 slide.
 
@@ -59,6 +59,6 @@ NhanSu/
 └── Hỗ trợ.pptx
 ```
 
-## Tiếp theo {#next}
+## Bước tiếp theo {#next-steps}
 
-Thử với file của bạn. [Chuẩn bị mẫu](templates.md) chỉ cách biến một slide có sẵn thành mẫu, còn [Workbook](workbooks.md) nói rõ dữ liệu cần trình bày thế nào.
+Thử với file của bạn. [Mẫu](templates.md) chỉ cách biến một slide có sẵn thành mẫu, còn [Dữ liệu](workbooks.md) nói rõ dữ liệu cần trình bày thế nào.

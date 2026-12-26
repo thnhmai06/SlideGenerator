@@ -24,7 +24,7 @@ Không, mỗi worksheet thành một file riêng. Hãy gom các hàng vào một
 
 ## Vì sao `{{Họ tên}}` vẫn còn trên slide? {#why-does-name-still-appear-on-my-slides}
 
-Placeholder đó chưa được gắn cột ở bước 3, hoặc dấu ngoặc trong hộp văn bản không khớp nhau. Xem [Placeholder](placeholders.md#when-a-text-is-not-replaced).
+Placeholder đó chưa được gắn cột ở bước 3, hoặc dấu ngoặc trong hộp văn bản không khớp nhau. Xem [Thay thế Văn bản](placeholders.md#unreplaced-text).
 
 ## Vì sao hình xem trước khác với PowerPoint? {#why-does-a-preview-look-different-from-powerpoint}
 
@@ -36,8 +36,8 @@ Hình xem trước được vẽ mà không cần PowerPoint. Font máy bạn kh
 
 ## Ứng dụng lưu dữ liệu ở đâu? {#where-does-the-app-keep-its-data}
 
-Trong một thư mục của tài khoản người dùng. **Cài đặt > Chẩn đoán** hiện và mở được thư mục này. Xem thêm [Gỡ ứng dụng](install.md#remove-the-app).
+Trong một thư mục của tài khoản người dùng. **Cài đặt > Chẩn đoán** hiện và mở được thư mục này. Xem thêm [Cách gỡ ứng dụng](install.md#removal).
 
-## Báo lỗi {#report-a-bug}
+## Cách báo lỗi {#bug-reports}
 
 Mở **Giới thiệu** và bấm **Báo lỗi**. Viết bạn đã làm gì, mong đợi điều gì và điều gì đã xảy ra. Log của lượt chạy sẽ giúp nhiều, và một mẫu cùng workbook nhỏ tái hiện được lỗi cũng vậy. Báo lỗi được công khai, nên hãy bỏ dữ liệu cá nhân trước.

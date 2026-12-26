@@ -1,5 +1,5 @@
 ---
-title: Hình ảnh
+title: Thay thế Hình ảnh
 ---
 
 Ở bước 4, **Thay thế Hình ảnh**, bạn thay ảnh trên mẫu bằng ảnh mà workbook chỉ tới.
@@ -8,7 +8,7 @@ title: Hình ảnh
 
 Bấm vào một ảnh trên slide, rồi chọn cột chứa ảnh. Giống như văn bản, bạn gắn được nhiều cột, và cột đầu tiên có ảnh dùng được sẽ được chọn.
 
-## Ô có thể chứa gì {#what-the-cell-may-hold}
+## Nội dung của ô {#cell-content}
 
 - **Link tới ảnh.** `https://example.com/ha.jpg`. Có thể bỏ `https://`.
 - **Link Google Drive.** Chia sẻ file để ai có link cũng xem được. Nếu là link thư mục, file đầu tiên trong đó được dùng.
@@ -61,6 +61,6 @@ Kiểu này tìm phần đáng giữ lại.
 
 Bạn có thể giới hạn cỡ ảnh và tốc độ tải trong [cài đặt](settings.md#network).
 
-## Khi mất mạng {#when-the-network-is-lost}
+## Sự cố mất mạng {#network-loss}
 
 SlideFiller chờ và tự làm tiếp khi có mạng lại. Ứng dụng chỉ bỏ qua một ảnh khi mạng vẫn chạy mà link của ảnh thì không.

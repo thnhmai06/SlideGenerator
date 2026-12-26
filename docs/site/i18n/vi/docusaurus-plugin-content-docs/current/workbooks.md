@@ -1,18 +1,18 @@
 ---
-title: Workbook
+title: Dữ liệu
 ---
 
 Bước 1, **Dữ liệu**, quyết định những hàng nào thành slide.
 
 ![Bước 1 với hai worksheet và phần xem trước các hàng](/img/vi/step-1.png)
 
-## File dùng được {#files-you-can-use}
+## Loại file hỗ trợ {#supported-files}
 
 SlideFiller đọc `.xlsx`, `.xls`, `.xlsb`, `.xltx`, `.csv` và `.tsv`, và không bao giờ sửa workbook của bạn. Ứng dụng không nhận file có macro (`.xlsm`); hãy lưu lại thành `.xlsx`.
 
 Một lượt chạy dùng được nhiều workbook, nhưng mỗi workbook chỉ thêm được một lần.
 
-## Cách trình bày worksheet {#how-a-worksheet-should-look}
+## Bố cục worksheet {#worksheet-layout}
 
 Hàng đầu tiên có nội dung là hàng tên cột. Mỗi hàng bên dưới thành một slide.
 
@@ -31,7 +31,7 @@ SlideFiller không tính công thức mà lấy kết quả đã lưu trong file
 
 :::
 
-## Chọn hàng {#choose-the-rows}
+## Hàng được chọn {#row-selection}
 
 Bỏ dấu chọn ở worksheet bạn không cần. Với các worksheet còn lại, **Nội dung cần lấy** có ba lựa chọn:
 
@@ -55,6 +55,6 @@ Khi lượt chạy đã bắt đầu, mật khẩu được lưu cùng nó trong
 
 Ứng dụng tự nhận ra dấu ngăn giữa các cột: dấu phẩy, chấm phẩy, tab hoặc `|`. Nếu phần xem trước dồn tất cả vào một cột, hãy tự chọn **Dấu phân cách**.
 
-## Chép thiết lập sang workbook khác {#copy-a-setup-to-another-workbook}
+## Thiết lập chung cho nhiều workbook {#same-setup-for-other-workbooks}
 
 Khi nhiều workbook dùng chung một mẫu, hãy thiết lập một workbook, bấm **Chép sang…** trên nó rồi chọn các workbook khác. Mẫu và quy tắc thay văn bản, hình ảnh được chép sang, trừ những cột workbook kia không có. Ảnh nào không còn cột nào thì phải thiết lập lại. Phần chọn hàng không được chép.

@@ -7,11 +7,11 @@ export default {
     "first-run",
     {
       type: "category",
-      label: "Prepare a run",
+      label: "Run setup",
       collapsed: false,
       items: ["workbooks", "templates", "placeholders", "pictures", "output"],
     },
-    { type: "category", label: "Run and results", collapsed: false, items: ["progress", "results"] },
+    { type: "category", label: "Progress and results", collapsed: false, items: ["progress", "results"] },
     { type: "category", label: "The app", collapsed: false, items: ["settings", "updates"] },
     { type: "category", label: "Help", collapsed: false, items: ["errors", "log", "faq"] },
   ],

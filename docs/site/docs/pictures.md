@@ -1,5 +1,5 @@
 ---
-title: Pictures
+title: Replace pictures
 ---
 
 In step 4, **Replace pictures**, you replace pictures of the template with those your workbook names.
@@ -8,7 +8,7 @@ In step 4, **Replace pictures**, you replace pictures of the template with those
 
 Click a picture on the slide, then choose the column with the pictures. As with text, you can give several columns, and the first one with a usable picture wins.
 
-## What the cell may hold
+## Cell content
 
 - **A link to a picture.** `https://example.com/laura.jpg`. The `https://` can be missing.
 - **A Google Drive link.** Share the file so that anyone with the link can view it. For a link to a folder, the first file in it is used.
@@ -61,6 +61,6 @@ Pictures are only cut, never made smaller, and stored without loss. Presentation
 
 You can limit the size of pictures and the speed of downloads in the [settings](settings.md#network).
 
-## When the network is lost
+## Network loss
 
 SlideFiller waits and goes on by itself once the network is back. A picture is only given up when the network works and its link does not.

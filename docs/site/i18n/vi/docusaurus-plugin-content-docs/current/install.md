@@ -1,11 +1,10 @@
 ---
-title: Cài SlideFiller
-sidebar_label: Cài đặt ứng dụng
+title: Cài đặt ứng dụng
 ---
 
 SlideFiller không có trình cài đặt. Bạn tải một gói về, giải nén vào nơi muốn để ứng dụng rồi mở từ đó.
 
-## Tải về {#download}
+## Gói cài đặt {#download}
 
 Lấy file cho hệ điều hành của bạn từ [bản phát hành mới nhất](https://github.com/thnhmai06/SlideFiller/releases/latest).
 
@@ -18,7 +17,7 @@ Lấy file cho hệ điều hành của bạn từ [bản phát hành mới nh�
 | Linux | Intel hoặc AMD | [`SlideFiller-linux-x64.AppImage`](https://github.com/thnhmai06/SlideFiller/releases/latest/download/SlideFiller-linux-x64.AppImage) |
 | Linux | ARM | [`SlideFiller-linux-arm64.AppImage`](https://github.com/thnhmai06/SlideFiller/releases/latest/download/SlideFiller-linux-arm64.AppImage) |
 
-## Mở lần đầu {#open-it-the-first-time}
+## Lần mở đầu tiên {#first-launch}
 
 Các gói chưa được ký số nên hệ điều hành sẽ hỏi trước khi mở. Chỉ tải SlideFiller từ trang ở trên.
 
@@ -49,11 +48,11 @@ Các gói chưa được ký số nên hệ điều hành sẽ hỏi trước kh
 
 2. Mở file.
 
-## Chuyển sang tiếng Việt {#change-the-language}
+## Ngôn ngữ ứng dụng {#app-language}
 
 Lần đầu mở, ứng dụng dùng tiếng Anh. Mở **Settings** ở góc trên bên phải, chọn **Appearance**, đổi **Language** thành **Tiếng Việt**. Ngôn ngữ đổi ngay.
 
-## Gỡ ứng dụng {#remove-the-app}
+## Cách gỡ ứng dụng {#removal}
 
 Thoát SlideFiller rồi xóa ứng dụng. Cài đặt, lượt chạy và nhật ký nằm trong một thư mục riêng. Nếu không muốn giữ, xóa cả thư mục đó:
 

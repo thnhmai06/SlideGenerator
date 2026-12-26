@@ -34,7 +34,7 @@ If your network needs a proxy, switch on **Use a proxy** and enter its address, 
 
 ## Diagnostics
 
-Here you find the folder where SlideFiller keeps its data, and the log of the app. You need the log when you [report a bug](faq.md#report-a-bug).
+Here you find the folder where SlideFiller keeps its data, and the log of the app. You need the log when you [report a bug](faq.md#bug-reports).
 
 ## Keyboard shortcuts
 

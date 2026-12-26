@@ -1,11 +1,10 @@
 ---
-title: Chuẩn bị mẫu
-sidebar_label: Mẫu
+title: Mẫu
 ---
 
 Mẫu là một file PowerPoint bình thường, `.pptx` hoặc `.potx`. Với mỗi hàng dữ liệu, SlideFiller chép một slide của file này. Ứng dụng không nhận file có macro và file có mật khẩu.
 
-## Làm slide mẫu {#make-the-slide}
+## Slide mẫu {#template-slide}
 
 1. Thiết kế slide trong PowerPoint đúng như bạn muốn, với nội dung ví dụ.
 2. Thay mỗi đoạn chữ sẽ thay đổi bằng một placeholder: tên của dữ liệu trong hai cặp ngoặc nhọn, ví dụ `{{Họ tên}}`. Định dạng nó như chữ thường; dữ liệu điền vào sẽ giữ font, cỡ và màu chữ đó.
@@ -20,7 +19,7 @@ SlideFiller liệt kê ảnh theo tên trong PowerPoint, ban đầu là những 
 
 :::
 
-## Đặt placeholder ở đâu {#where-placeholders-work}
+## Vị trí đặt placeholder {#places-for-placeholders}
 
 Bạn có thể đặt trong hộp văn bản, shape, ô của bảng, SmartArt, và tiêu đề, nhãn, hộp chữ của biểu đồ.
 
@@ -28,7 +27,7 @@ Ghi chú của slide cũng dùng được khi bạn bật **Thay cả trong ghi 
 
 Tên chuỗi dữ liệu và tên danh mục trong biểu đồ lấy từ dữ liệu của biểu đồ nên không được điền.
 
-## Chọn slide {#choose-the-slide}
+## Slide được chọn {#slide-selection}
 
 Ở bước 2 của ứng dụng, chọn file mẫu rồi chọn slide cần chép. Chỉ slide này được dùng; các slide khác trong file bị bỏ qua.
 
@@ -36,7 +35,7 @@ Tên chuỗi dữ liệu và tên danh mục trong biểu đồ lấy từ dữ 
 
 Nếu bạn sửa mẫu khi ứng dụng đang mở, ứng dụng tự đọc lại file.
 
-## Slide tạo ra giữ lại những gì {#what-the-made-slides-keep}
+## Nội dung của slide tạo ra {#content-of-the-made-slides}
 
 Mỗi slide là một bản chép đầy đủ: bố cục, hiệu ứng, biểu đồ, SmartArt và ghi chú đều còn, và bạn sửa tiếp được trong PowerPoint. Hai thứ bị bỏ:
 

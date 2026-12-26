@@ -144,7 +144,7 @@ File bị hỏng, hoặc không cách cắt nào tìm được thứ để bám 
 
 ### … ứng dụng gặp lỗi khi xử lý ảnh {#picture-processingfailed}
 
-Lỗi nằm ở SlideFiller, không phải ở ảnh của bạn. Nếu ứng dụng tìm được cách khác, slide vẫn có ảnh. Hãy [báo lỗi](faq.md#report-a-bug) kèm log.
+Lỗi nằm ở SlideFiller, không phải ở ảnh của bạn. Nếu ứng dụng tìm được cách khác, slide vẫn có ảnh. Hãy [báo lỗi](faq.md#bug-reports) kèm log.
 
 ### … không tìm thấy ảnh thay thế {#picture-fallbacknotfound}
 
@@ -168,7 +168,7 @@ Cảnh báo về một hàng. Mọi cột của placeholder đều trống ở h
 
 Cảnh báo, một lần cho mỗi file. Slide mẫu có liên kết hoặc nút dẫn tới slide khác của file mẫu. Những slide đó không có trong file tạo ra nên liên kết bị bỏ. Liên kết tới trang web vẫn còn.
 
-## Bắt đầu lượt chạy {#starting-a-run}
+## Lúc bắt đầu lượt chạy {#start-of-a-run}
 
 ### Lượt chạy chưa có tên {#generation-namemissing}
 
@@ -190,11 +190,11 @@ Không còn chỗ cho presentation, hoặc cho ảnh đang chờ đưa vào. Ứ
 
 ### Ứng dụng không ghi được vào thư mục của nó {#daemon-notwritable}
 
-SlideFiller lưu dữ liệu trong một [thư mục của tài khoản người dùng](install.md#remove-the-app) và không được phép ghi vào đó. Kiểm tra quyền của thư mục, và xem có chương trình bảo mật nào chặn ứng dụng không.
+SlideFiller lưu dữ liệu trong một [thư mục của tài khoản người dùng](install.md#removal) và không được phép ghi vào đó. Kiểm tra quyền của thư mục, và xem có chương trình bảo mật nào chặn ứng dụng không.
 
 ### Đã xảy ra lỗi ngoài dự kiến {#daemon-failed}
 
-Một lỗi chưa ai lường trước. Bấm tiếp tục để thử lại. Nếu vẫn lỗi, sao chép log và [báo lỗi](faq.md#report-a-bug).
+Một lỗi chưa ai lường trước. Bấm tiếp tục để thử lại. Nếu vẫn lỗi, sao chép log và [báo lỗi](faq.md#bug-reports).
 
 ### Ứng dụng và dịch vụ của nó khác phiên bản {#protocol-unknownmessage}
 
@@ -210,4 +210,4 @@ Không kết nối được tới GitHub. Kiểm tra mạng và [proxy](settings
 
 ### Không tải được bản cập nhật {#update-downloadfailed}
 
-Kết nối bị ngắt khi đang tải. Thử lại trong **Giới thiệu**, hoặc [cập nhật bằng tay](updates.md#if-updates-do-not-work).
+Kết nối bị ngắt khi đang tải. Thử lại trong **Giới thiệu**, hoặc [cập nhật bằng tay](updates.md#update-problems).

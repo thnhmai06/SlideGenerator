@@ -1,6 +1,5 @@
 ---
 title: Errors and warnings
-sidebar_label: Errors and warnings
 ---
 
 Every message of the app about a file or a run, what it means and what to do. File and worksheet names here are examples; search this page for the rest of the sentence.
@@ -145,7 +144,7 @@ The file is damaged, or none of your crops found anything to go by, such as a fa
 
 ### … the app failed while working on it {#picture-processingfailed}
 
-A fault in SlideFiller, not in your picture. If another way was found, the slide has its picture. Please [report it](faq.md#report-a-bug) with the log.
+A fault in SlideFiller, not in your picture. If another way was found, the slide has its picture. Please [report it](faq.md#bug-reports) with the log.
 
 ### … replacement picture not found {#picture-fallbacknotfound}
 
@@ -169,7 +168,7 @@ A warning about a row. All columns of the placeholder are blank there, or hold a
 
 A warning, once per file. The template slide has links or buttons that lead to other slides of the template. Those slides are not in the finished file, so the links are taken off. Links to websites stay.
 
-## Starting a run
+## Start of a run
 
 ### The run has no name {#generation-namemissing}
 
@@ -191,11 +190,11 @@ There is no room left for the presentation, or for the pictures waiting to go in
 
 ### The app cannot write to its own folder {#daemon-notwritable}
 
-SlideFiller keeps its data in a [folder of your user account](install.md#remove-the-app) and is not allowed to write there. Check the permissions of the folder, and whether a security program blocks the app.
+SlideFiller keeps its data in a [folder of your user account](install.md#removal) and is not allowed to write there. Check the permissions of the folder, and whether a security program blocks the app.
 
 ### Something unexpected went wrong {#daemon-failed}
 
-An error nobody foresaw. Resume to try again. If it comes back, copy the log and [report it](faq.md#report-a-bug).
+An error nobody foresaw. Resume to try again. If it comes back, copy the log and [report it](faq.md#bug-reports).
 
 ### The app and its service are of different versions {#protocol-unknownmessage}
 
@@ -211,4 +210,4 @@ GitHub cannot be reached. Check your connection and the [proxy](settings.md#netw
 
 ### Cannot download the update {#update-downloadfailed}
 
-The connection broke off during the download. Try again in **About**, or [update by hand](updates.md#if-updates-do-not-work).
+The connection broke off during the download. Try again in **About**, or [update by hand](updates.md#update-problems).

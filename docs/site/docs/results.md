@@ -14,11 +14,11 @@ A run can finish and still have warnings, for example a photo that could not be 
 
 If a worksheet failed, the others are not affected. Open it to see the reason and what to do about it, then click **Resume**. The slides that were already made are kept. [Errors and warnings](errors.md) lists all reasons.
 
-## Fix a few rows
+## Corrections to a few rows
 
 Results cannot be run again. To repair single slides, edit the presentation in PowerPoint, or start a new run that takes only those rows with **Range** in step 1. Choose another save folder for it, or it replaces the first file.
 
-## Delete a run
+## Deletion of a run
 
 Deleting a run removes its history and its log. The presentations stay in their folder. The name of the run is free again.
 

@@ -8,14 +8,14 @@ To restart right away, open **About** at the top right and click **Restart**. Ru
 
 ![The About window](/img/en/about.png)
 
-## Update when you want
+## Manual updates
 
 Switch off **Update automatically** in **About**. You can still click **Check** there and download a new version when it suits you.
 
-## If updates do not work
+## Update problems
 
 The updates come from GitHub Releases. If the app cannot reach them, check your connection and the proxy in the [settings](settings.md#network). You can always [download the newest package](install.md#download) and replace the old one. Your settings and runs are kept in another folder and stay.
 
-## Coming from SlideGenerator
+## SlideGenerator users
 
 SlideFiller 2 is the new name of SlideGenerator. Runs, settings and exported configurations of version 1 are not carried over. Presentations you made with it are normal files and keep working.
