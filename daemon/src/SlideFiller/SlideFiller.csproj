@@ -26,6 +26,8 @@
 		<PublishReadyToRun>true</PublishReadyToRun>
 		<!-- Measuring a method before it is optimised held a run of 1,000 rows back for twice its time. -->
 		<TieredPGO>false</TieredPGO>
+		<!-- Collecting beside the work took a quarter more time for a long run of text, and saves memory only in a small one. -->
+		<ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
 	</PropertyGroup>
 
 	<!-- The collector closes the gaps in the heap sooner. A run leaves hundreds of megabytes of garbage otherwise. -->

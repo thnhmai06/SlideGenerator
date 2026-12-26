@@ -324,8 +324,9 @@ src/i18n/        en and vi, one file for each feature
 - **No text in the code.** Every text shown is in `src/i18n`. English is the default and the source of the types, so a
   text missing in Vietnamese does not compile. A `Problem` gets its text from its name, never from `message`.
 - **Large runs.** Events come in batches, components subscribe to the least they need, rows are memoised and long lists
-  draw only what is visible. A worksheet that never came near is an empty row (`sheet-place.tsx`), so dragging and the
-  order still see all rows. A run of 20,000 worksheets has to stay smooth.
+  draw only what is visible. A worksheet that never came near is an empty row (`use-near.ts`), in New too, so
+  dragging and the order still see all rows. What moves many rows at once reads all sizes before it writes any
+  (`leaving.tsx`): one row after the other lays the page out for each. A run of 20,000 worksheets has to stay smooth.
 - **Messages reach the page in batches.** Rust passes the first message on at once and collects those that follow for 16 ms
   (`pipe.rs`), because each delivery runs a script in the page and a run sends thousands of messages a second. The page
   shows a change that comes alone at once, and more of them at most every 100 ms (`lib/pace.ts`). What moves all the time, such as a progress bar, moves with `transform`: a new width
@@ -572,8 +573,8 @@ than a rule that fits in one sentence.
   run goes with its cache when the run is over or deleted, and a new run starts with both folders of its name empty.
 - **Memory.** 90 rows with 6 MP photos and a face crop peak at about 650 MB, 20 worksheets with 1,000 rows of text at
   about 700 MB, of which some 85 MB are in use and the rest waits for the collector. `System.GC.ConserveMemory` = 6 took
-  a tenth to a fifth off both and cost no time. Without the concurrent collector the long text run took a quarter less
-  time, but a small one 95 MB more, so it stays on.
+  a tenth to a fifth off both and cost no time. The concurrent collector is off: the long text run took a fifth less
+  time, a small one 95 MB more and one with pictures up to 0.5 s more.
 - **A full disk** fails the worksheet with `Daemon.DiskFull` (`DiskFullProblem.Caused` reads the `HResult`). What is
   durable stays, and a resume goes on.
 - **The database is never ahead of the file.** `SaveAsync` runs only after a save. The warnings are stored before it
