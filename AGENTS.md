@@ -569,9 +569,10 @@ than a rule that fits in one sentence.
 - **What stays.** Pause, stop, failure and crash keep the slides that are saved. A pause, a stop and giving the place up save
   the finished ones first. Stop and delete remove the working folder (`DiscardAsync`) and never the presentation. The folder of the
   run goes with its cache when the run is over or deleted, and a new run starts with both folders of its name empty.
-- **Memory.** A run of 3,000 rows with 800 MB of pictures peaks at about 580 MB. `System.GC.ConserveMemory` = 9 gave 450
-  MB for a third more time, and was left out for that. Those
-  numbers are from before `PictureQueue`. With it, 90 rows with 6 MP photos and a face crop peak at about 650 MB.
+- **Memory.** 90 rows with 6 MP photos and a face crop peak at about 650 MB, 20 worksheets with 1,000 rows of text at
+  about 700 MB, of which some 85 MB are in use and the rest waits for the collector. `System.GC.ConserveMemory` = 6 took
+  a tenth to a fifth off both and cost no time. Without the concurrent collector the long text run took a quarter less
+  time, but a small one 95 MB more, so it stays on.
 - **A full disk** fails the worksheet with `Daemon.DiskFull` (`DiskFullProblem.Caused` reads the `HResult`). What is
   durable stays, and a resume goes on.
 - **The database is never ahead of the file.** `SaveAsync` runs only after a save. The warnings are stored before it

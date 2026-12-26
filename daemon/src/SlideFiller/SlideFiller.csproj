@@ -28,6 +28,11 @@
 		<TieredPGO>false</TieredPGO>
 	</PropertyGroup>
 
+	<!-- The collector closes the gaps in the heap sooner. A run leaves hundreds of megabytes of garbage otherwise. -->
+	<ItemGroup>
+		<RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="6"/>
+	</ItemGroup>
+
 	<!-- Cutting .NET also loses its machine code, and the daemon would start slower than uncut. So it is compiled again, without
 	     the large libraries that the start does not need. -->
 	<ItemGroup>
