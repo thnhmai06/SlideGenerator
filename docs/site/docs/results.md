@@ -12,7 +12,7 @@ Most of the page works as in Progress:
 - [Search and filter](progress.md#search-and-filter), here with the statuses **Done**, **Stopped** and **Failed**
 - [Line of a run](progress.md#line-of-a-run-workbook-or-worksheet), with the time it ended in place of the time it started
 - [Files](progress.md#files) and [rows](progress.md#rows-of-a-worksheet)
-- [Choosing several at once](controls.md#several-at-once)
+- [Selecting several at once](controls.md#several-at-once)
 
 There is no pause, no stop and no order to change. The rest of this page is what only Results has.
 
@@ -40,7 +40,7 @@ Results cannot be run again. To repair single slides, edit the presentation in P
 
 ## Deletion
 
-The bin on a line deletes a run, a workbook or a worksheet from Results. **Delete all** empties the list, and **Delete (n)** deletes what you chose.
+The bin on a line deletes a run, a workbook or a worksheet from Results. **Delete all** empties the list, and **Delete (n)** deletes what you selected.
 
 You are asked first, and the question tells you what will happen:
 

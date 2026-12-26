@@ -60,7 +60,7 @@ export const Many: Story = {
     const canvas = within(canvasElement);
     const search = await canvas.findByRole("searchbox", { name: "Find a placeholder" });
     await userEvent.type(search, "zzz");
-    await expect(await canvas.findByText("No placeholder matches.")).toBeVisible();
+    await expect(await canvas.findByText("No matching placeholders.")).toBeVisible();
   },
 };
 

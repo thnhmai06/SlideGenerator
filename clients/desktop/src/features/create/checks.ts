@@ -65,7 +65,7 @@ export const hasNoRule = (book: Book) =>
   !textsOf(book).some((rule) => !rule.gone && isSet(rule)) &&
   !book.images.some((rule) => !rule.gone && isSet(rule));
 
-/** The picture rules whose replacement picture is not on the disk. */
+/** The picture rules whose alternative picture is not on the disk. */
 export function lostFallbacks(book: Book, entries: Entry[]) {
   const lost = new Set(
     entries.flatMap(({ result }) =>

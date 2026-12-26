@@ -97,7 +97,7 @@ export const AddAndSetUp: Story = {
   ],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(await canvas.findByText("No workbook yet.")).toBeVisible();
+    await expect(await canvas.findByText("No workbooks yet.")).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "Add workbook" }));
     await expect(await canvas.findByText("Workbooks (02):")).toBeVisible();
     // The last one added is open, at its template.
@@ -118,7 +118,7 @@ export const AddAndSetUp: Story = {
     await waitFor(() => expect(canvas.getByRole("cell", { name: "An" })).toBeVisible());
 
     await userEvent.type(canvas.getByRole("searchbox", { name: "Search worksheets" }), "2");
-    await expect(canvas.getByRole("checkbox", { name: "Select all found (1)" })).toBeInTheDocument();
+    await expect(canvas.getByRole("checkbox", { name: "Select all results (1)" })).toBeInTheDocument();
 
     const path = canvas.getByRole("textbox", { name: "Workbook file path" });
     await userEvent.clear(path);
@@ -128,7 +128,7 @@ export const AddAndSetUp: Story = {
     await expect(reveal).toHaveBeenCalledWith("/data/B.xlsx");
 
     await userEvent.type(canvas.getByRole("searchbox", { name: "Search workbooks" }), "zzz");
-    await expect(canvas.getByText("No workbook matches.")).toBeVisible();
+    await expect(canvas.getByText("No matching workbooks.")).toBeVisible();
     await userEvent.keyboard("{Escape}");
 
     await userEvent.click(canvas.getByRole("button", { name: "Remove workbook B.xlsx" }));
@@ -143,7 +143,7 @@ export const AddAndSetUp: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Clear all" }));
     const asked = await dialog.findByRole("dialog", { name: "Clear all?" });
     await userEvent.click(within(asked).getByRole("button", { name: "Clear all" }));
-    await expect(await canvas.findByText("No workbook yet.")).toBeVisible();
+    await expect(await canvas.findByText("No workbooks yet.")).toBeVisible();
   },
 };
 
@@ -167,11 +167,11 @@ export const ReadyToRun: Story = {
     // The footer leads to the next warning, also to a workbook that a search hides.
     await userEvent.type(canvas.getByRole("searchbox", { name: "Search workbooks" }), "zzz");
     await userEvent.click(await canvas.findByRole("button", { name: /warnings/ }, { timeout: 3000 }));
-    await waitFor(() => expect(canvas.getByRole("button", { name: /Presentations to make/ })).toBeVisible());
+    await waitFor(() => expect(canvas.getByRole("button", { name: /Presentations to create/ })).toBeVisible());
     await expect(canvas.getByRole("searchbox", { name: "Search workbooks" })).toHaveValue("");
     await userEvent.click(canvas.getByRole("button", { name: /A\.xlsx.*presentation/ }));
-    await userEvent.click(canvas.getByRole("button", { name: /Presentations to make/ }));
-    await expect(await canvas.findByText("02 presentations to make in this run:")).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: /Presentations to create/ }));
+    await expect(await canvas.findByText("02 presentations to create in this run:")).toBeVisible();
 
     await userEvent.click(canvas.getAllByRole("button", { name: "Copy to…" })[0]);
     await userEvent.click(await dialog.findByRole("checkbox", { name: "B.xlsx" }));
@@ -182,7 +182,7 @@ export const ReadyToRun: Story = {
     await userEvent.keyboard("{Control>}{Enter}{/Control}");
     await userEvent.click(await dialog.findByRole("button", { name: "Replace" }));
     await waitFor(() => expect(app.navigation.getState().target).toEqual({ run: "A" }));
-    await expect(await canvas.findByText("No workbook yet.")).toBeVisible();
+    await expect(await canvas.findByText("No workbooks yet.")).toBeVisible();
   },
 };
 
@@ -212,10 +212,10 @@ export const Unread: Story = {
     await userEvent.click(await canvas.findByRole("button", { name: /gone\.xlsx.*File not found/ }));
     await waitFor(() => expect(canvas.getByText("The file does not exist or cannot be reached.")).toBeVisible());
 
-    await userEvent.click(canvas.getByRole("button", { name: /locked\.xlsx.*Password needed/ }));
+    await userEvent.click(canvas.getByRole("button", { name: /locked\.xlsx.*Password required/ }));
     const password = await canvas.findByLabelText("Workbook password");
     await userEvent.type(password, "no{Enter}");
-    await expect(await canvas.findByText("The password is wrong.")).toBeVisible();
+    await expect(await canvas.findByText("Incorrect password.")).toBeVisible();
     await userEvent.clear(password);
     await userEvent.type(password, "open{Enter}");
     await expect(

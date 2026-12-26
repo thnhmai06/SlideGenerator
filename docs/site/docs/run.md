@@ -29,9 +29,9 @@ A line under the field tells you when the path cannot be used:
 
 | Message | Cause |
 |---|---|
-| A full path is needed | The path starts in the middle, such as `Slides\May` |
+| Enter a full path | The path starts in the middle, such as `Slides\May` |
 | A path cannot contain `< > " \| ? *` | One of these characters is in the path, or a colon that does not follow the drive letter |
-| The name … cannot end with a space or a dot | Windows drops these, so the folder would get another name |
+| A folder or file name cannot end with a space or a dot | Windows drops these, so the folder would get another name |
 | Windows does not allow the name | Names such as `CON` and `NUL` are reserved |
 | … longer than 255 characters | A single folder or file name is too long |
 | Cannot write to this folder | You have no right to write there, or the drive is not connected |
@@ -47,7 +47,7 @@ The choice applies to all files of the run.
 
 ## Picture paths on this computer
 
-**Allow picture paths on this computer** lets cells name pictures by their path, such as `D:\Photos\laura.jpg`. While it is off, only links are used.
+**Allow pictures from this computer** lets cells name pictures by their path, such as `D:\Photos\laura.jpg`. While it is off, only links are used.
 
 It is off at first, so that a workbook from someone else cannot put files of yours on a slide unnoticed.
 
@@ -68,7 +68,7 @@ Click the heading to open or close a workbook. One is open at a time.
 | Part | What it does |
 |---|---|
 | File name | When two files have the same name, the folder is shown too |
-| Summary | The number of presentations and slides, or what the file is waiting for: **Reading the file…**, **Password needed**, **File not found**, **Cannot read the file** |
+| Summary | The number of presentations and slides, or what the file is waiting for: **Reading the file…**, **Password required**, **File not found**, **Cannot read the file** |
 | Warnings and problems | How many there are in this workbook |
 | **Copy to…** | [Copies the setup](#same-setup-for-other-workbooks) to other workbooks. It needs at least two workbooks |
 | **Remove workbook** | Takes it out of the run. The file stays on your computer. You are asked first if you have already set something up |
@@ -101,7 +101,7 @@ Set up one workbook, then click **Copy to…** on it. The window lists the other
 | same template | All its old replacements are replaced by the new ones |
 | replaces … | It gets this template instead of its own, and then the replacements |
 | no template yet | It gets the template and the replacements |
-| reading the file, cannot read the file, password needed | It cannot be chosen now |
+| reading the file, cannot read the file, password required | It cannot be chosen now |
 
 Search by name, tick the workbooks you want, or tick **Select all**, then click **Copy settings**. You are asked once more if old settings would be overwritten.
 

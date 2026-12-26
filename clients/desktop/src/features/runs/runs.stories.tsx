@@ -104,9 +104,9 @@ export const ChoosesAll: Story = {
   play: async ({ canvas }) => {
     await canvas.findByRole("button", { name: "Term 2" });
     await userEvent.keyboard("{Control>}a{/Control}");
-    await expect(canvas.getByText("02 runs, 03 worksheets chosen")).toBeVisible();
+    await expect(canvas.getByText("02 runs, 03 worksheets selected")).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Stop (03)" })).toBeVisible();
-    await userEvent.click(canvas.getAllByRole("checkbox", { name: "Choose the run", checked: true })[0]);
+    await userEvent.click(canvas.getAllByRole("checkbox", { name: "Select the run", checked: true })[0]);
     await userEvent.keyboard("{Escape}");
     await expect(canvas.getByRole("button", { name: "Stop all" })).toBeVisible();
   },
@@ -120,8 +120,8 @@ export const SearchesAndFilters: Story = {
     await userEvent.type(search, "Class C");
     await expect(await canvas.findByText("Found 01 run")).toBeVisible();
     await userEvent.type(search, "zzz");
-    await expect(await canvas.findByText("No runs match")).toBeVisible();
-    await userEvent.click(canvas.getByRole("button", { name: "Clear the search and filter" }));
+    await expect(await canvas.findByText("No matching runs")).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Clear search and filter" }));
 
     await userEvent.click(canvas.getByRole("button", { name: "Status" }));
     await userEvent.click(canvas.getByRole("checkbox", { name: "Paused" }));
@@ -178,7 +178,7 @@ export const DeletesAResult: Story = {
     await expect(canvas.getByText("Grades.xlsx is open in another program")).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Resume the run" })).toBeVisible();
 
-    await userEvent.click(canvas.getAllByRole("button", { name: "Open the folder /out" })[0]);
+    await userEvent.click(canvas.getAllByRole("button", { name: "Open folder /out" })[0]);
     await expect(await canvas.findByText(/The folder \/out was not found/)).toBeVisible();
 
     const [remove] = canvas.getAllByRole("button", { name: "Delete the run from Results" });
@@ -193,7 +193,7 @@ export const DeletesAResult: Story = {
 export const NothingUnderWay: Story = {
   decorators: [daemon([]).decorator],
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("No runs under way")).toBeVisible();
+    await expect(await canvas.findByText("No runs in progress")).toBeVisible();
   },
 };
 

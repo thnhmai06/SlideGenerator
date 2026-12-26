@@ -22,7 +22,7 @@ export const en = {
     theme: { light: "Light", dark: "Dark", system: "System" },
     nextTheme: (now: string, next: string) => `Theme: ${now}. Click to switch to ${next}.`,
   },
-  common: { close: "Close", cancel: "Cancel", loading: "Loading", clearSearch: "Clear the search" },
+  common: { close: "Close", cancel: "Cancel", loading: "Loading", clearSearch: "Clear search" },
   create,
   rules,
   log,

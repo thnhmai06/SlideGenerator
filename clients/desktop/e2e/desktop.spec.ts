@@ -7,7 +7,7 @@ const calls = (app: Page, name: string) =>
 
 test("the window hides, says so once, and leaving pauses the runs and ends the daemon", async ({ app, daemon }) => {
   await app.getByRole("tab", { name: "Progress" }).click();
-  await expect(app.getByText("No runs under way")).toBeVisible();
+  await expect(app.getByText("No runs in progress")).toBeVisible();
   const picture = await startSlowRun(daemon);
   await expect.poll(async () => (await calls(app, "setTitle")).at(-1)).toBe("0/1 (0%) - SlideFiller");
   await expect.poll(async () => (await calls(app, "setProgress")).at(-1)).toEqual({ part: 0 });

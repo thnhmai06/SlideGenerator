@@ -26,7 +26,7 @@ const lines: Texts = {
     ]
       .filter(Boolean)
       .join(", ")}`,
-  "Run.NetworkLost": () => "No network, waiting for it",
+  "Run.NetworkLost": () => "Network lost, waiting for it to come back",
   "Run.NetworkBack": () => "The network is back",
   "Workbook.Opened": (_, { workbook }) => `Opened ${workbook}`,
   "Worksheet.Waiting": () => "Waiting for its turn",
@@ -37,20 +37,20 @@ const lines: Texts = {
   "Worksheet.Read": (c) => `Read ${many(c.rows, "row")}`,
   "Worksheet.RowsChanged": (c) =>
     `The number of rows changed from ${formatNumber(c.before)} to ${formatNumber(c.after)}`,
-  "Worksheet.StartedOver": () => "The finished slides are gone, starting again from slide 1",
+  "Worksheet.StartedOver": () => "The finished slides were not found, starting over from slide 1",
   "Worksheet.SlideLinksRemoved": () => "Removed the links to other slides in the template",
   "Worksheet.Saved": (c) => `Saved ${fileName(c.path)}`,
-  "Worksheet.NothingToCreate": () => "No rows, so no file was made",
+  "Worksheet.NothingToCreate": () => "No rows, so no file was created",
   "Row.TextsFilled": (c) =>
     `Filled ${many(c.texts.length, "placeholder")}: ${c.texts.map((t) => `${t.placeholder} ← ${t.column}${skipped(t.skipped)}`).join(", ")}`,
   "Row.TextsMissing": (c) =>
     `No text for ${many(c.texts.length, "placeholder")}, left empty: ${c.texts.map((t) => `${t.placeholder}${skipped(t.skipped)}`).join(", ")}`,
   "Picture.Placed": (c) =>
-    `Placed a picture in “${c.shape}” from column “${c.column}”${c.skipped.length ? ", found no face and used the next crop" : ""}`,
+    `Placed a picture in “${c.shape}” from column “${c.column}”${c.skipped.length ? ", found no face and used the next crop method" : ""}`,
   "Picture.Recovered": (c, { causes }) => `Had to use another way to get a picture for “${c.shape}”: ${causes}`,
   "Picture.Missing": (c, { causes }) =>
-    `No picture for “${c.shape}”, ${c.usedFallback ? "used the replacement picture" : "kept the one of the template"}: ${causes || "the columns are blank"}`,
-  "Row.Done": (c) => `Made slide ${formatNumber(c.slide)}`,
+    `No picture for “${c.shape}”, ${c.usedFallback ? "used the alternative picture" : "kept the template picture"}: ${causes || "the columns are blank"}`,
+  "Row.Done": (c) => `Created slide ${formatNumber(c.slide)}`,
 };
 
 export const log = {
@@ -61,10 +61,10 @@ export const log = {
   rows: {
     of: (sheet: string) => `Rows of ${sheet}`,
     name: (row: string) => `Row ${row}`,
-    state: { Error: "Error", Processing: "Working", Done: "Done" },
+    state: { Error: "Error", Processing: "Processing", Done: "Done" },
     stage: {
-      None: "Working",
-      Downloading: "Getting pictures",
+      None: "Processing",
+      Downloading: "Downloading pictures",
       WaitingForNetwork: "Waiting for the network",
       CroppingImage: "Cropping pictures",
       SavingSlide: "Saving",
@@ -72,8 +72,8 @@ export const log = {
     goTo: "Go to row",
     goToOf: (sheet: string) => `Go to a row of ${sheet}`,
     range: (from: string | null, to: string) => (from ? `from ${from} to ${to}` : `/ ${to}`),
-    notMade: (row: string) => `Row ${row} is not made yet.`,
-    outside: (from: string, to: string) => `There are only rows ${from} to ${to}.`,
+    notMade: (row: string) => `Row ${row} has not been created yet.`,
+    outside: (from: string, to: string) => `Only rows ${from} to ${to} exist.`,
   },
   box: {
     title: "Log",

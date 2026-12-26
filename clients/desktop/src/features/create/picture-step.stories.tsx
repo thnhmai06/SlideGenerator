@@ -36,16 +36,16 @@ export const NewRule: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(await chip(canvas, "Khung ảnh"));
-    await expect(canvas.queryByText("Crops")).toBeNull();
+    await expect(canvas.queryByText("Crop methods")).toBeNull();
     await userEvent.type(canvas.getByRole("combobox", { name: "Picture columns for Khung ảnh" }), "Ảnh{Enter}");
-    await expect(await canvas.findByText("Crops")).toBeVisible();
+    await expect(await canvas.findByText("Crop methods")).toBeVisible();
 
     await userEvent.click(canvas.getByRole("button", { name: "Choose picture" }));
-    await expect(canvas.getByRole("textbox", { name: "Replacement picture path for Khung ảnh" })).toHaveValue(
+    await expect(canvas.getByRole("textbox", { name: "Alternative picture path for Khung ảnh" })).toHaveValue(
       "/home/user/khung.png",
     );
     await userEvent.click(canvas.getByRole("button", { name: "Clear all" }));
-    await expect(canvas.queryByText("Crops")).toBeNull();
+    await expect(canvas.queryByText("Crop methods")).toBeNull();
   },
 };
 
@@ -103,7 +103,7 @@ export const Crops: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Nose" }));
     await expect(names(canvasElement)[0]).toBe("Anchor point · Face · Nose");
 
-    await userEvent.click(canvas.getAllByRole("button", { name: "Remove crop" })[0]);
+    await userEvent.click(canvas.getAllByRole("button", { name: "Remove crop method" })[0]);
     await expect(names(canvasElement)).toEqual([detail, face]);
     await userEvent.click(canvas.getByRole("button", { name: "Reset" }));
     await expect(names(canvasElement)).toEqual([eyes, face, detail]);

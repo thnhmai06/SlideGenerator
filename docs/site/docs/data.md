@@ -15,14 +15,14 @@ Only for `.csv` and `.tsv` files. It is the character between the columns: comma
 ## Worksheet choice
 
 - The **checkbox** of a worksheet takes it into the run. Each chosen worksheet makes one presentation.
-- **Select all** takes or leaves out all of them. During a search it reads **Select all found** and applies to those in sight.
+- **Select all** takes or leaves out all of them. During a search it reads **Select all results** and applies to those in sight.
 - **Search worksheets** narrows the list down. What you chose outside the search stays chosen.
 
-The line of each worksheet shows its number of rows, the rows to take, and what comes out: the number of slides, **Skipped**, or **Invalid filter**.
+The line of each worksheet shows its number of rows, the rows to use, and what comes out: the number of slides, **Skipped**, or **Invalid filter**.
 
-## Rows to take {#row-selection}
+## Rows to use {#row-selection}
 
-| Choice | Fields | What it takes |
+| Choice | Fields | What it uses |
 |---|---|---|
 | **All** | | Every row |
 | **Range** | **From**, **To** | From one row to another, for example 11 to 20 |

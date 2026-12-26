@@ -24,13 +24,13 @@ The file is damaged, or its extension does not match what is in it. Open it in E
 
 In **New**, type the password when the app asks. During a run, the file got a password after the run was set up: remove it, then resume.
 
-### The password of Staff.xlsx is no longer right {#workbook-wrongpassword}
+### The password for Staff.xlsx is no longer correct {#workbook-wrongpassword}
 
 The password was changed after you started the run. Set the old one again and resume, or start a new run.
 
 ### Staff.xlsx has no rows to use {#workbook-norows}
 
-No worksheet has rows, or your choice in step 1 leaves none. Check the checkboxes and **Rows to take**. The names of the columns do not count as a row.
+No worksheet has rows, or your choice in step 1 leaves none. Check the checkboxes and **Rows to use**. The names of the columns do not count as a row.
 
 ## Worksheet
 
@@ -40,7 +40,7 @@ The worksheet was renamed or deleted after you set up the run. Give it its old n
 
 ### The rows chosen in "Design" are not valid {#worksheet-invalidrowfilter}
 
-In **Rows to take**, the first row has to be 1 or more and not after the last. With **Parts**, the number of the part cannot be larger than the number of parts.
+In **Rows to use**, the first row has to be 1 or more and not after the last. With **Parts**, the number of the part cannot be larger than the number of parts.
 
 ### "Design" has no rows to use {#worksheet-norows}
 
@@ -48,7 +48,7 @@ A warning. The worksheet is empty or the range is outside its rows. No file is m
 
 ### The worksheet has no column "Name" {#worksheet-columnnotfound}
 
-A warning. Steps 3 or 4 name a column this worksheet does not have, and no other column you gave for the same text or picture is there either. The text stays empty, and the picture is the replacement or that of the template. Correct the name in the workbook or choose another column.
+A warning. Steps 3 or 4 name a column this worksheet does not have, and no other column you gave for the same text or picture is there either. The text stays empty, and the shape gets the alternative picture or keeps that of the template. Correct the name in the workbook or choose another column.
 
 ### Two columns are named "Name", the first is used {#worksheet-duplicatecolumn}
 
@@ -68,11 +68,11 @@ Close the file in PowerPoint.
 
 The file is damaged or not a presentation. Open it in PowerPoint and save it again.
 
-### Template TeamCard.pptx has a password {#template-passwordprotected}
+### Template TeamCard.pptx is password-protected {#template-passwordprotected}
 
 SlideFiller cannot open presentations with a password. Remove it in PowerPoint under **File > Info > Protect Presentation**.
 
-### Template TeamCard.pptx has no slide 3 any more {#template-invalidslide}
+### Template TeamCard.pptx no longer has slide 3 {#template-invalidslide}
 
 The slide you chose was deleted. Restore it, or choose another in step 2.
 
@@ -86,7 +86,7 @@ A warning. The picture was renamed or removed in the template. Choose the pictur
 
 ### The template slide has no placeholder "Name" {#template-placeholdernotfound}
 
-A warning. The placeholder was renamed or removed in the template. The text of its column will not show anywhere.
+A warning. The placeholder was renamed or removed in the template. The text of its column will not appear anywhere.
 
 ### Template TeamCard.pptx was changed {#template-changed}
 
@@ -106,7 +106,7 @@ The folder is on a drive that is not connected, or you may not write to it. Conn
 
 The run would write over one of its own input files. Choose another save folder.
 
-### Another run is making Design.pptx {#presentation-usedbyanotherrun}
+### Another run is creating Design.pptx {#presentation-usedbyanotherrun}
 
 A run that is not over, perhaps paused or failed, writes to the same file. Let it finish, stop it, or choose another save folder.
 
@@ -120,7 +120,7 @@ A warning on Windows. The path has more than 259 characters, and PowerPoint may 
 
 ## Pictures
 
-The slide is made all the same, with the next usable column, the replacement picture, or the picture of the template. When another column has a good picture, this is only a note in the log. Otherwise it is a warning.
+The slide is made all the same, with the next usable column, the alternative picture, or the picture of the template. When another column has a good picture, this is only a note in the log. Otherwise it is a warning.
 
 ### … cannot be downloaded {#picture-linkunreachable}
 
@@ -128,11 +128,11 @@ The number behind it, if there is one, is the answer of the website. 404 means t
 
 ### … is not a picture {#picture-notapicture}
 
-The link leads to a web page and not to the picture itself, or the cell holds plain text. Use the address of the picture. If the cell holds a path on your computer, switch on **Allow picture paths on this computer**.
+The link leads to a web page and not to the picture itself, or the cell holds plain text. Use the address of the picture. If the cell holds a path on your computer, switch on **Allow pictures from this computer**.
 
 ### … is too large {#picture-toolarge}
 
-The file is larger than **Largest picture** in the [settings](settings.md#network). Raise the limit or use a smaller file.
+The file is larger than **Maximum picture size** in the [settings](settings.md#network). Raise the limit or use a smaller file.
 
 ### … is not a full path {#picture-pathnotfull}
 
@@ -140,15 +140,15 @@ The cell holds something like `photos\laura.jpg`. Write the whole path, such as 
 
 ### … cannot be cropped {#picture-cropfailed}
 
-The file is damaged, or none of your crops found anything to go by, such as a face. Add a crop of the kind **Region** at the end of the list; it works for every picture.
+The file is damaged, or none of your crop methods found anything to go by, such as a face. Add a crop method of the type **Region** at the end of the list; it works for every picture.
 
-### … the app failed while working on it {#picture-processingfailed}
+### … the app failed while processing it {#picture-processingfailed}
 
 A fault in SlideFiller, not in your picture. If another way was found, the slide has its picture. Please [report it](faq.md#bug-reports) with the log.
 
-### … replacement picture not found {#picture-fallbacknotfound}
+### … alternative picture not found {#picture-fallbacknotfound}
 
-The file you chose as **Replacement picture** is gone. Rows without a usable picture keep that of the template. Choose the file again.
+The file you chose as **Alternative picture** is gone. Rows without a usable picture keep that of the template. Choose the file again.
 
 ### No picture for "Photo" {#picture-missing}
 
@@ -178,7 +178,7 @@ Type a **Run name** at the top.
 
 Choose another name, or delete the old run in Progress or Results. Capital and small letters make no difference.
 
-### Some worksheets cannot be made {#generation-compilefailed}
+### Some worksheets cannot be created {#generation-compilefailed}
 
 Something changed since the last check, so the run did not start. Step 5 shows which worksheets are affected and why.
 
@@ -196,7 +196,7 @@ SlideFiller keeps its data in a [folder of your user account](install.md#removal
 
 An error nobody foresaw. Resume to try again. If it comes back, copy the log and [report it](faq.md#bug-reports).
 
-### The app and its service are of different versions {#protocol-unknownmessage}
+### The app and its service are different versions {#protocol-unknownmessage}
 
 SlideFiller has a part that works in the background, and it is still the old one after an update. Quit the app, from the tray or on macOS with Cmd+Q, and open it again. If that does not help, restart the computer.
 

@@ -26,7 +26,7 @@ test("adds workbooks, reads their worksheets and says what a path lacks", async 
   const path = app.getByRole("textbox", { name: "Workbook file path" });
   await path.fill("People.xlsx");
   await path.press("Enter");
-  await expect(app.getByText("A full path is needed")).toBeVisible();
+  await expect(app.getByText("Enter a full path")).toBeVisible();
 
   await path.fill(`${fixtures}/Nothing.xlsx`);
   await path.press("Enter");
