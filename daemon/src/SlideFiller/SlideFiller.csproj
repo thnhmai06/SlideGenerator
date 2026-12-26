@@ -24,6 +24,8 @@
 		<JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
 		<NoWarn>$(NoWarn);IL2026</NoWarn>
 		<PublishReadyToRun>true</PublishReadyToRun>
+		<!-- Measuring a method before it is optimised held a run of 1,000 rows back for twice its time. -->
+		<TieredPGO>false</TieredPGO>
 	</PropertyGroup>
 
 	<!-- Cutting .NET also loses its machine code, and the daemon would start slower than uncut. So it is compiled again, without
