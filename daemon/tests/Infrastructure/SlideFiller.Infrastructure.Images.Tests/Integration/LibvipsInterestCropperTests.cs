@@ -183,6 +183,23 @@ public sealed class LibvipsInterestCropperTests
 		src.Received(1).ToPixels(new Size(62, 50));
 	}
 
+	/// <summary>
+	///     Verifies that a picture smaller than the target is never enlarged in memory, also not a very flat one.
+	/// </summary>
+	[Theory]
+	[InlineData(20000, 1)]
+	[InlineData(1, 20000)]
+	[InlineData(30, 20)]
+	public void Crop_SmallerThanTarget_IsNotEnlarged(int width, int height)
+	{
+		using var src = MakeNonVipsPngImage(width, height);
+
+		using var _ = _cropper.Crop(src, new Size(1000, 800), InterestType.Attention);
+
+		src.Received(1).ToPixels(new Size(width, height));
+		src.Received(1).Crop(Arg.Is<Rectangle>(r => r.Width >= 1 && r.Height >= 1));
+	}
+
 	#endregion
 
 	#region Trivial inputs
