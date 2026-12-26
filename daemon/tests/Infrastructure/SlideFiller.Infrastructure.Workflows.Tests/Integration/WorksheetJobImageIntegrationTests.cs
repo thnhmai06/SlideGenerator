@@ -119,6 +119,57 @@ public sealed class WorksheetJobImageIntegrationTests
 		harness.ReadLog(workflow.Name).Should().NotContain("broken.png");
 	}
 
+	/// <summary>Pictures are prepared for several rows at once, and each slide still gets the one of its own row.</summary>
+	[Theory]
+	[InlineData(12, 0)]
+	[InlineData(12, 5)]
+	public async Task Run_PicturesArePreparedAhead_EachSlideGetsThatOfItsRow(int rows, int pauseAfter)
+	{
+		await using var harness = new WorkflowTestHarness();
+		var lines = Enumerable.Range(1, rows).Select(row =>
+		{
+			var photo = Path.Combine(harness.TempRoot, $"photo{row}.png");
+			// The first of each three is much larger, so the ones after it are ready before it.
+			var side = row % 3 == 1 ? 2000 : 40;
+			using var plain = NetVips.Image.Black(side, side, 3).NewFromImage(row * 20, 0, 0)
+				.Cast(NetVips.Enums.BandFormat.Uchar);
+			plain.WriteToFile(photo);
+			return photo;
+		});
+		var book = Path.Combine(harness.TempRoot, "photos.csv");
+		await File.WriteAllLinesAsync(book, lines.Prepend("Photo"), TestContext.Current.CancellationToken);
+		var outputPath = Path.Combine(harness.TempRoot, "output.pptx");
+		if (pauseAfter > 0) harness.PauseAfter(pauseAfter);
+
+		var workflow = await harness.StartAsync([
+			new PresentationPlan(
+				new WorksheetSource(new WorkbookIdentifier(book), new WorksheetIdentifier("photos"), null, null),
+				new PresentationSource(new PresentationIdentifier(TemplatePath), new SlideIdentifier(1)), [],
+				[
+					new ImageInstruction(new HashSet<ShapeIdentifier> { Picture }, [new ColumnIdentifier("Photo")],
+						new ImageEditInstruction([new AnchorOption { Type = AnchorType.Image }]), null)
+				],
+				outputPath) { WorkbookName = "book", Name = "photos", AllowLocalPaths = true }
+		]);
+		await harness.IdleAsync();
+		if (pauseAfter > 0)
+		{
+			workflow.Status.Should().Be(Status.Paused);
+			harness.Runtime.Resume([workflow.Name]);
+			await harness.IdleAsync();
+		}
+
+		workflow.Status.Should().Be(Status.Complete, harness.ReadLog(workflow.Name));
+		using var output =
+			await harness.OpenPresentationReadOnlyAsync(outputPath, TestContext.Current.CancellationToken);
+		output.Slides.Select(slide =>
+		{
+			using var stream = slide.Shapes.Single(shape => shape.Identifier == Picture).OpenImage()!;
+			using var image = NetVips.Image.NewFromStream(stream);
+			return (int)image.Getpoint(0, 0)[0];
+		}).Should().Equal(Enumerable.Range(1, rows).Select(row => row * 20));
+	}
+
 	private static void SkipWithoutFixtures()
 	{
 		if (!File.Exists(PhotoPath))

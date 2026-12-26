@@ -25,6 +25,8 @@ namespace SlideFiller.Infrastructure.Images.Adapters;
 /// </summary>
 internal sealed class VipsImage(NetVipsImage core) : Image
 {
+	private const int PngCompression = 3;
+
 	internal NetVipsImage Native => core;
 
 	public override ImageMetadata Metadata => new(new Size(Native.Width, Native.Height), Native.Bands);
@@ -54,7 +56,9 @@ internal sealed class VipsImage(NetVipsImage core) : Image
 
 	public override void Encode(Stream destination)
 	{
-		core.PngsaveStream(destination, keep: NetVipsEnums.ForeignKeep.None);
+		// On photos this takes half the time of the defaults of the library and gives a much smaller file.
+		core.PngsaveStream(destination, PngCompression, filter: NetVipsEnums.ForeignPngFilter.Up,
+			keep: NetVipsEnums.ForeignKeep.None);
 	}
 
 	public override void Dispose()

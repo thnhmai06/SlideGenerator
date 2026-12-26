@@ -2,6 +2,12 @@
 
 What users notice in each version. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Changed
+
+- Runs with pictures are faster, and presentations with photos are smaller. The quality of the pictures is the same.
+
 ## [2.0.0-beta.1]
 
 ### Added
